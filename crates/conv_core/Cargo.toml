@@ -1,0 +1,23 @@
+[package]
+name = "conv_core"
+version = "0.1.0"
+edition = "2024"
+description = "Conversion rules over raw records: plugin store, world, schema layouts, engine, report, and the rule sets ported from the old fixups."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+thiserror = { workspace = true }
+conv_codecs = { path = "../../creation-lib-rs/crates/conv_codecs" }
+esp_schema  = { path = "../../creation-lib-rs/crates/esp_schema" }
+regen_taps  = { path = "../regen_taps" }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+encoding_rs = "0.8"
+flate2      = "1.1.9"
+memmap2     = "0.9"
+rayon       = "1"
+rustc-hash  = "2"
+serde       = { workspace = true, features = ["derive"] }
+serde_json  = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -1,0 +1,49 @@
+[workspace]
+members = ["crates/*", "bacup/bacup_app"]
+exclude = ["third_party/dear-imgui-cte-sys", "third_party/dear-imgui-cte", "third_party/opus-decoder", "creation-lib-rs"]
+resolver = "3"
+
+[workspace.dependencies]
+ignore = "0.4.33"
+serde = "1.0"
+serde_json = { version = "1.0.145", features = ["float_roundtrip"] }
+roxmltree = "0.20"
+serde-saphyr = "0.0.25"
+tempfile = "3"
+thiserror = "2.0.18"
+toml_edit = "0.25"
+
+[patch.crates-io]
+# Papyrus language in the ColorTextEdit shim; see third_party/dear-imgui-cte-sys/VENDORED.md.
+dear-imgui-cte-sys = { path = "third_party/dear-imgui-cte-sys" }
+# TextEditor::try_create_with_binding for the stored editor factory; see third_party/dear-imgui-cte/VENDORED.md.
+dear-imgui-cte = { path = "third_party/dear-imgui-cte" }
+# Cached DFT terms (bit-identical output, ~an hour off Oblivion voice); see third_party/opus-decoder/VENDORED.md.
+opus-decoder = { path = "third_party/opus-decoder" }
+
+[profile.dev]
+debug = "line-tables-only"
+# Incremental caches are never pruned and pushed target/ past 500 GB (11-06).
+incremental = false
+
+[profile.dev.package."*"]
+debug = false
+
+# esp_schema's build script gzips ~110 MB of schema JSON; build scripts default to opt-level 0
+# (dev and release), which makes that step 12 s instead of 2 s.
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
+[profile.dev.package.crc32fast]
+opt-level = 3
+
+[profile.release.package.miniz_oxide]
+opt-level = 3
+
+[profile.release.package.crc32fast]
+opt-level = 3
+
+# Shipped BACUP builds (devtools/ship/ship_bacup.ps1). Thin LTO stays out of release, the daily dev build.
+[profile.ship]
+inherits = "release"
+lto = "thin"

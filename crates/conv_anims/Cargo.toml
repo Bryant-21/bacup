@@ -1,0 +1,23 @@
+[package]
+name = "conv_anims"
+version = "0.1.0"
+edition = "2024"
+description = "Animation clip core for creature conversion: KF parsing, the clip model, FNV creature KF staging, source-owned skeletons and FO4 Havok clip XML (moved out of conversion_native::phase::animations/skeleton)."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+conv_core = { path = "../conv_core" }
+conv_legacy_model = { path = "../conv_legacy_model" }
+conv_rigs         = { path = "../conv_rigs" }
+havok_native      = { path = "../../creation-lib-rs/crates/havok" }
+nif_core_native   = { path = "../../creation-lib-rs/crates/nif_core" }
+blake3            = "1"
+indexmap          = "2"
+roxmltree         = { workspace = true }
+serde             = { workspace = true, features = ["derive"] }
+serde_json        = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+thiserror         = { workspace = true }
+
+[dev-dependencies]
+conversion_native = { path = "../conversion" }
+tempfile          = { workspace = true }

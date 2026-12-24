@@ -1,0 +1,26 @@
+[package]
+name = "lodl_native"
+version = "0.1.0"
+edition = "2024"
+description = "Writer of the .lodl whole-worldspace landscape file (LODT), ported from NifSkope Wild Wasteland Edition"
+
+[lib]
+name = "lodl_native"
+
+[features]
+# The Fallout 76 -> .lodl adapter (`fo76` module, `lodl_fo76` bin): a converted SeventySix.esm, the FO76 .btd and
+# flowmaps, the placed water meshes.
+fo76 = ["dep:glam"]
+
+[[bin]]
+name = "lodl_fo76"
+path = "src/bin/lodl_fo76.rs"
+required-features = ["fo76"]
+
+[dependencies]
+flate2 = "1.1.9"
+rayon = "1"
+glam = { version = "0.34", optional = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -1,0 +1,75 @@
+# FNV ActorValue -> FO4 ActorValue.
+
+Strength: Strength
+Perception: Perception
+Endurance: Endurance
+Charisma: Charisma
+Intelligence: Intelligence
+Agility: Agility
+Luck: Luck
+Health: Health
+Aggression: Aggression
+Variable01: Variable01
+Confidence: Confidence
+Assistance: Assistance
+SpeedMult: SpeedMult
+Variable02: Variable02
+Variable03: Variable03
+Variable04: Variable04
+Variable05: Variable05
+Variable06: Variable06
+Variable07: Variable07
+Variable08: Variable08
+Variable09: Variable09
+Variable10: Variable10
+BrainCondition: BrainCondition
+PerceptionCondition: PerceptionCondition
+EnduranceCondition: EnduranceCondition
+LeftAttackCondition: LeftAttackCondition
+RightAttackCondition: RightAttackCondition
+LeftMobilityCondition: LeftMobilityCondition
+RightMobilityCondition: RightMobilityCondition
+ActionPoints: ActionPoints
+DamageResist: DamageResist
+EnergyResist: EnergyResist
+
+# Skills are the converted legacy AVIFs, which B21_LegendsOfTheWasteland hands out (FO3 Small Guns = FNV Guns).
+Barter: "B21_LotW_Skills.Barter()"
+BigGuns: "B21_LotW_Skills.BigGuns()"
+EnergyWeapons: "B21_LotW_Skills.EnergyWeapons()"
+Explosives: "B21_LotW_Skills.Explosives()"
+Lockpick: "B21_LotW_Skills.Lockpick()"
+Medicine: "B21_LotW_Skills.Medicine()"
+MeleeWeapons: "B21_LotW_Skills.MeleeWeapons()"
+Repair: "B21_LotW_Skills.Repair()"
+Science: "B21_LotW_Skills.Science()"
+Guns: "B21_LotW_Skills.Guns()"
+SmallGuns: "B21_LotW_Skills.Guns()"
+Sneak: "B21_LotW_Skills.Sneak()"
+Speech: "B21_LotW_Skills.Speech()"
+Survival: "B21_LotW_Skills.Survival()"
+Unarmed: "B21_LotW_Skills.Unarmed()"
+
+Karma: "FusionFramework:Karma.KarmaActorValue()"
+RadiationRads: Rads
+RadResist: RadResistExposure
+CarryWeight: CarryWeight
+UnarmedDamage: UnarmedDamage
+Energy: Energy
+MeleeDamage: MeleeDamage
+NightEye: NightEye
+DetectLifeRange: DetectLifeRange
+BloodyMess: BloodyMess
+# The FO4 AVIFs the MGEF translator maps these to (conv_rules_legacy translate::mgef ACTOR_VALUE_TARGETS).
+CritChance: CritChance
+HealRate: HealRate
+Paralysis: Paralysis
+# The player's experience is the base value of FO4's Experience (Actor::RewardExperience mods it).
+XP: Experience
+# Hardcore needs: the FO4 Survival actor values the MGEF translator maps them to (conv_rules_legacy translate::mgef).
+Dehydration: HC_ThirstEffect
+Hunger: HC_HungerEffect
+SleepDeprevation: HC_SleepEffect
+# Responsibility and Mood have no FO4 actor value: Fusion:Geck keeps them (fnv_script lower::FUSION_KEPT_ACTOR_VALUES).
+Thirst: null
+Sleep: null

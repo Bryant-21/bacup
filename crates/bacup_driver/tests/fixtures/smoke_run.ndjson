@@ -1,0 +1,14 @@
+# Hand-written sample in the recording format (see the crate docs). G1 replaces it with real streams.
+{"type":"preflight","required_missing":[],"optional_missing":[{"label":"FO76 terrain LOD BTOs","checked_path":"C:/extracted/fo76/meshes/terrain","fix_hint":"Extract Fallout 76 again"}],"store_installs":[{"game":"fo4","ok":true,"store":"Steam","message":""},{"game":"fo76","ok":true,"store":"GOG","message":""}]}
+{"type":"space_check","volumes":[{"key":"C:","path":"C:/mods/SeventySix","labels":["loose workspace","packed BA2s"],"required_bytes":193273528320,"total_bytes":1000000000000,"free_bytes":400000000000},{"key":"D:","path":"D:/mo2/mods/SeventySix","labels":["packed BA2s"],"required_bytes":64424509440,"total_bytes":500000000000,"free_bytes":null}],"usage":{"extracted":1000,"mod_output":2000,"mod_ba2":300,"deployed_ba2":0}}
+{"type":"status","message":"Starting conversion"}
+{"type":"phase_start","data":{"phase":0,"phase_name":"Prepare Conversion","total_items":4,"completed_items":0,"current_item":"Verifying game installations","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"item_progress","data":{"phase":0,"phase_name":"Prepare Conversion","total_items":4,"completed_items":2,"current_item":"Preparing conversion paths and options","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"phase_complete","data":{"phase":0,"phase_name":"Prepare Conversion","total_items":4,"completed_items":4,"current_item":"Starting conversion","status":"completed","error":null,"elapsed_seconds":1.5}}
+{"type":"delay","ms":10}
+{"type":"log","level":"INFO","message":"Starting phase 1: Translate Records"}
+{"type":"phase_start","data":{"phase":1,"phase_name":"Translate Records","total_items":100,"completed_items":0,"current_item":"","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"log","level":"WARNING","message":"unresolved FormKey 0012AB:SeventySix.esm"}
+{"type":"phase_complete","data":{"phase":1,"phase_name":"Translate Records","total_items":100,"completed_items":100,"current_item":"","status":"completed","error":null,"elapsed_seconds":3.25}}
+{"type":"log","level":"ERROR","message":"Companion mod deploy failed; continuing: missing file"}
+{"type":"complete","mod_path":"C:/mods/SeventySix","summary":{"exit_code":0,"deployed":true,"elapsed_seconds":12.5,"companion_deployed":["B21_TalesFromAppalachia"],"cleanup_removed":[],"failures":[],"warnings":["unresolved FormKey 0012AB:SeventySix.esm"]}}

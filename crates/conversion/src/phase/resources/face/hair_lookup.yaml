@@ -1,0 +1,141 @@
+# FNV HAIR formkey -> FO4 hair HDPT lookup.
+#
+# This is intentionally small for the current slice:
+# - Race defaults are real FO4 vanilla head parts.
+# - Explicit mappings are limited to source defaults that can be mapped
+#   mechanically without pretending there has been a full visual calibration
+#   pass.
+
+mappings:
+  - fnv:
+      plugin: FalloutNV.esm
+      object_id: 014B90
+    fo4:
+      plugin: Fallout4.esm
+      object_id: 094D04
+    notes: FNV HairDefault ("Clean Cut") -> FO4 HairMale19.
+  - fnv:
+      plugin: FalloutNV.esm
+      object_id: 05DC75
+    fo4:
+      plugin: Fallout4.esm
+      object_id: 09C29B
+    notes: FNV HairDefaultF ("Clean Cut") -> FO4 HairFemale19.
+  - fnv:
+      plugin: FalloutNV.esm
+      object_id: 0987D9
+    fo4:
+      plugin: Fallout4.esm
+      object_id: 1477D0
+    notes: FNV HairAfricanAmericanBaseOld -> FO4 HairMale18 ("Combover").
+  - fnv:
+      plugin: FalloutNV.esm
+      object_id: 0987D9
+    fo4:
+      plugin: Fallout4.esm
+      object_id: 1477D0
+    notes: Merged-source HairAfricanAmericanBaseOld -> FO4 HairMale18 ("Combover").
+
+race_defaults:
+  human_male:
+    plugin: Fallout4.esm
+    object_id: 094D04
+  human_female:
+    plugin: Fallout4.esm
+    object_id: 09C29B
+
+# FO4 face-morph heads (`fo4_morph_faces`) wear their FNV hair converted as an FO4 head part; when that part
+# fails they wear the FO4 style here: every adult FalloutNV.esm HAIR (Fallout3.esm shares the ids) -> the
+# Fallout4.esm Hair HDPT for each sex. FO4 remade many FO3/FNV styles under the same name, so those match by
+# name; the rest take the closest look. The bake path never reads this table.
+fo4_styles:
+  # FNV male styles: fnv, FO4 male, FO4 female counterpart.
+  - ["014B90", "01EEBC", "1D98DB"]  # Clean Cut -> Casual Kempt / Short Crop
+  - ["0218C6", "143800", "1D98DB"]  # Tunnel Snake -> Rebel / Short Crop
+  - ["0218C7", "086321", "1D98DB"]  # Pompadour -> Pompadour / Short Crop
+  - ["02242B", "094D05", "09C29B"]  # Sarge -> Boot Camp / Enlisted
+  - ["0298CD", "0B3DBE", "1C2078"]  # Waster -> Waster / Rough Nite
+  - ["02A185", "137AB0", "09C29B"]  # Balding -> Balding / Enlisted
+  - ["02BFDB", "094D04", "09C29B"]  # Buzz Saw -> Tough Enough / Enlisted
+  - ["02BFDC", "1477D0", "1D98DB"]  # Combover -> Combover / Short Crop
+  - ["02DDEE", "137935", "143A67"]  # Smooth Wave -> Dapper / Miss Noir
+  - ["0306BE", "094D05", "09C29B"]  # Buzz Cut -> Boot Camp / Enlisted
+  - ["033183", "197BA2", "16CA36"]  # Shaggy Suave -> Shaggy Suave / Crazy Morning
+  - ["044527", "13A21D", "0B98B1"]  # HairWavyOld -> Midlifer / No Nonsense
+  - ["044528", "13A21D", "0B98B1"]  # HairBaseOld -> Midlifer / No Nonsense
+  - ["05DC7F", "0821DC", "1D9AE0"]  # High Riser -> Heavyweight / Natural Beauty
+  - ["06FC19", "144A99", "1E6786"]  # Terrorsaur -> Rad Rage / Rude Ridge
+  - ["06FC1A", "174F94", "1E678C"]  # Punked -> Firebrand / Unladylike
+  - ["06FC1B", "189200", "1E6786"]  # Warhawk -> Warhawk / Rude Ridge
+  - ["0987D8", "1477D0", "0B98B1"]  # Combover (old) -> Combover / No Nonsense
+  - ["0987D9", "1477D0", "0B98B1"]  # HairAfricanAmericanBaseOld -> Combover / No Nonsense
+  - ["0987DA", "137AB0", "0B98B1"]  # HairBaldingOld -> Balding / No Nonsense
+  - ["0A9D6F", "140D29", "0F9E23"]  # The Unsettler -> Urban Ranger / On The Go
+  - ["0AAE63", "1891FD", "1C4093"]  # Blast Back -> Blast Back / Nuclear Breezed
+  - ["0AB5B8", "08E1AA", "16CA36"]  # Bedraggled -> Bedraggled / Crazy Morning
+  # FNV female styles: fnv, FO4 male counterpart, FO4 female.
+  - ["022E4E", "01EEBC", "144AA1"]  # Domestic Goddess -> Casual Kempt / Picket Fences
+  - ["022E4F", "01EEBC", "0B98B1"]  # No Nonsense -> Casual Kempt / No Nonsense
+  - ["022E50", "1436DC", "144AA3"]  # Prim 'N Proper -> 9 To 5 / Parisian Bob
+  - ["02B137", "0B3DBE", "1C2078"]  # Rough Nite -> Waster / Rough Nite
+  - ["032D37", "143802", "144A9B"]  # Wendy the Welder (bun) -> Topknot / Wendy the Welder
+  - ["039626", "137935", "144A9F"]  # The Sophisticate -> Dapper / The Sophisticate
+  - ["044529", "13A21D", "0B98B1"]  # FemaleBOld -> Midlifer / No Nonsense
+  - ["04452A", "1D2A61", "09C29A"]  # Seductress -> Slick N Sleazy / Femme Fatale
+  - ["05239D", "0821DC", "1D9AE0"]  # Pretty Puff (Cherry) -> Heavyweight / Natural Beauty
+  - ["05C9A2", "08E1AA", "1C26B7"]  # Frazzled -> Bedraggled / Frazzled
+  - ["05DC6B", "08E1AA", "16CA36"]  # Bedraggled -> Bedraggled / Crazy Morning
+  - ["05DC6C", "1891FD", "1C4093"]  # Blast Back -> Blast Back / Nuclear Breezed
+  - ["05DC73", "140D29", "0F9E23"]  # The Unsettler -> Urban Ranger / On The Go
+  - ["05DC75", "01EEBC", "1D98DB"]  # Clean Cut -> Casual Kempt / Short Crop
+  - ["05DC76", "0821DC", "1D9AE0"]  # Pretty Puff -> Heavyweight / Natural Beauty
+  - ["05DC77", "094D05", "09C29B"]  # Sarge -> Boot Camp / Enlisted
+  - ["05DC78", "094D05", "09C29B"]  # Buzz Cut -> Boot Camp / Enlisted
+  - ["072E33", "144A99", "1E6789"]  # Iron Maiden -> Rad Rage / Waste Maiden
+  - ["072E34", "174F94", "1E678C"]  # Unladylike -> Firebrand / Unladylike
+  - ["072E35", "189200", "1E6786"]  # Rude Ridge -> Warhawk / Rude Ridge
+  - ["072E36", "08E1AA", "1C9A72"]  # Mangy -> Bedraggled / Unscrupulous
+  - ["072E37", "197BA3", "16CA35"]  # Fallen Angel -> Garage Band / No Apologies
+  - ["072E38", "197BA5", "1E678E"]  # FairyTails -> Colonial / Fairy Tails
+  - ["072E39", "094D04", "09C29C"]  # Shaved -> Tough Enough / Sound and Fury
+  - ["0987DB", "143802", "144AA2"]  # L'il Devil -> Topknot / Agent X
+
+# The hair-colored scalp layers (`*_Hairline` extra parts) of the FO4 styles above, Fallout4.esm ids. A face-morph
+# head's converted FNV hair carries its FO4 style's as extra parts, like the vanilla hair: FO4's head is bare skin
+# under the hair, where FNV's head texture paints stubble, so the gaps between strands showed scalp.
+fo4_hairlines:
+  "01EEBC": ["0441CF"]                    # HairMale01
+  "086321": ["086320"]                    # HairMale05
+  "08E1AA": ["08E1AB"]                    # HairMale06
+  "09C29A": ["09C298"]                    # HairFemale18
+  "0B3DBE": ["0B3DBF"]                    # HairMale07
+  "0B98B1": ["186AEE"]                    # HairFemale03
+  "0F9E23": ["186FC1"]                    # HairFemale06
+  "137935": ["137934"]                    # HairMale03
+  "140D29": ["140D2A", "140D2B"]          # HairMale02
+  "1436DC": ["1436DB"]                    # HairMale14
+  "143800": ["1437FF"]                    # HairMale15
+  "143802": ["143801"]                    # HairMale16
+  "143A67": ["1C2076"]                    # HairFemale07
+  "144A9B": ["144A9A"]                    # HairFemale10
+  "144A9F": ["144A9E"]                    # HairFemale12
+  "144AA1": ["1BDDEC"]                    # HairFemale14
+  "1477D0": ["1477CF"]                    # HairMale18
+  "16CA36": ["16CA33"]                    # HairFemale04
+  "174F94": ["174F92", "174F93", "1F3D09"]  # HairMale21
+  "1891FD": ["1891FC"]                    # HairMale22
+  "189200": ["1891FE", "1891FF"]          # HairMale13
+  "197BA2": ["197B9D"]                    # HairMale24
+  "197BA3": ["197B9E"]                    # HairMale25
+  "197BA5": ["197BA0"]                    # HairMale27
+  "1C2078": ["1C2077"]                    # HairFemale21
+  "1C26B7": ["1C26B6"]                    # HairFemale22
+  "1C4093": ["1C4092"]                    # HairFemale23
+  "1C9A72": ["1C9A71"]                    # HairFemale24
+  "1D2A61": ["1D2A60"]                    # HairMale33
+  "1D98DB": ["1D98D8", "1D98D9", "1D98DA"]  # HairFemale25
+  "1D9AE0": ["1D9ADD", "1D9ADE", "1D9ADF"]  # HairFemale28
+  "1E6786": ["1E6783", "1E6784", "1E6785"]  # HairFemale29
+  "1E6789": ["1E6787", "1E6788"]          # HairFemale30
+  "1E678C": ["1E678A", "1E678B"]          # HairFemale31
+  "1E678E": ["1E678D"]                    # HairFemale32

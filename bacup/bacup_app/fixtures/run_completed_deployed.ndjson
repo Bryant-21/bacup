@@ -1,0 +1,14 @@
+# Tales run that finished, packed and deployed.
+{"type":"status","message":"Starting conversion"}
+{"type":"phase_start","data":{"phase":0,"phase_name":"Prepare Conversion","total_items":4,"completed_items":0,"current_item":"Verifying game installations","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"phase_complete","data":{"phase":0,"phase_name":"Prepare Conversion","total_items":4,"completed_items":4,"current_item":"","status":"completed","error":null,"elapsed_seconds":3.2}}
+{"type":"phase_start","data":{"phase":2,"phase_name":"Translate Records","total_items":120,"completed_items":0,"current_item":"","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"phase_complete","data":{"phase":2,"phase_name":"Translate Records","total_items":120,"completed_items":120,"current_item":"","status":"completed","error":null,"elapsed_seconds":12.5}}
+{"type":"phase_start","data":{"phase":3,"phase_name":"Convert NIFs","total_items":2000,"completed_items":0,"current_item":"","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"phase_complete","data":{"phase":3,"phase_name":"Convert NIFs","total_items":2000,"completed_items":2000,"current_item":"","status":"completed","error":null,"elapsed_seconds":96.0}}
+{"type":"phase_start","data":{"phase":4,"phase_name":"Pack BA2","total_items":0,"completed_items":0,"current_item":"","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"phase_complete","data":{"phase":4,"phase_name":"Pack BA2","total_items":0,"completed_items":0,"current_item":"","status":"completed","error":null,"elapsed_seconds":30.0}}
+{"type":"phase_start","data":{"phase":5,"phase_name":"Deploy Mod","total_items":0,"completed_items":0,"current_item":"","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"phase_complete","data":{"phase":5,"phase_name":"Deploy Mod","total_items":0,"completed_items":0,"current_item":"","status":"completed","error":null,"elapsed_seconds":8.0}}
+{"type":"log","level":"INFO","message":"Deployed to C:\\Games\\Fallout 4\\Data"}
+{"type":"complete","mod_path":"C:\\BACUP\\mods\\SeventySix","summary":{"exit_code":0,"cancelled":false,"deployed":true,"elapsed_seconds":150.0}}

@@ -1,0 +1,33 @@
+[package]
+name = "conv_fnv_scripting"
+version = "0.1.0"
+edition = "2024"
+description = "FNV/FO3 legacy scripting: GECK to Papyrus translation and quest, dialogue, scene, VMAD and voice synthesis (moved out of conversion_native)."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+conv_codecs = { path = "../../creation-lib-rs/crates/conv_codecs" }
+conv_core = { path = "../conv_core" }
+conv_legacy_model  = { path = "../conv_legacy_model" }
+conv_quest_runtime = { path = "../conv_quest_runtime" }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+fnv_script_native  = { path = "../../creation-lib-rs/crates/fnv_script" }
+papyrus_core       = { path = "../../creation-lib-rs/crates/papyrus_core" }
+blake3             = "1"
+encoding_rs        = "0.8"
+hex                = "0.4"
+indexmap           = "2"
+regex              = "1"
+rustc-hash         = "2"
+serde              = { workspace = true, features = ["derive"] }
+serde_json         = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+serde-saphyr       = { workspace = true }
+smallvec           = { version = "1", features = ["const_generics"] }
+smol_str           = "0.3"
+tempfile           = { workspace = true }
+thiserror          = { workspace = true }
+
+[dev-dependencies]
+conversion_native = { path = "../conversion" }
+conv_rules_fo76   = { path = "../conv_rules_fo76" }
+bytes             = "1.7"

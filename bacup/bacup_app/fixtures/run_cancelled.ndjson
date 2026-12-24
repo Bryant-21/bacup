@@ -1,0 +1,8 @@
+# Tales run cancelled by the user during Convert NIFs.
+{"type":"status","message":"Starting conversion"}
+{"type":"phase_start","data":{"phase":2,"phase_name":"Translate Records","total_items":120,"completed_items":0,"current_item":"","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"phase_complete","data":{"phase":2,"phase_name":"Translate Records","total_items":120,"completed_items":120,"current_item":"","status":"completed","error":null,"elapsed_seconds":12.5}}
+{"type":"phase_start","data":{"phase":3,"phase_name":"Convert NIFs","total_items":2000,"completed_items":0,"current_item":"","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"phase_complete","data":{"phase":3,"phase_name":"Convert NIFs","total_items":2000,"completed_items":900,"current_item":"","status":"cancelled","error":null,"elapsed_seconds":20.0}}
+{"type":"log","level":"WARN","message":"Conversion cancelled"}
+{"type":"complete","mod_path":"C:\\BACUP\\mods\\SeventySix","summary":{"exit_code":1,"cancelled":true,"deployed":false,"elapsed_seconds":40.0}}

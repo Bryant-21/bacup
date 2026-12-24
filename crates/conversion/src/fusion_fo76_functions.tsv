@@ -1,0 +1,434 @@
+script	function	kind	global	fo76_return	fo76_params	fo4_signature	fo76_client_calls	impl	notes
+ActiveMagicEffect	GetDuration	new		Float			0	native	Duration in seconds of an ActiveMagicEffect or an ImageSpaceModifier.
+ActiveMagicEffect	GetElapsedTime	new		Float			0	native	Seconds this effect has been running.
+ActiveMagicEffect	GetMagnitude	new		Float			0	native	Current magnitude of this effect.
+ActiveMagicEffect	GetSpell	new		form			0	native	The spell, potion, enchantment or ingredient that applied this effect.
+Actor	AddPreferredCombatTarget	new		None	ObjectReference akTarget		0	pending	Needs the combat-target selector internals (CombatTargetSelector); RE pending.
+Actor	CollectPowerArmor	new		None	ObjectReference akPowerArmor		0	native	Picks a placed power armor frame up as a carried chassis item; needs B21 Power Armor, player only. Does nothing without it.
+Actor	Dismember	changed		None	String asBodyPart, Bool abForceExplode, Bool abForceDismember, Bool abForceBloodyMess, explosion akBloodyMessOverrideExplosion	None (String asBodyPart, Bool abForceExplode, Bool abForceDismember, Bool abForceBloodyMess)	0	papyrus	FO4 Dismember; the bloody-mess override explosion is ignored.
+Actor	DispelPotion	new		Bool	potion akPotion		0	native	Dispels every active effect this potion applied; True when one was dispelled.
+Actor	EquipDisguise	new		None	form akItem		0	papyrus	Equips the disguise item (FO4 has no separate disguise slot logic).
+Actor	ExitPowerArmor	new		None			0	papyrus	Makes the actor leave its power armor (FO4: SwitchToPowerArmor(None)).
+Actor	FindRandomCombatTarget	new		Actor	Float afRange		0	native	A random living loaded actor within afRange (same cell or worldspace) that is hostile to the actor, or None.
+Actor	GetCanBeResuscitated	new		Bool			0	stub	Not available in Fallout 4. Returns False.
+Actor	GetCurrentUsedFurniture	new		ObjectReference			0	native	The furniture reference this actor occupies, or None.
+Actor	GetEWSCurveTable	new		curvetable			0	stub	Not available in Fallout 4. Returns None.
+Actor	GetSex	new		Int			0	papyrus	Sex of the actor's leveled base: 0 male, 1 female, -1 none.
+Actor	HasActiveMagicEffect	new		Bool	magiceffect akEffect		0	papyrus	True when an active effect of this MagicEffect is on the actor (FO4 HasMagicEffect).
+Actor	IsEngagedInPvPWithAnyPlayer	new		Bool			0	papyrus	Always False in Fallout 4.
+Actor	IsEngagedInPvPWithPlayer	new		Bool	player akTargetPlayer		0	papyrus	Always False in Fallout 4.
+Actor	IsInAir	new		Bool			0	native	True while the actor's character controller is jumping or in the air.
+Actor	IsInvulnerable	new		Bool			0	papyrus	Per-reference invulnerability, emulated with FO4's ghost flag (ghosts take no damage).
+Actor	IsPlayersLastRiddenHorse	changed		Bool	player akPlayer	Bool ()	0	papyrus	FO4 IsPlayersLastRiddenHorse; the player parameter is ignored (one player).
+Actor	RepairEquippedArmorCondition	new		Bool	Int aiBipedObject, Float afPercent		0	native	Repairs the equipped armor covering biped slot aiBipedObject by afPercent (fraction of maximum); needs B21 CND, False without it.
+Actor	RepairEquippedWeaponCondition	new		Bool	Int aiEquipIndex, Float afPercent		0	native	Repairs the equipped weapon by afPercent (fraction of maximum); needs B21 CND, False without it.
+Actor	RestoreDefaultOutfit	new		None	Bool abSleepOutfit		0	papyrus	Puts the base actor's default (or sleep) outfit back on with FO4 SetOutfit.
+Actor	SetBloodImpactMaterial	new		None	material akMaterial		0	native	Per-actor blood/impact material override (None clears it). Not saved: scripts set it again after a load.
+Actor	SetCombatTargetPreferredSelectorIgnoresDamage	new		None	Bool abIgnoreDamage		0	pending	Combat-target selector internals; RE pending.
+Actor	SetCombatTargetPrefersPlayers	new		None			0	pending	Combat-target selector internals; RE pending.
+Actor	SetCombatTargetSelectorSupportsAllies	new		None			0	pending	Combat-target selector internals; RE pending.
+Actor	SetEquippedWeaponAttacksEnabled	new		None	Int aiEquipIndex, Bool abAttacksEnabled		0	pending	Needs a per-actor attack block hook; RE pending.
+Actor	SetGhostedToTeammates	new		None	Bool abIsGhostedToTeammates		0	stub	Not available in Fallout 4. Does nothing. Takes an Actor or an ActorBase.
+Actor	SetInvulnerable	new		None	Bool abInvulnerable		0	papyrus	Per-reference invulnerability, emulated with FO4's ghost flag (ghosts take no damage).
+Actor	SetPlayerTeammate	changed		None	Actor akPlayer, Bool abCanDoFavor, Bool abGivePlayerXP	None (Bool abTeammate, Bool abCanDoFavor, Bool abGivePlayerXP)	0	papyrus	Makes the actor the player's teammate when akPlayer is set; None ends it.
+Actor	SetWantSprinting	new		Bool	Bool abWantSprint		0	papyrus	Sets the actor's WantSprint animation variable; returns True.
+Actor	TriggerCriticalEffect	new		None	effectshader apShader, Int aiStage, Float afContainerSpawnDelay, Float afSetAlphaToZeroDelay, Float afCriticalStageLength, Float afShaderDuration, form apTargetContainer		0	pending	FO4 drives critical (ash/goo) deaths from magic effect flags; a scripted version needs the dissolve sequence. Pending.
+Actor	UnequipDisguise	new		None			0	pending	FO76 remembers the disguise item; needs per-actor storage (co-save). Pending.
+ActorBase	SetGhostedToTeammates	new		None	Bool abIsGhostedForTeammates		0	stub	Not available in Fallout 4. Does nothing.
+ActorValue	GetPairedKeyword	new-script		keyword			0	stub	Not available in Fallout 4. Returns None.
+Cell	GetWorldXY	new		Int[]			0	native	Exterior grid coordinates [X, Y] of the cell; None for interiors.
+Cell	IsExpedition	new		Bool			0	papyrus	Always False in Fallout 4.
+Cell	IsExpeditionMission	new		Bool			0	papyrus	Always False in Fallout 4.
+Cell	IsInstanceable	new		Bool			0	papyrus	Always False in Fallout 4.
+Cell	IsInstanced	new		Bool			0	papyrus	Always False in Fallout 4.
+Cell	IsInstancedDerived	new		Bool	Cell aTargetCell		0	papyrus	Always False in Fallout 4.
+Cell	IsInterior	changed		Bool	Bool abIncludeVisualExteriors	Bool ()	0	papyrus	FO4 IsInterior; abIncludeVisualExteriors is ignored.
+ConstructibleObject	GetCreatedObject	new-script		form			0	native	The object a recipe creates.
+CurveTable	GetValueAt	new-script		Float	Float afInput		0	stub	Not available in Fallout 4. Returns 0.0.
+CurveTable	HasValueAt	new-script		Bool	Float afInput		0	stub	Not available in Fallout 4. Returns False.
+Debug	AutoTestComplete	new	global	None	Bool abSuccess		0	papyrus	Logs the result with Debug.Trace.
+Debug	AutoTestDebugLog	new	global	None	String asMessage		0	papyrus	Logs with Debug.Trace.
+Debug	AutoTestExpectEqBool	new	global	None	Bool expected, Bool actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when expected != actual.
+Debug	AutoTestExpectEqFloat	new	global	None	Float expected, Float actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when expected != actual.
+Debug	AutoTestExpectEqInt	new	global	None	Int expected, Int actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when expected != actual.
+Debug	AutoTestExpectEqObject	new	global	None	ScriptObject expected, ScriptObject actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when expected != actual.
+Debug	AutoTestExpectEqString	new	global	None	String expected, String actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when expected != actual.
+Debug	AutoTestExpectFalse	new	global	None	Bool condition, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when condition is True.
+Debug	AutoTestExpectGreaterEqFloat	new	global	None	Float expected, Float actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) unless actual >= expected.
+Debug	AutoTestExpectGreaterEqInt	new	global	None	Int expected, Int actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) unless actual >= expected.
+Debug	AutoTestExpectGreaterFloat	new	global	None	Float expected, Float actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) unless actual > expected.
+Debug	AutoTestExpectGreaterInt	new	global	None	Int expected, Int actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) unless actual > expected.
+Debug	AutoTestExpectLessEqFloat	new	global	None	Float expected, Float actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) unless actual <= expected.
+Debug	AutoTestExpectLessEqInt	new	global	None	Int expected, Int actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) unless actual <= expected.
+Debug	AutoTestExpectLessFloat	new	global	None	Float expected, Float actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) unless actual < expected.
+Debug	AutoTestExpectLessInt	new	global	None	Int expected, Int actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) unless actual < expected.
+Debug	AutoTestExpectNotEqBool	new	global	None	Bool expected, Bool actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when expected == actual.
+Debug	AutoTestExpectNotEqFloat	new	global	None	Float expected, Float actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when expected == actual.
+Debug	AutoTestExpectNotEqInt	new	global	None	Int expected, Int actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when expected == actual.
+Debug	AutoTestExpectNotEqObject	new	global	None	ScriptObject expected, ScriptObject actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when expected == actual.
+Debug	AutoTestExpectNotEqString	new	global	None	String expected, String actual, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when expected == actual.
+Debug	AutoTestExpectTrue	new	global	None	Bool condition, String asMessage		0	papyrus	Automated-test assertion: traces a failure (severity 2) when condition is False.
+Debug	AutoTestFaceTarget	new	global	None	actor target		0	stub	Not available in Fallout 4. Does nothing.
+Debug	AutoTestFire	new	global	None			0	stub	Not available in Fallout 4. Does nothing.
+Debug	AutoTestFireOnTarget	new	global	None	actor target		0	stub	Not available in Fallout 4. Does nothing.
+Debug	AutoTestFireWeapon	new	global	None			0	stub	Not available in Fallout 4. Does nothing.
+Debug	AutoTestGetCurrentWeaponLevel	new	global	Int			0	native	Level of the player's equipped weapon; needs B21 Item Levels, 0 without it.
+Debug	AutoTestGetExecutionDuration	new	global	Int			0	stub	Not available in Fallout 4. Returns 0.
+Debug	AutoTestGetExecutionIndex	new	global	Int			0	stub	Not available in Fallout 4. Returns 0.
+Debug	AutoTestGetNormalizedHealth	new	global	Float	actor target		0	papyrus	Current health as a fraction of maximum (GetValuePercentage(Health)).
+Debug	AutoTestGetNormalizedHealthMax	new	global	Float	actor target		0	stub	Not available in Fallout 4. Returns 0.0.
+Debug	AutoTestGetNormalizedLevel	new	global	Int	actor target		0	stub	Not available in Fallout 4. Returns 0.
+Debug	AutoTestGetSelectedRefr	new	global	objectreference			0	native	The console-selected reference, or None.
+Debug	AutoTestLog	new	global	None	String asMessage		0	papyrus	Logs with Debug.Trace.
+Debug	AutoTestLogToCSV	new	global	None	String asMessage		0	papyrus	Logs with Debug.Trace (no CSV file).
+Debug	AutoTestLootContainer	new	global	None	objectreference container		0	stub	Not available in Fallout 4. Does nothing.
+Debug	AutoTestRandRangeFloat	new	global	Float	Float min, Float max		0	papyrus	Random Float in [min, max] (Utility.RandomFloat).
+Debug	AutoTestRandRangeInt	new	global	Int	Int min, Int max		0	papyrus	Random Int in [min, max] (Utility.RandomInt).
+Debug	AutoTestReadFile	new	global	String[]	String filename		0	stub	Not available in Fallout 4. Returns None.
+Debug	BabylonBotShouldLoot	new	global	Bool			0	stub	Not available in Fallout 4. Returns False.
+Debug	BabylonBotShouldMove	new	global	Bool			0	stub	Not available in Fallout 4. Returns False.
+Debug	BabylonBotShouldShoot	new	global	Bool			0	stub	Not available in Fallout 4. Returns False.
+Debug	CenterOnWorldAndWait	new	global	Float	String worldName, Int x, Int y		0	stub	Not available in Fallout 4. Returns 0.0.
+Debug	DumpAliasData	changed	global	None	questinstance akQuest	None (quest akQuest)	0	papyrus	FO4 DumpAliasData on the quest.
+Debug	ExecuteBatchedServerConsoleCommands	new	global	None			0	stub	Not available in Fallout 4. Does nothing.
+Debug	ExecuteLocalConsole	new	global	None	String asCommand		0	native	Runs a console command line the way the console does (temporary SCPT, CompileAndRun) on the console-selected reference.
+Debug	ExecuteServerConsole	new	global	None	String asCommand		0	papyrus	Single player: the same as ExecuteLocalConsole.
+Debug	FindRandomReferenceWithFormTypeId	new	global	objectreference	objectreference sourceRef, Int formType, Float afRadius		0	pending	Takes FO76 form-type numbers, whose mapping to FO4 types is not built yet. Pending.
+Debug	GetFormsByType	new	global	form[]	Int type		0	pending	Takes FO76 form-type numbers, whose mapping to FO4 types is not built yet. Pending.
+Debug	GetInstanceLevelOfPlayerWeapons	new	global	Int[]	actor target		0	native	Level of each weapon instance in the target's inventory; needs B21 Item Levels, empty without it.
+Debug	GetMapMarkerByIndex	new	global	objectreference	Int index		0	native	The map marker at this index of the player's current worldspace list (see GetNumMapMarkers), or None.
+Debug	GetNormalizedCryoResistance	new	global	Float	actor target		0	stub	Not available in Fallout 4. Returns 0.0.
+Debug	GetNormalizedDamageResistance	new	global	Float	actor target		0	stub	Not available in Fallout 4. Returns 0.0.
+Debug	GetNormalizedEnergyResistance	new	global	Float	actor target		0	stub	Not available in Fallout 4. Returns 0.0.
+Debug	GetNormalizedFireResistance	new	global	Float	actor target		0	stub	Not available in Fallout 4. Returns 0.0.
+Debug	GetNormalizedPoisonResistance	new	global	Float	actor target		0	stub	Not available in Fallout 4. Returns 0.0.
+Debug	GetNormalizedRadiationResistance	new	global	Float	actor target		0	stub	Not available in Fallout 4. Returns 0.0.
+Debug	GetNormalizedUnarmedDamage	new	global	Float	actor target		0	stub	Not available in Fallout 4. Returns 0.0.
+Debug	GetNormalizedWeaponsDamageForActor	new	global	Float[]	actor target		0	stub	Not available in Fallout 4. Returns None.
+Debug	GetNumMapMarkers	new	global	Int			0	native	Number of map markers in the player's current worldspace.
+Debug	GetWeaponsInActorInventory	new	global	weapon[]	actor target		0	papyrus	One entry per weapon base form in the target's inventory (at most 128); None when it has none.
+Debug	PlayerGoTo	new	global	None	String asStrKey		0	stub	Not available in Fallout 4. Does nothing.
+Debug	QuestGetCompleted	new	global	Bool	Int instanceId		0	stub	Not available in Fallout 4. Returns False.
+Debug	QuestGetFailed	new	global	Bool	Int instanceId		0	stub	Not available in Fallout 4. Returns False.
+Debug	QuestGetInstanceIDs	new	global	Int[]	String questName		0	stub	Not available in Fallout 4. Returns None.
+Debug	QuestGetStage	new	global	Int	Int instanceId		0	stub	Not available in Fallout 4. Returns 0.
+Debug	QuestRequestAlias	new	global	Int	Int instanceId, String aliasName, Int colIndex		0	stub	Not available in Fallout 4. Returns 0.
+Debug	QueueBatchedServerConsoleCommand	new	global	None	String command		0	stub	Not available in Fallout 4. Does nothing.
+Debug	TestAllCells	new	global	None	Int aiCmdID, Int aiMode, Int aiCurrentSet, Int aiTotalSets, String asCellFileName		0	stub	Not available in Fallout 4. Does nothing.
+Debug	Trace	changed	global	None	String asTextToPrint, Int aiSeverity, String asDejaChannel	None (String asTextToPrint, Int aiSeverity)	21	papyrus	FO4 Debug.Trace; the Deja channel is dropped.
+Debug	TraceFunction	changed	global	None	String asTextToPrint, Int aiSeverity, String asDejaChannel	None (String asTextToPrint, Int aiSeverity)	0	papyrus	FO4 Debug.TraceFunction; the Deja channel is dropped.
+Debug	TraceStack	changed	global	None	String asTextToPrint, Int aiSeverity, String asDejaChannel	None (String asTextToPrint, Int aiSeverity)	0	papyrus	FO4 Debug.TraceStack; the Deja channel is dropped.
+Debug	TraceTransaction	new	global	None	String asTextToPrint, Int aiSeverity, String asDejaChannel		0	papyrus	Logs with Debug.Trace; the channel is ignored.
+Debug	TraceUser	changed	global	Bool	String asUserLog, String asTextToPrint, Int aiSeverity, String asDejaChannel	Bool (String asUserLog, String asTextToPrint, Int aiSeverity)	10	papyrus	FO4 Debug.TraceUser; the Deja channel is dropped.
+Debug	WorkshopBuildBlueprintRef	new	global	None	Int aiIndex		0	stub	Not available in Fallout 4. Does nothing.
+Debug	WorkshopExit	new	global	None			0	stub	Not available in Fallout 4. Does nothing.
+Debug	WorkshopPlaceBlueprintRef	new	global	None	Int aiIndex		0	stub	Not available in Fallout 4. Does nothing.
+Faction	GetOwningQuestInstance	new		questinstance			0	stub	Not available in Fallout 4. Returns None.
+Faction	IsInstancedFaction	new		Bool			0	papyrus	Always False in Fallout 4.
+Form	GetFormWeight	new		Float			0	native	The form's weight (TESWeightForm), 0.0 for forms without one.
+Form	GetReservingQuests	new		questinstance[]			0	stub	Not available in Fallout 4. Returns None.
+Form	IsReserved	new		Bool			0	stub	Not available in Fallout 4. Returns False.
+FormList	GetArray	new		form[]			0	papyrus	Every entry of the list, in order (GetAt over GetSize; Papyrus arrays hold at most 128).
+Furniture	GetMarkerCount	new		Int			0	native	Number of furniture markers on the base form.
+Furniture	IsMarkerEnabled	new		Bool	Int aMarker		0	native	True when the furniture enables marker aMarker (FURN marker flags, bits 0-23).
+Game	AddNuclearWeatherNukeTransition	new	global	None	String aNukeRampTexture		0	stub	Not available in Fallout 4. Does nothing.
+Game	AddNuclearWinterWeatherTransition	new	global	None	Float aStormLevel, weather aWeather, String aStormRampTexture		0	stub	Not available in Fallout 4. Does nothing.
+Game	FinalizeSettingStormFXData	new	global	None			0	stub	Not available in Fallout 4. Does nothing.
+Game	FindClosestActor	changed	global	actor	Float afX, Float afY, Float afZ, Float afRadius, actor aExclude, objectreference aRefrSpace	actor (Float afX, Float afY, Float afZ, Float afRadius)	1	native	Closest loaded actor to the point within the radius, skipping aExclude; with aRefrSpace only actors in the same interior cell or worldspace as it.
+Game	FindRandomActor	changed	global	actor	Float afX, Float afY, Float afZ, Float afRadius, actor aExclude, objectreference aRefrSpace	actor (Float afX, Float afY, Float afZ, Float afRadius)	1	native	Random loaded actor within the radius of the point, skipping aExclude; with aRefrSpace only actors in the same interior cell or worldspace as it.
+Game	ForceDisableSSRDirLight	new	global	None	Bool abDisableSSR, Bool abDisableDirLight		0	papyrus	FO4 ForceDisableSSRGodraysDirLight with god rays left on.
+Game	GetAllLocations	new	global	location[]			0	native	Every Location form loaded (TESDataHandler). Papyrus arrays above 128 entries are allowed for native returns.
+Game	GetDataFloat	new	global	Float	String asFilename, String asKey, Int aIndex		0	stub	Not available in Fallout 4. Returns 0.0.
+Game	GetDataFloats	new	global	Float[]	String asFilename, String asKey		0	stub	Not available in Fallout 4. Returns None.
+Game	GetDataInt	new	global	Int	String asFilename, String asKey, Int aIndex		0	stub	Not available in Fallout 4. Returns 0.
+Game	GetDataInts	new	global	Int[]	String asFilename, String asKey		0	stub	Not available in Fallout 4. Returns None.
+Game	GetDataString	new	global	String	String asFilename, String asKey, Int aIndex		0	stub	Not available in Fallout 4. Returns "".
+Game	GetDataStrings	new	global	String[]	String asFilename, String asKey		0	stub	Not available in Fallout 4. Returns None.
+Game	GetFormByEditorID	new	global	form	String editorId		0	native	The form with this editor ID. FO4 keeps editor IDs at runtime only for some form types (quests, globals, keywords, ...); others return None.
+Game	GetGameSettingBool	new	global	Bool	String asGameSetting		1	native	Value of a bool game setting (b-prefixed), False when absent.
+Game	GetGameSettingUInt	new	global	Int	String asGameSetting		0	native	Value of an unsigned game setting (u-prefixed), 0 when absent.
+Game	GetGameWorldType	new	global	Int			0	papyrus	Always 0 in Fallout 4: the main world.
+Game	GetLocalPlayer	new	global	player			51	papyrus	The player (Game.GetPlayer).
+Game	GetMatchingLocations	new	global	location[]	location ParentLocation, keyword[] WantedKeywords, keyword[] UnwantedKeywords, locationreftype[] WantedRefTypes, locationreftype[] UnwantedRefTypes, Bool MustFindAllWantedKeywords, Bool MustNotFindAnyUnwantedKeywords, Bool MustFindAllWantedRefTypes, Bool MustNotFindAnyUnwantedRefTypes, Int LimitOfLocationsToReturn		1	papyrus	Locations under ParentLocation (or all when None) filtered by keywords and location ref types, at most LimitOfLocationsToReturn (0 = no limit, max 128). A ref type matches when the location has any alive or dead ref of it.
+Game	LoadNuclearWinterTextureMaps	new	global	None	String[] aPaths		0	stub	Not available in Fallout 4. Does nothing.
+Game	RegisterQPMap	new	global	None	String asMapTexturePath, objectreference akRootObject		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetInChargen	changed	global	None	Bool abInChargen	None (Bool abDisableSaving, Bool abDisableWaiting, Bool abShowControlsDisabledMessage)	1	papyrus	FO4 SetInChargen: in chargen saving and waiting are disabled.
+Game	SetMapSpecificStormWallData	new	global	None	Float aStormWallHeight, Float aStormWallUVWidthMultiplier		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetNumStormFXData	new	global	None	Int aiNumEffects		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataDistancesAndPlacementModes	new	global	None	Float[] aMinDistancesA, Float[] aMaxDistancesA, Int[] aSpawningPlacementModesA		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataEvenPlacementOffsets	new	global	None	Float[] aEvenOrbitOffsetsA, Float[] aEvenRandomOffsetsA		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataFadeInOutDistances	new	global	None	Float[] aFadeInDistancesA, Float[] aFadeOutDistancesA		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataFireVertexAnim	new	global	None	Bool[] abVertexAnim, Float[] aWaveFreq, Float[] aWaveAmp, Float[] aShimmerFreq, Float[] aShimmerAmp, Float[] aGustFreq, Float[] aGustAmp, Float[] aOffsetScaleMin, Float[] aOffsetScaleMax, Float[] aOffsetTranslateMin, Float[] aOffsetTranslateMax		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataHeightOffsetsAndAppModes	new	global	None	Float[] aMinHeightOffsetsA, Float[] aMaxHeightOffsetsA, Int[] aHeightOffsetApplicationModesA		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataPreStormWallAlpha	new	global	None	Bool[] abPreStormWallAlpha		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataRotationAnglesAndAppModes	new	global	None	Float[] aMinRotationAnglesA, Float[] aMaxRotationAnglesA, Float[] aFixedHeadings, Int[] aRotationApplicationModesA		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataScalesAndAppModes	new	global	None	Float[] aMinScalesA, Float[] aMaxScalesA, Int[] aScalingApplicationModesA		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataSkyEffect	new	global	None	Bool[] abSkyEffect		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataSpawnMultipliers	new	global	None	Float[] aSpawnMultipliersA		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXDataVisualEffects	new	global	None	visualeffect[] aParticleEffectsA, Bool[] aInitiallyCulledA		0	stub	Not available in Fallout 4. Does nothing.
+Game	SetStormFXNumInstancesAndModes	new	global	None	Int[] aNumInstancesA, Int[] aInstanceModesA		0	stub	Not available in Fallout 4. Does nothing.
+ImageSpaceModifier	GetDuration	new		Float			0	native	See ActiveMagicEffect.GetDuration (one Var-typed function serves both).
+InputEnableLayer	Create	changed	global	InputEnableLayer	player player	InputEnableLayer ()	2	papyrus	FO4 InputEnableLayer.Create; the player parameter is ignored (one player).
+LeveledItem	HasForm	new		Bool	Form apForm		0	native	True when the form is a direct entry of the leveled list (base or script-added entries; nested lists are not searched).
+Location	AddKeyword	new		None	keyword akKeyword		0	native	Adds a keyword to the Location form (BGSKeywordForm). Runtime only: not written to the save.
+Location	CountActors	new		Int	keyword apRequiredLinkedRefKeyword, keyword apExcludeLinkedRefKeyword		0	native	Number of loaded actors in this location or its children, filtered by having / not having a linked ref with the keywords.
+Location	GetActors	new		actor[]	keyword apRequiredLinkedRefKeyword, keyword apExcludeLinkedRefKeyword		0	native	Loaded actors in this location or its children, filtered by having / not having a linked ref with the keywords.
+Location	GetActorsInInstancedLocation	new		actor[]	questinstance akQuestInstance, keyword apRequiredLinkedRefKeyword, keyword apExcludeLinkedRefKeyword		0	papyrus	FO4 locations are not instanced, so this is GetActors (the quest instance is ignored).
+Location	GetAllPlayersInInstancedLocation	new		player[]	questinstance akQuestInstance		0	papyrus	The player when inside this location (FO4 locations are not instanced).
+Location	GetMaxLevel	new		Int			0	pending	FO76 location level range; FO4 keeps levels on the encounter zone, which Location does not link back to. Pending.
+Location	GetMinLevel	new		Int			0	pending	FO76 location level range; FO4 keeps levels on the encounter zone, which Location does not link back to. Pending.
+Location	GetParentLocations	new		location[]	keyword akKeyword		0	native	This location's ancestors, nearest first, keeping those with akKeyword (all when None).
+Location	RemoveKeyword	new		None	keyword akKeyword		0	native	Removes a keyword from the Location form (BGSKeywordForm). Runtime only: not written to the save.
+Message	ClearHelpMessages	changed	global	None	player[] akReceivingPlayers	None ()	2	papyrus	FO4 ClearHelpMessages; receiving players are ignored.
+Message	ResetHelpMessage	changed	global	None	player[] akReceivingPlayers, String asEvent	None (String asEvent)	0	papyrus	FO4 ResetHelpMessage; receiving players are ignored.
+Message	Show	changed		None	player[] receivingPlayers, questinstance aQuestInstance, Float afArg1, Float afArg2, Float afArg3, Float afArg4, Float afArg5, Float afArg6, Float afArg7, Float afArg8, Float afArg9, form[] akReplacementForms	Int (Float afArg1, Float afArg2, Float afArg3, Float afArg4, Float afArg5, Float afArg6, Float afArg7, Float afArg8, Float afArg9)	0	papyrus	FO4 Message.Show with the nine arguments; waits for a message box button. Receiving players, quest instance and replacement forms are ignored.
+Message	ShowAsAnnounceMessage	new		None	player[] akReceivingPlayers		0	papyrus	Shows the message as Message.Show does; receiving players are ignored.
+Message	ShowAsHelpMessage	changed		None	player[] akReceivingPlayers, String asEvent, Int aiDurationSecs, Int aiIntervalSecs, Int aiMaxTimes, String asContext, Int aiPriority	None (String asEvent, Float afDuration, Float afInterval, Int aiMaxTimes, String asContext, Int aiPriority)	0	papyrus	FO4 ShowAsHelpMessage with the Int durations as seconds; receiving players are ignored.
+Message	UnshowAsHelpMessage	changed		None	player[] akReceivingPlayers	None ()	0	papyrus	FO4 UnshowAsHelpMessage; receiving players are ignored.
+MusicType	RemoveImmediately	new		None			0	papyrus	FO4 MusicType.Remove (FO4 has no separate immediate removal).
+ObjectReference	AddDynamicTerminalMenuItem	new		None	terminal akTemplateSource, Int aiTemplateIndex, Int aiItemID, form[] akTagReplacementForms		0	pending	FO76 runtime terminal menu items; needs terminal menu RE. Pending.
+ObjectReference	AddItem	changed		None	Form akItemToAdd, Int aiCount, Bool abSilent, Bool abInstancedForAll, player akPlayer, Int aiType	None (Form akItemToAdd, Int aiCount, Bool abSilent)	0	papyrus	FO4 AddItem; the instanced, receiving-player and add-type arguments are ignored.
+ObjectReference	AddMultipleTerminalTextReplacementDataForPlayer	new		None	String[] asTokenLabels, form[] akForms, player akPlayer		0	papyrus	AddTextReplacementData for each label/form pair (one player, so the player parameter is ignored).
+ObjectReference	AddMultipleTerminalTextReplacementValueForPlayer	new		None	String[] asTokenLabels, Float[] aValue, player akPlayer		0	papyrus	Single player: AddMultipleTextReplacementValue (akPlayer is ignored).
+ObjectReference	AddMultipleTextReplacementData	new		None	String[] asTokenLabels, form[] akForms		0	papyrus	AddTextReplacementData for each label/form pair.
+ObjectReference	AddMultipleTextReplacementValue	new		None	String[] asTokenLabels, Float[] aValues		0	papyrus	AddTextReplacementValue for each label/value pair.
+ObjectReference	AddTerminalTextReplacementDataForPlayer	new		None	String asTokenLabel, Form akForm, player akPlayer		0	papyrus	AddTextReplacementData (one player, so the player parameter is ignored).
+ObjectReference	AddTerminalTextReplacementValueForPlayer	new		None	String asTokenLabel, Float aValue, player akPlayer		0	papyrus	Single player: AddTextReplacementValue (akPlayer is ignored).
+ObjectReference	AddTextReplacementValue	new		None	String asTokenLabel, Float aValue		0	papyrus	Numeric text replacement: the label maps to a runtime GlobalVariable holding aValue, which <Token.Value=Label> (two decimals) and <Token.ValueInt=Label> print. Runtime globals are not saved, so the token is empty after a load until the script sets it again.
+ObjectReference	ClearDynamicTerminalMenuItems	new		None	terminal akTemplateSource		0	pending	FO76 runtime terminal menu items; needs terminal menu RE. Pending.
+ObjectReference	ClearHolotape	new		None			0	pending	FO76 clears a holotape player; FO4 holotape playback RE pending.
+ObjectReference	CountActorsLinkedToMe	changed		Int	keyword apLinkKeyword, keyword apExcludeKeyword, Bool aIncludeDisabledRefs	Int (keyword apLinkKeyword, keyword apExcludeKeyword)	0	papyrus	FO4 CountActorsLinkedToMe; the include-disabled flag is ignored.
+ObjectReference	CountRefsLinkedToMe	changed		Int	keyword apLinkKeyword, keyword apExcludeKeyword, Bool aIncludeDisabledRefs	Int (keyword apLinkKeyword, keyword apExcludeKeyword)	0	papyrus	FO4 CountRefsLinkedToMe; the include-disabled flag is ignored.
+ObjectReference	Equip	new		None	Bool abPreventRemoval, Bool abSilent		0	papyrus	Equips this inventory item on the actor holding it (FO4 GetContainer + EquipItem of its base form, which may pick another instance of the same base).
+ObjectReference	FindAllReferencesWithKeyword	changed		objectreference[]	Form akKeywordOrList, Float afRadius, Bool aMustHaveAll	objectreference[] (Form akKeywordOrList, Float afRadius)	0	papyrus	FO4 FindAllReferencesWithKeyword; with aMustHaveAll and a FormList of keywords, keeps only references having every keyword.
+ObjectReference	FindClosestReferenceOfAnyTypeInList	new		ObjectReference	formlist arBaseObjects, Float afRadius		0	papyrus	FO4 Game.FindClosestReferenceOfAnyTypeInListFromRef around this reference.
+ObjectReference	FindClosestReferenceOfType	new		ObjectReference	Form arBaseObject, Float afRadius		0	papyrus	FO4 Game.FindClosestReferenceOfTypeFromRef around this reference.
+ObjectReference	FindClosestValidReferenceOfType	new		ObjectReference	Form arBaseObject, Float afRadius		0	papyrus	Closest enabled, undeleted reference of the type around this reference (FO4 Game.FindAllReferencesOfType plus filtering).
+ObjectReference	FindRandomReferenceOfAnyTypeInList	new		ObjectReference	formlist arBaseObjects, Float afRadius		0	papyrus	FO4 Game.FindRandomReferenceOfAnyTypeInListFromRef around this reference.
+ObjectReference	FindRandomReferenceOfType	new		ObjectReference	Form arBaseObject, Float afRadius		0	papyrus	FO4 Game.FindRandomReferenceOfTypeFromRef around this reference.
+ObjectReference	FindRandomReferenceWithKeyword	new		ObjectReference	Form akKeywordOrList, Float afRadius, Bool aMustHaveAll		0	papyrus	Random reference from FindAllReferencesWithKeyword; aMustHaveAll: a keyword list must match in full.
+ObjectReference	ForceActorDecay	new		None			0	stub	Not available in Fallout 4. Does nothing.
+ObjectReference	ForceSwapModelOnClient	new		None	ObjectReference akRefrWithNewModel		0	stub	Not available in Fallout 4. Does nothing.
+ObjectReference	GetActivateParents	new		objectreference[]			0	native	The references that activate this one (ExtraActivateRef parent list).
+ObjectReference	GetActorCause	new		actor			0	native	The actor recorded as the cause of this reference (a placed explosion, hazard or projectile), or None.
+ObjectReference	GetActorsLinkedToMe	changed		actor[]	keyword apLinkKeyword, keyword apExcludeKeyword, Bool aIncludeDeletedRefs, Bool aIncludeDisabledRefs, Bool aIncludeDeadActors	actor[] (keyword apLinkKeyword, keyword apExcludeKeyword)	0	papyrus	FO4 GetActorsLinkedToMe, without dead actors unless aIncludeDeadActors; the deleted and disabled flags are ignored.
+ObjectReference	GetArrayOfDamagingActors	new		actor[]	Float afMinDamage, Bool abAsPercent		0	stub	Not available in Fallout 4. Returns None.
+ObjectReference	GetBuiltBy	new		player			0	papyrus	Single player: the player for references created in a workshop (created at run time and linked to a workshop), else None.
+ObjectReference	GetComponentCount	changed		Int	Form akItem, Bool abIncludeStash	Int (Form akItem)	0	papyrus	FO4 GetComponentCount; with abIncludeStash on the player, plus the stash box (B21 Stash).
+ObjectReference	GetContainerSearched	new		Bool			0	pending	Needs the searched flag on containers; RE pending.
+ObjectReference	GetCurrentScene	changed		sceneinstance		scene ()	0	papyrus	FO4 GetCurrentScene.
+ObjectReference	GetDestructibleHealthPercent	new		Float			0	native	Current destructible health over its maximum (0.0-1.0; ExtraObjectHealth / BGSDestructibleObjectForm health): 1.0 until first damaged, 0.0 for references without destruction data.
+ObjectReference	GetEncounterZone	changed		location		encounterzone ()	0	papyrus	The reference's current location.
+ObjectReference	GetFactionRank	new		Int	faction akFaction		0	papyrus	Faction rank when the reference is an actor, otherwise -2 (FO4's not-in-faction value).
+ObjectReference	GetFurnitureMarkerUser	new		actor	Int aiMarker, Bool abIgnoreReserved		0	native	The loaded actor using this furniture marker (see GetFurnitureUsers), or None.
+ObjectReference	GetFurnitureUsers	new		actor[]	Bool abIgnoreReserved		0	native	Loaded actors sitting in this furniture (AIProcess occupied furniture); with abIgnoreReserved False also those on their way to it.
+ObjectReference	GetHighestItemCountKeywords	new		Int	formlist akKeywords, Bool abMustMatchAll		0	native	Largest single-item count among inventory items whose base has all (abMustMatchAll) or any of the keywords.
+ObjectReference	GetIgnorePlayerDamage	new		Bool			0	stub	Not available in Fallout 4. Returns False.
+ObjectReference	GetItemCount	changed		Int	Form akItem, Bool abIncludeStash	Int (Form akItem)	0	papyrus	FO4 GetItemCount; with abIncludeStash on the player, plus the stash box (B21 Stash).
+ObjectReference	GetItemCountKeywords	new		Int	formlist akKeywords, Bool abMustMatchAll		0	native	Total count of inventory items whose base has all (abMustMatchAll) or any of the keywords.
+ObjectReference	GetItemFormsWithKeywords	new		form[]	formlist akKeywords, Bool abMustMatchAll, player akPlayer		0	native	Base forms of inventory items with all (abMustMatchAll) or any of the keywords; the player parameter is ignored.
+ObjectReference	GetKeypadCodeLength	new		Int			0	native	Digits the keypad's code takes; 0 unless a mod supplies it.
+ObjectReference	GetLocationsWithinRange	new		location[]	Float afRange, formlist apIncludeList, formlist apExcludeList		0	pending	Needs location bounds/markers. Pending.
+ObjectReference	GetNearbyPlayers	new		player[]	Float findRange		0	papyrus	The player when within findRange of this reference (one player).
+ObjectReference	GetOutfit	new		outfit			0	native	For an actor, its base's default outfit; None for other references.
+ObjectReference	GetParentRegion	new		region	Bool aOnlyStatic		0	stub	Not available in Fallout 4. Returns None.
+ObjectReference	GetRefsLinkedToMe	changed		objectreference[]	keyword apLinkKeyword, keyword apExcludeKeyword, Bool aIncludeDisabledRefs	objectreference[] (keyword apLinkKeyword, keyword apExcludeKeyword)	0	papyrus	FO4 GetRefsLinkedToMe; the include-disabled flag is ignored.
+ObjectReference	GetSimpleNetworkState	new		Int			0	stub	Not available in Fallout 4. Returns 0.
+ObjectReference	GetSyncAnimationProgress	new		Float			0	stub	Not available in Fallout 4. Returns 0.0.
+ObjectReference	GetWorkshop	new		ObjectReference			0	papyrus	The workshop this reference is linked to with WorkshopItemKeyword (Fallout4.esm 0x054BA6), or None.
+ObjectReference	GetWorkshopClaimant	new		player			0	papyrus	Single player: the player when this workshop's WorkshopScript says OwnedByPlayer, else None (claimant and owner are the same player).
+ObjectReference	GetWorkshopOwner	new		player			0	papyrus	Single player: the player when this workshop's WorkshopScript says OwnedByPlayer, else None.
+ObjectReference	HasActivateParents	new		Bool			0	papyrus	True when another reference activates this one (see GetActivateParents).
+ObjectReference	InstanceHasKeyword	new		Bool	keyword apKeyword		0	papyrus	FO4 HasKeyword, which already checks the reference's own and instance keywords.
+ObjectReference	IsAPlayer	new		Bool			0	papyrus	True for the player.
+ObjectReference	IsDetachedCamp	new		Bool			0	stub	Not available in Fallout 4. Returns False.
+ObjectReference	IsDispenserItem	new		Bool			0	stub	Not available in Fallout 4. Returns False.
+ObjectReference	IsInFaction	new		Bool	faction akFaction		0	papyrus	Faction membership when the reference is an actor, otherwise False.
+ObjectReference	IsInNukeZone	new		Bool			0	native	True inside a live nuke blast zone; False unless a mod supplies it.
+ObjectReference	IsInShelter	new		Bool			0	stub	Not available in Fallout 4. Returns False.
+ObjectReference	IsLocalPlayer	new		Bool			0	papyrus	True for the player.
+ObjectReference	IsLockBroken	changed		Bool	actor akActor	Bool ()	0	papyrus	FO4 IsLockBroken; the actor parameter is ignored (FO4 locks break for everyone).
+ObjectReference	IsMapMarkerVisible	changed		Bool	player akPlayer	Bool ()	0	papyrus	FO4 IsMapMarkerVisible; the player parameter is ignored.
+ObjectReference	IsProducer	new		Bool			0	stub	Not available in Fallout 4. Returns False.
+ObjectReference	IsSpellTarget	new		Bool	Form akMagicItemForm		0	native	True when an active (not dispelled or inactive) effect on the actor comes from the spell, potion, enchantment or ingredient.
+ObjectReference	MarkQPClientDataInitializationComplete	new		None			0	stub	Not available in Fallout 4. Does nothing.
+ObjectReference	MoveNukeTo	new		None	Float afX, Float afY, Float afZ		0	stub	Not available in Fallout 4. Does nothing.
+ObjectReference	PlaceActorAtMe	changed		actor	actorbase akActorToPlace, Int aiLevelMod, location akZone, Bool abForcePersist, Bool abInitiallyDisabled, Bool abDeleteWhenAble	actor (actorbase akActorToPlace, Int aiLevelMod, encounterzone akZone)	0	papyrus	FO4 PlaceActorAtMe with no encounter zone. With persist, disabled or delete flags it uses PlaceAtMe, which keeps the flags but not the level modifier.
+ObjectReference	PlaceAtMe	changed		ObjectReference	Form akFormToPlace, Int aiCount, Bool abForcePersist, Bool abInitiallyDisabled, Bool abDeleteWhenAble, Bool abDisableHavokInitially, alias akAliasToFill	ObjectReference (Form akFormToPlace, Int aiCount, Bool abForcePersist, Bool abInitiallyDisabled, Bool abDeleteWhenAble)	0	papyrus	FO4 PlaceAtMe; when akAliasToFill is a ReferenceAlias it is forced to the new reference. abDisableHavokInitially is ignored.
+ObjectReference	ProcessTrapHit	changed		None	ObjectReference akTrap, Float afDamage, Float afPushback, Float afXVel, Float afYVel, Float afZVel, Float afXPos, Float afYPos, Float afZPos, Int aeMaterial, Int aiStagger	None (ObjectReference akTrap, Float afDamage, Float afPushback, Float afXVel, Float afYVel, Float afZVel, Float afXPos, Float afYPos, Float afZPos, Int aeMaterial, Float afStagger)	0	papyrus	FO4 ProcessTrapHit.
+ObjectReference	ReleaseToHavok	new		Bool	Bool aHasGravity, Bool aAllowActivate		0	papyrus	Gives the reference dynamic physics (FO4 SetMotionType(Motion_Dynamic)); aHasGravity is ignored.
+ObjectReference	RemoveComponents	changed		Int	component akComponent, Int aiCount, Bool abSilent	None (component akComponent, Int aiCount, Bool abSilent)	0	papyrus	FO4 RemoveComponents, returning how many were removed.
+ObjectReference	RemoveItem	changed		Int	Form akItemToRemove, Int aiCount, Bool abSilent, ObjectReference akOtherContainer, Bool abIncludeStash	None (Form akItemToRemove, Int aiCount, Bool abSilent, ObjectReference akOtherContainer)	0	papyrus	FO4 RemoveItem, returning how many were removed. With abIncludeStash on the player, what the inventory lacks comes from the stash box (B21 Stash).
+ObjectReference	RemoveItemByComponent	changed		Int	Form akComponentToRemove, Int aiCount, Bool abSilent, ObjectReference akOtherContainer	None (Form akComponentToRemove, Int aiCount, Bool abSilent, ObjectReference akOtherContainer)	0	papyrus	FO4 RemoveItemByComponent, returning how many components were removed.
+ObjectReference	Repair	changed		None	Float aPercentage	None ()	0	papyrus	FO4 Repair: restores full health; the percentage is ignored.
+ObjectReference	Say	changed		Bool	topic akTopicToSay, questinstance akQuestInstance, actor akActorToSpeakAs, ObjectReference akTarget, player[] akValidListeners	None (topic akTopicToSay, actor akActorToSpeakAs, Bool abSpeakInPlayersHead, ObjectReference akTarget)	0	papyrus	FO4 Say; the quest instance and listener list are ignored. Returns True.
+ObjectReference	SayAndWait	new		Bool	topic akTopicToSay, questinstance akQuestInstance, actor akActorToSpeakAs, ObjectReference akTarget, player[] akValidListeners		0	papyrus	FO4 Say, then waits until the speaker stops talking. The quest instance and listener list are ignored. Returns True.
+ObjectReference	SayCustom	changed		Bool	keyword akKeywordToSay, actor akActorToSpeakAs, ObjectReference akTarget, player[] akValidListeners	None (keyword akKeywordToSay, actor akActorToSpeakAs, Bool abSpeakInPlayersHead, ObjectReference akTarget)	0	papyrus	FO4 SayCustom; the listener list is ignored. Returns True.
+ObjectReference	SayCustomAndWait	new		Bool	keyword akKeywordToSay, actor akActorToSpeakAs, ObjectReference akTarget, player[] akValidListeners		0	papyrus	FO4 SayCustom, then waits until the speaker stops talking. The listener list is ignored. Returns True.
+ObjectReference	SetIsWorkshopItem	new		None	ObjectReference akWorkshop, Bool abValue		0	papyrus	Links (abValue True) or unlinks this reference to the workshop with WorkshopItemKeyword, as FO4 workshop items are.
+ObjectReference	SetOpenState	new		None	Bool abOpen, Bool abSnap		0	papyrus	FO4 SetOpen; the snap flag is ignored, so the animation always plays.
+ObjectReference	SetOverrideName	new		None	message aName		0	native	Shows the message's title as this reference's name; None restores the base name.
+ObjectReference	TranslateToLocal	new		None	Float afX, Float afY, Float afZ, Float afAngleX, Float afAngleY, Float afAngleZ, Float afSpeed, Float afMaxRotationSpeed		0	pending	Semantics of the local frame (parent vs own axes) unverified; RE pending.
+ObjectReference	UpdateAlphaGroupBounds	new		None			0	stub	Not available in Fallout 4. Does nothing.
+ObjectReference	UsesCellBasedNetworkingOptimization	new		Bool			0	stub	Not available in Fallout 4. Returns False.
+Perk	DoFanFare	new		None	player akPlayer		0	papyrus	Shows the perk's Vault Boy animation on the HUD (FO4 Game.ShowPerkVaultBoyOnHUD with the perk's SWF); akPlayer is ignored.
+PerkCard	GetLevelRequirement	new-script		Int			0	stub	Not available in Fallout 4. Returns 0.
+PerkCard	GetNumRanks	new-script		Int			0	stub	Not available in Fallout 4. Returns 0.
+PerkCard	GetPerk	new-script		perk	Int aSex, Int aRank		0	stub	Not available in Fallout 4. Returns None.
+PerkCard	GetPerkPointCost	new-script		Int	Int aRank		0	stub	Not available in Fallout 4. Returns 0.
+PerkCard	GetScrapValue	new-script		Int	Int aRank		0	stub	Not available in Fallout 4. Returns 0.
+PerkCard	GetSpecialCategory	new-script		Int			0	stub	Not available in Fallout 4. Returns 0.
+Player	AdvanceSkill	new-script		None	String asSkillName, Float afMagnitude		0	papyrus	FO4 Game.AdvanceSkill.
+Player	FastTravel	new-script		Bool	objectreference akDestination, Bool abMakeSoloInstance		0	papyrus	FO4 Game.FastTravel; the solo-instance flag is ignored. Returns True.
+Player	ForceFirstPerson	new-script		None			0	papyrus	FO4 Game.ForceFirstPerson.
+Player	ForceThirdPerson	new-script		None			0	papyrus	FO4 Game.ForceThirdPerson.
+Player	GetBountyState	new-script		Int			0	papyrus	Always 0 in Fallout 4.
+Player	GetCapsAmount	new-script		Int			0	papyrus	Caps the player carries (GetItemCount of Game.GetCaps()).
+Player	GetFollowers	new-script		actor[]			0	papyrus	FO4 Game.GetPlayerFollowers.
+Player	GetHeadingToStormZoneCenter	new-script		Float			0	stub	Not available in Fallout 4. Returns 0.0.
+Player	GetHighestLevelAchieved	new-script		Int			0	papyrus	FO4 levels never drop, so the current level.
+Player	GetLastRiddenHorse	new-script		Actor			0	papyrus	FO4 Game.GetPlayersLastRiddenHorse.
+Player	GetRadioFrequency	new-script		Float			0	papyrus	FO4 Game.GetPlayerRadioFrequency.
+Player	HasSeenBabylonTutorial	new-script		Bool	Int aiIndex		0	stub	Not available in Fallout 4. Returns False.
+Player	HasSeenTutorial	new-script		Bool	Int aiTutorialIndex		0	pending	Needs persistent per-index flags (co-save). Pending.
+Player	HasSpawnedIntoBabylonGame	new-script		Bool			0	stub	Not available in Fallout 4. Returns False.
+Player	IncrementSkill	new-script		None	actorvalue akActorValue, Int aiCount		0	papyrus	FO4 Game.IncrementSkill.
+Player	IncrementStat	new-script		None	String asStatName, Int aiModAmount		0	papyrus	FO4 Game.IncrementStat.
+Player	IsActivateControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsActivateControlsEnabled.
+Player	IsCamSwitchControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsCamSwitchControlsEnabled.
+Player	IsConnected	new-script		Bool			0	papyrus	Always True in Fallout 4.
+Player	IsFactionEnemy	new-script		Bool	faction arFaction		0	papyrus	FO4 Faction.IsPlayerEnemy.
+Player	IsFastTravelControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsFastTravelControlsEnabled.
+Player	IsFavoritesControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsFavoritesControlsEnabled.
+Player	IsFightingControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsFightingControlsEnabled.
+Player	IsInRadioRange	new-script		Bool	Float afFrequency, questinstance akQuestInstance		0	papyrus	FO4 Game.IsPlayerInRadioRange; the quest instance is ignored.
+Player	IsInsideStormZone	new-script		Bool	Float extraRadius		0	stub	Not available in Fallout 4. Returns False.
+Player	IsInVATS	new-script		Bool			0	native	True while the VATS menu is open.
+Player	IsInventoryWeightBelowAbsoluteLimit	new-script		Bool			0	papyrus	Always True in Fallout 4.
+Player	IsJournalControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsJournalControlsEnabled.
+Player	IsJumpingControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsJumpingControlsEnabled.
+Player	IsListeningToRadioFrequency	new-script		Bool	Float afFrequency, questinstance akQuestInstance		0	papyrus	FO4 Game.IsPlayerListening; the quest instance is ignored.
+Player	IsLookingControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsLookingControlsEnabled.
+Player	IsMenuControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsMenuControlsEnabled.
+Player	IsMovementControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsMovementControlsEnabled.
+Player	IsNewCharacter	new-script	global	Bool			2	papyrus	True while the player is still level 1 (FO4 keeps no first-spawn flag).
+Player	IsPacifist	new-script		Bool			0	papyrus	Always True in Fallout 4.
+Player	IsPVPFlagged	new-script		Bool			0	papyrus	Always False in Fallout 4.
+Player	IsRadioOn	new-script		Bool			0	papyrus	FO4 Game.IsPlayerRadioOn.
+Player	IsSneakingControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsSneakingControlsEnabled.
+Player	IsVATSControlsEnabled	new-script		Bool			0	papyrus	FO4 Game.IsVATSControlsEnabled.
+Player	IsVisitor	new-script		Bool			0	papyrus	Always False in Fallout 4.
+Player	QueryStat	new-script		Int	String asStat		0	papyrus	FO4 Game.QueryStat.
+Player	RadioSignalTrackerStart	new-script		Bool	objectreference akTransmitter, objectreference[] akTargets, form akSoundList, Float afPulseIntervalSeconds, Float afOuterRadius, Float afInnerRadius, questinstance akQuestInstance, Int QuestObjectiveID, Float auBuffer, Bool abShowInfoOutsideRange		0	pending	FO76 radio signal tracker HUD; no FO4 system. Pending design.
+Player	RadioSignalTrackerStop	new-script		None	objectreference akTransmitter		0	pending	FO76 radio signal tracker HUD; no FO4 system. Pending design.
+Player	RadioSignalTrackerUpdate	new-script		Bool	objectreference akTransmitter, objectreference[] akTargets, form akSoundList, Float afPulseIntervalSeconds, Float afOuterRadius, Float afInnerRadius, questinstance akQuestInstance, Int QuestObjectiveID, Float auBuffer, Bool abShowInfoOutsideRange		0	pending	FO76 radio signal tracker HUD; no FO4 system. Pending design.
+Player	Revive	new-script		None	Player arTarget, Bool abUseAltHealitem		0	papyrus	Resurrects the actor when it is dead.
+Player	SetAIDriven	new-script		None	Bool abAIDriven		0	papyrus	FO4 Game.SetPlayerAIDriven.
+Player	SetCameraTarget	new-script		None	Actor arTarget		0	papyrus	FO4 Game.SetCameraTarget.
+Player	SetFactionEnemy	new-script		None	faction arFaction, Bool abIsEnemy		0	papyrus	FO4 Faction.SetPlayerEnemy.
+Player	SetOnElevator	new-script		None	Bool abOnElevator		0	papyrus	FO4 Game.SetPlayerOnElevator.
+Player	SetReportCrime	new-script		None	Bool abReportCrime		0	papyrus	FO4 Game.SetPlayerReportCrime.
+Player	SetSeenBabylonTutorial	new-script		None	Int aiIndex, Bool abSeen		0	stub	Not available in Fallout 4. Does nothing.
+Player	SetSeenTutorial	new-script		None	Int aiTutorialIndex, Bool abSeen		0	pending	Needs persistent per-index flags (co-save). Pending.
+Player	SetSittingRotation	new-script		None	Float afValue		0	papyrus	FO4 Game.SetSittingRotation.
+Player	ShakeCamera	new-script	global	None	objectreference akSource, Float afStrength, Float afDuration		15	papyrus	FO4 Game.ShakeCamera.
+Player	ShakeController	new-script	global	None	Float afSmallMotorStrength, Float afBigMotorStreangth, Float afDuration		14	papyrus	FO4 Game.ShakeController.
+Player	ShowAtomicShopMenu	new-script	global	None	String akBiEvent, keyword akCategory		0	stub	Not available in Fallout 4. Does nothing.
+Player	ShowCompanionNameMenu	new-script	global	None	Actor aCompanion		1	stub	Not available in Fallout 4. Does nothing.
+Player	ShowInsufficientOverseerRankMessage	new-script		None	Float requiredOSRank, Float currentOSRank		0	stub	Not available in Fallout 4. Does nothing.
+Player	ShowPerksMenu	new-script	global	None			1	native	Opens the perk chart (LevelUpMenu).
+Player	ShowRaceMenu	new-script		None	Int uiMode, objectreference akMenuSpouseFemale, objectreference akMenuSpouseMale, objectreference akVendor		0	papyrus	FO4 Game.ShowRaceMenu with this player as the menu target.
+Player	ShowSelfieMenu	new-script	global	None			1	native	Opens photo mode; does nothing unless a mod supplies it.
+Player	ShowSpecialBuildsMenu	new-script	global	None	objectreference akSource		1	stub	Not available in Fallout 4. Does nothing.
+Player	ShowSPECIALMenu	new-script		None			0	papyrus	FO4 Game.ShowSPECIALMenu.
+Player	ShowTrainingMenu	new-script		None	Actor aTrainer		0	papyrus	FO4 Game.ShowTrainingMenu.
+Player	SpawnPickRandomPoint	new-script	global	None			0	stub	Not available in Fallout 4. Does nothing.
+Player	TravelToExpeditionLocation	new-script		None	location akLocation		0	stub	Not available in Fallout 4. Does nothing.
+Player	TriggerScreenBlood	new-script		None	Int aiValue		0	papyrus	FO4 Game.TriggerScreenBlood.
+Player	TurnRadioOn	new-script		None	Bool abRadioOn		0	papyrus	FO4 Game.TurnPlayerRadioOn.
+Player	UsingGamepad	new-script		Bool			0	papyrus	FO4 Game.UsingGamepad.
+QuickPlayContext	GetPlayerScore	new-script		Float	player akActor, keyword akScore		0	stub	Not available in Fallout 4. Returns 0.0.
+QuickPlayContext	GetPlayersOnTeam	new-script		player[]	Int aTeamIndex		0	stub	Not available in Fallout 4. Returns None.
+QuickPlayContext	GetTeam	new-script		Int	player akActor		0	stub	Not available in Fallout 4. Returns 0.
+QuickPlayContext	GetTeamCount	new-script		Int			0	stub	Not available in Fallout 4. Returns 0.
+QuickPlayContext	GetTeamScore	new-script		Float	Int aTeamIndex, keyword akScore		0	stub	Not available in Fallout 4. Returns 0.0.
+ScriptObject	AddLocationChangeEventFilter	new		None	ScriptObject akFilter		0	pending	FO76 location-change filters; needs VM event registration RE. Pending.
+ScriptObject	CancelTimerAbsoluteTime	new		None	Int aiTimerID		0	pending	Absolute/time-point timers fire FO76 events FO4 lacks; needs a native timer that calls back. Pending.
+ScriptObject	CancelTimerTimePointTime	new		None	Int aiTimerID		0	pending	See CancelTimerAbsoluteTime. Pending.
+ScriptObject	LockAcquire	new		None	Int aiLockid		0	papyrus	Blocks until this script object holds lock aiLockid (one holder per object and id; polled every 0.05 s).
+ScriptObject	LockRelease	new		None	Int aiLockid		0	papyrus	Releases lock aiLockid held by this script object (see LockAcquire).
+ScriptObject	ModTimer	new		None	Float afModAmount, Int aiTimerID		0	pending	Needs the VM timer table (modify a running timer); RE pending.
+ScriptObject	ModTimerAbsoluteTime	new		None	Float afModAmount, Int aiTimerID		0	pending	Needs the VM timer table; RE pending.
+ScriptObject	ModTimerGameTime	new		None	Float afModAmount, Int aiTimerID		0	pending	Needs the VM timer table; RE pending.
+ScriptObject	PauseTimer	new		None	Int aiTimerID, Bool abPause		0	pending	Needs the VM timer table; RE pending.
+ScriptObject	PauseTimerGameTime	new		None	Int aiTimerID, Bool abPause		0	pending	Needs the VM timer table; RE pending.
+ScriptObject	RegisterAllPlayersForDistanceGreaterThanEvent	new		None	ScriptObject akObj1, Float afDistance		0	papyrus	FO4 RegisterForDistanceGreaterThanEvent between the player and akObj1; akSelf receives OnDistanceGreaterThan.
+ScriptObject	RegisterAllPlayersForDistanceLessThanEvent	new		None	ScriptObject akObj1, Float afDistance		0	papyrus	FO4 RegisterForDistanceLessThanEvent between the player and akObj1; akSelf receives OnDistanceLessThan.
+ScriptObject	RegisterForAllPlayersEvents	new		Bool	String asEventName		0	pending	Papyrus RegisterForRemoteEvent needs a literal event name; needs a native remote-event registration. Pending.
+ScriptObject	RegisterForChallengeCompleteEvent	new		None	challenge akChallenge, player akPlayer		0	papyrus	Calls OnChallengeComplete(Form akChallenge, Actor akPlayer) on this script when the player completes the challenge (None: any); needs B21 Challenges. Registrations last for the game session, not the save.
+ScriptObject	RegisterForDamageDealtEvent	new		None	ScriptObject akAggressor, ScriptObject akTargetFilter, form akSourceFilter, form akProjectileFilter, Int aiPowerFilter, Int aiSneakFilter, Int aiBashFilter, Int aiBlockFilter, Int aiCritFilter, Bool abMatch		0	pending	FO76 damage-dealt event (aggressor side); needs a hit hook that sends OnDamageDealt. Pending.
+ScriptObject	RegisterForHitEvent	changed		None	ScriptObject akTarget, ScriptObject akAggressorFilter, form akSourceFilter, form akProjectileFilter, Int aiPowerFilter, Int aiSneakFilter, Int aiBashFilter, Int aiBlockFilter, Int aiCritFilter, Bool abMatch	None (ScriptObject akTarget, ScriptObject akAggressorFilter, form akSourceFilter, form akProjectileFilter, Int aiPowerFilter, Int aiSneakFilter, Int aiBashFilter, Int aiBlockFilter, Bool abMatch)	0	fo4	Call FO4 ScriptObject.RegisterForHitEvent (drop the trailing aiCritFilter; the decompiler already does). The name belongs to ScriptObject, so no script can redeclare it.
+ScriptObject	RegisterForHitEventFromAllPlayers	new		None	ScriptObject akTarget, form akSourceFilter, form akProjectileFilter, Int aiPowerFilter, Int aiSneakFilter, Int aiBashFilter, Int aiBlockFilter, Int aiCritFilter, Bool abMatch		0	papyrus	FO4 RegisterForHitEvent with the player as aggressor; the crit filter is ignored.
+ScriptObject	RegisterForMessageBoxPressEvent	new		None	message akMessage		0	stub	Not available in Fallout 4. Does nothing.
+ScriptObject	RegisterForPlayerConnectionEvent	new		None	player[] akPlayerFilter		0	stub	Not available in Fallout 4. Does nothing.
+ScriptObject	RegisterForPlayerWorkshopObjectPlaced	new		None	player akTarget		0	pending	Maps to WorkshopScript OnWorkshopObjectPlaced remote events, which need the workshop ref. Pending.
+ScriptObject	RegisterForPlayerWorkshopObjectRemoved	new		None	player akTarget		0	pending	See RegisterForPlayerWorkshopObjectPlaced. Pending.
+ScriptObject	RegisterForSyncAnimProgress	new		None	objectreference akAnimatingObject, String asProgressVariableName, Float afTargetValue, Int aiEventID, Bool abIsIncreasing		0	stub	Not available in Fallout 4. Does nothing.
+ScriptObject	RegisterForTrackedStatsEvent	changed		None	String asStat, Int aiThreshold, player akRegisteringPlayer, Bool abRegisterForChangeOnly	None (String asStat, Int aiThreshold)	0	fo4	Call FO4 ScriptObject.RegisterForTrackedStatsEvent without the player/change-only arguments. The name belongs to ScriptObject, so no script can redeclare it.
+ScriptObject	RemoveAllLocationChangeEventFilters	new		None			0	pending	See AddLocationChangeEventFilter. Pending.
+ScriptObject	RemoveLocationChangeEventFilter	new		None	ScriptObject akFilter		0	pending	See AddLocationChangeEventFilter. Pending.
+ScriptObject	SendRMIToServer	new		None	String asFuncName, Var[] aParams		0	papyrus	Calls the function on akSelf (CallFunctionNoWait).
+ScriptObject	StartTimerAbsoluteTime	new		None	Float afInterval, Int aiTimerID		0	pending	See CancelTimerAbsoluteTime. Pending.
+ScriptObject	StartTimerTimePointTime	new		None	Int aiMinute, Int aiHour, Int aiDay, Int aiDayOfWeek, Int aiMonth, Int aiYear, Int aiTimerID		0	pending	See CancelTimerAbsoluteTime. Pending.
+ScriptObject	UnregisterAllPlayersForDistanceEvents	new		None	ScriptObject akObj1		0	papyrus	FO4 UnregisterForDistanceEvents between the player and akObj1.
+ScriptObject	UnregisterForAllChallengeCompleteEvents	new		None			0	papyrus	Removes every RegisterForChallengeCompleteEvent registration of this script.
+ScriptObject	UnregisterForAllDamageDealtEvents	new		None	ScriptObject akAggressor		0	pending	See RegisterForDamageDealtEvent. Pending.
+ScriptObject	UnregisterForAllMessageBoxPressEvents	new		None			0	stub	Not available in Fallout 4. Does nothing.
+ScriptObject	UnregisterForAllPlayersEvents	new		None	String asEventName		0	pending	See RegisterForAllPlayersEvents. Pending.
+ScriptObject	UnregisterForAllPlayerWorkshopEvents	new		None			0	pending	See RegisterForPlayerWorkshopObjectPlaced. Pending.
+ScriptObject	UnregisterForAllSyncAnimProgress	new		None			0	stub	Not available in Fallout 4. Does nothing.
+ScriptObject	UnregisterForChallengeCompleteEvent	new		None	challenge akChallenge, player akPlayer		0	papyrus	Removes one RegisterForChallengeCompleteEvent registration.
+ScriptObject	UnregisterForDamageDealtEvent	new		None	ScriptObject akTarget, ScriptObject akAggressorFilter, form akSourceFilter, form akProjectileFilter, Int aiPowerFilter, Int aiSneakFilter, Int aiBashFilter, Int aiBlockFilter, Int aiCritFilter, Bool abMatch		0	pending	See RegisterForDamageDealtEvent. Pending.
+ScriptObject	UnregisterForHitEvent	changed		None	ScriptObject akTarget, ScriptObject akAggressorFilter, form akSourceFilter, form akProjectileFilter, Int aiPowerFilter, Int aiSneakFilter, Int aiBashFilter, Int aiBlockFilter, Int aiCritFilter, Bool abMatch	None (ScriptObject akTarget, ScriptObject akAggressorFilter, form akSourceFilter, form akProjectileFilter, Int aiPowerFilter, Int aiSneakFilter, Int aiBashFilter, Int aiBlockFilter, Bool abMatch)	0	fo4	Call FO4 ScriptObject.UnregisterForHitEvent (drop the trailing aiCritFilter; the decompiler already does). The name belongs to ScriptObject, so no script can redeclare it.
+ScriptObject	UnregisterForHitEventFromAllPlayers	new		None	ScriptObject akTarget, form akSourceFilter, form akProjectileFilter, Int aiPowerFilter, Int aiSneakFilter, Int aiBashFilter, Int aiBlockFilter, Int aiCritFilter, Bool abMatch		0	papyrus	FO4 UnregisterForHitEvent with the player as aggressor; the crit filter is ignored.
+ScriptObject	UnregisterForMessageBoxPressEvent	new		None	message akMessage		0	stub	Not available in Fallout 4. Does nothing.
+ScriptObject	UnregisterForPlayerConnectionEvent	new		None	player[] akPlayerFilter		0	stub	Not available in Fallout 4. Does nothing.
+ScriptObject	UnregisterForPlayerWorkshopObjectPlaced	new		None	player akTarget		0	pending	See RegisterForPlayerWorkshopObjectPlaced. Pending.
+ScriptObject	UnregisterForPlayerWorkshopObjectRemoved	new		None	player akTarget		0	pending	See RegisterForPlayerWorkshopObjectPlaced. Pending.
+ScriptObject	UnregisterForSyncAnimProgress	new		None	objectreference akAnimatingObject, Int aiEventID		0	stub	Not available in Fallout 4. Does nothing.
+ScriptObject	UnregisterForTrackedStatsEvent	changed		None	String asStat, player akRegisteredPlayer	None (String asStat)	0	fo4	Call FO4 ScriptObject.UnregisterForTrackedStatsEvent without the player/change-only arguments. The name belongs to ScriptObject, so no script can redeclare it.
+Sound	Play	changed		Int	objectreference akSource, String asFollowNodeName	Int (objectreference akSource)	0	papyrus	FO4 Sound.Play; the node name is ignored.
+Sound	PlayAndWait	changed		Bool	objectreference akSource, String asFollowNodeName	Bool (objectreference akSource)	0	papyrus	FO4 Sound.PlayAndWait; the node name is ignored.
+SoundCategory	Mute	changed		None	Float afFadeSeconds	None ()	0	papyrus	FO4 SoundCategory.Mute; the fade time is ignored.
+SoundCategory	UnMute	changed		None	Float afFadeSeconds	None ()	0	papyrus	FO4 SoundCategory.UnMute; the fade time is ignored.
+Spell	RequestReconMarkOnServer	new		None			0	stub	Not available in Fallout 4. Does nothing.
+Utility	IntToHex	new	global	String	Int IntID		1	native	IntID as eight upper-case hex digits ("0001F2A3").
+Utility	IsGameMenuPaused	new	global	Bool			0	papyrus	FO4 Utility.IsInMenuMode.
+Utility	Now	new	global	Float			3	native	Real-world time in seconds since 1970-01-01 (UTC). Float precision is about two minutes at today's values.
+Utility	NowDay	new	global	Int			0	native	Local real-world day of the month, 1-31.
+Utility	NowDayOfWeek	new	global	Int			0	native	Local real-world day of the week, 0 = Sunday.
+Utility	NowDayOfYear	new	global	Int			0	native	Local real-world day of the year, 1-366.
+Utility	NowHour	new	global	Int			0	native	Local real-world hour, 0-23.
+Utility	NowMinute	new	global	Int			0	native	Local real-world minute, 0-59.
+Utility	NowMonth	new	global	Int			0	native	Local real-world month, 1-12.
+Utility	NowSecond	new	global	Int			0	native	Local real-world second, 0-59.
+Utility	NowYear	new	global	Int			0	native	Local real-world year.
+Utility	RandomFloatsFromSeed	new	global	Float[]	Int aiSeed, Int aiCount, Float afMin, Float afMax		0	native	aiCount Floats in [afMin, afMax) from aiSeed; the same seed always gives the same list. The numbers differ from Fallout 76's.
+Utility	RandomIntsFromSeed	new	global	Int[]	Int aiSeed, Int aiCount, Int aiMin, Int aiMax		0	native	aiCount Ints in [aiMin, aiMax] from aiSeed; the same seed always gives the same list. The numbers differ from Fallout 76's.
+Utility	SplitStringChars	new	global	Int[]	String aString		1	native	One Int character code per character of aString.
+Utility	WaitMenuPause	new	global	None	Float afSeconds		0	papyrus	FO4 Utility.WaitMenuMode.
+VisualEffect	SetAltitudeFollowsStatics	new		None	objectreference akObject, Float afRayCastOffsetZ, Float afRayCastDistance, Float afMaxParticleVelocity, Float afAlphaFadeoutPerSecond		0	stub	Not available in Fallout 4. Does nothing.
+VisualEffect	SetStormLevelFadeRange	new		None	objectreference akObject, Float stormLevelFadeInStart, Float stormLevelFadeInEnd, Float stormLevelFadeOutStart, Float stormLevelFadeOutEnd		0	stub	Not available in Fallout 4. Does nothing.
+VisualEffect	UseOcclusionMap	new		None	objectreference akObject		0	stub	Not available in Fallout 4. Does nothing.
+WaveEncounterType	GetSpawnGroupCurveTable	new-script		curvetable			0	stub	Not available in Fallout 4. Returns None.
+Weapon	Fire	changed		None	objectreference akSource, ammo akAmmo, Bool abVisualEffectsOnly	None (objectreference akSource, ammo akAmmo)	0	papyrus	FO4 Weapon.Fire; the visual-effects-only flag is ignored.
+Weapon	IsMelee	new		Bool			0	native	True for melee weapon types.
+Weapon	IsRanged	new		Bool			0	native	True for ranged weapon types (gun, grenade, mine, bow, staff).
+Weather	FindWeather	changed	global	Weather	keyword aKeyword	Weather (Int auiType)	0	stub	Not available in Fallout 4. Returns None.
+Weather	ForceActive	changed		None	region aOnRegion, Bool abOverride	None (Bool abOverride)	0	papyrus	FO4 Weather.ForceActive; the region is ignored.
+Weather	GetClassification	changed		keyword[]		Int ()	0	stub	Not available under this name (call Weather.GetClassification, which returns an Int). Returns None.
+Weather	GetCurrentWeather	changed	global	Weather	region aInRegion	Weather ()	0	papyrus	FO4 Weather.GetCurrentWeather; the region is ignored.
+Weather	GetCurrentWeatherTransition	changed	global	Float	region aInRegion	Float ()	0	papyrus	FO4 Weather.GetCurrentWeatherTransition; the region is ignored.
+Weather	GetOutgoingWeather	changed	global	Weather	region aInRegion	Weather ()	0	papyrus	FO4 Weather.GetOutgoingWeather; the region is ignored.
+Weather	ReleaseOverride	changed	global	None	region aOnRegion	None ()	0	papyrus	FO4 Weather.ReleaseOverride; the region is ignored.
+Weather	SetActive	changed		None	region aOnRegion, Bool abOverride, Bool abAccelerate	None (Bool abOverride, Bool abAccelerate)	0	papyrus	FO4 Weather.SetActive; the region is ignored.

@@ -1,0 +1,1610 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "level 0 rolls as level 1",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A"
+     },
+     {
+      "form": "B",
+      "level": {
+       "value": 2
+      }
+     }
+    ]
+   },
+   "level": 0,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0,
+    "multiplier": 1
+   },
+   "globals": {}
+  },
+  {
+   "name": "count 0 emits nothing and draws nothing",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A"
+     }
+    ]
+   },
+   "level": 1,
+   "count": 0,
+   "force": "default",
+   "subject": true,
+   "integers": [],
+   "units": [],
+   "expect": {
+    "forms": [],
+    "integer_calls": 0,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "list conditions gate before any draw",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A"
+     }
+    ],
+    "conditions": [
+     {
+      "function": 999
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [],
+   "units": [],
+   "expect": {
+    "forms": [],
+    "integer_calls": 0,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "no subject skips list conditions, not entry conditions",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "conditions": [
+       {
+        "function": 999
+       }
+      ]
+     },
+     {
+      "form": "B"
+     }
+    ],
+    "conditions": [
+     {
+      "function": 999
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": false,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "B"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "list chance none 29 rolls nothing",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A"
+     }
+    ],
+    "chance_none": {
+     "value": 30
+    }
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    29
+   ],
+   "units": [],
+   "expect": {
+    "forms": [],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "list chance none 30 passes",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A"
+     }
+    ],
+    "chance_none": {
+     "value": 30
+    }
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    30,
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 2,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "list passed level",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "Low"
+     },
+     {
+      "form": "High",
+      "level": {
+       "value": 20
+      }
+     }
+    ]
+   },
+   "level": 3,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "level_after_pass": 20,
+   "expect": {
+    "forms": [
+     "High"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "highest band at or below the roll level, FO76 order",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "L1"
+     },
+     {
+      "form": "L5a",
+      "level": {
+       "value": 5
+      }
+     },
+     {
+      "form": "L10",
+      "level": {
+       "value": 10
+      }
+     },
+     {
+      "form": "L5b",
+      "level": {
+       "value": 5
+      }
+     }
+    ]
+   },
+   "level": 7,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    1
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "L5a"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "entry above the roll level ends the scan",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "L5",
+      "level": {
+       "value": 5
+      }
+     },
+     {
+      "form": "L6",
+      "level": {
+       "value": 6
+      }
+     },
+     {
+      "form": "L7",
+      "level": {
+       "value": 7
+      }
+     },
+     {
+      "form": "L8",
+      "level": {
+       "value": 8
+      }
+     },
+     {
+      "form": "L1"
+     }
+    ]
+   },
+   "level": 3,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [],
+   "units": [],
+   "expect": {
+    "forms": [],
+    "integer_calls": 0,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "failing band yields nothing",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "L1"
+     },
+     {
+      "form": "L5",
+      "level": {
+       "value": 5
+      },
+      "conditions": [
+       {
+        "function": 999
+       }
+      ]
+     }
+    ]
+   },
+   "level": 7,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [],
+   "units": [],
+   "expect": {
+    "forms": [],
+    "integer_calls": 0,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x01 keeps every level",
+   "list": {
+    "target": "T",
+    "flags": 1,
+    "entries": [
+     {
+      "form": "L1"
+     },
+     {
+      "form": "L5",
+      "level": {
+       "value": 5
+      }
+     },
+     {
+      "form": "L10",
+      "level": {
+       "value": 10
+      }
+     }
+    ]
+   },
+   "level": 7,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    1
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "L5"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "force always keeps every level",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "L1"
+     },
+     {
+      "form": "L5",
+      "level": {
+       "value": 5
+      }
+     }
+    ]
+   },
+   "level": 7,
+   "count": 1,
+   "force": "always",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "L1"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "force never ignores 0x01",
+   "list": {
+    "target": "T",
+    "flags": 1,
+    "entries": [
+     {
+      "form": "L1"
+     },
+     {
+      "form": "L5",
+      "level": {
+       "value": 5
+      }
+     }
+    ]
+   },
+   "level": 7,
+   "count": 1,
+   "force": "never",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "L5"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x80 without force 2 does nothing",
+   "list": {
+    "target": "T",
+    "flags": 128,
+    "entries": [
+     {
+      "form": "L10",
+      "level": {
+       "value": 10
+      }
+     },
+     {
+      "form": "L5a",
+      "level": {
+       "value": 5
+      }
+     },
+     {
+      "form": "L5b",
+      "level": {
+       "value": 5
+      }
+     }
+    ]
+   },
+   "level": 2,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [],
+   "units": [],
+   "expect": {
+    "forms": [],
+    "integer_calls": 0,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x80 with force 2 raises the level once",
+   "list": {
+    "target": "T",
+    "flags": 128,
+    "entries": [
+     {
+      "form": "L10",
+      "level": {
+       "value": 10
+      }
+     },
+     {
+      "form": "L5a",
+      "level": {
+       "value": 5
+      }
+     },
+     {
+      "form": "L5b",
+      "level": {
+       "value": 5
+      }
+     }
+    ]
+   },
+   "level": 2,
+   "count": 1,
+   "force": "shift_up",
+   "subject": true,
+   "integers": [
+    1
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "L5a"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "force 2 without 0x80 does nothing",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "L10",
+      "level": {
+       "value": 10
+      }
+     },
+     {
+      "form": "L5",
+      "level": {
+       "value": 5
+      }
+     }
+    ]
+   },
+   "level": 2,
+   "count": 1,
+   "force": "shift_up",
+   "subject": true,
+   "integers": [],
+   "units": [],
+   "expect": {
+    "forms": [],
+    "integer_calls": 0,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "shift clears lower candidates",
+   "list": {
+    "target": "T",
+    "flags": 128,
+    "entries": [
+     {
+      "form": "L1"
+     },
+     {
+      "form": "L5",
+      "level": {
+       "value": 5
+      }
+     },
+     {
+      "form": "L9",
+      "level": {
+       "value": 9
+      }
+     }
+    ]
+   },
+   "level": 2,
+   "count": 1,
+   "force": "shift_up",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "L5"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "shift turns 0x01 off",
+   "list": {
+    "target": "T",
+    "flags": 129,
+    "entries": [
+     {
+      "form": "L1"
+     },
+     {
+      "form": "L5",
+      "level": {
+       "value": 5
+      }
+     },
+     {
+      "form": "L9",
+      "level": {
+       "value": 9
+      }
+     }
+    ]
+   },
+   "level": 2,
+   "count": 1,
+   "force": "shift_up",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "L5"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "entry conditions filter candidates",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "conditions": [
+       {
+        "function": 999
+       }
+      ]
+     },
+     {
+      "form": "B"
+     },
+     {
+      "form": "C"
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "C"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "entry chance none is inclusive: 40 loses",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "chance_none": {
+       "value": 40
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0,
+    40
+   ],
+   "units": [],
+   "expect": {
+    "forms": [],
+    "integer_calls": 2,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "entry chance none: 41 wins",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "chance_none": {
+       "value": 40
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0,
+    41
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 2,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "negative chance none is ignored",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "chance_none": {
+       "value": -5
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x40 first passing entry, then its chance none",
+   "list": {
+    "target": "T",
+    "flags": 64,
+    "entries": [
+     {
+      "form": "A",
+      "conditions": [
+       {
+        "function": 999
+       }
+      ]
+     },
+     {
+      "form": "B",
+      "chance_none": {
+       "value": 50
+      }
+     },
+     {
+      "form": "C"
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0,
+    51
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "B"
+    ],
+    "integer_calls": 2,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x40 chance none hit",
+   "list": {
+    "target": "T",
+    "flags": 64,
+    "entries": [
+     {
+      "form": "A",
+      "conditions": [
+       {
+        "function": 999
+       }
+      ]
+     },
+     {
+      "form": "B",
+      "chance_none": {
+       "value": 50
+      }
+     },
+     {
+      "form": "C"
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0,
+    50
+   ],
+   "units": [],
+   "expect": {
+    "forms": [],
+    "integer_calls": 2,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x40 takes lower bands too",
+   "list": {
+    "target": "T",
+    "flags": 64,
+    "entries": [
+     {
+      "form": "L1"
+     },
+     {
+      "form": "L5",
+      "level": {
+       "value": 5
+      }
+     }
+    ]
+   },
+   "level": 7,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "L1"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x40 entry above the roll level ends the scan",
+   "list": {
+    "target": "T",
+    "flags": 64,
+    "entries": [
+     {
+      "form": "L9",
+      "level": {
+       "value": 9
+      }
+     },
+     {
+      "form": "L1"
+     }
+    ]
+   },
+   "level": 7,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [],
+   "units": [],
+   "expect": {
+    "forms": [],
+    "integer_calls": 0,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x200 weight, lower boundary",
+   "list": {
+    "target": "T",
+    "flags": 512,
+    "entries": [
+     {
+      "form": "A",
+      "chance_none": {
+       "value": 1
+      }
+     },
+     {
+      "form": "B",
+      "chance_none": {
+       "value": 3
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [],
+   "units": [
+    0.25
+   ],
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 0,
+    "unit_calls": 1,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x200 weight, upper boundary",
+   "list": {
+    "target": "T",
+    "flags": 512,
+    "entries": [
+     {
+      "form": "A",
+      "chance_none": {
+       "value": 1
+      }
+     },
+     {
+      "form": "B",
+      "chance_none": {
+       "value": 3
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [],
+   "units": [
+    0.5
+   ],
+   "expect": {
+    "forms": [
+     "B"
+    ],
+    "integer_calls": 0,
+    "unit_calls": 1,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x04 takes every surviving entry",
+   "list": {
+    "target": "T",
+    "flags": 4,
+    "entries": [
+     {
+      "form": "A"
+     },
+     {
+      "form": "B",
+      "chance_none": {
+       "value": 50
+      }
+     },
+     {
+      "form": "C"
+     },
+     {
+      "form": "D",
+      "level": {
+       "value": 9
+      }
+     }
+    ],
+    "max_count": {
+     "value": 2
+    }
+   },
+   "level": 5,
+   "count": 3,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    60
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A",
+     "B",
+     "C"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 2,
+    "multiplier": 3
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x04 chance none drops B",
+   "list": {
+    "target": "T",
+    "flags": 4,
+    "entries": [
+     {
+      "form": "A"
+     },
+     {
+      "form": "B",
+      "chance_none": {
+       "value": 50
+      }
+     },
+     {
+      "form": "C"
+     },
+     {
+      "form": "D",
+      "level": {
+       "value": 9
+      }
+     }
+    ]
+   },
+   "level": 5,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    50
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A",
+     "C"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0,
+    "multiplier": 1
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x04 max count wraps to a byte",
+   "list": {
+    "target": "T",
+    "flags": 4,
+    "entries": [
+     {
+      "form": "A"
+     },
+     {
+      "form": "B",
+      "chance_none": {
+       "value": 50
+      }
+     },
+     {
+      "form": "C"
+     },
+     {
+      "form": "D",
+      "level": {
+       "value": 9
+      }
+     }
+    ],
+    "max_count": {
+     "value": 257
+    }
+   },
+   "level": 5,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    60
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A",
+     "B",
+     "C"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 1
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x02 wins over 0x04",
+   "list": {
+    "target": "T",
+    "flags": 6,
+    "entries": [
+     {
+      "form": "A"
+     },
+     {
+      "form": "B"
+     }
+    ]
+   },
+   "level": 1,
+   "count": 2,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0,
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "B",
+     "B"
+    ],
+    "integer_calls": 2,
+    "unit_calls": 0,
+    "max_count": 0,
+    "multiplier": 1
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x04 walks the record order",
+   "list": {
+    "target": "T",
+    "flags": 4,
+    "entries": [
+     {
+      "form": "L5",
+      "level": {
+       "value": 5
+      }
+     },
+     {
+      "form": "L1"
+     }
+    ]
+   },
+   "level": 7,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [],
+   "units": [],
+   "expect": {
+    "forms": [
+     "L5",
+     "L1"
+    ],
+    "integer_calls": 0,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x02 repeats the single pick",
+   "list": {
+    "target": "T",
+    "flags": 2,
+    "entries": [
+     {
+      "form": "A"
+     },
+     {
+      "form": "B"
+     }
+    ]
+   },
+   "level": 1,
+   "count": 3,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0,
+    1,
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "B",
+     "A",
+     "B"
+    ],
+    "integer_calls": 3,
+    "unit_calls": 0,
+    "max_count": 0,
+    "multiplier": 1
+   },
+   "globals": {}
+  },
+  {
+   "name": "0x02 rolls the list chance none every pick",
+   "list": {
+    "target": "T",
+    "flags": 2,
+    "entries": [
+     {
+      "form": "A"
+     }
+    ],
+    "chance_none": {
+     "value": 30
+    }
+   },
+   "level": 1,
+   "count": 2,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    29,
+    30,
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 3,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  },
+  {
+   "name": "single pick keeps quantity and multiplier",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "count": {
+       "value": 4
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 3,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0,
+    "quantities": [
+     4
+    ],
+    "multiplier": 3
+   },
+   "globals": {}
+  },
+  {
+   "name": "curve of global",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "count": {
+       "value": 2,
+       "curve": "C",
+       "global": "G"
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "curves": {
+    "C": {
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       100
+      ]
+     ]
+    }
+   },
+   "globals": {
+    "G": 4
+   },
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0,
+    "quantities": [
+     40
+    ]
+   }
+  },
+  {
+   "name": "curve of the literal when the global has no value",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "count": {
+       "value": 2,
+       "curve": "C",
+       "global": "Missing"
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "curves": {
+    "C": {
+     "points": [
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       100
+      ]
+     ]
+    }
+   },
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0,
+    "quantities": [
+     20
+    ]
+   },
+   "globals": {}
+  },
+  {
+   "name": "global replaces the literal",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "count": {
+       "value": 2,
+       "global": "G"
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "globals": {
+    "G": 4
+   },
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0,
+    "quantities": [
+     4
+    ]
+   }
+  },
+  {
+   "name": "unknown curve returns the literal",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "count": {
+       "value": 2,
+       "curve": "Nope"
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0,
+    "quantities": [
+     2
+    ]
+   },
+   "globals": {}
+  },
+  {
+   "name": "zero quantity yields one",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "A",
+      "count": {
+       "value": 0
+      }
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "expect": {
+    "forms": [
+     "A"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0,
+    "quantities": [
+     1
+    ]
+   },
+   "globals": {}
+  },
+  {
+   "name": "delegated NPC rolls its template list",
+   "list": {
+    "target": "T",
+    "flags": 0,
+    "entries": [
+     {
+      "form": "NPC"
+     }
+    ]
+   },
+   "level": 1,
+   "count": 1,
+   "force": "default",
+   "subject": true,
+   "integers": [
+    0
+   ],
+   "units": [],
+   "delegates": {
+    "NPC": "LIST"
+   },
+   "expect": {
+    "forms": [
+     "LIST"
+    ],
+    "integer_calls": 1,
+    "unit_calls": 0,
+    "max_count": 0
+   },
+   "globals": {}
+  }
+ ]
+}

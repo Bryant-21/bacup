@@ -1,0 +1,415 @@
+IDLE:
+  fields:
+    EDID: EDID
+    CTDA: CTDA
+    CTDT: CTDA
+    DNAM: DNAM
+    ENAM: ENAM
+    ANAM: ANAM
+    DATA: DATA
+
+skip_records:
+  # FO4 NAVI is rebuilt from the emitted NAVM graph with NVER=15. Copying the
+  # Gamebryo NVER=11/NVMI byte layout into FO4 is structurally invalid.
+  - NAVI
+  - NAVM
+  # Source-only gameplay/UI records with no FO4 runtime analogue. AMEF is
+  # folded into AMMO by the legacy ammo lowerer; appearance is rebuilt on the
+  # target actor rather than by copying HAIR records.
+  - ALOC
+  - AMEF
+  - CHAL
+  - DEHY
+  - HAIR
+  - HUNG
+  - LSCT
+  - MICN
+  - MSET
+  - RADS
+  - REPU
+  - RGDL
+  - SLPD
+  # Gamebryo IDLE records do not carry FO4's behavior graph, animation event,
+  # or animation-file contract, so emitting these records makes CK build clip
+  # data from incomplete entries. Only the idles the run retargets a clip for,
+  # the IDLMs that list one and the ANIOs one holds, are admitted (rebuilt by
+  # lower_admitted_idle).
+  - IDLE
+  - IDLM
+  - ANIO
+  # FO4 merges every plugin's camera paths into one tree that dialogue and VATS walk
+  # root by root. Legacy roots load in front of Fallout4.esm's and their VATS-only
+  # conditions hold outside VATS, so they took over the dialogue camera. CAMS shots
+  # are reachable only through CPTH.
+  - CPTH
+  - CAMS
+
+# Explicit ownership for records that do not need a field-map entry.  A target
+# projection is a deliberate policy: decode with the FNV schema, retain only
+# FO4-recognized subrecords, re-encode with the FO4 codec, and preserve source
+# ordering only inside target scopes.  This list is audited per signature; an
+# undeclared same-4CC record may not silently pass through.
+record_routes:
+  compatible: [PLYR, TES4, VTYP]
+  target_projection:
+    - ANIO
+    - ASPC
+    - AVIF
+    - CLMT
+    - CONT
+    - DOBJ
+    - DOOR
+    - ECZN
+    - ENCH
+    - IDLM
+    - FLST
+    - GRAS
+    - GMST
+    - IMAD
+    - IMGS
+    - INGR
+    - LGTM
+    - LIGH
+    - LSCR
+    - MESG
+    - NOTE
+    - REGN
+    - SCOL
+    - SPEL
+    - STAT
+    - TACT
+    - TREE
+  pair_hook:
+    - ADDN
+    - BPTD
+    - CSTY
+    - DEBR
+    - EFSH
+    - EYES
+    - FACT
+    - HDPT
+    - IPDS
+    - LAND
+    - LTEX
+    - MUSC
+    - PACK
+    - PERK
+    - SOUN
+    # SOUN is rewritten to a complete FO4 SNDR before route lookup.
+    - SNDR
+    - TERM
+    - TXST
+    - WATR
+    - WTHR
+  # NAVM stays in skip_records for the main stage; the projected NAVM tail translates it ignoring skip.
+  topology_rebuild: [ACRE, CELL, NAVM, PBEA, PGRE, PMIS]
+
+material_overrides:
+  bgsm_default:
+    bCastShadows: true
+
+CCRD:
+  target_record_type: MISC
+
+# Caravan decks and casinos have no FO4 record: each becomes an empty FormList scripts pass to the
+# B21_LotW_Minigames natives; their cards, rules and art go to the Minigames catalog
+# (conv_rules_legacy::creature::minigames).
+CDCK:
+  target_record_type: FLST
+  drop: [CARD, DATA]
+
+CSNO:
+  target_record_type: FLST
+  drop: [DATA, MODL, MOD2, MOD3, MOD4, ICON, ICO2]
+
+CHIP:
+  target_record_type: MISC
+
+CMNY:
+  target_record_type: MISC
+
+# FNV item mods are inventory items: the loose-mod MISC at the IMOD's FormID, so leveled lists,
+# containers and scripts keep pointing at it. Its DATA (value, weight) is FO4 MISC DATA. The OMODs,
+# attach points and recipes are added after Write ESM (post `legacy_weapon_mods`). Never route IMOD
+# to OMOD: FO4 OMOD DATA is the 28-byte+ `omod_data` blob and a verbatim copy crashes the loader.
+IMOD:
+  target_record_type: MISC
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+
+RCCT:
+  target_record_type: KYWD
+  # Legacy DATA is a 1-byte flags field; FO4 KYWD DATA is an attraction-rule FormID.
+  drop:
+  - DATA
+
+RCPE:
+  target_record_type: COBJ
+
+CREA:
+  target_record_type: NPC_
+  fields:
+    DATA: DATA
+    DNAM: DNAM
+
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+
+  drop:
+  - CNTO
+  - COED
+  - Type
+  # Same 4CC, different FO4 NPC_ meaning: impact dataset vs class, impact material vs height max, sound
+  # level, body part data vs head part, foot weight vs skin (the race donor supplies these).
+  - CNAM
+  - NAM4
+  - NAM5
+  - PNAM
+  - WNAM
+
+WEAP:
+  fields:
+    DNAM: DNAM
+
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+  drop:
+  - Ammo
+  - VATS
+
+COBJ:
+  drop:
+  - Name
+  - DATA
+
+AMMO:
+  fields:
+    Name: Name
+
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+  drop:
+  - Data
+
+PROJ:
+  fields:
+    Name: Name
+
+  drop:
+  - Data
+
+EXPL:
+  fields:
+    Name: Name
+    Data: Data
+
+NPC_:
+  fields:
+    DATA: DATA
+    DNAM: DNAM
+
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+    Race:
+      type: remap_formkey
+      source_esm: FalloutNV.esm
+      target_esm: Fallout4.esm
+  drop:
+  - Hair
+  - Eyes
+  - NAM5
+
+ARMO:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+  drop:
+  - Data
+  - DNAM
+
+ARMA:
+  drop:
+  - Name
+  - Data
+  - DNAM
+
+RACE:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+    ANAM:
+      type: rewrite_creature_anam
+
+  drop:
+  - XNAM
+  - DATA
+  - ONAM
+  - YNAM
+  - NAM2
+  - VTCK
+  - DNAM
+  - CNAM
+  - PNAM
+  - UNAM
+  - ATTR
+  - NAM0
+  - NAM1
+  - MNAM
+  - FNAM
+  - INDX
+  - ICON
+  - MODL
+  - MODT
+  - MODB
+  - MODS
+  - MODD
+  - HNAM
+  - ENAM
+  - FGGS
+  - FGGA
+  - FGTS
+  - SNAM
+  - MICO
+
+ACHR:
+  fields:
+    Base: Base
+    DATA: DATA
+
+RGDL:
+  fields:
+    EDID: EDID
+
+  transforms:
+    DATA:
+      type: rgdl_to_bodt_default
+
+  drop:
+  - ANAM
+
+MGEF:
+  fields:
+    DATA: DATA
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+ALCH:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+BOOK:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+  drop:
+  - Data
+
+MISC:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+
+KEYM:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+
+MSTT:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+
+FURN:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+
+ACTI:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+
+IPCT:
+  fields:
+    DATA: DATA
+
+CLAS:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+  drop:
+  - DATA
+
+LVLN:
+  drop:
+  - COED
+
+LVLC:
+  target_record_type: LVLN
+  drop:
+  - COED
+
+LVLI:
+  drop:
+  - COED
+
+GLOB:
+  fields:
+    Type: Type
+
+REFR:
+  fields:
+    Base: Base
+    DATA: DATA
+
+  drop:
+  - XNDP
+  # Audio marker "Layer 2 Trigger %" float; FO4 REFR MNAM is a comment zstring.
+  - MNAM
+
+CELL:
+  # Gamebryo XCCM is the cell's Climate (CLMT); FO4 XCCM is Sky/Weather from Region (REGN).
+  drop:
+  - XCCM
+
+WRLD:
+  transforms:
+    Name:
+      type: trim_languages
+      keep: [English]
+
+SCPT:
+  delegate: fnv_legacy_scripting
+
+QUST:
+  delegate: fnv_legacy_scripting
+
+DIAL:
+  delegate: fnv_legacy_scripting
+
+INFO:
+  delegate: fnv_legacy_scripting
+
+SCEN:
+  delegate: fnv_legacy_scripting

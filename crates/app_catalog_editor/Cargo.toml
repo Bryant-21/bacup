@@ -1,0 +1,22 @@
+[package]
+name = "app_catalog_editor"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive" }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+rand_core = "0.10"
+rand_pcg = "0.10"
+regex = "1"
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp", default-features = false }
+jsonschema = { version = "0.59", default-features = false }
+serde_json = { version = "1.0.145", features = ["preserve_order", "float_roundtrip"] }
+thiserror = "2.0.18"
+tool_window = { path = "../../creation-lib-rs/crates/tool_window" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+
+[dev-dependencies]
+tempfile = "3"
+sha2 = "0.10"

@@ -1,0 +1,1897 @@
+# FNV GECK function -> Papyrus mapping.
+#
+# Entry shapes:
+#   papyrus: inline call or expression template
+#   expansion: multi-line statement block
+#   rewrite: drop_with_warning
+
+# Calls the FNV_FO3 corpus skipped as unmapped (11-06 regen), each with its FO4 Papyrus equivalent.
+IsKiller:
+  papyrus: "(({self} as Actor).GetKiller() == {arg0})"
+  arg_kinds: [object_reference]
+  return_kind: bool
+
+GetEquipped:
+  papyrus: "({self} as Actor).IsEquipped({arg0})"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+GetInWorldspace:
+  papyrus: "({self}.GetWorldSpace() == {arg0})"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+GetQR:
+  papyrus: "({arg0}.IsRunning() as Int)"
+  arg_kinds: [quest]
+  return_kind: int
+
+GetQC:
+  papyrus: "({arg0}.IsCompleted() as Int)"
+  arg_kinds: [quest]
+  return_kind: int
+
+# FNV `ref.GetDetected target`: ref detects target.
+GetDetected:
+  papyrus: "({arg0} as Actor).IsDetectedBy({self} as Actor)"
+  arg_kinds: [object_reference]
+  return_kind: bool
+
+SetIgnoreFriendlyHits:
+  papyrus: "({self} as Actor).IgnoreFriendlyHits({arg0} != 0)"
+  arg_kinds: [int]
+  return_kind: void
+
+sifh:
+  papyrus: "({self} as Actor).IgnoreFriendlyHits({arg0} != 0)"
+  arg_kinds: [int]
+  return_kind: void
+
+GetLineOfSight:
+  papyrus: "({self} as Actor).HasDetectionLOS({arg0})"
+  arg_kinds: [object_reference]
+  return_kind: bool
+
+GetLOS:
+  papyrus: "({self} as Actor).HasDetectionLOS({arg0})"
+  arg_kinds: [object_reference]
+  return_kind: bool
+
+MoveToMarkerWithFade:
+  papyrus: "{self}.MoveTo({arg0})"
+  arg_kinds: [object_reference]
+  return_kind: void
+
+# GECK short names, as SCDA compiled them: MoveToFade is MoveToMarkerWithFade (0x124F, then its X/Y offsets;
+# vHDCLRemnantMarker in 133F23), MoveToMarker is MoveTo (0x109E, QUST 1A2687), SetCS is SetCombatStyle.
+MoveToFade:
+  papyrus: "{self}.MoveTo({arg0})"
+  arg_kinds: [object_reference]
+  return_kind: void
+
+MoveToFade/2:
+  papyrus: "{self}.MoveTo({arg0}, {arg1})"
+  arg_kinds: [object_reference, float]
+  return_kind: void
+
+MoveToFade/3:
+  papyrus: "{self}.MoveTo({arg0}, {arg1}, {arg2})"
+  arg_kinds: [object_reference, float, float]
+  return_kind: void
+
+MoveToMarker:
+  papyrus: "{self}.MoveTo({arg0})"
+  arg_kinds: [object_reference]
+  return_kind: void
+
+SetCS:
+  papyrus: "({self} as Actor).SetCombatStyle({arg0})"
+  arg_kinds: [formkey]
+  return_kind: void
+
+StopCombatAlarmOnActor:
+  papyrus: "({self} as Actor).StopCombatAlarm()"
+  arg_kinds: []
+  return_kind: void
+
+scaonactor:
+  papyrus: "({self} as Actor).StopCombatAlarm()"
+  arg_kinds: []
+  return_kind: void
+
+SetAlert:
+  papyrus: "({self} as Actor).SetAlert({arg0} != 0)"
+  arg_kinds: [int]
+  return_kind: void
+
+SetPCEnemyOfFaction:
+  papyrus: "{arg0}.SetPlayerEnemy(true)"
+  arg_kinds: [faction]
+  return_kind: void
+
+ClearFactionPlayerEnemyFlag:
+  papyrus: "{arg0}.SetPlayerEnemy(false)"
+  arg_kinds: [faction]
+  return_kind: void
+
+SetScale:
+  papyrus: "{self}.SetScale({arg0})"
+  arg_kinds: [float]
+  return_kind: void
+
+ForceSave:
+  papyrus: "Game.RequestSave()"
+  arg_kinds: []
+  return_kind: void
+
+GetHeadingAngle:
+  papyrus: "{self}.GetHeadingAngle({arg0})"
+  arg_kinds: [object_reference]
+  return_kind: float
+
+Dispel:
+  papyrus: "({self} as Actor).DispelSpell({arg0} as Spell)"
+  arg_kinds: [formkey]
+  return_kind: void
+
+SetWeather/1:
+  papyrus: "({arg0} as Weather).SetActive()"
+  arg_kinds: [formkey]
+  return_kind: void
+
+SetWeather/2:
+  papyrus: "({arg0} as Weather).SetActive({arg1} != 0)"
+  arg_kinds: [formkey, int]
+  return_kind: void
+
+ForceWeather/1:
+  papyrus: "({arg0} as Weather).ForceActive()"
+  arg_kinds: [formkey]
+  return_kind: void
+
+ForceWeather/2:
+  papyrus: "({arg0} as Weather).ForceActive({arg1} != 0)"
+  arg_kinds: [formkey, int]
+  return_kind: void
+
+# GECK short name of ForceWeather.
+fw/1:
+  papyrus: "({arg0} as Weather).ForceActive()"
+  arg_kinds: [formkey]
+  return_kind: void
+
+fw/2:
+  papyrus: "({arg0} as Weather).ForceActive({arg1} != 0)"
+  arg_kinds: [formkey, int]
+  return_kind: void
+
+# FNV IsInList tests the calling reference's base object.
+IsInList:
+  papyrus: "({arg0} as FormList).HasForm({self}.GetBaseObject())"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+# FO4's SetActorAlpha console handler and Actor.SetAlpha both clamp to 0-1 and set the process alpha.
+SetActorAlpha:
+  papyrus: "({self} as Actor).SetAlpha({arg0})"
+  arg_kinds: [float]
+  return_kind: void
+
+saa:
+  papyrus: "({self} as Actor).SetAlpha({arg0})"
+  arg_kinds: [float]
+  return_kind: void
+
+# FO4's PipboyRadio off handler and Game.TurnPlayerRadioOn both call RadioManager::EnablePlayerRadio(false, true).
+PipboyRadioOff:
+  papyrus: "Game.TurnPlayerRadioOn(false)"
+  arg_kinds: []
+  return_kind: void
+
+# Both games return 0 neutral, 1 enemy, 2 ally, 3 friend.
+GetFactionRelation:
+  papyrus: "({self} as Actor).GetFactionReaction({arg0} as Actor)"
+  arg_kinds: [object_reference]
+  return_kind: int
+
+ResetPipboyManager:
+  rewrite: comment_out
+  reason: "FO4's PipboyManager rebuilds the Pip-Boy on every open (InitPipboy from OnPipboyOpenAnim) and tears it down on close"
+
+GetIsID:
+  papyrus: "({arg0} == {self})"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+PlayIdle:
+  papyrus: "({self} as Actor).PlayIdle({arg0} as Idle)"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+StopIdle:
+  papyrus: '({self} as ObjectReference).PlayAnimation("IdleStop")'
+  arg_kinds: []
+  return_kind: void
+
+# kNVSE over Fusion:kNVSE (FusionPapyrus docs/KNVSE_FUNCTIONS.md). SetActorAnimationPath is lowered in fnv_script:
+# its condition lambda becomes a member function the native polls.
+SetWeaponAnimationPath:
+  papyrus: "Fusion:kNVSE.SetWeaponAnimationPath({arg0}, {arg1}, {arg2}, {arg3})"
+  arg_kinds: [formkey, int, int, string]
+  return_kind: int
+
+PlayAnimationPath:
+  papyrus: "Fusion:kNVSE.PlayAnimationPath({self} as Actor, {arg0}, {arg1})"
+  arg_kinds: [string, int]
+  defaults: [-1]
+  return_kind: int
+
+ActivateAnim:
+  papyrus: "Fusion:kNVSE.ActivateAnim({self} as Actor, {arg0}, {arg1})"
+  arg_kinds: [string, int]
+  defaults: [-1]
+  return_kind: int
+
+DeactivateAnim:
+  papyrus: "Fusion:kNVSE.DeactivateAnim({self} as Actor, {arg0}, {arg1})"
+  arg_kinds: [string, float]
+  defaults: [0]
+  return_kind: int
+
+GetAnimationAttributes:
+  papyrus: "Fusion:kNVSE.GetAnimationAttributes({arg0})"
+  arg_kinds: [string]
+  return_kind: array
+
+SetAnimTextKeys:
+  papyrus: "Fusion:kNVSE.SetAnimTextKeys({arg0}, {arg1}, {arg2}, {arg3})"
+  arg_kinds: [string, array, array, int]
+  defaults: [-1]
+  return_kind: int
+
+GetAnimTextKeyTime:
+  papyrus: "Fusion:kNVSE.GetAnimTextKeyTime({self} as Actor, {arg0}, {arg1})"
+  arg_kinds: [string, string]
+  return_kind: float
+
+AddAnimTextKey:
+  papyrus: "Fusion:kNVSE.AddAnimTextKey({arg0}, {arg1}, {arg2})"
+  arg_kinds: [string, float, string]
+  return_kind: int
+
+RemoveAnimTextKey:
+  papyrus: "Fusion:kNVSE.RemoveAnimTextKey({arg0}, {arg1})"
+  arg_kinds: [string, int]
+  return_kind: int
+
+LoadAnimation:
+  papyrus: "Fusion:kNVSE.LoadAnimation({self} as Actor, {arg0}, {arg1})"
+  arg_kinds: [string, int]
+  defaults: [0]
+  return_kind: int
+
+CreateIdleAnimForm:
+  papyrus: "Fusion:kNVSE.CreateIdleAnimForm({arg0}, {arg1})"
+  arg_kinds: [string, int]
+  defaults: [0]
+  return_kind: formkey
+
+CopyAnimationsToForm:
+  papyrus: "Fusion:kNVSE.CopyAnimationsToForm({arg0}, {arg1})"
+  arg_kinds: [formkey, formkey]
+  return_kind: int
+
+ForcePlayIdle:
+  papyrus: "({self} as Actor).PlayIdle({arg0} as Idle)"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+ForcePlayIdle/2:
+  papyrus: "({self} as Actor).PlayIdle({arg0} as Idle)"
+  arg_kinds: [formkey, ignored]
+  return_kind: bool
+
+PlayGroupAlt:
+  papyrus: "{self}.PlayGamebryoAnimation({arg0}, {arg1} != 0)"
+  arg_kinds: [anim_group, int]
+  defaults: [1]
+  return_kind: void
+
+PlayAnimSequenceEx:
+  papyrus: "{self}.PlayGamebryoAnimation({arg0}, true, {arg3})"
+  arg_kinds: [string, ignored, ignored, float]
+  return_kind: void
+
+PlayAnimSequenceEx/1:
+  papyrus: "{self}.PlayGamebryoAnimation({arg0}, true)"
+  arg_kinds: [string]
+  return_kind: void
+
+PlayAnimSequenceEx/2:
+  papyrus: "{self}.PlayGamebryoAnimation({arg0}, true)"
+  arg_kinds: [string, ignored]
+  return_kind: void
+
+PlayAnimSequenceEx/3:
+  papyrus: "{self}.PlayGamebryoAnimation({arg0}, true)"
+  arg_kinds: [string, ignored, ignored]
+  return_kind: void
+
+ForceStopIdle:
+  papyrus: '({self} as ObjectReference).PlayAnimation("IdleStop")'
+  arg_kinds: []
+  return_kind: void
+
+IsAnimPlayingAlt:
+  papyrus: "Fusion:Geck.IsAnimPlaying({self}, {arg0})"
+  arg_kinds: [anim_group]
+  return_kind: bool
+
+GetActorValue:
+  papyrus: "{self}.GetValue({arg0})"
+  arg_kinds: [actor_value]
+  return_kind: float
+
+GetAV:
+  papyrus: "{self}.GetValue({arg0})"
+  arg_kinds: [actor_value]
+  return_kind: float
+
+SetActorValue:
+  papyrus: "{self}.SetValue({arg0}, {arg1})"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+SetAV:
+  papyrus: "{self}.SetValue({arg0}, {arg1})"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+DamageActorValue:
+  papyrus: "{self}.DamageValue({arg0}, {arg1})"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+DamageAV:
+  papyrus: "{self}.DamageValue({arg0}, {arg1})"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+ModActorValue:
+  papyrus: "{self}.ModValue({arg0}, {arg1})"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+ModAV:
+  papyrus: "{self}.ModValue({arg0}, {arg1})"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+SetGhost:
+  papyrus: "({self} as Actor).SetGhost({arg0} != 0)"
+  arg_kinds: [int]
+  return_kind: void
+
+GetDistance:
+  papyrus: "{self}.GetDistance({arg0})"
+  arg_kinds: [object_reference]
+  return_kind: float
+
+GetSecondsPassed:
+  papyrus: "B21GameModeDelta"
+  arg_kinds: []
+  return_kind: float
+
+MarkForDelete:
+  papyrus: "{self}.Delete()"
+  arg_kinds: []
+  return_kind: void
+
+AddSpell:
+  papyrus: "({self} as Actor).AddSpell({arg0} as Spell)"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+RemoveSpell:
+  papyrus: "({self} as Actor).RemoveSpell({arg0} as Spell)"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+PlaceAtMe:
+  papyrus: "{self}.PlaceAtMe({arg0})"
+  arg_kinds: [formkey]
+  return_kind: object_reference
+
+RestoreActorValue:
+  papyrus: "{self}.RestoreValue({arg0}, {arg1})"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+RestoreAV:
+  papyrus: "{self}.RestoreValue({arg0}, {arg1})"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+IsInInterior:
+  papyrus: "{self}.IsInInterior()"
+  arg_kinds: []
+  return_kind: bool
+
+GetHealthPercentage:
+  papyrus: "{self}.GetValuePercentage({health})"
+  arg_kinds: []
+  return_kind: float
+
+IsLimbGone:
+  papyrus: "B21_ConversionCreature.IsLimbGone({self} as Actor, {arg0})"
+  arg_kinds: [int]
+  return_kind: bool
+
+SetForceSneak:
+  papyrus: "B21_ConversionCreature.SetForceSneak({self} as Actor, {arg0} != 0)"
+  arg_kinds: [int]
+  return_kind: void
+
+This:
+  papyrus: "{self}"
+  arg_kinds: []
+  return_kind: object_reference
+
+Kill:
+  papyrus: "({self} as Actor).Kill({arg0} as Actor)"
+  arg_kinds: [object_reference]
+  return_kind: void
+
+KillActor:
+  papyrus: "({self} as Actor).Kill({arg0} as Actor)"
+  arg_kinds: [object_reference]
+  return_kind: void
+
+GetItemCount:
+  papyrus: "{self}.GetItemCount({arg0})"
+  arg_kinds: [formkey]
+  return_kind: int
+
+AddItem:
+  papyrus: "{self}.AddItem({arg0}, {arg1})"
+  arg_kinds: [formkey, int]
+  return_kind: void
+
+RemoveItem:
+  papyrus: "{self}.RemoveItem({arg0}, {arg1})"
+  arg_kinds: [formkey, int]
+  return_kind: void
+
+Activate:
+  papyrus: "{self}.Activate({arg0})"
+  arg_kinds: [actor]
+  return_kind: void
+
+GetPlayer:
+  papyrus: "Game.GetPlayer()"
+  arg_kinds: []
+  return_kind: actor
+
+Player:
+  papyrus: "Game.GetPlayer()"
+  arg_kinds: []
+  return_kind: actor
+
+PlayerRef:
+  papyrus: "Game.GetPlayer()"
+  arg_kinds: []
+  return_kind: actor
+
+GetStage:
+  papyrus: "{arg0}.GetStage()"
+  arg_kinds: [quest]
+  return_kind: int
+
+GetObjectiveCompleted:
+  papyrus: "{arg0}.IsObjectiveCompleted({arg1})"
+  arg_kinds: [quest, int]
+  return_kind: bool
+
+SetStage:
+  papyrus: "{arg0}.SetStage({arg1})"
+  arg_kinds: [quest, int]
+  return_kind: void
+
+StartQuest:
+  papyrus: "{arg0}.Start()"
+  arg_kinds: [quest]
+  return_kind: void
+
+StopQuest:
+  papyrus: "Fusion:Geck.StopQuest({arg0})"
+  arg_kinds: [quest]
+  return_kind: void
+
+CompleteQuest:
+  papyrus: "{arg0}.CompleteAllObjectives()"
+  arg_kinds: [quest]
+  return_kind: void
+
+Disable:
+  papyrus: "{self}.Disable()"
+  arg_kinds: []
+  return_kind: void
+
+Enable:
+  papyrus: "{self}.Enable()"
+  arg_kinds: []
+  return_kind: void
+
+MoveTo:
+  papyrus: "{self}.MoveTo({arg0})"
+  arg_kinds: [object_reference]
+  return_kind: void
+
+# FNV reputation and FO3/FNV karma: Fusion Framework natives (FusionFramework:FameInfamy / :Karma). A REPU binds as its converted fame
+# ActorValue (conv_rules_legacy translate::reputation); karma is the player's converted AVKarma.
+GetBaseActorValue:
+  papyrus: "{self}.GetBaseValue({arg0})"
+  arg_kinds: [actor_value]
+  return_kind: float
+
+GetBaseAV:
+  papyrus: "{self}.GetBaseValue({arg0})"
+  arg_kinds: [actor_value]
+  return_kind: float
+
+# Base value plus permanent modifiers (books, ModPCSkill): B21_LegendsOfTheWasteland reads it natively.
+GetPermanentActorValue:
+  papyrus: "B21_LotW_Skills.GetPermanentValue({self} as Actor, {arg0})"
+  arg_kinds: [actor_value]
+  return_kind: float
+
+GetPermAV:
+  papyrus: "B21_LotW_Skills.GetPermanentValue({self} as Actor, {arg0})"
+  arg_kinds: [actor_value]
+  return_kind: float
+
+ForceActorValue:
+  papyrus: "B21_LotW_Skills.ForceValue({self} as Actor, {arg0}, {arg1} as Float)"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+ForceAV:
+  papyrus: "B21_LotW_Skills.ForceValue({self} as Actor, {arg0}, {arg1} as Float)"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+ModPCSkill:
+  papyrus: "B21_LotW_Skills.ModPCSkill({arg0}, {arg1} as Float)"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+
+ModPCMiscStat:
+  papyrus: "Game.IncrementStat({arg0}, {arg1})"
+  arg_kinds: [misc_stat, int]
+  return_kind: void
+
+RewardKarma:
+  papyrus: "FusionFramework:Karma.Reward({arg0} as Float)"
+  arg_kinds: [float]
+  return_kind: void
+
+AddReputation:
+  papyrus: "FusionFramework:FameInfamy.Add({arg0}, {arg1} as Int, {arg2} as Int)"
+  arg_kinds: [reputation, int, int]
+  return_kind: void
+
+AddReputationExact:
+  papyrus: "FusionFramework:FameInfamy.AddExact({arg0}, {arg1} as Int, {arg2} as Float)"
+  arg_kinds: [reputation, int, float]
+  return_kind: void
+
+RemoveReputation:
+  papyrus: "FusionFramework:FameInfamy.Remove({arg0}, {arg1} as Int, {arg2} as Int)"
+  arg_kinds: [reputation, int, int]
+  return_kind: void
+
+RemoveReputationExact:
+  papyrus: "FusionFramework:FameInfamy.RemoveExact({arg0}, {arg1} as Int, {arg2} as Float)"
+  arg_kinds: [reputation, int, float]
+  return_kind: void
+
+SetReputation:
+  papyrus: "FusionFramework:FameInfamy.Set({arg0}, {arg1} as Int, {arg2} as Float)"
+  arg_kinds: [reputation, int, float]
+  return_kind: void
+
+GetReputation:
+  papyrus: "FusionFramework:FameInfamy.Get({arg0}, {arg1} as Int)"
+  arg_kinds: [reputation, int]
+  return_kind: float
+
+GetReputationPct:
+  papyrus: "FusionFramework:FameInfamy.GetPct({arg0}, {arg1} as Int)"
+  arg_kinds: [reputation, int]
+  return_kind: float
+
+GetReputationThreshold:
+  papyrus: "FusionFramework:FameInfamy.GetThreshold({arg0}, {arg1} as Int)"
+  arg_kinds: [reputation, int]
+  return_kind: int
+
+GetIsCurrentWeather:
+  papyrus: "(Weather.GetCurrentWeather() == {arg0} as Weather)"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+SetUnconscious:
+  papyrus: "({self} as Actor).SetUnconscious({arg0} != 0)"
+  arg_kinds: [int]
+  return_kind: bool
+
+SetDestroyed:
+  papyrus: "{self}.SetDestroyed({arg0} != 0)"
+  arg_kinds: [int]
+  return_kind: void
+
+StartCombat:
+  papyrus: "({self} as Actor).StartCombat({arg0} as Actor)"
+  arg_kinds: [object_reference]
+  return_kind: void
+
+StopCombat:
+  papyrus: "({self} as Actor).StopCombat()"
+  arg_kinds: []
+  return_kind: void
+
+GetCombatTarget:
+  papyrus: "({self} as Actor).GetCombatTarget()"
+  arg_kinds: []
+  return_kind: actor
+
+PMS:
+  papyrus: "({arg0} as EffectShader).Play({self}, {arg1})"
+  arg_kinds: [formkey, float]
+  return_kind: void
+
+PlayMagicShaderVisuals:
+  papyrus: "({arg0} as EffectShader).Play({self}, {arg1})"
+  arg_kinds: [formkey, float]
+  return_kind: void
+
+SMS:
+  papyrus: "({arg0} as EffectShader).Stop({self})"
+  arg_kinds: [formkey]
+  return_kind: void
+
+StopMagicShaderVisuals:
+  papyrus: "({arg0} as EffectShader).Stop({self})"
+  arg_kinds: [formkey]
+  return_kind: void
+
+PlaySound3D:
+  papyrus: "({arg0} as Sound).Play({self})"
+  arg_kinds: [formkey]
+  return_kind: int
+
+EVP:
+  papyrus: "Fusion:Geck.EvaluatePackage({self} as Actor)"
+  arg_kinds: []
+  return_kind: void
+
+EvaluatePackage:
+  papyrus: "Fusion:Geck.EvaluatePackage({self} as Actor)"
+  arg_kinds: []
+  return_kind: void
+
+# ---------------------------------------------------------------------------------------------------------------
+# FO4 Papyrus equivalents for the rest of the GECK calls vanilla FO3/FNV and their DLCs use. Calls FO4 Papyrus has
+# no form of lower to Fusion:Geck (FusionPapyrus.dll) in function_map.rs (LEGENDS_GECK_FUNCTIONS).
+
+# FNV/FO3 notes are FO4 holotapes (NOTE): the player carries them.
+AddNote:
+  papyrus: "Game.GetPlayer().AddItem({arg0}, 1, true)"
+  arg_kinds: [formkey]
+  return_kind: void
+
+AN:
+  papyrus: "Game.GetPlayer().AddItem({arg0}, 1, true)"
+  arg_kinds: [formkey]
+  return_kind: void
+
+GetHasNote:
+  papyrus: "(Game.GetPlayer().GetItemCount({arg0}) > 0)"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+GetN:
+  papyrus: "(Game.GetPlayer().GetItemCount({arg0}) > 0)"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+RemoveNote:
+  papyrus: "Game.GetPlayer().RemoveItem({arg0}, 1, true)"
+  arg_kinds: [formkey]
+  return_kind: void
+
+RN:
+  papyrus: "Game.GetPlayer().RemoveItem({arg0}, 1, true)"
+  arg_kinds: [formkey]
+  return_kind: void
+
+ForceActiveQuest:
+  papyrus: "{arg0}.SetActive(true)"
+  arg_kinds: [quest]
+  return_kind: void
+
+ResetQuest:
+  papyrus: "{arg0}.Reset()"
+  arg_kinds: [quest]
+  return_kind: void
+
+# FO4's MusicType.Add keeps a type on the music stack until Remove; GECK PlayMusic plays one selection.
+PlayMusic:
+  papyrus: "Fusion:Geck.PlayMusic({arg0} as MusicType)"
+  arg_kinds: [formkey]
+  return_kind: void
+
+# FNV PlayBink File [Skippable ...]: a `.bik` becomes the `.bk2` under Video/B21Legacy the asset pass writes
+# (`conv_core::legacy_assets::legacy_video_relative`); Skippable is abInterruptible, the trailing flags are unmapped
+# (FO4's mute/letterbox defaults stand).
+PlayBink:
+  papyrus: "Game.PlayBink({arg0}, true)"
+  arg_kinds: [video]
+  return_kind: void
+
+PlayBink/2:
+  papyrus: "Game.PlayBink({arg0}, ({arg1} != 0))"
+  arg_kinds: [video, int]
+  return_kind: void
+
+PlayBink/3:
+  papyrus: "Game.PlayBink({arg0}, ({arg1} != 0))"
+  arg_kinds: [video, int, ignored]
+  return_kind: void
+
+PlayBink/4:
+  papyrus: "Game.PlayBink({arg0}, ({arg1} != 0))"
+  arg_kinds: [video, int, ignored, ignored]
+  return_kind: void
+
+PlayBink/5:
+  papyrus: "Game.PlayBink({arg0}, ({arg1} != 0))"
+  arg_kinds: [video, int, ignored, ignored, ignored]
+  return_kind: void
+
+GetLevel:
+  papyrus: "({self} as Actor).GetLevel()"
+  arg_kinds: []
+  return_kind: int
+
+GetUnconscious:
+  papyrus: "({self} as Actor).IsUnconscious()"
+  arg_kinds: []
+  return_kind: bool
+
+HasMagicEffect:
+  papyrus: "({self} as Actor).HasMagicEffect({arg0} as MagicEffect)"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+DropMe:
+  papyrus: "{self}.Drop()"
+  arg_kinds: []
+  return_kind: void
+
+HasLoaded3D:
+  papyrus: "{self}.Is3DLoaded()"
+  arg_kinds: []
+  return_kind: bool
+
+OpenTeammateContainer:
+  papyrus: "({self} as Actor).OpenInventory(true)"
+  arg_kinds: []
+  return_kind: void
+
+OpenTeammateContainer/1:
+  papyrus: "({self} as Actor).OpenInventory(true)"
+  arg_kinds: [ignored]
+  return_kind: void
+
+SetRumble:
+  papyrus: "Game.ShakeController({arg0}, {arg1}, {arg2})"
+  arg_kinds: [float, float, float]
+  return_kind: void
+
+IsTalking:
+  papyrus: "({self} as Actor).IsTalking()"
+  arg_kinds: []
+  return_kind: bool
+
+GetInCellParam:
+  papyrus: "Fusion:Geck.GetInCell({arg1}, {arg0} as Cell)"
+  arg_kinds: [formkey, object_reference]
+  return_kind: bool
+
+IsWeaponOut:
+  papyrus: "({self} as Actor).IsWeaponDrawn()"
+  arg_kinds: []
+  return_kind: bool
+
+# FNV AddItemToLeveledList List Item Level Count [HealthPercent]: FO4 items have no health.
+AddItemToLeveledList:
+  papyrus: "({arg0} as LeveledItem).AddForm({arg1}, {arg2} as Int, {arg3} as Int)"
+  arg_kinds: [formkey, formkey, int, int, ignored]
+  return_kind: void
+
+AddItemToLeveledList/4:
+  papyrus: "({arg0} as LeveledItem).AddForm({arg1}, {arg2} as Int, {arg3} as Int)"
+  arg_kinds: [formkey, formkey, int, int]
+  return_kind: void
+
+# FO4's Actor.SetEssential is the reference's own flag, as GECK SetActorRefEssential is.
+SetActorRefEssential:
+  papyrus: "({self} as Actor).SetEssential({arg0} != 0)"
+  arg_kinds: [int]
+  return_kind: void
+
+IsActorRefEssential:
+  papyrus: "({self} as Actor).IsEssential()"
+  arg_kinds: []
+  return_kind: bool
+
+IsEssential:
+  papyrus: "({self} as Actor).IsEssential()"
+  arg_kinds: []
+  return_kind: bool
+
+MenuMode:
+  papyrus: "Utility.IsInMenuMode()"
+  arg_kinds: []
+  return_kind: bool
+
+MenuMode/1:
+  papyrus: "Utility.IsInMenuMode()"
+  arg_kinds: [ignored]
+  return_kind: bool
+
+RemoveFromAllFactions:
+  papyrus: "({self} as Actor).RemoveFromAllFactions()"
+  arg_kinds: []
+  return_kind: void
+
+ExitGame:
+  papyrus: "Debug.QuitGame()"
+  arg_kinds: []
+  return_kind: void
+
+exit:
+  papyrus: "Debug.QuitGame()"
+  arg_kinds: []
+  return_kind: void
+
+SystemSave:
+  papyrus: "Game.RequestSave()"
+  arg_kinds: []
+  return_kind: void
+
+GetPCMiscStat:
+  papyrus: "Game.QueryStat({arg0})"
+  arg_kinds: [misc_stat]
+  return_kind: int
+
+GetPCMS:
+  papyrus: "Game.QueryStat({arg0})"
+  arg_kinds: [misc_stat]
+  return_kind: int
+
+# The platform checks answer for the PC build FO4 runs as.
+IsPS3:
+  papyrus: "false"
+  arg_kinds: []
+  return_kind: bool
+
+IsXBox:
+  papyrus: "false"
+  arg_kinds: []
+  return_kind: bool
+
+IsWin32:
+  papyrus: "true"
+  arg_kinds: []
+  return_kind: bool
+
+# BACUP converts every DLC into the one output plugin, so each is installed.
+IsDLCInstalled:
+  papyrus: "true"
+  arg_kinds: [ignored]
+  return_kind: bool
+
+hasdlc:
+  papyrus: "true"
+  arg_kinds: [ignored]
+  return_kind: bool
+
+GetPCIsRace:
+  papyrus: "(Game.GetPlayer().GetRace() == {arg0} as Race)"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+GetPCIsSex:
+  papyrus: "(Game.GetPlayer().GetLeveledActorBase().GetSex() == {arg0})"
+  arg_kinds: [sex]
+  return_kind: bool
+
+GetIsSex:
+  papyrus: "(({self} as Actor).GetLeveledActorBase().GetSex() == {arg0})"
+  arg_kinds: [sex]
+  return_kind: bool
+
+GetIsAlerted:
+  papyrus: "({self} as Actor).IsAlerted()"
+  arg_kinds: []
+  return_kind: bool
+
+SetCellPublicFlag:
+  papyrus: "({arg0} as Cell).SetPublic({arg1} != 0)"
+  arg_kinds: [formkey, int]
+  return_kind: void
+
+setpublic:
+  papyrus: "({arg0} as Cell).SetPublic({arg1} != 0)"
+  arg_kinds: [formkey, int]
+  return_kind: void
+
+Sqrt:
+  papyrus: "Math.sqrt({arg0})"
+  arg_kinds: [float]
+  return_kind: float
+
+DispelAllSpells:
+  papyrus: "({self} as Actor).DispelAllSpells()"
+  arg_kinds: []
+  return_kind: void
+
+GetGlobalValue:
+  papyrus: "({arg0} as GlobalVariable).GetValue()"
+  arg_kinds: [formkey]
+  return_kind: float
+
+# FO4's hardcore mode is Survival difficulty (6).
+IsHardcore:
+  papyrus: "(Game.GetDifficulty() == 6)"
+  arg_kinds: []
+  return_kind: bool
+
+IsAlwaysHardcore:
+  papyrus: "(Game.GetDifficulty() == 6)"
+  arg_kinds: []
+  return_kind: bool
+
+behemoth:
+  papyrus: "(Game.GetDifficulty() == 6)"
+  arg_kinds: []
+  return_kind: bool
+
+IsWeaponInList:
+  papyrus: "({arg0} as FormList).HasForm(({self} as Actor).GetEquippedWeapon())"
+  arg_kinds: [formkey]
+  return_kind: bool
+
+ReleaseWeatherOverride:
+  papyrus: "Weather.ReleaseOverride()"
+  arg_kinds: []
+  return_kind: void
+
+ReleaseWeatherOverride/1:
+  papyrus: "Weather.ReleaseOverride()"
+  arg_kinds: [ignored]
+  return_kind: void
+
+rwo:
+  papyrus: "Weather.ReleaseOverride()"
+  arg_kinds: []
+  return_kind: void
+
+GetLockLevel:
+  papyrus: "{self}.GetLockLevel()"
+  arg_kinds: []
+  return_kind: int
+
+AttachAshPile:
+  papyrus: "({self} as Actor).AttachAshPile()"
+  arg_kinds: []
+  return_kind: void
+
+AttachAshPile/1:
+  papyrus: "({self} as Actor).AttachAshPile()"
+  arg_kinds: [ignored]
+  return_kind: void
+
+# FO4 sleep states number as GECK's: 0 not sleeping, 2 wants to sleep, 3 sleeping, 4 wants to wake.
+GetSleeping:
+  papyrus: "({self} as Actor).GetSleepState()"
+  arg_kinds: []
+  return_kind: int
+
+IsActor:
+  papyrus: "(({self} as Actor) != None)"
+  arg_kinds: []
+  return_kind: bool
+
+# FO4 weapons have no condition: a weapon is always at full health.
+GetWeaponHealthPerc:
+  papyrus: "100.0"
+  arg_kinds: []
+  return_kind: float
+
+ModWeaponHealthPerc:
+  rewrite: comment_out
+  reason: "FO4 weapons have no condition"
+  arg_kinds: [ignored]
+
+SetWeaponHealthPerc:
+  rewrite: comment_out
+  reason: "FO4 weapons have no condition"
+  arg_kinds: [ignored]
+
+ShowRepairMenu:
+  papyrus: "Fusion:Geck.ShowRepairMenu({self} as Actor)"
+  arg_kinds: []
+  return_kind: void
+
+srm:
+  papyrus: "Fusion:Geck.ShowRepairMenu({self} as Actor)"
+  arg_kinds: []
+  return_kind: void
+
+TriggerScreenSplatter:
+  papyrus: "Game.TriggerScreenBlood({arg0} as Int)"
+  arg_kinds: [int, ignored, ignored, ignored]
+  return_kind: void
+
+tssp:
+  papyrus: "Game.TriggerScreenBlood({arg0} as Int)"
+  arg_kinds: [int, ignored, ignored, ignored]
+  return_kind: void
+
+TriggerScreenBlood:
+  papyrus: "Game.TriggerScreenBlood({arg0} as Int)"
+  arg_kinds: [int]
+  return_kind: void
+
+tsb:
+  papyrus: "Game.TriggerScreenBlood({arg0} as Int)"
+  arg_kinds: [int]
+  return_kind: void
+
+SetScreenSplatterFade:
+  rewrite: comment_out
+  reason: "FO4 screen blood fades by itself"
+  arg_kinds: [ignored, ignored]
+
+ClearScreenSplatter:
+  rewrite: comment_out
+  reason: "FO4 screen blood fades by itself"
+
+GetPCEnemyofFaction:
+  papyrus: "{arg0}.IsPlayerEnemy()"
+  arg_kinds: [faction]
+  return_kind: bool
+
+# FO4 weather classifications: 0 pleasant, 1 cloudy, 2 rainy, 3 snow.
+IsRaining:
+  papyrus: "(Weather.GetCurrentWeather().GetClassification() == 2)"
+  arg_kinds: []
+  return_kind: bool
+
+StartCannibal:
+  papyrus: "({self} as Actor).StartCannibal({arg0} as Actor)"
+  arg_kinds: [object_reference]
+  return_kind: void
+
+SendTrespassAlarm:
+  papyrus: "({self} as Actor).SendTrespassAlarm({arg0} as Actor)"
+  arg_kinds: [object_reference]
+  return_kind: void
+
+GetIsLockBroken:
+  papyrus: "{self}.IsLockBroken()"
+  arg_kinds: []
+  return_kind: bool
+
+# With no arguments GECK reports any of movement, Pip-Boy and fighting disabled.
+GetPlayerControlsDisabled:
+  papyrus: "(!Game.IsMovementControlsEnabled() || !Game.IsFightingControlsEnabled() || !Game.IsMenuControlsEnabled())"
+  arg_kinds: []
+  return_kind: bool
+
+GetScale:
+  papyrus: "{self}.GetScale()"
+  arg_kinds: []
+  return_kind: float
+
+CreateDetectionEvent:
+  papyrus: "{self}.CreateDetectionEvent({arg0} as Actor, {arg1} as Int)"
+  arg_kinds: [object_reference, int]
+  return_kind: void
+
+CreateDetectionEvent/3:
+  papyrus: "{self}.CreateDetectionEvent({arg0} as Actor, {arg1} as Int)"
+  arg_kinds: [object_reference, int, ignored]
+  return_kind: void
+
+Drop:
+  papyrus: "{self}.DropObject({arg0}, {arg1} as Int)"
+  arg_kinds: [formkey, int]
+  return_kind: void
+
+GetIsGhost:
+  papyrus: "({self} as Actor).IsGhost()"
+  arg_kinds: []
+  return_kind: bool
+
+GetXPForNextLevel:
+  papyrus: "Game.GetXPForLevel(Game.GetPlayerLevel() + 1)"
+  arg_kinds: []
+  return_kind: int
+
+ResetInterior:
+  papyrus: "({arg0} as Cell).Reset()"
+  arg_kinds: [formkey]
+  return_kind: void
+
+ShowTutorialMenu:
+  papyrus: "{arg0}.ShowAsHelpMessage(\"B21GeckTutorial\", 8.0, 0.0, 1)"
+  arg_kinds: [message]
+  return_kind: void
+
+ClearDestruction:
+  papyrus: "{self}.ClearDestruction()"
+  arg_kinds: []
+  return_kind: void
+
+# GECK counts the items in the calling container.
+GetContainerInventoryCount:
+  papyrus: "{self}.GetItemCount(None)"
+  arg_kinds: []
+  return_kind: int
+
+IsPlayerGrabbedRef:
+  papyrus: "(Game.GetPlayerGrabbedRef() == {arg0})"
+  arg_kinds: [object_reference]
+  return_kind: bool
+
+ShowAllMapMarkers:
+  papyrus: "Game.ShowAllMapMarkers()"
+  arg_kinds: [ignored]
+  return_kind: void
+
+ShowAllMapMarkers/3:
+  papyrus: "Game.ShowAllMapMarkers()"
+  arg_kinds: [ignored, ignored, ignored]
+  return_kind: void
+
+tmm:
+  papyrus: "Game.ShowAllMapMarkers()"
+  arg_kinds: [ignored, ignored, ignored]
+  return_kind: void
+
+GetAlarmed:
+  papyrus: "({self} as Actor).IsAlarmed()"
+  arg_kinds: []
+  return_kind: bool
+
+GetIgnoreFriendlyHits:
+  papyrus: "{self}.IsIgnoringFriendlyHits()"
+  arg_kinds: []
+  return_kind: bool
+
+gifh:
+  papyrus: "{self}.IsIgnoringFriendlyHits()"
+  arg_kinds: []
+  return_kind: bool
+
+IsChild:
+  papyrus: "({self} as Actor).IsChild()"
+  arg_kinds: []
+  return_kind: bool
+
+SetCriticalStage:
+  papyrus: "({self} as Actor).SetCriticalStage({arg0})"
+  arg_kinds: [crit_stage]
+  return_kind: void
+
+ShowRaceMenu:
+  papyrus: "Game.ShowRaceMenu()"
+  arg_kinds: []
+  return_kind: void
+
+# FO4's looks menu is the barber and the plastic surgeon too.
+ShowBarberMenu:
+  papyrus: "Game.ShowRaceMenu()"
+  arg_kinds: []
+  return_kind: void
+
+ShowPlasticSurgeonMenu:
+  papyrus: "Game.ShowRaceMenu()"
+  arg_kinds: []
+  return_kind: void
+
+ShowSPECIALBookMenuParams:
+  papyrus: "Game.ShowSPECIALMenu()\nUtility.Wait(0.1)"
+  arg_kinds: [ignored]
+  return_kind: void
+
+ssbmp:
+  papyrus: "Game.ShowSPECIALMenu()\nUtility.Wait(0.1)"
+  arg_kinds: [ignored]
+  return_kind: void
+
+# Presentation and engine housekeeping FO4 does without a script.
+ForceTerminalBack:
+  papyrus: "Fusion:Geck.ForceTerminalBack()"
+  arg_kinds: []
+  return_kind: void
+
+ShowDialogSubtitles:
+  papyrus: "Fusion:Geck.ShowDialogSubtitles({arg0} != 0)"
+  arg_kinds: [int]
+  return_kind: void
+
+HasFlames:
+  papyrus: "Fusion:Geck.HasFlames({self})"
+  arg_kinds: []
+  return_kind: bool
+
+AutoDisplayObjectives:
+  rewrite: comment_out
+  reason: "FO4 always shows quest objectives (its AutoDisplayObjectives command is empty)"
+  arg_kinds: [ignored]
+
+AlwaysShowActorSubtitles:
+  papyrus: "Fusion:Geck.AlwaysShowActorSubtitles({self} as Actor, {arg0})"
+  arg_kinds: [bool]
+  return_kind: void
+
+SetLocationSpecificLoadScreensOnly:
+  rewrite: comment_out
+  reason: "FO4 picks load screens by their own conditions"
+  arg_kinds: [ignored]
+
+EnableLoadingMenu:
+  rewrite: comment_out
+  reason: "FO4 shows its loading menu itself"
+  arg_kinds: [ignored]
+
+ForceRadioStationUpdate:
+  papyrus: "Fusion:Geck.ForceRadioStationUpdate({self})"
+  arg_kinds: []
+  return_kind: void
+
+FRSU:
+  rewrite: comment_out
+  reason: "FO4 radio updates every frame (its ForceRadioStationUpdate command is empty)"
+
+KillQuestUpdates:
+  rewrite: comment_out
+  reason: "FO4's KillQuestUpdates command is empty"
+
+TrapUpdate:
+  rewrite: comment_out
+  reason: "FO4 traps update themselves (its TrapUpdate command is empty)"
+
+PreloadMagicEffect:
+  rewrite: comment_out
+  reason: "streaming hint; FO4 loads the effect when it is cast"
+  arg_kinds: [ignored]
+
+GetPlayerName:
+  rewrite: comment_out
+  reason: "FO4's GetPlayerName command is empty"
+
+# FNV vanilla-start character creation; LotW's alternate starts pick tag skills, traits and SPECIAL in the
+# Fusion Framework character step and FO4's SPECIAL menu.
+SetTagSkills:
+  rewrite: comment_out
+  reason: "LotW picks tag skills in the alternate start's character step"
+  arg_kinds: [ignored]
+SetTagSkills/2:
+  rewrite: comment_out
+  reason: "LotW picks tag skills in the alternate start's character step"
+  arg_kinds: [ignored, ignored]
+
+AddTagSkills:
+  rewrite: comment_out
+  reason: "LotW picks tag skills in the alternate start's character step"
+  arg_kinds: [ignored]
+
+ShowTraitMenu:
+  rewrite: comment_out
+  reason: "LotW picks traits in the alternate start's character step"
+
+traitmenu:
+  rewrite: comment_out
+  reason: "LotW picks traits in the alternate start's character step"
+
+AddSPECIALPoints:
+  rewrite: comment_out
+  reason: "FO4's SPECIAL menu has its own point pool"
+  arg_kinds: [ignored]
+
+SetSPECIALPoints:
+  rewrite: comment_out
+  reason: "FO4's SPECIAL menu has its own point pool"
+  arg_kinds: [ignored]
+
+# GetFactionReaction answers 1 when the actor's factions are the player's enemies.
+GetActorFactionPlayerEnemy:
+  papyrus: "(({self} as Actor).GetFactionReaction(Game.GetPlayer()) == 1)"
+  arg_kinds: []
+  return_kind: bool
+
+# GECK systems FO4 does not have; each needs its own runtime before these lower.
+# Caravan and the casino games: B21_LotW_Minigames in the Legends overlay (function_map.rs LEGENDS_SCRIPT_NATIVES).
+ShowCaravanMenu:
+  rewrite: drop_with_warning
+  reason: "FO4 has no Caravan card game"
+  arg_kinds: [ignored, ignored, ignored]
+crvn:
+  rewrite: drop_with_warning
+  reason: "FO4 has no Caravan card game"
+  arg_kinds: [ignored, ignored, ignored]
+AddCardToPlayer:
+  rewrite: drop_with_warning
+  reason: "FO4 has no Caravan card game"
+ShowBlackJackMenuParams:
+  rewrite: drop_with_warning
+  reason: "FO4 has no casino games"
+  arg_kinds: [ignored, ignored, ignored, ignored]
+ShowRouletteMenuParams:
+  rewrite: drop_with_warning
+  reason: "FO4 has no casino games"
+  arg_kinds: [ignored, ignored, ignored, ignored]
+ShowSlotMachineMenuParams:
+  rewrite: drop_with_warning
+  reason: "FO4 has no casino games"
+  arg_kinds: [ignored, ignored, ignored, ignored]
+GetCasinoWinningsLevel:
+  rewrite: drop_with_warning
+  reason: "FO4 has no casino games"
+  arg_kinds: [ignored]
+# FNV's Love Tester is Goodsprings' Vigor Tester (VCG01): it re-picks SPECIAL. GECK scripts stop while a menu is open;
+# a Wait does not count paused time, so the next statement runs once the menu has closed.
+ShowLoveTesterMenuParams:
+  papyrus: "Game.ShowSPECIALMenu()\nUtility.Wait(0.1)"
+  arg_kinds: [ignored]
+  return_kind: void
+SetSecuritronExpression:
+  rewrite: drop_with_warning
+  reason: "FO4 has no securitron face screens"
+  arg_kinds: [ignored, ignored, ignored]
+ModDisposition:
+  rewrite: drop_with_warning
+  reason: "FO4 actors have no disposition"
+  arg_kinds: [ignored, ignored]
+SetDisposition:
+  rewrite: drop_with_warning
+  reason: "FO4 actors have no disposition"
+  arg_kinds: [ignored, ignored]
+SetQuestObject:
+  rewrite: drop_with_warning
+  reason: "FO4 flags quest items on quest aliases, not on base objects"
+  arg_kinds: [ignored, ignored]
+DisableNavMesh:
+  rewrite: drop_with_warning
+  reason: "FO4 navmeshes cannot be switched off from a script"
+  arg_kinds: [ignored]
+EnableNavMesh:
+  rewrite: drop_with_warning
+  reason: "FO4 navmeshes cannot be switched off from a script"
+  arg_kinds: [ignored]
+ShowRecipeMenu:
+  rewrite: drop_with_warning
+  reason: "FO4 crafting opens from workbench furniture, not a script"
+  arg_kinds: []
+ShowRecipeMenu/1:
+  rewrite: drop_with_warning
+  reason: "FO4 crafting opens from workbench furniture, not a script"
+  arg_kinds: [ignored]
+# FO3/FNV systems FO4 lacks, run by Fusion:Geck natives (mods/fusion-papyrus-fo4 src/GeckGaps.cpp).
+# A weapon's OnHit block is dispatched by Fusion:Geck while its wielder hits with it (fnv_script lower.rs).
+GetOwnerLastTarget:
+  papyrus: "Fusion:Geck.GetOwnerLastTarget({self})"
+  arg_kinds: []
+  return_kind: object_reference
+PlaceAtReticle:
+  papyrus: "Fusion:Geck.PlaceAtReticle({arg0})"
+  arg_kinds: [formkey]
+  return_kind: object_reference
+PlaceAtReticle/2:
+  papyrus: "Fusion:Geck.PlaceAtReticle({arg0}, {arg1})"
+  arg_kinds: [formkey, int]
+  return_kind: object_reference
+PlaceAtReticle/3:
+  papyrus: "Fusion:Geck.PlaceAtReticle({arg0}, {arg1}, {arg2})"
+  arg_kinds: [formkey, int, float]
+  return_kind: object_reference
+PlaceAtReticle/4:
+  papyrus: "Fusion:Geck.PlaceAtReticle({arg0}, {arg1}, {arg2}, {arg3})"
+  arg_kinds: [formkey, int, float, float]
+  return_kind: object_reference
+# FO3's child-player rig switches (CG01: toddler walk, default hair): FO4 has no toddler or child-player animation
+# set to switch to; the child appearance is the race AgeRace changes.
+SetPCYoung:
+  rewrite: comment_out
+  reason: "FO4 has no young-player presentation switch; AgeRace carries the child race"
+  arg_kinds: [ignored]
+SetPCToddler:
+  rewrite: comment_out
+  reason: "FO4 has no toddler walk animation set"
+  arg_kinds: [ignored]
+# The converted human races are FO4's HumanRace and HumanChildRace (conv_rules_legacy translate::seed): the age chain.
+AgeRace:
+  papyrus: "Fusion:Geck.AgeRace({self} as Actor, {arg0})"
+  arg_kinds: [int]
+  return_kind: void
+SetNoActivationSound:
+  rewrite: drop_with_warning
+  reason: "FO4 activators have no scripted activation sound override"
+  arg_kinds: [ignored]
+ClearNoActivationSound:
+  rewrite: drop_with_warning
+  reason: "FO4 activators have no scripted activation sound override"
+# FNV Hardcore is FO4 Survival difficulty (IsHardcore reads it back).
+SetHardcore:
+  papyrus: "Fusion:Geck.SetHardcore({arg0} != 0)"
+  arg_kinds: [int]
+  return_kind: void
+ResetXP:
+  papyrus: "Fusion:Geck.ResetXP()"
+  arg_kinds: []
+  return_kind: void
+TriggerLODApocalypse:
+  rewrite: drop_with_warning
+  reason: "FO4 object LOD has no destroyed-state set to swap to"
+DisableAllMines:
+  papyrus: "Fusion:Geck.DisableAllMines()"
+  arg_kinds: []
+  return_kind: void
+DetonatePlacedExplosives:
+  papyrus: "Fusion:Geck.DetonatePlacedExplosives({self} as Actor)"
+  arg_kinds: []
+  return_kind: void
+# FO4 keeps both as condition functions (their names are in its command table).
+GetFurnitureMarkerID:
+  papyrus: "(Fusion:Geck.Eval({self}, \"GetFurnitureMarkerID\") as Int)"
+  arg_kinds: []
+  return_kind: int
+GetPCSleepHours:
+  papyrus: "(Fusion:Geck.Eval(Game.GetPlayer(), \"GetPCSleepHours\") as Int)"
+  arg_kinds: []
+  return_kind: int
+# The physical damage resistance of the actor's equipped armor (FO3/FNV armor rating is one number).
+GetArmorRating:
+  papyrus: "Fusion:Geck.GetArmorRating({self} as Actor)"
+  arg_kinds: []
+  return_kind: int
+# GECK functions no vanilla script calls (crates/conv_fnv_scripting/GECK_FUNCTION_COVERAGE.md).
+AddCreatureToLeveledList:
+  papyrus: "({arg0} as LeveledActor).AddForm({arg1}, {arg2})"
+  arg_kinds: [formkey, formkey, int]
+  return_kind: void
+AddNPCToLeveledList:
+  papyrus: "({arg0} as LeveledActor).AddForm({arg1}, {arg2})"
+  arg_kinds: [formkey, formkey, int]
+  return_kind: void
+GetDetectionLevel:
+  papyrus: "((({arg0} as Actor).IsDetectedBy({self} as Actor) as Int) * 3)"
+  arg_kinds: [object_reference]
+  return_kind: int
+GetFactionRank:
+  papyrus: "({self} as Actor).GetFactionRank({arg0} as Faction)"
+  arg_kinds: [formkey]
+  return_kind: int
+ModFactionRank:
+  papyrus: "({self} as Actor).ModFactionRank({arg0} as Faction, {arg1})"
+  arg_kinds: [formkey, int]
+  return_kind: void
+GetIsRace:
+  papyrus: "(({self} as Actor).GetRace() == {arg0} as Race)"
+  arg_kinds: [formkey]
+  return_kind: bool
+GetPCInFaction:
+  papyrus: "Game.GetPlayer().IsInFaction({arg0} as Faction)"
+  arg_kinds: [formkey]
+  return_kind: bool
+GetPlayerGrabbedRef:
+  papyrus: "Game.GetPlayerGrabbedRef()"
+  arg_kinds: []
+  return_kind: object_reference
+IsActorsAIOff:
+  papyrus: "(!({self} as Actor).IsAIEnabled())"
+  arg_kinds: []
+  return_kind: bool
+ModScale:
+  papyrus: "{self}.SetScale({self}.GetScale() + {arg0})"
+  arg_kinds: [float]
+  return_kind: void
+PlaceAtMeHealthPercent:
+  papyrus: "{self}.PlaceAtMe({arg0})"
+  arg_kinds: [formkey, ignored]
+  return_kind: object_reference
+PlaceAtMeHealthPercent/3:
+  papyrus: "{self}.PlaceAtMe({arg0}, {arg2})"
+  arg_kinds: [formkey, ignored, int]
+  return_kind: object_reference
+PlaceAtMeHealthPercent/4:
+  papyrus: "{self}.PlaceAtMe({arg0}, {arg2})"
+  arg_kinds: [formkey, ignored, int, ignored]
+  return_kind: object_reference
+PlaceAtMeHealthPercent/5:
+  papyrus: "{self}.PlaceAtMe({arg0}, {arg2})"
+  arg_kinds: [formkey, ignored, int, ignored, ignored]
+  return_kind: object_reference
+ShowChargenMenu:
+  papyrus: "Game.ShowRaceMenu()"
+  arg_kinds: []
+  return_kind: void
+scgm:
+  papyrus: "Game.ShowRaceMenu()"
+  arg_kinds: []
+  return_kind: void
+ShowChargenMenuParams:
+  papyrus: "Game.ShowRaceMenu()"
+  arg_kinds: [ignored, ignored, ignored]
+  return_kind: void
+scgmp:
+  papyrus: "Game.ShowRaceMenu()"
+  arg_kinds: [ignored, ignored, ignored]
+  return_kind: void
+ShowChargenMenuModValues:
+  papyrus: "Game.ShowRaceMenu()"
+  arg_kinds: [ignored, ignored, ignored]
+  return_kind: void
+scgmod:
+  papyrus: "Game.ShowRaceMenu()"
+  arg_kinds: [ignored, ignored, ignored]
+  return_kind: void
+ShowSPECIALBookMenu:
+  papyrus: "Game.ShowSPECIALMenu()\nUtility.Wait(0.1)"
+  arg_kinds: []
+  return_kind: void
+ssbm:
+  papyrus: "Game.ShowSPECIALMenu()\nUtility.Wait(0.1)"
+  arg_kinds: []
+  return_kind: void
+GetConcussed:
+  papyrus: "0"
+  arg_kinds: []
+  return_kind: int
+GetIsAlignment:
+  papyrus: "0"
+  arg_kinds: [ignored]
+  return_kind: int
+IsFacingUp:
+  papyrus: "0"
+  arg_kinds: []
+  return_kind: int
+IsLeftUp:
+  papyrus: "0"
+  arg_kinds: []
+  return_kind: int
+IsGreetingPlayer:
+  papyrus: "0"
+  arg_kinds: []
+  return_kind: int
+GetVatsTargetHeight:
+  papyrus: "0"
+  arg_kinds: []
+  return_kind: int
+IsKillerObject:
+  papyrus: "0"
+  arg_kinds: [ignored]
+  return_kind: int
+GetVATSValue:
+  papyrus: "0"
+  arg_kinds: [ignored]
+  return_kind: int
+GetVATSValue/2:
+  papyrus: "0"
+  arg_kinds: [ignored, ignored]
+  return_kind: int
+IsNoHumanGoreExe:
+  papyrus: "0"
+  arg_kinds: []
+  return_kind: int
+IsCodeRedeemed:
+  papyrus: "0"
+  arg_kinds: [ignored]
+  return_kind: int
+IsLoadingMenuEnabled:
+  papyrus: "1"
+  arg_kinds: []
+  return_kind: int
+LoadMenuCheck:
+  papyrus: "1"
+  arg_kinds: []
+  return_kind: int
+ModPCAttribute:
+  papyrus: "Game.GetPlayer().SetValue({arg0}, Game.GetPlayer().GetBaseValue({arg0}) + {arg1})"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+ModPCA:
+  papyrus: "Game.GetPlayer().SetValue({arg0}, Game.GetPlayer().GetBaseValue({arg0}) + {arg1})"
+  arg_kinds: [actor_value, float]
+  return_kind: void
+GetFactionReaction:
+  rewrite: drop_with_warning
+  reason: "FO4 factions keep combat reactions only, no numeric reaction value"
+  arg_kinds: [ignored, ignored]
+GetDisposition:
+  rewrite: drop_with_warning
+  reason: "FO4 actors have no disposition"
+  arg_kinds: [ignored]
+FriendDispositionBoost:
+  rewrite: drop_with_warning
+  reason: "FO4 actors have no disposition"
+HasFriendDisposition:
+  rewrite: drop_with_warning
+  reason: "FO4 actors have no disposition"
+IsActorEvil:
+  rewrite: drop_with_warning
+  reason: "FO4 actors have no alignment"
+DisableHardcoreTracking:
+  rewrite: drop_with_warning
+  reason: "FO4 Survival has no tracking switch"
+babby:
+  rewrite: drop_with_warning
+  reason: "FO4 Survival has no tracking switch"
+GetArmorRatingUpperBody:
+  rewrite: drop_with_warning
+  reason: "FO4 armor has per-damage-type resistances, no single armor rating"
+GetCasinoWinningStage:
+  rewrite: drop_with_warning
+  reason: "FO4 has no casinos"
+  arg_kinds: [ignored]
+SetCasinoWinningsLevel:
+  rewrite: drop_with_warning
+  reason: "FO4 has no casinos"
+  arg_kinds: [ignored, ignored]
+GetDialogueEmotion:
+  rewrite: drop_with_warning
+  reason: "FO4 keeps no current dialogue emotion on actors"
+GetFatiguePercentage:
+  rewrite: drop_with_warning
+  reason: "FO4 actors have no fatigue"
+GetFatigue:
+  rewrite: drop_with_warning
+  reason: "FO4 actors have no fatigue"
+GetForceHitReaction:
+  rewrite: drop_with_warning
+  reason: "FO4 has no forced hit reactions"
+GetMajorCrimeCount:
+  rewrite: drop_with_warning
+  reason: "FO4 keeps no crime counts"
+GetMinorCrimeCount:
+  rewrite: drop_with_warning
+  reason: "FO4 keeps no crime counts"
+GetQuestVariable:
+  rewrite: drop_with_warning
+  reason: "condition-only in the GECK; scripts read Quest.Variable directly"
+  arg_kinds: [ignored, ignored]
+GetScriptVariable:
+  rewrite: drop_with_warning
+  reason: "condition-only in the GECK; scripts read Ref.Variable directly"
+  arg_kinds: [ignored, ignored]
+GetRadiationLevel:
+  papyrus: "Fusion:Geck.GetRadiationLevel({self} as Actor)"
+  arg_kinds: []
+  return_kind: float
+GetSandman:
+  rewrite: drop_with_warning
+  reason: "FO4 keeps no Mister Sandman kill state on actors"
+GetUsedItemActivate:
+  rewrite: drop_with_warning
+  reason: "FO4 keeps no used-item activation state"
+GetUsedItemLevel:
+  rewrite: drop_with_warning
+  reason: "FO4 keeps no used-item level"
+GetWalkSpeed:
+  papyrus: "Fusion:Geck.GetWalkSpeed({self} as Actor)"
+  arg_kinds: []
+  return_kind: float
+GetWalk:
+  papyrus: "Fusion:Geck.GetWalkSpeed({self} as Actor)"
+  arg_kinds: []
+  return_kind: float
+IsActorDetected:
+  rewrite: drop_with_warning
+  reason: "FO4 has no detected-by-anyone query"
+IsActorTalkingThroughActivator:
+  rewrite: drop_with_warning
+  reason: "FO4 has no talking-activator state query"
+ObjectUnderReticle:
+  rewrite: drop_with_warning
+  reason: "FO4 has no crosshair-reference script call"
+  arg_kinds: []
+ObjectUnderReticle/1:
+  rewrite: drop_with_warning
+  reason: "FO4 has no crosshair-reference script call"
+  arg_kinds: [ignored]
+ObjectUnderReticle/2:
+  papyrus: "Fusion:Geck.ObjectUnderReticle({arg0}, {arg1})"
+  arg_kinds: [int, float]
+  return_kind: object_reference
+PersistentRefCount:
+  rewrite: drop_with_warning
+  reason: "debug command with no FO4 equivalent"
+prc:
+  rewrite: drop_with_warning
+  reason: "debug command with no FO4 equivalent"
+RemapWaterType:
+  papyrus: "Fusion:Geck.RemapWaterType({arg0}, {arg1})"
+  arg_kinds: [formkey, formkey]
+  return_kind: void
+RedeemCode:
+  rewrite: drop_with_warning
+  reason: "FO4 has no pre-order codes"
+  arg_kinds: [ignored]
+RevokeCode:
+  rewrite: drop_with_warning
+  reason: "FO4 has no pre-order codes"
+  arg_kinds: [ignored]
+SetRadioToDialogueOnlyMode:
+  rewrite: drop_with_warning
+  reason: "FO4 radio has no dialogue-only mode"
+  arg_kinds: [ignored]
+ShowComputersInterface:
+  rewrite: drop_with_warning
+  reason: "FO4 opens terminals only by activating them"
+sci:
+  rewrite: drop_with_warning
+  reason: "FO4 opens terminals only by activating them"
+ShowHackingMiniGame:
+  rewrite: drop_with_warning
+  reason: "FO4 opens hacking only by activating a terminal"
+shmg:
+  rewrite: drop_with_warning
+  reason: "FO4 opens hacking only by activating a terminal"
+ShowLoveTesterMenu:
+  papyrus: "Game.ShowSPECIALMenu()\nUtility.Wait(0.1)"
+  arg_kinds: []
+  return_kind: void
+sltm:
+  papyrus: "Game.ShowSPECIALMenu()\nUtility.Wait(0.1)"
+  arg_kinds: []
+  return_kind: void
+ToggleDemigodMode:
+  papyrus: "Fusion:Geck.ToggleDemigodMode()"
+  arg_kinds: []
+  return_kind: void
+TDM:
+  papyrus: "Fusion:Geck.ToggleDemigodMode()"
+  arg_kinds: []
+  return_kind: void
+LoopGroup:
+  rewrite: drop_with_warning
+  reason: "FO4 has no animation groups"
+  arg_kinds: [ignored, ignored, ignored]
+GetIsFormType:
+  papyrus: "Fusion:Geck.GetIsFormType({self}, {arg0})"
+  arg_kinds: [name]
+  return_kind: bool
+GetPackageTarget:
+  papyrus: "Fusion:Geck.GetPackageTarget({self} as Actor)"
+  arg_kinds: []
+  return_kind: object_reference
+SetScreenSplatterTexture:
+  rewrite: comment_out
+  reason: "FO4's screen splatter has no texture setter"
+  arg_kinds: [ignored, ignored]
+sspt:
+  rewrite: comment_out
+  reason: "FO4's screen splatter has no texture setter"
+  arg_kinds: [ignored, ignored]
+ShowNameMenu:
+  rewrite: comment_out
+  reason: "FO4's ShowNameMenu is an empty stub; the name is set in the face menu"
+ShowViewerStrings:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+svs:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+SkipAnim:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+TriggerHUDShudder:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+  arg_kinds: []
+TriggerHUDShudder/1:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+  arg_kinds: [ignored]
+TriggerHUDShudder/2:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+  arg_kinds: [ignored, ignored]
+TriggerHUDShudder/3:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+  arg_kinds: [ignored, ignored, ignored]
+TriggerHUDShudder/4:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+  arg_kinds: [ignored, ignored, ignored, ignored]
+hudsh:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+  arg_kinds: []
+hudsh/1:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+  arg_kinds: [ignored]
+hudsh/2:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+  arg_kinds: [ignored, ignored]
+hudsh/3:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+  arg_kinds: [ignored, ignored, ignored]
+hudsh/4:
+  rewrite: comment_out
+  reason: "FO4's command is an empty stub"
+  arg_kinds: [ignored, ignored, ignored, ignored]
+ShowTraitSelectMenu:
+  rewrite: comment_out
+  reason: "traits are picked in the B21_LegendsOfTheWasteland alternate start"
+stsm:
+  rewrite: comment_out
+  reason: "traits are picked in the B21_LegendsOfTheWasteland alternate start"
+
+# lib-e Fusion:Geck / Fusion:Frontier natives.
+con_ToggleMenus:
+  papyrus: "Fusion:Geck.con_ToggleMenus()"
+  arg_kinds: []
+  return_kind: void
+con_CloseAllMenus:
+  papyrus: "Fusion:Geck.con_CloseAllMenus()"
+  arg_kinds: []
+  return_kind: void
+con_Save:
+  papyrus: "Fusion:Geck.con_Save({arg0})"
+  arg_kinds: [name]
+  return_kind: void
+GetIsFrontierSteamVersion:
+  papyrus: "Fusion:Frontier.GetIsFrontierSteamVersion()"
+  arg_kinds: []
+  return_kind: bool
+AddFrontierAchievement:
+  papyrus: "Fusion:Frontier.AddFrontierAchievement({arg0})"
+  arg_kinds: [string]
+  return_kind: void
+ShowBookMenu:
+  papyrus: "Fusion:UI.ShowBookMenu({arg0}, {arg1})"
+  arg_kinds: [int, formkey]
+  return_kind: void
+# Weapon model swaps (xNVSE runner files): runtime natives.
+SetWeaponModel:
+  papyrus: "Fusion:JIP.SetWeaponModel({arg0}, {arg1}, {arg2})"
+  arg_kinds: [formkey, int, string]
+SetWeapon1stPersonModel:
+  papyrus: "Fusion:JohnnyGuitar.SetWeapon1stPersonModel({arg0}, {arg1})"
+  arg_kinds: [formkey, int]
+SetWeapon1stPersonModel/3:
+  papyrus: "Fusion:JohnnyGuitar.SetWeapon1stPersonModel({arg0}, {arg1}, {arg2})"
+  arg_kinds: [formkey, int, formkey]
+
+# hNVSE over Fusion:hNVSE (FusionPapyrus docs/HNVSE_FUNCTIONS.md). A SetWorldspaceMapBounds whose arguments are all
+# constants is baked into the WRLD by the runner conversion (conversion run/fnv_runner.rs); this is the run-time rest.
+SetWorldspaceMapBounds:
+  papyrus: "Fusion:hNVSE.SetWorldspaceMapBounds({arg0} as WorldSpace, {arg1}, {arg2}, {arg3}, {arg4})"
+  arg_kinds: [formkey, int, int, int, int]
+  return_kind: void
+
+GetCellRegions:
+  papyrus: "Fusion:hNVSE.GetCellRegions({arg0} as Cell)"
+  arg_kinds: [formkey]
+  return_kind: array

@@ -1,0 +1,35 @@
+[package]
+name = "bacup_app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bacup_driver = { version = "1.0.0", path = "../../crates/bacup_driver" }
+app_catalog_editor = { path = "../../crates/app_catalog_editor" }
+app_texture_tools = { path = "../../crates/app_texture_tools" }
+tool_window = { path = "../../creation-lib-rs/crates/tool_window" }
+audio_native = { version = "0.1.0", path = "../../creation-lib-rs/crates/audio" }
+cpal = "0.18.2"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+dear-app = "0.21"
+dear-imgui-rs = { version = "0.21", features = ["freetype"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+log = "0.4"
+mk_core = { version = "0.1.0", path = "../../creation-lib-rs/crates/mk_core" }
+open = "5.4.4"
+serde_json.workspace = true
+steam_depot = { path = "../../crates/steam_depot" }
+symphonia = "0.6.1"
+toolkit_shell_modding = { path = "../../crates/toolkit_shell_modding" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+winit = "0.30"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Console"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+embed-resource = "3.0"

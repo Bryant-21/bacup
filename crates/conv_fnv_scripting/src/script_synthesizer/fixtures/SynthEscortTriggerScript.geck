@@ -1,0 +1,23 @@
+scn SynthEscortTriggerScript
+
+int fadeState	; 0 idle, 1 fading, 2 done
+float countdown
+
+Begin OnTrigger player
+	If fadeState == 1
+		If countdown > 0.0
+			Set countdown to countdown - GetSecondsPassed
+		Else
+			EnablePlayerControls
+			player.RemoveAllItems SynthStashChest
+			SynthGuideREF.MoveTo SynthGuideMarker
+			Player.MoveTo SynthEntryMarker
+			Set fadeState to 2
+			If SynthGate.EntryMode == 3 || SynthGate.EntryMode == 5
+				SetStage SynthQuestB 1
+			ElseIf SynthGate.EntryMode == 1
+				SetStage SynthQuestB 2
+			EndIf
+		EndIf
+	EndIf
+End

@@ -1,0 +1,5763 @@
+{
+ "_doc": [
+  "FO3 records that FNV.esm already provides, so FO3 plays on FNV gameplay records (Tale of Two Wastelands style). The fo3:fo4 run drops each fo3 record from FO3.esm and points every FO3 reference at the fnv record in FNV.esm.",
+  "Candidates: EditorID + signature matches (WEAP, AMMO, PERK, AVIF skills, ALCH chems/aid/food, MISC, INGR, BOOK, ARMO/ARMA armor and apparel) between the flattened Fallout3.esm+DLC and FalloutNV.esm+DLC sources; each row reviewed. Content equality is never a reason to fold.",
+  "not_retargeted lists reviewed candidates that stay in FO3.esm. big_guns_weapons gives the FNV skill for every FO3 Big Guns weapon (FNV has no Big Guns): energy ammo -> Energy Weapons, launchers and bombs -> Explosives, otherwise Guns.",
+  "A scripted FO3 item always stays: its script names FO3's quests, notes and references, which FNV's copy of the item never reaches.",
+  "Keys are LOCAL:Plugin in the SOURCE plugins (before the merge renumbers DLC records)."
+ ],
+ "retarget": [
+  {
+   "sig": "ALCH",
+   "editor_id": "AntMeat",
+   "fo3": "03C345:Fallout3.esm",
+   "fnv": "03C345:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "AntNectar",
+   "fo3": "031020:Fallout3.esm",
+   "fnv": "031020:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "AntQueenPheromones",
+   "fo3": "033068:Fallout3.esm",
+   "fnv": "033068:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Apple",
+   "fo3": "015196:Fallout3.esm",
+   "fnv": "015196:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Beer",
+   "fo3": "015197:Fallout3.esm",
+   "fnv": "015197:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "BlamcoMacandCheese",
+   "fo3": "08C556:Fallout3.esm",
+   "fnv": "08C556:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "BloatflyMeat",
+   "fo3": "07C10D:Fallout3.esm",
+   "fnv": "07C10D:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "BloodPack",
+   "fo3": "034051:Fallout3.esm",
+   "fnv": "034051:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "BrahminSteak",
+   "fo3": "015198:Fallout3.esm",
+   "fnv": "015198:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Bubblegum",
+   "fo3": "08C560:Fallout3.esm",
+   "fnv": "08C560:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Buffout",
+   "fo3": "015163:Fallout3.esm",
+   "fnv": "015163:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Carrot",
+   "fo3": "015199:Fallout3.esm",
+   "fnv": "015199:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "CaveFungus",
+   "fo3": "038E0C:Fallout3.esm",
+   "fnv": "038E0C:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Cram",
+   "fo3": "08C552:Fallout3.esm",
+   "fnv": "08C552:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "DandyBoyApples",
+   "fo3": "08C554:Fallout3.esm",
+   "fnv": "08C554:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "DogMeat",
+   "fo3": "034050:Fallout3.esm",
+   "fnv": "034050:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "FancyLadsSnackCakes",
+   "fo3": "08C55A:Fallout3.esm",
+   "fnv": "08C55A:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "HumanFlesh",
+   "fo3": "03404F:Fallout3.esm",
+   "fnv": "03404F:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "IguanaBits",
+   "fo3": "01519A:Fallout3.esm",
+   "fnv": "01519A:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "IguanaOnAStick",
+   "fo3": "01519B:Fallout3.esm",
+   "fnv": "01519B:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "InstaMash",
+   "fo3": "08C558:Fallout3.esm",
+   "fnv": "08C558:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Jet",
+   "fo3": "015164:Fallout3.esm",
+   "fnv": "015164:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "JunkFood",
+   "fo3": "03359C:Fallout3.esm",
+   "fnv": "03359C:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Mentats",
+   "fo3": "015165:Fallout3.esm",
+   "fnv": "015165:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MirelurkMeat",
+   "fo3": "03404E:Fallout3.esm",
+   "fnv": "03404E:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MirelurkMeatHatchling",
+   "fo3": "065175:Fallout3.esm",
+   "fnv": "065175:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MirelurkMeatSoftshell",
+   "fo3": "0552CE:Fallout3.esm",
+   "fnv": "0552CE:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MoleRatMeat",
+   "fo3": "03404C:Fallout3.esm",
+   "fnv": "03404C:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MoleRatWonderMeat",
+   "fo3": "0ABD17:Fallout3.esm",
+   "fnv": "0ABD17:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Morphine",
+   "fo3": "050F8F:Fallout3.esm",
+   "fnv": "050F8F:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MS04FireAntNectar",
+   "fo3": "085ABB:Fallout3.esm",
+   "fnv": "085ABB:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MS05FinNukaPie",
+   "fo3": "049076:Fallout3.esm",
+   "fnv": "049076:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MS05IceNukaCola",
+   "fo3": "040DCB:Fallout3.esm",
+   "fnv": "040DCB:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MS05NukaColaQtm",
+   "fo3": "0284F9:Fallout3.esm",
+   "fnv": "0284F9:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MS05NukalurkMeat",
+   "fo3": "095F48:Fallout3.esm",
+   "fnv": "095F48:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MS09Ultrajet",
+   "fo3": "0C9CF4:Fallout3.esm",
+   "fnv": "0C9CF4:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MS15Mentat01",
+   "fo3": "0BF7C5:Fallout3.esm",
+   "fnv": "0BF7C5:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MS15Mentat02",
+   "fo3": "0BF7C6:Fallout3.esm",
+   "fnv": "0BF7C6:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "MS15Mentat03",
+   "fo3": "0BF7C7:Fallout3.esm",
+   "fnv": "0BF7C7:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Mutfruit1",
+   "fo3": "01519C:Fallout3.esm",
+   "fnv": "01519C:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Mutfruit2",
+   "fo3": "034049:Fallout3.esm",
+   "fnv": "034049:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Noodles",
+   "fo3": "01519D:Fallout3.esm",
+   "fnv": "01519D:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "NukaCola",
+   "fo3": "01519E:Fallout3.esm",
+   "fnv": "01519E:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Pear",
+   "fo3": "01519F:Fallout3.esm",
+   "fnv": "01519F:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "PorkNBeans",
+   "fo3": "08C55E:Fallout3.esm",
+   "fnv": "08C55E:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Potato",
+   "fo3": "0151A0:Fallout3.esm",
+   "fnv": "0151A0:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "PotatoCrisps",
+   "fo3": "08C562:Fallout3.esm",
+   "fnv": "08C562:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Psycho",
+   "fo3": "015166:Fallout3.esm",
+   "fnv": "015166:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "RadAway",
+   "fo3": "015167:Fallout3.esm",
+   "fnv": "015167:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "RadioactiveGumDrops",
+   "fo3": "08C564:Fallout3.esm",
+   "fnv": "08C564:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "RadroachMeat",
+   "fo3": "09C957:Fallout3.esm",
+   "fnv": "09C957:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "RadX",
+   "fo3": "015168:Fallout3.esm",
+   "fnv": "015168:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "SalisburySteak",
+   "fo3": "0293A9:Fallout3.esm",
+   "fnv": "0293A9:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Scotch",
+   "fo3": "0151A1:Fallout3.esm",
+   "fnv": "0151A1:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "SquirrelBits",
+   "fo3": "031948:Fallout3.esm",
+   "fnv": "031948:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "SquirrelOnAStick",
+   "fo3": "031949:Fallout3.esm",
+   "fnv": "031949:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "SquirrelStew",
+   "fo3": "03194A:Fallout3.esm",
+   "fnv": "03194A:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "StealthBoy",
+   "fo3": "043E94:Fallout3.esm",
+   "fnv": "043E94:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Stimpak",
+   "fo3": "015169:Fallout3.esm",
+   "fnv": "015169:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "StrangeMeat",
+   "fo3": "02E376:Fallout3.esm",
+   "fnv": "02E376:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "StrangeMeatPie",
+   "fo3": "07E173:Fallout3.esm",
+   "fnv": "07E173:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "SugarBombs01",
+   "fo3": "08C551:Fallout3.esm",
+   "fnv": "08C551:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Vodka",
+   "fo3": "032C74:Fallout3.esm",
+   "fnv": "032C74:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "WaterPurified",
+   "fo3": "0151A3:Fallout3.esm",
+   "fnv": "0151A3:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "WaterUnpurified",
+   "fo3": "0151A4:Fallout3.esm",
+   "fnv": "0151A4:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Whiskey",
+   "fo3": "032C75:Fallout3.esm",
+   "fnv": "032C75:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "Wine",
+   "fo3": "03404A:Fallout3.esm",
+   "fnv": "03404A:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "YaoGuaiMeat",
+   "fo3": "03404B:Fallout3.esm",
+   "fnv": "03404B:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "ALCH",
+   "editor_id": "YumYumDeviledEggs",
+   "fo3": "08C55C:Fallout3.esm",
+   "fnv": "08C55C:FalloutNV.esm",
+   "reason": "same chem, aid or food item; FNV effects, hardcore values and recipes apply"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "Ammo10mm",
+   "fo3": "004241:Fallout3.esm",
+   "fnv": "004241:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "Ammo44magnum",
+   "fo3": "02937E:Fallout3.esm",
+   "fnv": "02937E:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "Ammo556mm",
+   "fo3": "004240:Fallout3.esm",
+   "fnv": "004240:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "Ammo556mmRobot",
+   "fo3": "078CC4:Fallout3.esm",
+   "fnv": "078CC4:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "Ammo5mm",
+   "fo3": "06B53D:Fallout3.esm",
+   "fnv": "06B53D:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "Ammo5mmRobot",
+   "fo3": "0615A8:Fallout3.esm",
+   "fnv": "0615A8:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoAlienPowerCell",
+   "fo3": "029364:Fallout3.esm",
+   "fnv": "029364:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoAntSpit",
+   "fo3": "0B8791:Fallout3.esm",
+   "fnv": "0B8791:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoBB",
+   "fo3": "02935B:Fallout3.esm",
+   "fnv": "02935B:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoCentaurSpit",
+   "fo3": "05F706:Fallout3.esm",
+   "fnv": "05F706:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoElectronChargePack",
+   "fo3": "06B53E:Fallout3.esm",
+   "fnv": "06B53E:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoElectronChargePackRobot",
+   "fo3": "0615AF:Fallout3.esm",
+   "fnv": "0615AF:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoFlamerFuel",
+   "fo3": "029371:Fallout3.esm",
+   "fnv": "029371:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoFlamerFuelRobot",
+   "fo3": "078CC1:Fallout3.esm",
+   "fnv": "078CC1:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoMesmetronPowerCell",
+   "fo3": "06A80D:Fallout3.esm",
+   "fnv": "06A80D:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoMicroFusionCell",
+   "fo3": "004485:Fallout3.esm",
+   "fnv": "004485:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoMicroFusionCellRobot",
+   "fo3": "078CC3:Fallout3.esm",
+   "fnv": "078CC3:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoMirelurkKing",
+   "fo3": "056634:Fallout3.esm",
+   "fnv": "056634:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoMissile",
+   "fo3": "029383:Fallout3.esm",
+   "fnv": "029383:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoMissileRobot",
+   "fo3": "078CC5:Fallout3.esm",
+   "fnv": "078CC5:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoSmallEnergyCell",
+   "fo3": "020772:Fallout3.esm",
+   "fnv": "020772:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "AMMO",
+   "editor_id": "AmmoSmallEnergyCellRobot",
+   "fo3": "078CC2:Fallout3.esm",
+   "fnv": "078CC2:FalloutNV.esm",
+   "reason": "same ammunition; FO3 lists and vendors keep the base ammo, FNV variants are not added"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "1950StyleSuitHat",
+   "fo3": "02D1E9:Fallout3.esm",
+   "fnv": "02D1E9:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "AntagonistGloveL",
+   "fo3": "07472B:Fallout3.esm",
+   "fnv": "07472B:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "AntagonistGloveR",
+   "fo3": "07472A:Fallout3.esm",
+   "fnv": "07472A:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ARMABrassKnuckles",
+   "fo3": "01BCC5:Fallout3.esm",
+   "fnv": "01BCC5:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ARMADeathClawGauntlet",
+   "fo3": "03729B:Fallout3.esm",
+   "fnv": "03729B:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ARMAPowerfist",
+   "fo3": "044947:Fallout3.esm",
+   "fnv": "044947:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ARMAShishkebabGlove",
+   "fo3": "077CCD:Fallout3.esm",
+   "fnv": "077CCD:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ARMASpikedKnuckles",
+   "fo3": "09FB06:Fallout3.esm",
+   "fnv": "09FB06:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ARMASpikedKnucklesTEST",
+   "fo3": "09FB03:Fallout3.esm",
+   "fnv": "09FB03:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ColonelAutumnGloveL",
+   "fo3": "0532A2:Fallout3.esm",
+   "fnv": "0532A2:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ColonelAutumnGloveR",
+   "fo3": "0532A3:Fallout3.esm",
+   "fnv": "0532A3:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "DLC03EnclaveArmorLeftHand",
+   "fo3": "001090:BrokenSteel.esm",
+   "fnv": "0E2C4F:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "DLC03EnclaveArmorRightHand",
+   "fo3": "00108F:BrokenSteel.esm",
+   "fnv": "0E2C4E:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "DoctorLiGloveL",
+   "fo3": "0372BF:Fallout3.esm",
+   "fnv": "0372BF:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "DoctorLiGloveR",
+   "fo3": "0372BE:Fallout3.esm",
+   "fnv": "0372BE:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ElderLyonsGloveL",
+   "fo3": "087275:Fallout3.esm",
+   "fnv": "087275:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ElderLyonsGloveR",
+   "fo3": "087276:Fallout3.esm",
+   "fnv": "087276:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "EnclaveOfficerGloveL",
+   "fo3": "063809:Fallout3.esm",
+   "fnv": "063809:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "EnclaveOfficerGloveR",
+   "fo3": "063808:Fallout3.esm",
+   "fnv": "063808:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "EnclavePowerArmorBackpack",
+   "fo3": "02B0BB:Fallout3.esm",
+   "fnv": "02B0BB:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "EnclavePowerArmorGloveL",
+   "fo3": "05FD0C:Fallout3.esm",
+   "fnv": "05FD0C:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "EnclavePowerArmorGloveR",
+   "fo3": "05FD0B:Fallout3.esm",
+   "fnv": "05FD0B:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "EnclaveScientistGloveL",
+   "fo3": "01B5C0:Fallout3.esm",
+   "fnv": "01B5C0:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "EnclaveScientistGloveR",
+   "fo3": "01B5BF:Fallout3.esm",
+   "fnv": "01B5BF:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "FlamerHose",
+   "fo3": "07F8C9:Fallout3.esm",
+   "fnv": "07F8C9:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "LeatherArmorGloveL",
+   "fo3": "029387:Fallout3.esm",
+   "fnv": "029387:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "LeatherArmorGloveR",
+   "fo3": "029388:Fallout3.esm",
+   "fnv": "029388:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "LucasSimmsBadge",
+   "fo3": "08A3CD:Fallout3.esm",
+   "fnv": "08A3CD:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "LucasSimmsGloveL",
+   "fo3": "029389:Fallout3.esm",
+   "fnv": "029389:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "LucasSimmsGloveR",
+   "fo3": "02938A:Fallout3.esm",
+   "fnv": "02938A:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "LucasSimmsHat",
+   "fo3": "02939A:Fallout3.esm",
+   "fnv": "02939A:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "MechanistGloveL",
+   "fo3": "0768F0:Fallout3.esm",
+   "fnv": "0768F0:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "MechanistGloveR",
+   "fo3": "0768F1:Fallout3.esm",
+   "fnv": "0768F1:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "MetalArmorGloveL",
+   "fo3": "05CFDE:Fallout3.esm",
+   "fnv": "05CFDE:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "MetalArmorGloveR",
+   "fo3": "05CFDF:Fallout3.esm",
+   "fnv": "05CFDF:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "OasisDruidGloveL",
+   "fo3": "0819D8:Fallout3.esm",
+   "fnv": "0819D8:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "OasisDruidGloveR",
+   "fo3": "0819D9:Fallout3.esm",
+   "fnv": "0819D9:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "OutfitOasisDruidHoodADDON",
+   "fo3": "09D8A6:Fallout3.esm",
+   "fnv": "09D8A6:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmor51bLeftHand",
+   "fo3": "0B8AA2:Fallout3.esm",
+   "fnv": "0B8AA2:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmor51bRightHand",
+   "fo3": "0B8AA3:Fallout3.esm",
+   "fnv": "0B8AA3:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorBackPack",
+   "fo3": "02938D:Fallout3.esm",
+   "fnv": "02938D:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorDecalArmy",
+   "fo3": "061A7A:Fallout3.esm",
+   "fnv": "061A7A:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorDecalBoS",
+   "fo3": "061A7C:Fallout3.esm",
+   "fnv": "061A7C:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorDecalLyonsPride",
+   "fo3": "061A7B:Fallout3.esm",
+   "fnv": "061A7B:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorDecalOutcast",
+   "fo3": "062742:Fallout3.esm",
+   "fnv": "062742:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorLeftHand",
+   "fo3": "02938B:Fallout3.esm",
+   "fnv": "02938B:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorOutcastBackPack",
+   "fo3": "060C73:Fallout3.esm",
+   "fnv": "060C73:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorOutcastLeftHand",
+   "fo3": "060C74:Fallout3.esm",
+   "fnv": "060C74:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorOutcastRightHand",
+   "fo3": "060C75:Fallout3.esm",
+   "fnv": "060C75:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorRightHand",
+   "fo3": "02938C:Fallout3.esm",
+   "fnv": "02938C:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "PowerArmorTeslaBackPack",
+   "fo3": "0C9406:Fallout3.esm",
+   "fnv": "0C9406:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RadiationSuitGloveL",
+   "fo3": "053367:Fallout3.esm",
+   "fnv": "053367:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RadiationSuitGloveR",
+   "fo3": "053368:Fallout3.esm",
+   "fnv": "053368:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RaiderArmor01GloveL",
+   "fo3": "02938E:Fallout3.esm",
+   "fnv": "02938E:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RaiderArmor01GloveR",
+   "fo3": "02938F:Fallout3.esm",
+   "fnv": "02938F:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RaiderArmor02GloveL",
+   "fo3": "065713:Fallout3.esm",
+   "fnv": "065713:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RaiderArmor02GloveR",
+   "fo3": "065714:Fallout3.esm",
+   "fnv": "065714:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RaiderArmor03GloveL",
+   "fo3": "0651D5:Fallout3.esm",
+   "fnv": "0651D5:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RaiderArmor03GloveR",
+   "fo3": "0651D6:Fallout3.esm",
+   "fnv": "0651D6:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RaiderArmor04GloveL",
+   "fo3": "079ED5:Fallout3.esm",
+   "fnv": "079ED5:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RaiderArmor04GloveR",
+   "fo3": "079ED4:Fallout3.esm",
+   "fnv": "079ED4:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ReconArmorBackPack",
+   "fo3": "029623:Fallout3.esm",
+   "fnv": "029623:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ReconArmorLeftHand",
+   "fo3": "029624:Fallout3.esm",
+   "fnv": "029624:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "ReconArmorRightHand",
+   "fo3": "029625:Fallout3.esm",
+   "fnv": "029625:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RockItLauncher",
+   "fo3": "05DACE:Fallout3.esm",
+   "fnv": "05DACE:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "RockItLauncherHose",
+   "fo3": "0656FB:Fallout3.esm",
+   "fnv": "0656FB:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "Slaver01GloveL",
+   "fo3": "089B0D:Fallout3.esm",
+   "fnv": "089B0D:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "Slaver01GloveR",
+   "fo3": "089B0E:Fallout3.esm",
+   "fnv": "089B0E:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "Slaver02GloveL",
+   "fo3": "086597:Fallout3.esm",
+   "fnv": "086597:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "Slaver02GloveR",
+   "fo3": "086596:Fallout3.esm",
+   "fnv": "086596:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "Slaver03GloveL",
+   "fo3": "0918A6:Fallout3.esm",
+   "fnv": "0918A6:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "Slaver03GloveR",
+   "fo3": "0918A5:Fallout3.esm",
+   "fnv": "0918A5:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "Slaver04GloveL",
+   "fo3": "08C83D:Fallout3.esm",
+   "fnv": "08C83D:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "Slaver04GloveR",
+   "fo3": "08C83E:Fallout3.esm",
+   "fnv": "08C83E:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "UnderarmorArmyDecals",
+   "fo3": "0645FE:Fallout3.esm",
+   "fnv": "0645FE:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "UnderarmorLyonsDecals",
+   "fo3": "0645FF:Fallout3.esm",
+   "fnv": "0645FF:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "UnderarmorOutcastDecals",
+   "fo3": "064600:Fallout3.esm",
+   "fnv": "064600:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "VaultScientistGloveL",
+   "fo3": "029390:Fallout3.esm",
+   "fnv": "029390:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "VaultScientistGloveR",
+   "fo3": "029391:Fallout3.esm",
+   "fnv": "029391:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "VaultSecurityGloveL",
+   "fo3": "029392:Fallout3.esm",
+   "fnv": "029392:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "VaultSecurityGloveR",
+   "fo3": "029393:Fallout3.esm",
+   "fnv": "029393:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "VaultSecurityHelmet",
+   "fo3": "02939C:Fallout3.esm",
+   "fnv": "02939C:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "VaultSecurityVisorNew",
+   "fo3": "02AB60:Fallout3.esm",
+   "fnv": "02AB60:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandChild01L",
+   "fo3": "07C6D0:Fallout3.esm",
+   "fnv": "07C6D0:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandChild01R",
+   "fo3": "07C6D1:Fallout3.esm",
+   "fnv": "07C6D1:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandChildOutfit04GloveR",
+   "fo3": "0A9103:Fallout3.esm",
+   "fnv": "0A9103:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandMerchant01GloveL",
+   "fo3": "068643:Fallout3.esm",
+   "fnv": "068643:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandMerchant01GloveR",
+   "fo3": "068644:Fallout3.esm",
+   "fnv": "068644:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandSettler01GloveL",
+   "fo3": "029394:Fallout3.esm",
+   "fnv": "029394:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandSettler01GloveR",
+   "fo3": "029395:Fallout3.esm",
+   "fnv": "029395:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandSettler02GloveL",
+   "fo3": "029396:Fallout3.esm",
+   "fnv": "029396:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandSettler02GloveR",
+   "fo3": "029397:Fallout3.esm",
+   "fnv": "029397:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandSettler03GloveL",
+   "fo3": "029398:Fallout3.esm",
+   "fnv": "029398:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMA",
+   "editor_id": "WastelandSettler03GloveR",
+   "fo3": "029399:Fallout3.esm",
+   "fnv": "029399:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorCombat",
+   "fo3": "020420:Fallout3.esm",
+   "fnv": "020420:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorCombatHelmet",
+   "fo3": "020426:Fallout3.esm",
+   "fnv": "020426:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorEnclave",
+   "fo3": "04443E:Fallout3.esm",
+   "fnv": "04443E:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorEnclaveHelmet",
+   "fo3": "04443F:Fallout3.esm",
+   "fnv": "04443F:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorLeather",
+   "fo3": "020423:Fallout3.esm",
+   "fnv": "020423:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorLeatherUnplayable",
+   "fo3": "02DC05:Fallout3.esm",
+   "fnv": "02DC05:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorMetal",
+   "fo3": "03307F:Fallout3.esm",
+   "fnv": "03307F:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorMetalHelmet",
+   "fo3": "033080:Fallout3.esm",
+   "fnv": "033080:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorPowerUnplayable",
+   "fo3": "025083:Fallout3.esm",
+   "fnv": "025083:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRadiationSuit",
+   "fo3": "033078:Fallout3.esm",
+   "fnv": "033078:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRadiationSuitAdvanced",
+   "fo3": "03307A:Fallout3.esm",
+   "fnv": "03307A:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRaider01",
+   "fo3": "02042F:Fallout3.esm",
+   "fnv": "02042F:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRaider01Helmet",
+   "fo3": "020432:Fallout3.esm",
+   "fnv": "020432:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRaider02",
+   "fo3": "03307C:Fallout3.esm",
+   "fnv": "03307C:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRaider02Helmet",
+   "fo3": "078644:Fallout3.esm",
+   "fnv": "078644:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRaider03",
+   "fo3": "03307D:Fallout3.esm",
+   "fnv": "03307D:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRaider03Helmet",
+   "fo3": "078645:Fallout3.esm",
+   "fnv": "078645:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRaider04",
+   "fo3": "03307E:Fallout3.esm",
+   "fnv": "03307E:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRaider04Helmet",
+   "fo3": "05B6E8:Fallout3.esm",
+   "fnv": "05B6E8:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorRecon",
+   "fo3": "03064D:Fallout3.esm",
+   "fnv": "03064D:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorReconHelmet",
+   "fo3": "028EAD:Fallout3.esm",
+   "fnv": "028EAD:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorTeslaHelmet",
+   "fo3": "06B465:Fallout3.esm",
+   "fnv": "06B465:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorTeslaPower",
+   "fo3": "06B464:Fallout3.esm",
+   "fnv": "06B464:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorTeslaPowerFX",
+   "fo3": "08F571:Fallout3.esm",
+   "fnv": "08F571:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorTorcherMask",
+   "fo3": "0C7C4E:Fallout3.esm",
+   "fnv": "0C7C4E:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueCombat",
+   "fo3": "0CB5EF:Fallout3.esm",
+   "fnv": "0CB5EF:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueCombatHelmet",
+   "fo3": "0CB5F0:Fallout3.esm",
+   "fnv": "0CB5F0:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueEnclave",
+   "fo3": "0CB5F3:Fallout3.esm",
+   "fnv": "0CB5F3:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueEnclaveHelmet",
+   "fo3": "0CB5F4:Fallout3.esm",
+   "fnv": "0CB5F4:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueExplorer",
+   "fo3": "0CB549:Fallout3.esm",
+   "fnv": "0CB549:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueLeather",
+   "fo3": "0CB5F5:Fallout3.esm",
+   "fnv": "0CB5F5:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueMetal",
+   "fo3": "0CB5F6:Fallout3.esm",
+   "fnv": "0CB5F6:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueMetalHelmet",
+   "fo3": "0CB5F7:Fallout3.esm",
+   "fnv": "0CB5F7:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueRaider01",
+   "fo3": "0CB5FC:Fallout3.esm",
+   "fnv": "0CB5FC:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueRaider01Helmet",
+   "fo3": "0CB5FD:Fallout3.esm",
+   "fnv": "0CB5FD:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueRaider02",
+   "fo3": "0CB5FE:Fallout3.esm",
+   "fnv": "0CB5FE:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueRaider04",
+   "fo3": "0CB5FF:Fallout3.esm",
+   "fnv": "0CB5FF:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueRaider04Helmet",
+   "fo3": "0CB600:Fallout3.esm",
+   "fnv": "0CB600:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueRecon",
+   "fo3": "0CB5FA:Fallout3.esm",
+   "fnv": "0CB5FA:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueReconHelmet",
+   "fo3": "0CB5FB:Fallout3.esm",
+   "fnv": "0CB5FB:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorUniqueWastelander",
+   "fo3": "0CB545:Fallout3.esm",
+   "fnv": "0CB545:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorWanderersLeather",
+   "fo3": "0C7C54:Fallout3.esm",
+   "fnv": "0C7C54:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "CG00BirthSkirt",
+   "fo3": "07CFEF:Fallout3.esm",
+   "fnv": "07CFEF:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "CG00SurgicalMask",
+   "fo3": "07CFF0:Fallout3.esm",
+   "fnv": "07CFF0:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ChildBlastoffHelmet",
+   "fo3": "07C109:Fallout3.esm",
+   "fnv": "07C109:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "GlassesBlackrimmed",
+   "fo3": "0340FD:Fallout3.esm",
+   "fnv": "0340FD:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "GlassesDoctorLi",
+   "fo3": "05C9A0:Fallout3.esm",
+   "fnv": "05C9A0:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "GlassesReading",
+   "fo3": "01C296:Fallout3.esm",
+   "fnv": "01C296:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "GlassesReadingChild",
+   "fo3": "05DC82:Fallout3.esm",
+   "fnv": "05DC82:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "GlassesReadingClr",
+   "fo3": "01C295:Fallout3.esm",
+   "fnv": "01C295:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "GlassesShades",
+   "fo3": "05C99F:Fallout3.esm",
+   "fnv": "05C99F:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "GlassesThreeDog",
+   "fo3": "0ACDA4:Fallout3.esm",
+   "fnv": "0ACDA4:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "GlassesTortiseshell",
+   "fo3": "05C9A1:Fallout3.esm",
+   "fnv": "05C9A1:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HatParty",
+   "fo3": "050E44:Fallout3.esm",
+   "fnv": "050E44:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HatPartyStanley",
+   "fo3": "0B75E2:Fallout3.esm",
+   "fnv": "0B75E2:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HatPoliceAdult",
+   "fo3": "0AB491:Fallout3.esm",
+   "fnv": "0AB491:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HatPrewarBaseballCap",
+   "fo3": "028FF9:Fallout3.esm",
+   "fnv": "028FF9:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HatPrewarBonnet",
+   "fo3": "0340CD:Fallout3.esm",
+   "fnv": "0340CD:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HatPrewarHat",
+   "fo3": "0340C8:Fallout3.esm",
+   "fnv": "0340C8:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HatTakomaBaseballCap",
+   "fo3": "0C72FB:Fallout3.esm",
+   "fnv": "0C72FB:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HeadWrap01",
+   "fo3": "074296:Fallout3.esm",
+   "fnv": "074296:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HeadWrap02",
+   "fo3": "074336:Fallout3.esm",
+   "fnv": "074336:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HeadWrap03",
+   "fo3": "074335:Fallout3.esm",
+   "fnv": "074335:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HeadWrap04",
+   "fo3": "074334:Fallout3.esm",
+   "fnv": "074334:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HelmetEyebot",
+   "fo3": "04E6A0:Fallout3.esm",
+   "fnv": "04E6A0:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HelmetEyebotCaravanSpecial",
+   "fo3": "0B17A0:Fallout3.esm",
+   "fnv": "0B17A0:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HelmetHockeyMask",
+   "fo3": "033598:Fallout3.esm",
+   "fnv": "033598:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "HelmetMayorMacCready",
+   "fo3": "02D11B:Fallout3.esm",
+   "fnv": "02D11B:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDHatPartyChild",
+   "fo3": "028FF8:Fallout3.esm",
+   "fnv": "028FF8:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDHatPoliceChild",
+   "fo3": "0340E1:Fallout3.esm",
+   "fnv": "0340E1:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDHatPrewarCapKid",
+   "fo3": "0340C1:Fallout3.esm",
+   "fnv": "0340C1:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitLittleLamplighter01",
+   "fo3": "0340E4:Fallout3.esm",
+   "fnv": "0340E4:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitLittleLamplighter01Hat",
+   "fo3": "078643:Fallout3.esm",
+   "fnv": "078643:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitMayorMacCready",
+   "fo3": "0340E7:Fallout3.esm",
+   "fnv": "0340E7:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitPrewarChild",
+   "fo3": "0340C3:Fallout3.esm",
+   "fnv": "0340C3:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitPrewarChildandWatch",
+   "fo3": "08198C:Fallout3.esm",
+   "fnv": "08198C:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitPrewarChildOld",
+   "fo3": "0340C4:Fallout3.esm",
+   "fnv": "0340C4:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitWastelandChild01",
+   "fo3": "0340F8:Fallout3.esm",
+   "fnv": "0340F8:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitWastelandChild01Hat",
+   "fo3": "074950:Fallout3.esm",
+   "fnv": "074950:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitWastelandChild02",
+   "fo3": "0340F9:Fallout3.esm",
+   "fnv": "0340F9:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitWastelandChild03",
+   "fo3": "0340FA:Fallout3.esm",
+   "fnv": "0340FA:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitWastelandChild03Hat",
+   "fo3": "074952:Fallout3.esm",
+   "fnv": "074952:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitWastelandChild04",
+   "fo3": "0340FB:Fallout3.esm",
+   "fnv": "0340FB:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitWastelandChild04Hat",
+   "fo3": "09B185:Fallout3.esm",
+   "fnv": "09B185:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitWastelandChild05",
+   "fo3": "05B6EA:Fallout3.esm",
+   "fnv": "05B6EA:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDOutfitWastelandChild05Hat",
+   "fo3": "07494C:Fallout3.esm",
+   "fnv": "07494C:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "KIDVaultSuitChild101",
+   "fo3": "0340F2:Fallout3.esm",
+   "fnv": "0340F2:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "LLFFArmorRaider03Helmet",
+   "fo3": "08F775:Fallout3.esm",
+   "fnv": "08F775:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MQ04PlayerOutfit",
+   "fo3": "0ABBE2:Fallout3.esm",
+   "fnv": "0ABBE2:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MS03EnvironmentSuit",
+   "fo3": "0C09D4:Fallout3.esm",
+   "fnv": "0C09D4:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MS03StealthHat",
+   "fo3": "07C17D:Fallout3.esm",
+   "fnv": "07C17D:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MS03SurgicalMask",
+   "fo3": "03E591:Fallout3.esm",
+   "fnv": "03E591:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MS04AmorousAttire",
+   "fo3": "0C8E07:Fallout3.esm",
+   "fnv": "0C8E07:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MS04LeskosLabCoat",
+   "fo3": "0C24F9:Fallout3.esm",
+   "fnv": "0C24F9:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MS13Collar",
+   "fo3": "03D1FE:Fallout3.esm",
+   "fnv": "03D1FE:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MS18RangerBattlearmor",
+   "fo3": "023030:Fallout3.esm",
+   "fnv": "023030:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MS18RangerHelmet",
+   "fo3": "034105:Fallout3.esm",
+   "fnv": "034105:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitBoSScribe",
+   "fo3": "0854CF:Fallout3.esm",
+   "fnv": "0854CF:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitEnclaveOfficer01",
+   "fo3": "0340DE:Fallout3.esm",
+   "fnv": "0340DE:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitEnclaveOfficer01Hat",
+   "fo3": "078647:Fallout3.esm",
+   "fnv": "078647:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitEnclaveScientist",
+   "fo3": "01B5BD:Fallout3.esm",
+   "fnv": "01B5BD:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitEulogyJones",
+   "fo3": "034125:Fallout3.esm",
+   "fnv": "034125:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitEulogyJonesHat",
+   "fo3": "034126:Fallout3.esm",
+   "fnv": "034126:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitJumpsuitRedRacer",
+   "fo3": "03411B:Fallout3.esm",
+   "fnv": "03411B:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitJumpsuitRobco",
+   "fo3": "03411A:Fallout3.esm",
+   "fnv": "03411A:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitJumpsuitTLHandyman",
+   "fo3": "0BF6FD:Fallout3.esm",
+   "fnv": "0BF6FD:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitLucasSimms",
+   "fo3": "020429:Fallout3.esm",
+   "fnv": "020429:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitLucasSimmsHat",
+   "fo3": "02DD80:Fallout3.esm",
+   "fnv": "02DD80:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitMerc01",
+   "fo3": "034122:Fallout3.esm",
+   "fnv": "034122:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitMerc02",
+   "fo3": "034123:Fallout3.esm",
+   "fnv": "034123:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitMerc03",
+   "fo3": "034124:Fallout3.esm",
+   "fnv": "034124:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitMerc04",
+   "fo3": "08C83C:Fallout3.esm",
+   "fnv": "08C83C:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitMerc05",
+   "fo3": "0A3045:Fallout3.esm",
+   "fnv": "0A3045:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitMerc06",
+   "fo3": "0C5D34:Fallout3.esm",
+   "fnv": "0C5D34:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitMysteriousStranger",
+   "fo3": "06696D:Fallout3.esm",
+   "fnv": "06696D:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitMysteriousStrangerHat",
+   "fo3": "06B467:Fallout3.esm",
+   "fnv": "06B467:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarBusinesswearDirty",
+   "fo3": "05C682:Fallout3.esm",
+   "fnv": "05C682:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarBusinesswearDirtyDARK",
+   "fo3": "0B1056:Fallout3.esm",
+   "fnv": "0B1056:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarCasualwear",
+   "fo3": "01EA6D:Fallout3.esm",
+   "fnv": "01EA6D:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarCasualwear2",
+   "fo3": "05BB63:Fallout3.esm",
+   "fnv": "05BB63:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarCasualwear2Dirty",
+   "fo3": "05BB6F:Fallout3.esm",
+   "fnv": "05BB6F:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarCasualwearDirty",
+   "fo3": "0340CF:Fallout3.esm",
+   "fnv": "0340CF:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarNegligee",
+   "fo3": "0340E6:Fallout3.esm",
+   "fnv": "0340E6:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarSpring",
+   "fo3": "0340D0:Fallout3.esm",
+   "fnv": "0340D0:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarSpring2",
+   "fo3": "05BB66:Fallout3.esm",
+   "fnv": "05BB66:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarSpring2Dirty",
+   "fo3": "05BB70:Fallout3.esm",
+   "fnv": "05BB70:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitPrewarSpringDirty",
+   "fo3": "0340D1:Fallout3.esm",
+   "fnv": "0340D1:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitProjectPurityDoctor",
+   "fo3": "0340D7:Fallout3.esm",
+   "fnv": "0340D7:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitRivetCityScientist",
+   "fo3": "0340D9:Fallout3.esm",
+   "fnv": "0340D9:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitTenpenny",
+   "fo3": "096CB7:Fallout3.esm",
+   "fnv": "096CB7:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitTunnelSnake01",
+   "fo3": "02042E:Fallout3.esm",
+   "fnv": "02042E:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniqueEnclaveScientist",
+   "fo3": "0CB605:Fallout3.esm",
+   "fnv": "0CB605:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniqueMerc01",
+   "fo3": "0CB606:Fallout3.esm",
+   "fnv": "0CB606:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniqueMerc02",
+   "fo3": "0CB607:Fallout3.esm",
+   "fnv": "0CB607:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniqueMerc03",
+   "fo3": "0CB608:Fallout3.esm",
+   "fnv": "0CB608:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniqueMerc04",
+   "fo3": "0CB609:Fallout3.esm",
+   "fnv": "0CB609:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniqueMerc05",
+   "fo3": "0CB60A:Fallout3.esm",
+   "fnv": "0CB60A:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniqueMerc06",
+   "fo3": "0CB60B:Fallout3.esm",
+   "fnv": "0CB60B:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniquePrewarBusinesswearDirtyDARK",
+   "fo3": "0CB60C:Fallout3.esm",
+   "fnv": "0CB60C:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniquePrewarCasualwear",
+   "fo3": "0CB60D:Fallout3.esm",
+   "fnv": "0CB60D:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniquePrewarNegligee",
+   "fo3": "0CB60E:Fallout3.esm",
+   "fnv": "0CB60E:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitUniquePrewarSpring2",
+   "fo3": "0CB60F:Fallout3.esm",
+   "fnv": "0CB60F:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWasteland01",
+   "fo3": "018DE5:Fallout3.esm",
+   "fnv": "018DE5:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWasteland02",
+   "fo3": "01BA00:Fallout3.esm",
+   "fnv": "01BA00:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWasteland03",
+   "fo3": "01CBDB:Fallout3.esm",
+   "fnv": "01CBDB:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWastelandDoctor01",
+   "fo3": "0340FE:Fallout3.esm",
+   "fnv": "0340FE:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWastelandDoctor02",
+   "fo3": "0340FF:Fallout3.esm",
+   "fnv": "0340FF:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWastelandHat01",
+   "fo3": "09B186:Fallout3.esm",
+   "fnv": "09B186:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWastelandHat02",
+   "fo3": "09B189:Fallout3.esm",
+   "fnv": "09B189:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWastelandHat03",
+   "fo3": "09B188:Fallout3.esm",
+   "fnv": "09B188:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWastelandHat04",
+   "fo3": "028FFA:Fallout3.esm",
+   "fnv": "028FFA:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWastelandHat05",
+   "fo3": "073D57:Fallout3.esm",
+   "fnv": "073D57:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWastelandMerchant01",
+   "fo3": "02B385:Fallout3.esm",
+   "fnv": "02B385:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "OutfitWastelandMerchantHat",
+   "fo3": "078648:Fallout3.esm",
+   "fnv": "078648:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "PipBoy",
+   "fo3": "015038:Fallout3.esm",
+   "fnv": "015038:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "PipBoyGlove",
+   "fo3": "025B83:Fallout3.esm",
+   "fnv": "025B83:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "PipBoyNPC",
+   "fo3": "0236D8:Fallout3.esm",
+   "fnv": "0236D8:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "RavenRockCorpseArmorEnclave",
+   "fo3": "023B62:Fallout3.esm",
+   "fnv": "023B62:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "RedRacerLabCoat",
+   "fo3": "0C71E1:Fallout3.esm",
+   "fnv": "0C71E1:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "RegulatorDuster",
+   "fo3": "03E54A:Fallout3.esm",
+   "fnv": "03E54A:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "SlaveCollar",
+   "fo3": "02F563:Fallout3.esm",
+   "fnv": "02F563:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "Underwear",
+   "fo3": "089B52:Fallout3.esm",
+   "fnv": "089B52:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "UniqueArmorCommando",
+   "fo3": "0CB544:Fallout3.esm",
+   "fnv": "0CB544:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "UniqueArmorDefender",
+   "fo3": "0CB543:Fallout3.esm",
+   "fnv": "0CB543:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "UniqueGlassesLuckyShades",
+   "fo3": "0CB54B:Fallout3.esm",
+   "fnv": "0CB54B:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "VaultLabCoat",
+   "fo3": "01CBDC:Fallout3.esm",
+   "fnv": "01CBDC:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "VaultSuit101",
+   "fo3": "00431E:Fallout3.esm",
+   "fnv": "00431E:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "VaultSuit101Utility",
+   "fo3": "0425BA:Fallout3.esm",
+   "fnv": "0425BA:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "VaultSuit106",
+   "fo3": "0B73F2:Fallout3.esm",
+   "fnv": "0B73F2:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "VaultSuit108",
+   "fo3": "0B73F1:Fallout3.esm",
+   "fnv": "0B73F1:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "VaultSuit77",
+   "fo3": "0CAFBE:Fallout3.esm",
+   "fnv": "0CAFBE:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "VaultSuit87",
+   "fo3": "0340ED:Fallout3.esm",
+   "fnv": "0340ED:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "VaultSuit92",
+   "fo3": "0B73F3:Fallout3.esm",
+   "fnv": "0B73F3:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "VaultSuitUtilityDad",
+   "fo3": "079F09:Fallout3.esm",
+   "fnv": "079F09:FalloutNV.esm",
+   "reason": "same armor or apparel; FNV DT/DR values, condition and repair lists apply"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVBarter",
+   "fo3": "0004B0:Fallout3.esm",
+   "fnv": "0004B0:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVBigGuns",
+   "fo3": "0004B1:Fallout3.esm",
+   "fnv": "0004B9:FalloutNV.esm",
+   "fnv_editor_id": "AVSmallGuns",
+   "reason": "FNV has no Big Guns skill (obsolete); non-weapon uses fall back to Guns, weapons use big_guns_weapons"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVEnergyWeapons",
+   "fo3": "0004B2:Fallout3.esm",
+   "fnv": "0004B2:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVExplosives",
+   "fo3": "0004B3:Fallout3.esm",
+   "fnv": "0004B3:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVLockpick",
+   "fo3": "0004B4:Fallout3.esm",
+   "fnv": "0004B4:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVMedicine",
+   "fo3": "0004B5:Fallout3.esm",
+   "fnv": "0004B5:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVMeleeWeapons",
+   "fo3": "0004B6:Fallout3.esm",
+   "fnv": "0004B6:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVRepair",
+   "fo3": "0004B7:Fallout3.esm",
+   "fnv": "0004B7:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVScience",
+   "fo3": "0004B8:Fallout3.esm",
+   "fnv": "0004B8:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVSmallGuns",
+   "fo3": "0004B9:Fallout3.esm",
+   "fnv": "0004B9:FalloutNV.esm",
+   "reason": "Small Guns is Guns in FNV"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVSneak",
+   "fo3": "0004BA:Fallout3.esm",
+   "fnv": "0004BA:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVSpeech",
+   "fo3": "0004BB:Fallout3.esm",
+   "fnv": "0004BB:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVUnarmed",
+   "fo3": "0004BD:Fallout3.esm",
+   "fnv": "0004BD:FalloutNV.esm",
+   "reason": "same skill"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillBarter",
+   "fo3": "034042:Fallout3.esm",
+   "fnv": "034042:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillBigGuns",
+   "fo3": "034048:Fallout3.esm",
+   "fnv": "034048:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillEnergyWeapons",
+   "fo3": "034041:Fallout3.esm",
+   "fnv": "034041:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillExplosives",
+   "fo3": "06A80C:Fallout3.esm",
+   "fnv": "06A80C:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillLockpicking",
+   "fo3": "034046:Fallout3.esm",
+   "fnv": "034046:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillMedicine",
+   "fo3": "034043:Fallout3.esm",
+   "fnv": "034043:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillMelee",
+   "fo3": "034040:Fallout3.esm",
+   "fnv": "034040:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillRepair",
+   "fo3": "03403D:Fallout3.esm",
+   "fnv": "03403D:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillScience",
+   "fo3": "03403C:Fallout3.esm",
+   "fnv": "03403C:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillSneak",
+   "fo3": "034045:Fallout3.esm",
+   "fnv": "034045:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillSpeech",
+   "fo3": "034044:Fallout3.esm",
+   "fnv": "034044:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BookSkillUnarmed",
+   "fo3": "03403F:Fallout3.esm",
+   "fnv": "03403F:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "FFUndeworldParadiseLostBook",
+   "fo3": "0BACFE:Fallout3.esm",
+   "fnv": "0BACFE:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "MS03GuideManuscript",
+   "fo3": "02D3B2:Fallout3.esm",
+   "fnv": "02D3B2:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "MS03MotivationalBook",
+   "fo3": "02D3A3:Fallout3.esm",
+   "fnv": "02D3A3:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "MS03ScienceBook",
+   "fo3": "02D3A4:Fallout3.esm",
+   "fnv": "02D3A4:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "MS03SurvivalGuideBookItem",
+   "fo3": "0C5634:Fallout3.esm",
+   "fnv": "0C5634:FalloutNV.esm",
+   "reason": "same book; FNV skill rules apply"
+  },
+  {
+   "sig": "INGR",
+   "editor_id": "DoNotCreateNewIngredientsWeArentUsingThemInFallout",
+   "fo3": "03135B:Fallout3.esm",
+   "fnv": "03135B:FalloutNV.esm",
+   "reason": "same ingredient; FNV recipes use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "AbraxoCleaner",
+   "fo3": "022106:Fallout3.esm",
+   "fnv": "022106:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Ashtray",
+   "fo3": "034057:Fallout3.esm",
+   "fnv": "034057:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "AWMFFDoorComponent",
+   "fo3": "0A8745:Fallout3.esm",
+   "fnv": "0A8745:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Baseball01",
+   "fo3": "02B40B:Fallout3.esm",
+   "fnv": "02B40B:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BaseballGlove",
+   "fo3": "02B410:Fallout3.esm",
+   "fnv": "02B410:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Basketball",
+   "fo3": "02B40E:Fallout3.esm",
+   "fnv": "02B40E:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BigPot",
+   "fo3": "02541B:Fallout3.esm",
+   "fnv": "02541B:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BoardCutting",
+   "fo3": "03406E:Fallout3.esm",
+   "fnv": "03406E:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BodyPart01",
+   "fo3": "06EEE7:Fallout3.esm",
+   "fnv": "06EEE7:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BodyPart02",
+   "fo3": "06F2D8:Fallout3.esm",
+   "fnv": "06F2D8:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BodyPart03",
+   "fo3": "06F2D9:Fallout3.esm",
+   "fnv": "06F2D9:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BodyPart04",
+   "fo3": "06F2DA:Fallout3.esm",
+   "fnv": "06F2DA:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BodyPart05",
+   "fo3": "074170:Fallout3.esm",
+   "fnv": "074170:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BookGeneric01",
+   "fo3": "0C5D24:Fallout3.esm",
+   "fnv": "0C5D24:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BowlDog",
+   "fo3": "034070:Fallout3.esm",
+   "fnv": "034070:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BoxDetergent",
+   "fo3": "03406F:Fallout3.esm",
+   "fnv": "03406F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BurnedBook01",
+   "fo3": "0A9E70:Fallout3.esm",
+   "fnv": "0A9E70:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BurnedBook02",
+   "fo3": "0A9E69:Fallout3.esm",
+   "fnv": "0A9E69:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BurnedBook03",
+   "fo3": "0A9E6A:Fallout3.esm",
+   "fnv": "0A9E6A:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BurnedBook04",
+   "fo3": "0A9E6B:Fallout3.esm",
+   "fnv": "0A9E6B:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BurnedBook05",
+   "fo3": "0A9E6C:Fallout3.esm",
+   "fnv": "0A9E6C:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BurnedBook06",
+   "fo3": "0A9E6D:Fallout3.esm",
+   "fnv": "0A9E6D:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BurnedBook07",
+   "fo3": "0A9E6E:Fallout3.esm",
+   "fnv": "0A9E6E:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BurnedBook08",
+   "fo3": "0A9E6F:Fallout3.esm",
+   "fnv": "0A9E6F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Camera",
+   "fo3": "034062:Fallout3.esm",
+   "fnv": "034062:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CapPresConstitutionRolled",
+   "fo3": "08C214:Fallout3.esm",
+   "fnv": "08C214:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CapPresDecWarChinaRolled",
+   "fo3": "08C219:Fallout3.esm",
+   "fnv": "08C219:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CapPresDecWarGermanyRolled",
+   "fo3": "08C218:Fallout3.esm",
+   "fnv": "08C218:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CapPresEmancRolled",
+   "fo3": "08C215:Fallout3.esm",
+   "fnv": "08C215:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CapPresGettysburgRolled",
+   "fo3": "08C216:Fallout3.esm",
+   "fnv": "08C216:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CapPresMonroeRolled",
+   "fo3": "08C217:Fallout3.esm",
+   "fnv": "08C217:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CherryBomb",
+   "fo3": "022108:Fallout3.esm",
+   "fnv": "022108:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Chessboard",
+   "fo3": "09A809:Fallout3.esm",
+   "fnv": "09A809:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Cigarette01",
+   "fo3": "05B52C:Fallout3.esm",
+   "fnv": "05B52C:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CigaretteCarton",
+   "fo3": "034068:Fallout3.esm",
+   "fnv": "034068:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CigarettePack",
+   "fo3": "034069:Fallout3.esm",
+   "fnv": "034069:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Clipboard01",
+   "fo3": "025235:Fallout3.esm",
+   "fnv": "025235:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Clipboard02",
+   "fo3": "025238:Fallout3.esm",
+   "fnv": "025238:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Clipboard03",
+   "fo3": "025237:Fallout3.esm",
+   "fnv": "025237:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Clipboard04",
+   "fo3": "025236:Fallout3.esm",
+   "fnv": "025236:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CoffeeKettle",
+   "fo3": "025421:Fallout3.esm",
+   "fnv": "025421:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CoffeeMug01",
+   "fo3": "03406C:Fallout3.esm",
+   "fnv": "03406C:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Conductor",
+   "fo3": "022102:Fallout3.esm",
+   "fnv": "022102:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Crutch",
+   "fo3": "01B01F:Fallout3.esm",
+   "fnv": "01B01F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "DeathclawHand",
+   "fo3": "02210B:Fallout3.esm",
+   "fnv": "02210B:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "DinnerPlate01",
+   "fo3": "05B59F:Fallout3.esm",
+   "fnv": "05B59F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "DLC03TeslaCoil",
+   "fo3": "005687:BrokenSteel.esm",
+   "fnv": "0E29DE:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "DrinkingGlass01",
+   "fo3": "03407B:Fallout3.esm",
+   "fnv": "03407B:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "DrinkingGlass02",
+   "fo3": "05B633:Fallout3.esm",
+   "fnv": "05B633:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Ear",
+   "fo3": "0604DD:Fallout3.esm",
+   "fnv": "0604DD:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "FactoryID",
+   "fo3": "0BAFBC:Fallout3.esm",
+   "fnv": "0BAFBC:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Finger",
+   "fo3": "0604DE:Fallout3.esm",
+   "fnv": "0604DE:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "FirehoseNozzle",
+   "fo3": "022101:Fallout3.esm",
+   "fnv": "022101:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "FissionBattery",
+   "fo3": "033BC6:Fallout3.esm",
+   "fnv": "033BC6:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Flour",
+   "fo3": "074EE1:Fallout3.esm",
+   "fnv": "074EE1:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Fork01",
+   "fo3": "034078:Fallout3.esm",
+   "fnv": "034078:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "FusionPulseCharge",
+   "fo3": "014F81:Fallout3.esm",
+   "fnv": "014F81:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "GardenGnome01",
+   "fo3": "05B634:Fallout3.esm",
+   "fnv": "05B634:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "GardenGnomeDestroyed01",
+   "fo3": "05B635:Fallout3.esm",
+   "fnv": "05B635:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "GlassPitcher01",
+   "fo3": "05B636:Fallout3.esm",
+   "fnv": "05B636:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "GnomeGarden",
+   "fo3": "03407A:Fallout3.esm",
+   "fnv": "03407A:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Hammer01",
+   "fo3": "05B637:Fallout3.esm",
+   "fnv": "05B637:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Harmonica01",
+   "fo3": "05B638:Fallout3.esm",
+   "fnv": "05B638:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HotPlate",
+   "fo3": "05516B:Fallout3.esm",
+   "fnv": "05516B:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Iron",
+   "fo3": "034088:Fallout3.esm",
+   "fnv": "034088:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "JournalGeneric",
+   "fo3": "0C9403:Fallout3.esm",
+   "fnv": "0C9403:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "JundersPlunkettFinger",
+   "fo3": "0CAFA2:Fallout3.esm",
+   "fnv": "0CAFA2:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Knife01",
+   "fo3": "05B639:Fallout3.esm",
+   "fnv": "05B639:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Knife02",
+   "fo3": "05B63A:Fallout3.esm",
+   "fnv": "05B63A:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "LawnmowerBlade",
+   "fo3": "025E03:Fallout3.esm",
+   "fnv": "025E03:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "LeafBlower",
+   "fo3": "022100:Fallout3.esm",
+   "fnv": "022100:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "LeatherBelt",
+   "fo3": "02210C:Fallout3.esm",
+   "fnv": "02210C:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Lunchbox",
+   "fo3": "022107:Fallout3.esm",
+   "fnv": "022107:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MedicalBrace",
+   "fo3": "02210D:Fallout3.esm",
+   "fnv": "02210D:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MedicalBraceNew",
+   "fo3": "03A73A:Fallout3.esm",
+   "fnv": "03A73A:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MilitaryID",
+   "fo3": "0391B1:Fallout3.esm",
+   "fnv": "0391B1:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Milkbottle01",
+   "fo3": "05B63B:Fallout3.esm",
+   "fnv": "05B63B:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MotorcycleGasTank",
+   "fo3": "0220FB:Fallout3.esm",
+   "fnv": "0220FB:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MotorcycleHandbrake",
+   "fo3": "0220FE:Fallout3.esm",
+   "fnv": "0220FE:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MQ02VirgoIIDish",
+   "fo3": "02393C:Fallout3.esm",
+   "fnv": "02393C:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MQ04Chandelier",
+   "fo3": "0291D7:Fallout3.esm",
+   "fnv": "0291D7:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MQ04RollerSkate",
+   "fo3": "0285F8:Fallout3.esm",
+   "fnv": "0285F8:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MQ04Undies",
+   "fo3": "0270F0:Fallout3.esm",
+   "fnv": "0270F0:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MQ05Fuse",
+   "fo3": "01A168:Fallout3.esm",
+   "fnv": "01A168:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MQ09FEVVial",
+   "fo3": "03BD33:Fallout3.esm",
+   "fnv": "03BD33:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS02AntResin",
+   "fo3": "06AA59:Fallout3.esm",
+   "fnv": "06AA59:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS03HistoryHolotape",
+   "fo3": "02D3B3:Fallout3.esm",
+   "fnv": "02D3B3:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS03LibraryArchivesHolotape",
+   "fo3": "06CA30:Fallout3.esm",
+   "fnv": "06CA30:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS03LibraryCatalogueHolotape",
+   "fo3": "06CA2F:Fallout3.esm",
+   "fnv": "06CA2F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS03Observer",
+   "fo3": "030663:Fallout3.esm",
+   "fnv": "030663:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS03TelemetryUnit",
+   "fo3": "02D3B4:Fallout3.esm",
+   "fnv": "02D3B4:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS05NukaColaDisk",
+   "fo3": "0CADE6:Fallout3.esm",
+   "fnv": "0CADE6:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS08AndroidComponent",
+   "fo3": "0C8503:Fallout3.esm",
+   "fnv": "0C8503:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS09SealedEnvelope",
+   "fo3": "01890A:Fallout3.esm",
+   "fnv": "01890A:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS09VancesProposal",
+   "fo3": "01CFAF:Fallout3.esm",
+   "fnv": "01CFAF:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS10Liniment",
+   "fo3": "03E56A:Fallout3.esm",
+   "fnv": "03E56A:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS10RewardBearCharm",
+   "fo3": "05A6CE:Fallout3.esm",
+   "fnv": "05A6CE:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS10TestTubeEmpty",
+   "fo3": "0504D7:Fallout3.esm",
+   "fnv": "0504D7:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS10TestTubeFull",
+   "fo3": "0504DA:Fallout3.esm",
+   "fnv": "0504DA:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS13CollarMiscObj",
+   "fo3": "022FF0:Fallout3.esm",
+   "fnv": "022FF0:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS15BillofRightsRolled",
+   "fo3": "003A82:Fallout3.esm",
+   "fnv": "003A82:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS15Ink",
+   "fo3": "003AA2:Fallout3.esm",
+   "fnv": "003AA2:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS15MagnaCartaRolled",
+   "fo3": "003A80:Fallout3.esm",
+   "fnv": "003A80:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS15MuseumToken",
+   "fo3": "022419:Fallout3.esm",
+   "fnv": "022419:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS15PrizeVoucher",
+   "fo3": "0BF20F:Fallout3.esm",
+   "fnv": "0BF20F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS17FinSheetMusicBook",
+   "fo3": "06835F:Fallout3.esm",
+   "fnv": "06835F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS18DonovansWrench",
+   "fo3": "070CD4:Fallout3.esm",
+   "fnv": "070CD4:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS18FinGeomapper",
+   "fo3": "040D4D:Fallout3.esm",
+   "fnv": "040D4D:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "NukaColaBottle",
+   "fo3": "022103:Fallout3.esm",
+   "fnv": "022103:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "NukaTruck",
+   "fo3": "029171:Fallout3.esm",
+   "fnv": "029171:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "OfficeID",
+   "fo3": "03997E:Fallout3.esm",
+   "fnv": "03997E:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Opthalmoscope",
+   "fo3": "05F183:Fallout3.esm",
+   "fnv": "05F183:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PaintGun",
+   "fo3": "02210E:Fallout3.esm",
+   "fnv": "02210E:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PanCookingMetal",
+   "fo3": "03409C:Fallout3.esm",
+   "fnv": "03409C:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Paperweight",
+   "fo3": "03409D:Fallout3.esm",
+   "fnv": "03409D:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PassCardBlue",
+   "fo3": "028706:Fallout3.esm",
+   "fnv": "028706:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PassCardRed",
+   "fo3": "028704:Fallout3.esm",
+   "fnv": "028704:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Pencil01",
+   "fo3": "05B63C:Fallout3.esm",
+   "fnv": "05B63C:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PilotLight",
+   "fo3": "0220FC:Fallout3.esm",
+   "fnv": "0220FC:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Plate01",
+   "fo3": "05B63D:Fallout3.esm",
+   "fnv": "05B63D:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Plate02",
+   "fo3": "05B63E:Fallout3.esm",
+   "fnv": "05B63E:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Plate03",
+   "fo3": "05B63F:Fallout3.esm",
+   "fnv": "05B63F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Plate04",
+   "fo3": "02541C:Fallout3.esm",
+   "fnv": "02541C:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PlateDinnerCeramic",
+   "fo3": "0340A0:Fallout3.esm",
+   "fnv": "0340A0:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Plunger",
+   "fo3": "0340A4:Fallout3.esm",
+   "fnv": "0340A4:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "pool10ball",
+   "fo3": "02B41B:Fallout3.esm",
+   "fnv": "02B41B:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "pool13ball",
+   "fo3": "02B41D:Fallout3.esm",
+   "fnv": "02B41D:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "pool2ball",
+   "fo3": "02B415:Fallout3.esm",
+   "fnv": "02B415:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "pool5ball",
+   "fo3": "02B417:Fallout3.esm",
+   "fnv": "02B417:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "pool8ball",
+   "fo3": "02B419:Fallout3.esm",
+   "fnv": "02B419:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PoolBall",
+   "fo3": "02B412:Fallout3.esm",
+   "fnv": "02B412:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "poolcueball",
+   "fo3": "02B41F:Fallout3.esm",
+   "fnv": "02B41F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "poolTriangle",
+   "fo3": "02C5F6:Fallout3.esm",
+   "fnv": "02C5F6:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PotCookingMetal",
+   "fo3": "0340A7:Fallout3.esm",
+   "fnv": "0340A7:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PressureCooker",
+   "fo3": "022113:Fallout3.esm",
+   "fnv": "022113:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PreWarBook",
+   "fo3": "0943F2:Fallout3.esm",
+   "fnv": "0943F2:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "PrewarMoney",
+   "fo3": "034067:Fallout3.esm",
+   "fnv": "034067:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "RadscorpionPoisonGland",
+   "fo3": "02210F:Fallout3.esm",
+   "fnv": "02210F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Rake",
+   "fo3": "0340AD:Fallout3.esm",
+   "fnv": "0340AD:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "RRControlCollar",
+   "fo3": "06C55A:Fallout3.esm",
+   "fnv": "06C55A:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SensorModule",
+   "fo3": "022109:Fallout3.esm",
+   "fnv": "022109:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "ShotGlass01",
+   "fo3": "0340B5:Fallout3.esm",
+   "fnv": "0340B5:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SkullBrahmin",
+   "fo3": "03405E:Fallout3.esm",
+   "fnv": "03405E:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SodaBottleEmpty01",
+   "fo3": "09AA4E:Fallout3.esm",
+   "fnv": "09AA4E:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SpareParts",
+   "fo3": "031944:Fallout3.esm",
+   "fnv": "031944:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Spatula01",
+   "fo3": "0340BB:Fallout3.esm",
+   "fnv": "0340BB:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Spoon01",
+   "fo3": "0340BC:Fallout3.esm",
+   "fnv": "0340BC:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SpoonBig01",
+   "fo3": "05B640:Fallout3.esm",
+   "fnv": "05B640:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Spork01",
+   "fo3": "05B641:Fallout3.esm",
+   "fnv": "05B641:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SteamGaugeAssembly",
+   "fo3": "022112:Fallout3.esm",
+   "fnv": "022112:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SurgicalBonesaw01",
+   "fo3": "0250A3:Fallout3.esm",
+   "fnv": "0250A3:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SurgicalForceps01",
+   "fo3": "0250A7:Fallout3.esm",
+   "fnv": "0250A7:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SurgicalScalpel01",
+   "fo3": "0250A5:Fallout3.esm",
+   "fnv": "0250A5:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SurgicalScissors01",
+   "fo3": "0250A4:Fallout3.esm",
+   "fnv": "0250A4:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SurgicalSyringe01",
+   "fo3": "0250A8:Fallout3.esm",
+   "fnv": "0250A8:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SurgicalTubing",
+   "fo3": "022111:Fallout3.esm",
+   "fnv": "022111:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SurgicalTweasers01",
+   "fo3": "0250A6:Fallout3.esm",
+   "fnv": "0250A6:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "TeddyBear01",
+   "fo3": "01F21F:Fallout3.esm",
+   "fnv": "01F21F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "TinCan01",
+   "fo3": "022104:Fallout3.esm",
+   "fnv": "022104:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "TinCan02",
+   "fo3": "05B6CA:Fallout3.esm",
+   "fnv": "05B6CA:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "ToasterPostwar",
+   "fo3": "09A807:Fallout3.esm",
+   "fnv": "09A807:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "ToasterPrewar",
+   "fo3": "09A808:Fallout3.esm",
+   "fnv": "09A808:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "ToyCar",
+   "fo3": "022110:Fallout3.esm",
+   "fnv": "022110:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Turpentine",
+   "fo3": "022105:Fallout3.esm",
+   "fnv": "022105:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "UtilityID",
+   "fo3": "039B5F:Fallout3.esm",
+   "fnv": "039B5F:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "VacuumCleaner",
+   "fo3": "0220FF:Fallout3.esm",
+   "fnv": "0220FF:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "WhetStone01",
+   "fo3": "05B6CB:Fallout3.esm",
+   "fnv": "05B6CB:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "WhiskeyBottle01Empty01",
+   "fo3": "05B6CE:Fallout3.esm",
+   "fnv": "05B6CE:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "WonderGlue",
+   "fo3": "02210A:Fallout3.esm",
+   "fnv": "02210A:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "WoodChipper",
+   "fo3": "07CBCC:Fallout3.esm",
+   "fnv": "07CBCC:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Wrench01",
+   "fo3": "05B6D0:Fallout3.esm",
+   "fnv": "05B6D0:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "xMS03survivalGuideBookItem",
+   "fo3": "05A795:Fallout3.esm",
+   "fnv": "05A795:FalloutNV.esm",
+   "reason": "same misc item; FNV crafting recipes and vendors use it"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "ActionBoy",
+   "fo3": "031DBA:Fallout3.esm",
+   "fnv": "031DBA:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "ActionGirl",
+   "fo3": "07B202:Fallout3.esm",
+   "fnv": "07B202:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "AdamantiumSkeleton",
+   "fo3": "094EC4:Fallout3.esm",
+   "fnv": "094EC4:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "AnimalFriend",
+   "fo3": "031DB5:Fallout3.esm",
+   "fnv": "031DB5:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "BetterCriticals",
+   "fo3": "031DBB:Fallout3.esm",
+   "fnv": "031DBB:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "BlackWidow",
+   "fo3": "094EB8:Fallout3.esm",
+   "fnv": "094EB8:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "BloodyMess",
+   "fo3": "094EBA:Fallout3.esm",
+   "fnv": "094EBA:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Cannibal",
+   "fo3": "094EBC:Fallout3.esm",
+   "fnv": "094EBC:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Chemist",
+   "fo3": "09982D:Fallout3.esm",
+   "fnv": "09982D:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "ChemResistant",
+   "fo3": "099827:Fallout3.esm",
+   "fnv": "099827:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "ChildAtHeart",
+   "fo3": "003142:Fallout3.esm",
+   "fnv": "003142:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Commando",
+   "fo3": "099828:Fallout3.esm",
+   "fnv": "099828:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Comprehension",
+   "fo3": "031DE1:Fallout3.esm",
+   "fnv": "031DE1:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "ComputerWhiz",
+   "fo3": "031DC4:Fallout3.esm",
+   "fnv": "031DC4:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "ConcentratedFire",
+   "fo3": "044CAF:Fallout3.esm",
+   "fnv": "044CAF:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "DemolitionExpert",
+   "fo3": "031DAB:Fallout3.esm",
+   "fnv": "031DAB:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "DLC03NervesOfSteel",
+   "fo3": "0011C2:BrokenSteel.esm",
+   "fnv": "0E2C49:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "DLC03RadAbsorption",
+   "fo3": "0011BD:BrokenSteel.esm",
+   "fnv": "0E2C4A:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Educated",
+   "fo3": "031DD8:Fallout3.esm",
+   "fnv": "031DD8:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Entomologist",
+   "fo3": "031DD9:Fallout3.esm",
+   "fnv": "031DD9:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Explorer",
+   "fo3": "031DE5:Fallout3.esm",
+   "fnv": "031DE5:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "FastMetabolism",
+   "fo3": "094EBF:Fallout3.esm",
+   "fnv": "094EBF:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Finesse",
+   "fo3": "094EC1:Fallout3.esm",
+   "fnv": "094EC1:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "FortuneFinder",
+   "fo3": "031DE3:Fallout3.esm",
+   "fnv": "031DE3:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "GrimReaperSprint",
+   "fo3": "099834:Fallout3.esm",
+   "fnv": "099834:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Gunslinger",
+   "fo3": "094EBB:Fallout3.esm",
+   "fnv": "094EBB:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "HereandNow",
+   "fo3": "031DAC:Fallout3.esm",
+   "fnv": "031DAC:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Infiltrator",
+   "fo3": "044CB0:Fallout3.esm",
+   "fnv": "044CB0:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "IntenseTraining",
+   "fo3": "044CB1:Fallout3.esm",
+   "fnv": "044CB1:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "LadyKiller",
+   "fo3": "094EB9:Fallout3.esm",
+   "fnv": "094EB9:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "LeadBelly",
+   "fo3": "044CA9:Fallout3.esm",
+   "fnv": "044CA9:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "LifeGiver",
+   "fo3": "031DB1:Fallout3.esm",
+   "fnv": "031DB1:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "LightStep",
+   "fo3": "031DB7:Fallout3.esm",
+   "fnv": "031DB7:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MisterSandman",
+   "fo3": "031DAD:Fallout3.esm",
+   "fnv": "031DAD:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03DreamCrusherPerk",
+   "fo3": "030FEB:Fallout3.esm",
+   "fnv": "030FEB:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03MutationPerk",
+   "fo3": "03066B:Fallout3.esm",
+   "fnv": "03066B:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk1A",
+   "fo3": "02D3A2:Fallout3.esm",
+   "fnv": "02D3A2:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk1B",
+   "fo3": "0331D4:Fallout3.esm",
+   "fnv": "0331D4:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk1C",
+   "fo3": "0331D5:Fallout3.esm",
+   "fnv": "0331D5:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk1D",
+   "fo3": "0331D6:Fallout3.esm",
+   "fnv": "0331D6:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk1E",
+   "fo3": "0331D7:Fallout3.esm",
+   "fnv": "0331D7:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk2A",
+   "fo3": "02D3A1:Fallout3.esm",
+   "fnv": "02D3A1:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk2B",
+   "fo3": "0331D8:Fallout3.esm",
+   "fnv": "0331D8:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk2C",
+   "fo3": "0331D9:Fallout3.esm",
+   "fnv": "0331D9:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk2D",
+   "fo3": "0331DA:Fallout3.esm",
+   "fnv": "0331DA:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk2E",
+   "fo3": "0331DB:Fallout3.esm",
+   "fnv": "0331DB:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk3A",
+   "fo3": "02D3A0:Fallout3.esm",
+   "fnv": "02D3A0:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk3B",
+   "fo3": "0331DC:Fallout3.esm",
+   "fnv": "0331DC:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk3C",
+   "fo3": "0331DD:Fallout3.esm",
+   "fnv": "0331DD:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk3D",
+   "fo3": "0331DE:Fallout3.esm",
+   "fnv": "0331DE:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS03Perk3E",
+   "fo3": "0331DF:Fallout3.esm",
+   "fnv": "0331DF:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS04PerceptionPerk",
+   "fo3": "0C1A6C:Fallout3.esm",
+   "fnv": "0C1A6C:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS04StrengthPerk",
+   "fo3": "0C1A6B:Fallout3.esm",
+   "fnv": "0C1A6B:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS08RewardPerk",
+   "fo3": "024D5C:Fallout3.esm",
+   "fnv": "024D5C:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS09Hematophage",
+   "fo3": "003131:Fallout3.esm",
+   "fnv": "003131:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MS10Barkskin",
+   "fo3": "035E04:Fallout3.esm",
+   "fnv": "035E04:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "MysteriousStranger",
+   "fo3": "031DBC:Fallout3.esm",
+   "fnv": "031DBC:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "NerdRage",
+   "fo3": "044CA7:Fallout3.esm",
+   "fnv": "044CA7:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "NightPerson",
+   "fo3": "094EBD:Fallout3.esm",
+   "fnv": "094EBD:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Ninja",
+   "fo3": "031DCC:Fallout3.esm",
+   "fnv": "031DCC:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "ParalyzingPalm",
+   "fo3": "044CAA:Fallout3.esm",
+   "fnv": "044CAA:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "PowerArmorTraining",
+   "fo3": "058FDF:Fallout3.esm",
+   "fnv": "058FDF:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "PsychoPerk",
+   "fo3": "06835C:Fallout3.esm",
+   "fnv": "06835C:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Pyromaniac",
+   "fo3": "031DB2:Fallout3.esm",
+   "fnv": "031DB2:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "RadResistance",
+   "fo3": "031DA9:Fallout3.esm",
+   "fnv": "031DA9:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "RoboticsExpert",
+   "fo3": "031DC2:Fallout3.esm",
+   "fnv": "031DC2:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Scrounger",
+   "fo3": "031DAA:Fallout3.esm",
+   "fnv": "031DAA:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "SilentRunning",
+   "fo3": "031DB3:Fallout3.esm",
+   "fnv": "031DB3:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Sniper",
+   "fo3": "031DB4:Fallout3.esm",
+   "fnv": "031DB4:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "SolarPowered",
+   "fo3": "031DC5:Fallout3.esm",
+   "fnv": "031DC5:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "StrongBack",
+   "fo3": "031DDE:Fallout3.esm",
+   "fnv": "031DDE:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "SwiftLearner",
+   "fo3": "031DD3:Fallout3.esm",
+   "fnv": "031DD3:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Tag",
+   "fo3": "031DBD:Fallout3.esm",
+   "fnv": "031DBD:FalloutNV.esm",
+   "reason": "same perk"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "Toughness",
+   "fo3": "031DE0:Fallout3.esm",
+   "fnv": "031DE0:FalloutNV.esm",
+   "reason": "same perk; FNV revision of the description/effects"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "WellRestedPerk",
+   "fo3": "061822:Fallout3.esm",
+   "fnv": "061822:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "PERK",
+   "editor_id": "YaoGuaiMeatPerk",
+   "fo3": "0770CC:Fallout3.esm",
+   "fnv": "0770CC:FalloutNV.esm",
+   "reason": "FO3 quest/consumable perk that FalloutNV.esm inherited unchanged"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "CG02WeapBBGun",
+   "fo3": "0C0327:Fallout3.esm",
+   "fnv": "0C0327:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "MysteriousStranger44Magnum",
+   "fo3": "050F92:Fallout3.esm",
+   "fnv": "050F92:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "Weap10mmPistol",
+   "fo3": "00434F:Fallout3.esm",
+   "fnv": "00434F:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "Weap10mmSubmachineGun",
+   "fo3": "004321:Fallout3.esm",
+   "fnv": "004321:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapAlienBlaster",
+   "fo3": "004322:Fallout3.esm",
+   "fnv": "004322:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapBaseballBat",
+   "fo3": "00421C:Fallout3.esm",
+   "fnv": "00421C:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapBBGun",
+   "fo3": "004323:Fallout3.esm",
+   "fnv": "004323:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapBrassKnuckles",
+   "fo3": "004324:Fallout3.esm",
+   "fnv": "004324:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapDeathclawGauntlet",
+   "fo3": "00432B:Fallout3.esm",
+   "fnv": "00432B:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapFatman",
+   "fo3": "00432C:Fallout3.esm",
+   "fnv": "00432C:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapFlamer",
+   "fo3": "00432D:Fallout3.esm",
+   "fnv": "00432D:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapGatlingLaser",
+   "fo3": "00432E:Fallout3.esm",
+   "fnv": "00432E:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapGrenadeFrag",
+   "fo3": "004330:Fallout3.esm",
+   "fnv": "004330:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapGrenadePlasma",
+   "fo3": "004332:Fallout3.esm",
+   "fnv": "004332:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapGrenadePulse",
+   "fo3": "004331:Fallout3.esm",
+   "fnv": "004331:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapHuntingRifle",
+   "fo3": "004333:Fallout3.esm",
+   "fnv": "004333:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapKnife",
+   "fo3": "004334:Fallout3.esm",
+   "fnv": "004334:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapKnifeCombat",
+   "fo3": "004326:Fallout3.esm",
+   "fnv": "004326:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapLaserPistol",
+   "fo3": "004335:Fallout3.esm",
+   "fnv": "004335:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapLaserRifle",
+   "fo3": "004336:Fallout3.esm",
+   "fnv": "004336:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapLeadPipe",
+   "fo3": "004337:Fallout3.esm",
+   "fnv": "004337:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapMineBottlecap",
+   "fo3": "00433A:Fallout3.esm",
+   "fnv": "00433A:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapMineFrag",
+   "fo3": "00433C:Fallout3.esm",
+   "fnv": "00433C:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapMinePlasma",
+   "fo3": "00433D:Fallout3.esm",
+   "fnv": "00433D:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapMinePulse",
+   "fo3": "00433E:Fallout3.esm",
+   "fnv": "00433E:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapMinigun",
+   "fo3": "00433F:Fallout3.esm",
+   "fnv": "00433F:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapMissileLauncher",
+   "fo3": "004340:Fallout3.esm",
+   "fnv": "004340:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapNailBoard",
+   "fo3": "0A01DD:Fallout3.esm",
+   "fnv": "0A01DD:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapPlasmaPistol",
+   "fo3": "004343:Fallout3.esm",
+   "fnv": "004343:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapPlasmaRifle",
+   "fo3": "004344:Fallout3.esm",
+   "fnv": "004344:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapPoliceBaton",
+   "fo3": "004345:Fallout3.esm",
+   "fnv": "004345:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapPoolCue",
+   "fo3": "004346:Fallout3.esm",
+   "fnv": "004346:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapPowerFist",
+   "fo3": "004347:Fallout3.esm",
+   "fnv": "004347:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapRipper",
+   "fo3": "004349:Fallout3.esm",
+   "fnv": "004349:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapRollingPin",
+   "fo3": "0B2943:Fallout3.esm",
+   "fnv": "0B2943:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapShishkebab",
+   "fo3": "00434E:Fallout3.esm",
+   "fnv": "00434E:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapShotgunSawedOff",
+   "fo3": "00434C:Fallout3.esm",
+   "fnv": "00434C:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapSledgehammer",
+   "fo3": "004351:Fallout3.esm",
+   "fnv": "004351:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapSniperRifle",
+   "fo3": "004353:Fallout3.esm",
+   "fnv": "004353:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapSpikedKnuckles",
+   "fo3": "004354:Fallout3.esm",
+   "fnv": "004354:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapSuperSledge",
+   "fo3": "004352:Fallout3.esm",
+   "fnv": "004352:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapSwitchBlade",
+   "fo3": "0289C3:Fallout3.esm",
+   "fnv": "0289C3:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "WeapTireIron",
+   "fo3": "004328:Fallout3.esm",
+   "fnv": "004328:FalloutNV.esm",
+   "reason": "same player weapon; FNV record carries the New Vegas balance"
+  }
+ ],
+ "not_retargeted": [
+  {
+   "sig": "ALCH",
+   "editor_id": "CG02Sweetroll",
+   "fo3": "030A23:Fallout3.esm",
+   "fnv": "030A23:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorPowerT51b",
+   "fo3": "0A6F77:Fallout3.esm",
+   "fnv": "0A6F77:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "ArmorPowerT51bHelmet",
+   "fo3": "0A6F78:Fallout3.esm",
+   "fnv": "0A6F78:FalloutNV.esm",
+   "reason": "stays with ArmorPowerT51b, the suit it belongs to"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MountedVaultSuit101Armored",
+   "fo3": "06C587:Fallout3.esm",
+   "fnv": "06C587:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "MS14PowerArmorMorphine",
+   "fo3": "07836E:Fallout3.esm",
+   "fnv": "07836E:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "Vault106GasMask",
+   "fo3": "0C111A:Fallout3.esm",
+   "fnv": "0C111A:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "ARMO",
+   "editor_id": "VaultSuit112",
+   "fo3": "0340EF:Fallout3.esm",
+   "fnv": "0340EF:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "AVIF",
+   "editor_id": "AVThrowing",
+   "fo3": "0004BC:Fallout3.esm",
+   "fnv": "0004BC:FalloutNV.esm",
+   "reason": "FNV reuses this actor value as Survival; FO3 Throwing is unused"
+  },
+  {
+   "sig": "BOOK",
+   "editor_id": "BabyBookStatic",
+   "fo3": "0AB2EF:Fallout3.esm",
+   "fnv": "0AB2EF:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadAGL",
+   "fo3": "0388E5:Fallout3.esm",
+   "fnv": "0388E5:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadBART",
+   "fo3": "0388F3:Fallout3.esm",
+   "fnv": "0388F3:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadBGUN",
+   "fo3": "038906:Fallout3.esm",
+   "fnv": "038906:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadCHA",
+   "fo3": "038850:Fallout3.esm",
+   "fnv": "038850:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadEND",
+   "fo3": "038834:Fallout3.esm",
+   "fnv": "038834:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadERGW",
+   "fo3": "03892F:Fallout3.esm",
+   "fnv": "03892F:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadEXPL",
+   "fo3": "038930:Fallout3.esm",
+   "fnv": "038930:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadINT",
+   "fo3": "03885C:Fallout3.esm",
+   "fnv": "03885C:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadLOCK",
+   "fo3": "038931:Fallout3.esm",
+   "fnv": "038931:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadLUK",
+   "fo3": "0388E6:Fallout3.esm",
+   "fnv": "0388E6:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadMEDI",
+   "fo3": "038950:Fallout3.esm",
+   "fnv": "038950:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadMELE",
+   "fo3": "038951:Fallout3.esm",
+   "fnv": "038951:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadPER",
+   "fo3": "038833:Fallout3.esm",
+   "fnv": "038833:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadREPR",
+   "fo3": "038952:Fallout3.esm",
+   "fnv": "038952:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadSCNC",
+   "fo3": "038953:Fallout3.esm",
+   "fnv": "038953:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadSGUN",
+   "fo3": "038954:Fallout3.esm",
+   "fnv": "038954:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadSNEK",
+   "fo3": "038955:Fallout3.esm",
+   "fnv": "038955:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadSPCH",
+   "fo3": "038956:Fallout3.esm",
+   "fnv": "038956:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadSTR",
+   "fo3": "038832:Fallout3.esm",
+   "fnv": "038832:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BobbleheadUARM",
+   "fo3": "038958:Fallout3.esm",
+   "fnv": "038958:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "BrassLanternPasswordAdder",
+   "fo3": "0151DB:Fallout3.esm",
+   "fnv": "0151DB:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Caps001",
+   "fo3": "00000F:Fallout3.esm",
+   "fnv": "00000F:FalloutNV.esm",
+   "reason": "engine form below 0x800; both games map it to the FO4 engine form"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CG01Rattle",
+   "fo3": "048467:Fallout3.esm",
+   "fnv": "048467:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CG01TeddyBear01",
+   "fo3": "03A17D:Fallout3.esm",
+   "fnv": "03A17D:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CG01ToyBlock",
+   "fo3": "03FCCE:Fallout3.esm",
+   "fnv": "03FCCE:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "CG01ToyCar",
+   "fo3": "063BF5:Fallout3.esm",
+   "fnv": "063BF5:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "FFDCBrotherhoodDogtag",
+   "fo3": "01EDC5:Fallout3.esm",
+   "fnv": "01EDC5:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "FFEC09OfficerID",
+   "fo3": "0347DE:Fallout3.esm",
+   "fnv": "0347DE:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00BoSTheme",
+   "fo3": "07C122:Fallout3.esm",
+   "fnv": "07C122:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00ExplorerTheme",
+   "fo3": "07C121:Fallout3.esm",
+   "fnv": "07C121:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00Infirmary",
+   "fo3": "07C128:Fallout3.esm",
+   "fnv": "07C128:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00Jukebox",
+   "fo3": "07C125:Fallout3.esm",
+   "fnv": "07C125:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00Lab",
+   "fo3": "07C127:Fallout3.esm",
+   "fnv": "07C127:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00LoveTheme",
+   "fo3": "0C7AF0:Fallout3.esm",
+   "fnv": "0C7AF0:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00NukaCola",
+   "fo3": "07C126:Fallout3.esm",
+   "fnv": "07C126:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00PreWarTheme",
+   "fo3": "07C123:Fallout3.esm",
+   "fnv": "07C123:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00RaiderTheme",
+   "fo3": "07C124:Fallout3.esm",
+   "fnv": "07C124:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00ScienceTheme",
+   "fo3": "07C120:Fallout3.esm",
+   "fnv": "07C120:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "HD00Workbench",
+   "fo3": "07C11D:Fallout3.esm",
+   "fnv": "07C11D:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "Lockpick",
+   "fo3": "00000A:Fallout3.esm",
+   "fnv": "00000A:FalloutNV.esm",
+   "reason": "engine form below 0x800; both games map it to the FO4 engine form"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MQ04Brochure",
+   "fo3": "0296C0:Fallout3.esm",
+   "fnv": "0296C0:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MQ08GECK",
+   "fo3": "03D34D:Fallout3.esm",
+   "fnv": "03D34D:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS01Lucky8ball",
+   "fo3": "02EDFB:Fallout3.esm",
+   "fnv": "02EDFB:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS03Sanitizer",
+   "fo3": "02D3A5:Fallout3.esm",
+   "fnv": "02D3A5:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS06ActionAbe",
+   "fo3": "045258:Fallout3.esm",
+   "fnv": "045258:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS06AssassinationPoster",
+   "fo3": "045256:Fallout3.esm",
+   "fnv": "045256:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS06DraftPoster",
+   "fo3": "04525A:Fallout3.esm",
+   "fnv": "04525A:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS06LincolnDiary",
+   "fo3": "045254:Fallout3.esm",
+   "fnv": "045254:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS06Pennies",
+   "fo3": "045252:Fallout3.esm",
+   "fnv": "045252:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS06Poster",
+   "fo3": "028EE9:Fallout3.esm",
+   "fnv": "028EE9:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS06Recording",
+   "fo3": "028EE6:Fallout3.esm",
+   "fnv": "028EE6:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS08Note",
+   "fo3": "05FAE6:Fallout3.esm",
+   "fnv": "05FAE6:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS15DeclarationRolled",
+   "fo3": "003A7F:Fallout3.esm",
+   "fnv": "003A7F:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS15DeclarationRolledForged",
+   "fo3": "06B192:Fallout3.esm",
+   "fnv": "06B192:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS15SecurityModule",
+   "fo3": "05B5A9:Fallout3.esm",
+   "fnv": "05B5A9:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "MS17SoilStrad",
+   "fo3": "0033FF:Fallout3.esm",
+   "fnv": "0033FF:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SchematicsBottlecapMineItem",
+   "fo3": "0BAFFB:Fallout3.esm",
+   "fnv": "0BAFFB:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SchematicsDartGunItem",
+   "fo3": "0BAFFA:Fallout3.esm",
+   "fnv": "0BAFFA:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SchematicsDeathclawGauntletItem",
+   "fo3": "0BAFFC:Fallout3.esm",
+   "fnv": "0BAFFC:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SchematicsNukaCocktailItem",
+   "fo3": "0BAFFD:Fallout3.esm",
+   "fnv": "0BAFFD:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SchematicsRailwayRifleItem",
+   "fo3": "0BAFFE:Fallout3.esm",
+   "fnv": "0BAFFE:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SchematicsRockItLauncherItem",
+   "fo3": "0BAFFF:Fallout3.esm",
+   "fnv": "0BAFFF:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "MISC",
+   "editor_id": "SchematicsShishkebabItem",
+   "fo3": "0BB000:Fallout3.esm",
+   "fnv": "0BB000:FalloutNV.esm",
+   "reason": "its FO3 script drives FO3 quests and objects; FNV's copy has none, or one for FNV's own"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "BehemothFireHydrant",
+   "fo3": "021367:Fallout3.esm",
+   "fnv": "021367:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "Bloatfly1HP",
+   "fo3": "046BDD:Fallout3.esm",
+   "fnv": "046BDD:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "CentaurSpitMissile",
+   "fo3": "058717:Fallout3.esm",
+   "fnv": "058717:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "EyeBot1HP",
+   "fo3": "022FF1:Fallout3.esm",
+   "fnv": "022FF1:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "Fists",
+   "fo3": "0001F4:Fallout3.esm",
+   "fnv": "0001F4:FalloutNV.esm",
+   "reason": "engine form below 0x800; both games map it to the FO4 engine form"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "GasTrapDummy",
+   "fo3": "0001F6:Fallout3.esm",
+   "fnv": "0001F6:FalloutNV.esm",
+   "reason": "engine form below 0x800; both games map it to the FO4 engine form"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "MisterGutsyFlamer2HL",
+   "fo3": "039550:Fallout3.esm",
+   "fnv": "039550:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "MisterGutsyPlasma1HP",
+   "fo3": "03954F:Fallout3.esm",
+   "fnv": "03954F:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "MisterHandyBuzzsaw",
+   "fo3": "03BC6F:Fallout3.esm",
+   "fnv": "03BC6F:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "MisterHandyFlamer2HL",
+   "fo3": "0A0C02:Fallout3.esm",
+   "fnv": "0A0C02:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "MS04FireAntGuardFlame2HL",
+   "fo3": "0C58EE:Fallout3.esm",
+   "fnv": "0C58EE:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "MS04FireAntSoldierFlame2HL",
+   "fo3": "09E8DF:Fallout3.esm",
+   "fnv": "09E8DF:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "MS04FireAntWorkerFlame2HL",
+   "fo3": "078C60:Fallout3.esm",
+   "fnv": "078C60:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "MS04QueenAnt2HL",
+   "fo3": "0B8793:Fallout3.esm",
+   "fnv": "0B8793:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "ProtectronHandLaser1HP",
+   "fo3": "018B9E:Fallout3.esm",
+   "fnv": "018B9E:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "ProtectronHeadLaser2HL",
+   "fo3": "018B9F:Fallout3.esm",
+   "fnv": "018B9F:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "QueenAnt2HL",
+   "fo3": "06E8CE:Fallout3.esm",
+   "fnv": "06E8CE:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "RobobrainLaser1HPRight",
+   "fo3": "050ED0:Fallout3.esm",
+   "fnv": "050ED0:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "RobobrainMesmetron",
+   "fo3": "0BF5A4:Fallout3.esm",
+   "fnv": "0BF5A4:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "SatcomNuclearStrike",
+   "fo3": "05DEEE:Fallout3.esm",
+   "fnv": "05DEEE:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "SentryBotGatling2HH",
+   "fo3": "0389AF:Fallout3.esm",
+   "fnv": "0389AF:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "SentryBotMinigun2HR",
+   "fo3": "057E8E:Fallout3.esm",
+   "fnv": "057E8E:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "SentryBotMissileLauncher2HL",
+   "fo3": "057E8F:Fallout3.esm",
+   "fnv": "057E8F:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "TrapBaseball",
+   "fo3": "033D84:Fallout3.esm",
+   "fnv": "033D84:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "Turret01Laser2HR",
+   "fo3": "07B237:Fallout3.esm",
+   "fnv": "07B237:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "Turret02Laser2HR",
+   "fo3": "07B239:Fallout3.esm",
+   "fnv": "07B239:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "Turret03Laser2HR",
+   "fo3": "07B23A:Fallout3.esm",
+   "fnv": "07B23A:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "TurretGunCeiling01",
+   "fo3": "0A84BD:Fallout3.esm",
+   "fnv": "0A84BD:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "TurretGunCeiling02",
+   "fo3": "018E53:Fallout3.esm",
+   "fnv": "018E53:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "TurretGunCeiling03",
+   "fo3": "018E54:Fallout3.esm",
+   "fnv": "018E54:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "VertibirdBombGun",
+   "fo3": "03E5E2:Fallout3.esm",
+   "fnv": "03E5E2:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  },
+  {
+   "sig": "WEAP",
+   "editor_id": "VertibirdGun",
+   "fo3": "089C51:Fallout3.esm",
+   "fnv": "089C51:FalloutNV.esm",
+   "reason": "creature, robot, turret, vehicle or trap attack: tuned to FO3 actor stats; stays FO3"
+  }
+ ],
+ "big_guns_weapons": [
+  {
+   "fo3": "058717:Fallout3.esm",
+   "editor_id": "CentaurSpitMissile",
+   "skill": "AVSmallGuns",
+   "reason": "ballistic/projectile (AmmoCentaurSpit)"
+  },
+  {
+   "fo3": "003F42:Anchorage.esm",
+   "editor_id": "DLC02WeapFlamer",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuel)"
+  },
+  {
+   "fo3": "003F47:Anchorage.esm",
+   "editor_id": "DLC02WeapMinigun",
+   "skill": "AVSmallGuns",
+   "reason": "ballistic/projectile (Ammo5mm)"
+  },
+  {
+   "fo3": "003F46:Anchorage.esm",
+   "editor_id": "DLC02WeapMissileLauncher",
+   "skill": "AVExplosives",
+   "reason": "launcher (AmmoMissile)"
+  },
+  {
+   "fo3": "00C169:Anchorage.esm",
+   "editor_id": "DLC02WeapOverlookCannon",
+   "skill": "AVExplosives",
+   "reason": "launcher (ammoFatMan)"
+  },
+  {
+   "fo3": "003CC5:BrokenSteel.esm",
+   "editor_id": "DLC03LibertyPrimeWeapBombSPECIAL",
+   "skill": "AVExplosives",
+   "reason": "thrown bomb"
+  },
+  {
+   "fo3": "0091B1:BrokenSteel.esm",
+   "editor_id": "DLC03UniqueFlamer",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuel)"
+  },
+  {
+   "fo3": "0091B3:BrokenSteel.esm",
+   "editor_id": "DLC03UniqueFlamer02",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuel)"
+  },
+  {
+   "fo3": "008895:BrokenSteel.esm",
+   "editor_id": "DLC03UniqueGatlingLaser",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoElectronChargePack)"
+  },
+  {
+   "fo3": "00292C:BrokenSteel.esm",
+   "editor_id": "DLC03VertibirdMissileLauncher",
+   "skill": "AVExplosives",
+   "reason": "launcher (AmmoMissile)"
+  },
+  {
+   "fo3": "001084:BrokenSteel.esm",
+   "editor_id": "DLC03WeapHeavyIncinerator",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuel)"
+  },
+  {
+   "fo3": "00DA2F:PointLookout.esm",
+   "editor_id": "DLC04SwamplurkMissile",
+   "skill": "AVSmallGuns",
+   "reason": "ballistic/projectile (DLC04AmmoSwamplurkSpit)"
+  },
+  {
+   "fo3": "000845:Zeta.esm",
+   "editor_id": "DLC05WeapRobotCannon",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (DLC05AmmoAlien)"
+  },
+  {
+   "fo3": "00A9AC:Zeta.esm",
+   "editor_id": "DLC05WeapRobotCannonNonPlayerB",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (DLC05AmmoAlien)"
+  },
+  {
+   "fo3": "00A9AD:Zeta.esm",
+   "editor_id": "DLC05WeapRobotCannonNonPlayerC",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (DLC05AmmoAlien)"
+  },
+  {
+   "fo3": "00A77D:Zeta.esm",
+   "editor_id": "DLC05WeapRobotCannonUnique",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (DLC05AmmoAlien)"
+  },
+  {
+   "fo3": "07C10B:Fallout3.esm",
+   "editor_id": "FollowerRL3Flamer2HL",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuelRobot)"
+  },
+  {
+   "fo3": "01A333:Fallout3.esm",
+   "editor_id": "FollowersFawkesGatlingLaser",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoElectronChargePackRobot)"
+  },
+  {
+   "fo3": "05932F:Fallout3.esm",
+   "editor_id": "LibertyPrimeWeapBomb",
+   "skill": "AVExplosives",
+   "reason": "thrown bomb"
+  },
+  {
+   "fo3": "039550:Fallout3.esm",
+   "editor_id": "MisterGutsyFlamer2HL",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuel)"
+  },
+  {
+   "fo3": "0A0C02:Fallout3.esm",
+   "editor_id": "MisterHandyFlamer2HL",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuel)"
+  },
+  {
+   "fo3": "0C58EE:Fallout3.esm",
+   "editor_id": "MS04FireAntGuardFlame2HL",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuelRobot)"
+  },
+  {
+   "fo3": "09E8DF:Fallout3.esm",
+   "editor_id": "MS04FireAntSoldierFlame2HL",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuelRobot)"
+  },
+  {
+   "fo3": "078C60:Fallout3.esm",
+   "editor_id": "MS04FireAntWorkerFlame2HL",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuelRobot)"
+  },
+  {
+   "fo3": "0B8793:Fallout3.esm",
+   "editor_id": "MS04QueenAnt2HL",
+   "skill": "AVSmallGuns",
+   "reason": "ballistic/projectile (AmmoAntSpit)"
+  },
+  {
+   "fo3": "06E8CE:Fallout3.esm",
+   "editor_id": "QueenAnt2HL",
+   "skill": "AVSmallGuns",
+   "reason": "ballistic/projectile (AmmoAntSpit)"
+  },
+  {
+   "fo3": "05DEEE:Fallout3.esm",
+   "editor_id": "SatcomNuclearStrike",
+   "skill": "AVExplosives",
+   "reason": "launcher (AmmoMissile)"
+  },
+  {
+   "fo3": "057E8E:Fallout3.esm",
+   "editor_id": "SentryBotMinigun2HR",
+   "skill": "AVSmallGuns",
+   "reason": "ballistic/projectile (Ammo5mm)"
+  },
+  {
+   "fo3": "057E8F:Fallout3.esm",
+   "editor_id": "SentryBotMissileLauncher2HL",
+   "skill": "AVExplosives",
+   "reason": "launcher (AmmoMissile)"
+  },
+  {
+   "fo3": "0026FF:BrokenSteel.esm",
+   "editor_id": "testPhilTeslaCannon",
+   "skill": "AVExplosives",
+   "reason": "launcher (AmmoMissile)"
+  },
+  {
+   "fo3": "03E5E2:Fallout3.esm",
+   "editor_id": "VertibirdBombGun",
+   "skill": "AVExplosives",
+   "reason": "launcher (ammoFatMan)"
+  },
+  {
+   "fo3": "00432C:Fallout3.esm",
+   "editor_id": "WeapFatman",
+   "skill": "AVExplosives",
+   "reason": "launcher (ammoFatMan)"
+  },
+  {
+   "fo3": "00432D:Fallout3.esm",
+   "editor_id": "WeapFlamer",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuel)"
+  },
+  {
+   "fo3": "00432E:Fallout3.esm",
+   "editor_id": "WeapGatlingLaser",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoElectronChargePack)"
+  },
+  {
+   "fo3": "00433F:Fallout3.esm",
+   "editor_id": "WeapMinigun",
+   "skill": "AVSmallGuns",
+   "reason": "ballistic/projectile (Ammo5mm)"
+  },
+  {
+   "fo3": "004340:Fallout3.esm",
+   "editor_id": "WeapMissileLauncher",
+   "skill": "AVExplosives",
+   "reason": "launcher (AmmoMissile)"
+  },
+  {
+   "fo3": "00434B:Fallout3.esm",
+   "editor_id": "WeapRockItLauncher",
+   "skill": "AVExplosives",
+   "reason": "launcher (06B20D:Fallout3.esm)"
+  },
+  {
+   "fo3": "0C80BD:Fallout3.esm",
+   "editor_id": "WeapUniqueBurnmaster",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoFlamerFuel)"
+  },
+  {
+   "fo3": "03422B:Fallout3.esm",
+   "editor_id": "WeapUniqueMIRV",
+   "skill": "AVExplosives",
+   "reason": "launcher (ammoFatMan)"
+  },
+  {
+   "fo3": "0B2644:Fallout3.esm",
+   "editor_id": "WeapUniqueMissLauncher",
+   "skill": "AVExplosives",
+   "reason": "launcher (AmmoMissile)"
+  },
+  {
+   "fo3": "06B538:Fallout3.esm",
+   "editor_id": "WeapUniqueMS18Minigun",
+   "skill": "AVSmallGuns",
+   "reason": "ballistic/projectile (Ammo5mm)"
+  },
+  {
+   "fo3": "0CB547:Fallout3.esm",
+   "editor_id": "WeapUniqueVengeance",
+   "skill": "AVEnergyWeapons",
+   "reason": "energy ammo (AmmoElectronChargePack)"
+  }
+ ]
+}

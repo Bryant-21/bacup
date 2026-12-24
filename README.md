@@ -1,86 +1,97 @@
 # B.A.C.U.P.
 
-**Beth Asset Converter Universal Platform** converts records and assets
-from one Bethesda / Creation Engine game to another. Each game's record schema,
-FormID space, and asset formats are modeled separately. A source → target
-*pair* plugs into a shared conversion pipeline (schema-driven record
-translation, FormID remapping, per-pair fixups) and shared asset converters for
-meshes, materials, textures, Havok, terrain, and audio.
+**Beth Asset Converter Universal Platform** converts a whole Bethesda game
+into another one: its plugins, meshes, materials, textures, Havok files,
+animations, sounds, voices, terrain, LOD, scripts and quests. The main target
+is Fallout 4. The output is an ordinary mod folder: one `.esm`, its BA2
+archives and a few loose files.
 
-## Supported conversions
+BACUP is written in Rust and has two programs:
 
-A unified driver dispatches by source → target pair:
+- `BACUP.exe`, the app: pick a project, point it at your games, convert, deploy.
+- `bacup-regen.exe`, the same conversion from the command line.
 
-| Pair | Maturity |
-|---|---|
-| Fallout 76 → Fallout 4 (`fo76:fo4`) | Most complete: record translation, terrain/LOD, Havok, NPC/creature conversion, audio, archive packaging |
-| Fallout 3 / New Vegas → Fallout 4 (`fnvfo3:fo4`) | Same driver and pair-hook architecture; partial hook coverage |
-| Skyrim SE → Fallout 4 (`skyrimse:fo4`) | Same driver; early hook coverage |
-
-A new pair is another pair-hook module against the existing phase pipeline.
-Per-game schemas exist for Fallout 3, Fallout: New Vegas, Fallout 4, Fallout 76,
-Skyrim SE, and Starfield; only the three pairs above are wired into the driver.
+The last Python version is the `python-final` tag.
 
 ## What it converts
 
-- **Plugin records** — schema-driven translation and FormID remapping across
-  per-game schemas, with per-pair fixups for source/target quirks
-- **Meshes** — NIF conversion, including legacy Gamebryo-era meshes
-- **Materials** — material file translation and path remapping
-- **Textures** — DDS conversion and channel remapping
-- **Havok** — skeletons, behaviors, animation drivers, cloth/ragdoll
-  postprocessing
-- **Terrain + LOD** — terrain graft and object/terrain LOD generation
-- **Sound**
-- **Archives** — BA2/BSA packaging of converted assets
-- NPCs/creatures, equipment, interior cells, navmeshes, and Story Manager
-  content convert as part of the record pipeline
+| Pair | From | Output plugin | Project in the app |
+|---|---|---|---|
+| `fo76:fo4` | Fallout 76 | `SeventySix.esm` | Tales From Appalachia |
+| `fnv:fo4` | Fallout: New Vegas | `FNV.esm` | Legends of the Wasteland |
+| `fo3:fo4` | Fallout 3 | `FO3.esm` | Legends of the Wasteland |
+| `skyrimse:fo4` | Skyrim Special Edition | `Skyrim.esm` | Fables of the North |
+| `starfield:fo4` | Starfield | `Starfield.esm` | To The Stars |
+| `oblivionremastered:fo4` | Oblivion Remastered | `Oblivion.esm` | Imperial City (coming soon, not selectable in the app) |
+| `folon:fo4` | Fallout: London | `LondonWorldSpace.esm` | London Immigration |
+| `fo4:starfield` | Fallout 4, into Starfield | `Fallout4_SF.esm` | Tales of the Commonwealth (coming soon, not selectable in the app) |
 
-## Architecture
+`fo76:fo4` is the most complete. The other pairs convert most records and
+assets and report what they leave out.
 
-- **Native Rust core** — `bacup_lib._native.conversion_native` runs the
-  conversion work as a registry of phases (record translation, terrain,
-  meshes, materials, textures, Havok, sound, archive output) executed either
-  flat or as a dependency-scheduled stage DAG for phase-level parallelism.
-  BACUP compiles its own private `esp_authoring_core` for plugin I/O; numeric
-  ESP handles never cross into or out of this extension.
-- **Shared schema/asset layer** — built on top of py-creation-lib (a
-  submodule here) for per-game record schemas, NIF, DDS, BA2/BSA, materials,
-  and terrain primitives.
-- **Python orchestration** (`bacup_lib`) — drives conversion runs, exposes the
-  scriptable `scripts/regen.py` entry point, and reports phase progress.
-- **Desktop UI** (`bacup_ui`) — an ImGui application for interactive setup,
-  browsing, and driving conversions without the CLI.
+You need your own copies of the games you convert from and to. BACUP ships no
+game files.
 
-## Build
+Converted content uses features Fallout 4 does not have, so it needs companion
+F4SE mods: Fusion Framework, Fusion Papyrus and the mod for each project.
+They are separate projects with their own repositories and are not in this
+repository. `crates/bacup_driver/resources/companions.toml` lists them with
+their Nexus pages; a few still ship inside the BACUP release zip instead. When
+BACUP deploys a conversion it finds the installed copies and writes the
+conversion's settings beside them.
 
-    git clone --recursive https://github.com/Bryant-21/bacup.git
-    cd bacup
-    uv sync                      # builds both native packages (needs Rust + MSVC)
-    uv run python -m bacup_ui    # launch the BACUP UI
+## Documentation
 
-Release exe: `bacup/build_bacup.ps1` / `bacup/build_bacup.bat` (BACUP.exe). CI
-builds it on tags.
+- [How the conversion works](docs/how-conversion-works.md): from the source
+  game's files to the finished mod, step by step, with the crate and file for
+  each step.
+- [Contributing](docs/contributing.md): how to find and fix a broken quest,
+  what a good pull request looks like, and where else help is welcome.
+- [Building from source](docs/building.md): tools, build commands, a release
+  folder, running a conversion and the tests.
+- [AGENTS.md](AGENTS.md): the same rules in short form for AI coding tools.
+- [FO76 Quest Testing board](https://github.com/users/Bryant-21/projects/5):
+  which Fallout 76 quests work, and where to report the ones you played.
 
-## Convert a game
+## Quick start from source
 
-    uv run --no-sync python scripts/regen.py --overwrite-existing                    # fo76:fo4 (default)
-    uv run --no-sync python scripts/regen.py --pair fnvfo3:fo4 --overwrite-existing
-    uv run --no-sync python scripts/regen.py --pair skyrimse:fo4 --overwrite-existing
+```powershell
+git clone --recursive https://github.com/Bryant-21/bacup.git
+cd bacup
+cargo build --release -p bacup_app -p bacup_driver
+.\target\release\bacup_app.exe
+```
 
-Run `scripts/regen.py --help` for the full option list, including
-`--lod-profile`.
+You need Windows x64, the stable Rust toolchain, the MSVC C++ build tools and
+FreeType from vcpkg. [docs/building.md](docs/building.md) has the details.
 
-`fo76:fo4` LOD profiles live under `bacup/scripts/lod_settings/`.
+## Layout
 
-## Game data
-
-You need your own legally-owned copies of the games you convert between.
-Point the in-app setup at your installs. Asset-dependent tests skip unless
-`FO4_EXTRACTED_DIR` / `FO76_EXTRACTED_DIR` (and friends — see the
-py-creation-lib README) are set. Never commit game assets.
+| Path | What |
+|---|---|
+| `bacup/bacup_app` | the app, `BACUP.exe` |
+| `crates/bacup_driver` | pairs, the regen driver, run modes, catalogs, companion install, `bacup-regen` |
+| `crates/conversion` | the conversion phases: records, meshes, materials, textures, Havok, sound, terrain, packing |
+| `crates/conv_core`, `crates/conv_translate`, `crates/conv_translate_stage` | the record store, the schema-driven translator and its stage |
+| `crates/conv_rules_*` | the rules for each source game |
+| `crates/conv_world` | worldspace, cell, navmesh and encounter zone stages |
+| `crates/conv_fnv_scripting`, `crates/conv_quest_runtime` | Fallout 3 and New Vegas scripts, quests and dialogue; shared quest plans |
+| `crates/conv_rigs`, `crates/conv_anims`, `crates/conv_legacy_model` | creature rigs, animation clips, the older record model they share |
+| `crates/regen_taps` | optional record snapshots between stages, for diffing runs |
+| `crates/item_icons`, `crates/lipgen`, `crates/lodl`, `crates/transport_bake` | item icons, lip sync, landscape LOD file, lighting bake |
+| `crates/steam_depot`, `crates/steam_cdn` | Steam downloads; the app uses them to fetch older Fallout 76 menu videos you choose |
+| other `crates/` | UI, renderer, build and index helpers shared with modkit21 |
+| `creation-lib-rs/` | submodule: [creation-lib-rs](https://github.com/Bryant-21/creation-lib-rs), the plugin, NIF, Havok, archive, texture and Papyrus libraries |
+| `crates/bacup_driver/resources` | script patches, script additions, companion list, UI templates, translations |
+| `bacup/scripts/lod_settings` | LOD quality profiles per pair |
+| `resource/` | icons, project pictures and catalog schemas |
+| `devtools/bethesda_unreal` | the .NET reader for Oblivion Remastered's Unreal archives |
+| `devtools/ship` | the script that stages a release folder |
 
 ## License
 
-GPL-3.0 — see LICENSE. Family: [py-creation-lib](https://github.com/Bryant-21/py-creation-lib) ·
-[modkit21](https://github.com/Bryant-21/modkit21)
+GPL-3.0, see `LICENSE`. Code that came from elsewhere keeps its own licence:
+see `creation-lib-rs/THIRD_PARTY.md`, and the `VENDORED.md` in each vendored
+crate (`third_party/`, `crates/steam_cdn`). Family:
+[creation-lib-rs](https://github.com/Bryant-21/creation-lib-rs) and
+[modkit21](https://github.com/Bryant-21/modkit21).

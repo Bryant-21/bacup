@@ -1,0 +1,19 @@
+scn SynthRadAuraScript
+
+float fHealClock
+float fPulseClock
+
+Begin GameMode
+	If GetDead == 0
+		Set fHealClock to fHealClock + GetSecondsPassed
+		If fHealClock >= 1.5
+			RestoreActorValue Health 3
+			Set fHealClock to 0
+		EndIf
+		Set fPulseClock to fPulseClock + GetSecondsPassed
+		If fPulseClock >= 2.5
+			PlaceAtMe SynthBurst
+			Set fPulseClock to 0
+		EndIf
+	EndIf
+End

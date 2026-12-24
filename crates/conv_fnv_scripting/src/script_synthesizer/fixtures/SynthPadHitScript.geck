@@ -1,0 +1,13 @@
+scn SynthPadHitScript
+
+; Padded gloves wear out the target's fatigue instead of its health.
+
+Begin OnHit
+	Ref padTarget
+	Set padTarget to GetOwnerLastTarget
+	If (padTarget != PlayerRef) && (padTarget.GetIsCreatureType 6 != 1)
+		padTarget.DamageAV Fatigue 20
+	Else
+		padTarget.DamageAV Health 5
+	EndIf
+End

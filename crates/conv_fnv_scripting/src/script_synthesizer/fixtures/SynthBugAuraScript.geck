@@ -1,0 +1,11 @@
+scn SynthBugAuraScript
+
+float fPulseClock
+
+Begin GameMode
+	Set fPulseClock to fPulseClock + GetSecondsPassed
+	If fPulseClock >= 2.5
+		PlaceAtMe SynthBurst
+		Set fPulseClock to 0
+	EndIf
+End

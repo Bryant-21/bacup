@@ -1,0 +1,1416 @@
+script	function	kind	native	global	sf_return	sf_params	fo4_signature	fo4_elsewhere	sf_calls	sf_scripts	scope	impl	notes
+Activator	IsRadio	identical	native		bool		bool IsRadio()		0	0		fo4	
+ActiveMagicEffect	Dispel	identical	native		None		None Dispel()		4	4		fo4	
+ActiveMagicEffect	GetBaseObject	identical	native		MagicEffect		MagicEffect GetBaseObject()		0	0		fo4	
+ActiveMagicEffect	GetCasterActor	identical	native		Actor		Actor GetCasterActor()		4	3		fo4	
+ActiveMagicEffect	GetDuration	missing	native		float				0	0		fusion	Fusion:FO76.GetDuration (same name and meaning).
+ActiveMagicEffect	GetElapsedTime	missing	native		float				0	0		fusion	Fusion:FO76.GetElapsedTime.
+ActiveMagicEffect	GetMagicItem	missing	native		Form				0	0		fusion	Fusion:FO76.GetSpell (FO76's name for the effect's spell, potion, enchantment or ingredient).
+ActiveMagicEffect	GetMagnitude	missing	native		float				1	1		fusion	Fusion:FO76.GetMagnitude.
+ActiveMagicEffect	GetResistanceValue	missing	native		ActorValue				0	0		native	The actor value that resists this effect (EffectSetting resistVariable), None when it has none.
+ActiveMagicEffect	GetTargetActor	identical	native		Actor		Actor GetTargetActor()		10	10		fo4	
+ActiveMagicEffect	StartObjectProfiling	identical	native		None		None StartObjectProfiling()		0	0		fo4	
+ActiveMagicEffect	StopObjectProfiling	identical	native		None		None StopObjectProfiling()		0	0		fo4	
+Actor	AddBountyCrime	missing	native		None	Form akBountyCrime			12	4	other		
+Actor	AddPassiveAffinity	missing	native		None	float afAmountToAdd			2	2		native	Adds afAmountToAdd (positive only) to the actor's affinity. Needs a mod that provides this system; does nothing without one.
+Actor	AddPerk	identical	native		None	Perk akPerk, bool abNotify = false	None AddPerk(Perk akPerk, bool abNotify = false)		304	92		fo4	
+Actor	AddToFaction	identical	papyrus		None	Faction akFaction	None AddToFaction(Faction akFaction)		340	154		fo4	
+Actor	AllowBleedoutDialogue	identical	native		None	bool abCanTalk	None AllowBleedoutDialogue(bool abCanTalk)		12	9		fo4	
+Actor	AllowPCDialogue	identical	native		None	bool abTalk	None AllowPCDialogue(bool abTalk)		3	1		fo4	
+Actor	ApplyUnityCharacterData	missing	native		None				0	0	other		
+Actor	AttachAshPile	identical	native		None	Form akAshPileBase = None	None AttachAshPile(Form akAshPileBase = None)		1	1		fo4	
+Actor	AttackOutpostObjects	missing	native		int	ObjectReference akOutpostBeacon			2	1	outposts		
+Actor	AttemptAnimationSetSwitch	identical	native		None		None AttemptAnimationSetSwitch()		0	0		fo4	
+Actor	CanFlyHere	identical	native		bool		bool CanFlyHere()		0	0		fo4	
+Actor	CanMoveVertical	identical	native		bool		bool CanMoveVertical()		0	0		fo4	
+Actor	CanStrafe	identical	native		bool		bool CanStrafe()		0	0		fo4	
+Actor	ChangeAnimArchetype	identical	native		bool	keyword apKeyword = none	bool ChangeAnimArchetype(keyword apKeyword = none)		12	7		fo4	
+Actor	ChangeAnimFaceArchetype	identical	native		None	keyword apKeyword = none	None ChangeAnimFaceArchetype(keyword apKeyword = none)		50	5		fo4	
+Actor	ChangeAnimFlavor	identical	native		bool	keyword apKeyword = none	bool ChangeAnimFlavor(keyword apKeyword = none)		13	8		fo4	
+Actor	ChangeHeadPart	identical	native		None	headpart apHeadPart, bool abRemovePart = false, bool abRemoveExtraParts = false	None ChangeHeadPart(headpart apHeadPart, bool abRemovePart = false, bool abRemoveExtraParts = false)		0	0		fo4	
+Actor	ClearArrested	identical	native		None		None ClearArrested()		0	0		fo4	
+Actor	ClearExpressionOverride	identical	native		None		None ClearExpressionOverride()		0	0		fo4	
+Actor	ClearExtraArrows	identical	native		None		None ClearExtraArrows()		0	0		fo4	
+Actor	ClearForcedLandingMarker	identical	papyrus		None		None ClearForcedLandingMarker()		0	0		fo4	
+Actor	ClearForcedMovement	identical	native		None		None ClearForcedMovement()		0	0		fo4	
+Actor	ClearLookAt	identical	native		None		None ClearLookAt()		0	0		fo4	
+Actor	CopyAppearance	missing	native		None	Actor akSourceToCopyFrom			8	6		stub	Copying a live actor's face and body needs a runtime face regeneration Fallout 4 has no entry point for. Does nothing.
+Actor	Dismount	identical	native		bool		bool Dismount()		0	0		fo4	
+Actor	DispelAllSpells	identical	native		None		None DispelAllSpells()		0	0		fo4	
+Actor	DoCombatSpellApply	identical	native		None	Spell akSpell, ObjectReference akTarget	None DoCombatSpellApply(Spell akSpell, ObjectReference akTarget)		0	0		fo4	
+Actor	DogDropItems	identical	native		None		None DogDropItems()		0	0		fo4	
+Actor	DogPlaceInMouth	identical	native		None	Form akItem	None DogPlaceInMouth(Form akItem)		0	0		fo4	
+Actor	DrawWeapon	identical	native		None		None DrawWeapon()		3	2		fo4	
+Actor	EnableAI	identical	native		None	bool abEnable = true, bool abPauseVoice = false	None EnableAI(bool abEnable = true, bool abPauseVoice = false)		9	1		fo4	
+Actor	EndDeferredKill	identical	native		None		None EndDeferredKill()		0	0		fo4	
+Actor	EquipItem	identical	native		None	Form akItem, bool abPreventRemoval = false, bool abSilent = false	None EquipItem(Form akItem, bool abPreventRemoval = false, bool abSilent = false)		71	29		fo4	
+Actor	EquipSpell	identical	native		None	Spell akSpell, int aiSource	None EquipSpell(Spell akSpell, int aiSource)		0	0		fo4	
+Actor	EvaluatePackage	identical	native		None	bool abResetAI = false	None EvaluatePackage(bool abResetAI = false)		1756	445		fo4	
+Actor	ForceMovementDirection	identical	native		None	float afXAngle = 0.0, float afYAngle = 0.0, float afZAngle = 0.0	None ForceMovementDirection(float afXAngle = 0.0, float afYAngle = 0.0, float afZAngle = 0.0)		0	0		fo4	
+Actor	ForceMovementDirectionRamp	identical	native		None	float afXAngle = 0.0, float afYAngle = 0.0, float afZAngle = 0.0, float afRampTime = 0.1	None ForceMovementDirectionRamp(float afXAngle = 0.0, float afYAngle = 0.0, float afZAngle = 0.0, float afRampTime = 0.1)		0	0		fo4	
+Actor	ForceMovementRotationSpeed	identical	native		None	float afXMult = 0.0, float afYMult = 0.0, float afZMult = 0.0	None ForceMovementRotationSpeed(float afXMult = 0.0, float afYMult = 0.0, float afZMult = 0.0)		0	0		fo4	
+Actor	ForceMovementRotationSpeedRamp	identical	native		None	float afXMult = 0.0, float afYMult = 0.0, float afZMult = 0.0, float afRampTime = 0.1	None ForceMovementRotationSpeedRamp(float afXMult = 0.0, float afYMult = 0.0, float afZMult = 0.0, float afRampTime = 0.1)		0	0		fo4	
+Actor	ForceMovementSpeed	identical	native		None	float afSpeedMult	None ForceMovementSpeed(float afSpeedMult)		0	0		fo4	
+Actor	ForceMovementSpeedRamp	identical	native		None	float afSpeedMult, float afRampTime = 0.1	None ForceMovementSpeedRamp(float afSpeedMult, float afRampTime = 0.1)		0	0		fo4	
+Actor	ForceTargetAngle	identical	native		None	float afXAngle = 0.0, float afYAngle = 0.0, float afZAngle = 0.0	None ForceTargetAngle(float afXAngle = 0.0, float afYAngle = 0.0, float afZAngle = 0.0)		0	0		fo4	
+Actor	ForceTargetDirection	identical	native		None	float afXAngle = 0.0, float afYAngle = 0.0, float afZAngle = 0.0	None ForceTargetDirection(float afXAngle = 0.0, float afYAngle = 0.0, float afZAngle = 0.0)		0	0		fo4	
+Actor	ForceTargetSpeed	identical	native		None	float afSpeed	None ForceTargetSpeed(float afSpeed)		0	0		fo4	
+Actor	GetActorInDialogueWithRobot	missing	native		Actor				0	0	other		
+Actor	GetAllActorsInCombatWithMe	missing	native		Actor[]				0	0		native	Loaded actors whose current combat target is this actor.
+Actor	GetAllCombatTargets	identical	native		Actor[]		Actor[] GetAllCombatTargets()		5	4		fo4	
+Actor	GetBribeAmount	identical	native		int		int GetBribeAmount()		0	0		fo4	
+Actor	GetCombatState	identical	native		int		int GetCombatState()		5	5		fo4	
+Actor	GetCombatTarget	identical	native		Actor		Actor GetCombatTarget()		3	2		fo4	
+Actor	GetCrewAssignment	missing	native		ObjectReference				5	2		native	The ship or outpost the crew member is assigned to, from a mod that adds ships; None without one.
+Actor	GetCrimeFaction	identical	native		Faction		Faction GetCrimeFaction()		35	28		fo4	
+Actor	GetCurrentPackage	identical	native		Package		Package GetCurrentPackage()		2	2		fo4	
+Actor	GetDialogueTarget	identical	native		Actor		Actor GetDialogueTarget()		5	5		fo4	
+Actor	GetEquippedItemType	identical	native		int	int aiEquipIndex	int GetEquippedItemType(int aiEquipIndex)		0	0		fo4	
+Actor	GetEquippedShield	identical	native		Armor		Armor GetEquippedShield()		0	0		fo4	
+Actor	GetEquippedSpell	identical	native		Spell	int aiSource	Spell GetEquippedSpell(int aiSource)		1	1		fo4	
+Actor	GetEquippedWeapon	identical	native		Weapon	int aiEquipIndex = 0	Weapon GetEquippedWeapon(int aiEquipIndex = 0)		3	2		fo4	
+Actor	GetFactionRank	identical	native		int	Faction akFaction	int GetFactionRank(Faction akFaction)		0	0		fo4	
+Actor	GetFactionReaction	identical	native		int	Actor akOther	int GetFactionReaction(Actor akOther)		0	0		fo4	
+Actor	GetFlyingState	identical	native		int		int GetFlyingState()		0	0		fo4	
+Actor	GetForcedLandingMarker	identical	native		ObjectReference		ObjectReference GetForcedLandingMarker()		0	0		fo4	
+Actor	GetFurnitureUsing	missing	native		ObjectReference				8	6		fusion	Fusion:FO76.GetCurrentUsedFurniture (the furniture the actor occupies).
+Actor	GetGoldAmount	identical	native		int		int GetGoldAmount()		0	0		fo4	
+Actor	GetGroupFaction	missing	native		Faction				0	0		stub	Starfield's group-behaviour faction has no Fallout 4 counterpart. Returns None.
+Actor	GetHighestRelationshipRank	identical	native		int		int GetHighestRelationshipRank()		0	0		fo4	
+Actor	GetKiller	identical	native		Actor		Actor GetKiller()		0	0		fo4	
+Actor	GetLevel	identical	native		int		int GetLevel()		73	35		fo4	
+Actor	GetLeveledActorBase	identical	native		ActorBase		ActorBase GetLeveledActorBase()		10	7		fo4	
+Actor	GetLightLevel	identical	native		float		float GetLightLevel()		0	0		fo4	
+Actor	GetLowestRelationshipRank	identical	native		int		int GetLowestRelationshipRank()		0	0		fo4	
+Actor	GetMatchingPlanetActorBase	missing	native		ActorBase				1	1	space		
+Actor	GetNoBleedoutRecovery	identical	native		bool		bool GetNoBleedoutRecovery()		1	1		fo4	
+Actor	GetPlayerControls	identical	native		bool		bool GetPlayerControls()		0	0		fo4	
+Actor	GetRace	identical	native		Race		Race GetRace()		11	3		fo4	
+Actor	GetRelationshipRank	identical	native		int	Actor akOther	int GetRelationshipRank(Actor akOther)		1	1		fo4	
+Actor	GetSitState	identical	native		int		int GetSitState()		2	2		fo4	
+Actor	GetSleepState	identical	native		int		int GetSleepState()		1	1		fo4	
+Actor	GetSpaceship	missing	native		SpaceshipReference				5	5	ships		
+Actor	HasAssociation	identical	native		bool	AssociationType akAssociation, Actor akOther = None	bool HasAssociation(AssociationType akAssociation, Actor akOther = None)		0	0		fo4	
+Actor	HasDetectionLOS	identical	native		bool	ObjectReference akOther	bool HasDetectionLOS(ObjectReference akOther)		43	18		fo4	
+Actor	HasFamilyRelationship	identical	native		bool	Actor akOther = None	bool HasFamilyRelationship(Actor akOther = None)		0	0		fo4	
+Actor	HasMagicEffect	identical	native		bool	MagicEffect akEffect	bool HasMagicEffect(MagicEffect akEffect)		3	3		fo4	
+Actor	HasMagicEffectWithKeyword	identical	native		bool	Keyword akKeyword	bool HasMagicEffectWithKeyword(Keyword akKeyword)		6	2		fo4	
+Actor	HasParentRelationship	identical	native		bool	Actor akOther	bool HasParentRelationship(Actor akOther)		0	0		fo4	
+Actor	HasPerk	identical	native		bool	Perk akPerk	bool HasPerk(Perk akPerk)		175	55		fo4	
+Actor	HasSpell	identical	native		bool	Form akForm	bool HasSpell(Form akForm)		8	4		fo4	
+Actor	IsAIEnabled	identical	native		bool		bool IsAIEnabled()		2	1		fo4	
+Actor	IsAlarmed	identical	native		bool		bool IsAlarmed()		0	0		fo4	
+Actor	IsAlerted	identical	native		bool		bool IsAlerted()		0	0		fo4	
+Actor	IsAllowedToFly	identical	native		bool		bool IsAllowedToFly()		0	0		fo4	
+Actor	IsArrested	identical	native		bool		bool IsArrested()		0	0		fo4	
+Actor	IsArrestingTarget	identical	native		bool		bool IsArrestingTarget()		0	0		fo4	
+Actor	IsBeingRidden	identical	native		bool		bool IsBeingRidden()		0	0		fo4	
+Actor	IsBeingRiddenBy	identical	native		bool	Actor akActor	bool IsBeingRiddenBy(Actor akActor)		0	0		fo4	
+Actor	IsBleedingOut	changed	native		int		bool IsBleedingOut()		8	5		papyrus	Fallout 4 IsBleedingOut as Starfield's number: 0 not bleeding out, 1 bleeding out and recovers, 2 bleeding out without recovery (GetNoBleedoutRecovery).
+Actor	IsBribed	identical	native		bool		bool IsBribed()		0	0		fo4	
+Actor	IsChild	identical	native		bool		bool IsChild()		0	0		fo4	
+Actor	IsCommandedActor	identical	native		bool		bool IsCommandedActor()		0	0		fo4	
+Actor	IsDead	identical	native		bool		bool IsDead()		161	72		fo4	
+Actor	IsDetectedBy	identical	native		bool	Actor akOther	bool IsDetectedBy(Actor akOther)		4	4		fo4	
+Actor	IsDoingFavor	identical	native		bool		bool IsDoingFavor()		0	0		fo4	
+Actor	IsEquipped	identical	native		bool	Form akItem	bool IsEquipped(Form akItem)		8	7		fo4	
+Actor	IsEssential	identical	native		bool		bool IsEssential()		4	3		fo4	
+Actor	IsFlying	identical	native		bool		bool IsFlying()		0	0		fo4	
+Actor	IsGhost	identical	native		bool		bool IsGhost()		1	1		fo4	
+Actor	IsGuard	identical	native		bool		bool IsGuard()		0	0		fo4	
+Actor	IsHostileToActor	identical	native		bool	Actor akActor	bool IsHostileToActor(Actor akActor)		2	2		fo4	
+Actor	IsInCombat	identical	native		bool		bool IsInCombat()		32	23		fo4	
+Actor	IsInFaction	identical	native		bool	Faction akFaction	bool IsInFaction(Faction akFaction)		39	25		fo4	
+Actor	IsInIronSights	identical	native		bool		bool IsInIronSights()		0	0		fo4	
+Actor	IsInKillMove	identical	native		bool		bool IsInKillMove()		0	0		fo4	
+Actor	IsInScene	identical	native		bool		bool IsInScene()		4	4		fo4	
+Actor	IsIntimidated	identical	native		bool		bool IsIntimidated()		0	0		fo4	
+Actor	IsOnMount	identical	native		bool		bool IsOnMount()		0	0		fo4	
+Actor	IsOverEncumbered	identical	native		bool		bool IsOverEncumbered()		1	1		fo4	
+Actor	IsOwner	identical	papyrus		bool	ObjectReference akObject	bool IsOwner(ObjectReference akObject)		2	1		fo4	
+Actor	IsPlayersLastRiddenHorse	identical	native		bool		bool IsPlayersLastRiddenHorse()		0	0		fo4	
+Actor	IsPlayerTeammate	identical	native		bool		bool IsPlayerTeammate()		4	4		fo4	
+Actor	IsRunning	identical	native		bool		bool IsRunning()		0	0		fo4	
+Actor	IsSeatOccupied	identical	native		bool	keyword apKeyword	bool IsSeatOccupied(keyword apKeyword)		0	0		fo4	
+Actor	IsSneaking	identical	native		bool		bool IsSneaking()		1	1		fo4	
+Actor	IsSprinting	identical	native		bool		bool IsSprinting()		0	0		fo4	
+Actor	IsTalking	identical	native		bool		bool IsTalking()		0	0		fo4	
+Actor	IsTrespassing	identical	native		bool		bool IsTrespassing()		1	1		fo4	
+Actor	IsUnconscious	identical	native		bool		bool IsUnconscious()		7	6		fo4	
+Actor	IsWeaponDrawn	identical	native		bool		bool IsWeaponDrawn()		3	3		fo4	
+Actor	Kill	identical	native		None	Actor akKiller = None	None Kill(Actor akKiller = None)		60	41		fo4	
+Actor	KillEssential	identical	papyrus		None	Actor akKiller = None	None KillEssential(Actor akKiller = None)		19	4		fo4	
+Actor	KillSilent	identical	native		None	Actor akKiller = None	None KillSilent(Actor akKiller = None)		8	6		fo4	
+Actor	MakePlayerFriend	identical	papyrus		None		None MakePlayerFriend()		2	2		fo4	
+Actor	MarkItemAsFavorite	identical	native		None	Form akItem, int aiSlot = -1	None MarkItemAsFavorite(Form akItem, int aiSlot = -1)		4	3		fo4	
+Actor	ModFactionRank	identical	native		None	Faction akFaction, int aiMod	None ModFactionRank(Faction akFaction, int aiMod)		0	0		fo4	
+Actor	ModFavorPoints	identical	papyrus		None	int iFavorPoints = 1	None ModFavorPoints(int iFavorPoints = 1)		1	1		fo4	
+Actor	ModFavorPointsWithGlobal	identical	papyrus		None	GlobalVariable FavorPointsGlobal	None ModFavorPointsWithGlobal(GlobalVariable FavorPointsGlobal)		0	0		fo4	
+Actor	MoveToFurniture	missing	papyrus		bool	ObjectReference akTargetFurniture			8	6		papyrus	Moves the actor to the furniture, then snaps it into use.
+Actor	MoveToPackageLocation	identical	native		None		None MoveToPackageLocation()		28	17		fo4	
+Actor	OpenInventory	changed	native		None	bool abForceOpen = false, Form akFilter = None, bool abIncludeOnlyFromFilter = true	None OpenInventory(bool abForceOpen = false)		6	5		papyrus	Fallout 4 OpenInventory; Starfield's item filter is ignored (the whole inventory opens).
+Actor	PathToReference	changed	native		int	ObjectReference aTarget, float afNormalizedSpeed, float afNormalizedRotationSpeed, float afTargetRadius = -1.0, bool abHardRadius = false	bool PathToReference(ObjectReference aTarget, float afWalkRunPercent)		0	0		papyrus	Fallout 4 PathToReference with afNormalizedSpeed as the walk/run percent; returns 0 for success and 1 for failure, like Starfield's (rotation speed, radius and hard radius are ignored).
+Actor	PlayIdle	identical	native		bool	Idle akIdle	bool PlayIdle(Idle akIdle)		19	9		fo4	
+Actor	PlayIdleAction	identical	native		bool	Action aAction, ObjectReference aTarget = None	bool PlayIdleAction(Action aAction, ObjectReference aTarget = None)		0	0		fo4	
+Actor	PlayIdleWithTarget	identical	native		bool	Idle akIdle, ObjectReference akTarget	bool PlayIdleWithTarget(Idle akIdle, ObjectReference akTarget)		1	1		fo4	
+Actor	PlaySubGraphAnimation	identical	native		None	string asEventName	None PlaySubGraphAnimation(string asEventName)		0	0		fo4	
+Actor	RemoveFromAllFactions	identical	native		None		None RemoveFromAllFactions()		23	18		fo4	
+Actor	RemoveFromFaction	identical	native		None	Faction akFaction	None RemoveFromFaction(Faction akFaction)		235	87		fo4	
+Actor	RemovePerk	identical	native		None	Perk akPerk	None RemovePerk(Perk akPerk)		49	31		fo4	
+Actor	RemoveSpell	identical	native		bool	Spell akSpell	bool RemoveSpell(Spell akSpell)		32	16		fo4	
+Actor	ResetHealthAndLimbs	identical	native		None		None ResetHealthAndLimbs()		14	8		fo4	
+Actor	Resurrect	identical	native		None		None Resurrect()		8	5		fo4	
+Actor	SendAssaultAlarm	identical	native		None		None SendAssaultAlarm()		3	3		fo4	
+Actor	SendSmugglingAlarm	missing	native		None	Actor akCriminal			1	1	other		
+Actor	SendTrespassAlarm	identical	native		None	Actor akCriminal	None SendTrespassAlarm(Actor akCriminal)		2	2		fo4	
+Actor	SetAlert	identical	native		None	bool abAlerted = true	None SetAlert(bool abAlerted = true)		0	0		fo4	
+Actor	SetAllowFlying	identical	native		None	bool abAllowed = true, bool abAllowCrash = true, bool abAllowSearch = false	None SetAllowFlying(bool abAllowed = true, bool abAllowCrash = true, bool abAllowSearch = false)		0	0		fo4	
+Actor	SetAlpha	identical	native		None	float afTargetAlpha, bool abFade = false	None SetAlpha(float afTargetAlpha, bool abFade = false)		1	1		fo4	
+Actor	SetAttackActorOnSight	identical	native		None	bool abAttackOnSight = true	None SetAttackActorOnSight(bool abAttackOnSight = true)		0	0		fo4	
+Actor	SetAvoidPlayer	identical	native		None	bool abAvoid = true	None SetAvoidPlayer(bool abAvoid = true)		0	0		fo4	
+Actor	SetBribed	identical	native		None	bool abBribe = true	None SetBribed(bool abBribe = true)		0	0		fo4	
+Actor	SetCanDoCommand	identical	native		None	bool abCanCommand = true	None SetCanDoCommand(bool abCanCommand = true)		3	2		fo4	
+Actor	SetCombatStyle	identical	native		None	CombatStyle akCombatStyle	None SetCombatStyle(CombatStyle akCombatStyle)		15	1		fo4	
+Actor	SetCommandState	identical	native		None	bool abStartCommandMode	None SetCommandState(bool abStartCommandMode)		3	2		fo4	
+Actor	SetCrimeFaction	identical	native		None	Faction akFaction	None SetCrimeFaction(Faction akFaction)		122	54		fo4	
+Actor	SetCriticalStage	identical	native		None	int aiStage	None SetCriticalStage(int aiStage)		3	1		fo4	
+Actor	SetDoingFavor	identical	native		None	bool abDoingFavor = true, bool abWorkShopMode = false	None SetDoingFavor(bool abDoingFavor = true, bool abWorkShopMode = false)		0	0		fo4	
+Actor	SetEssential	identical	native		None	bool abEssential	None SetEssential(bool abEssential)		125	61		fo4	
+Actor	SetFactionRank	identical	native		None	Faction akFaction, int aiRank	None SetFactionRank(Faction akFaction, int aiRank)		34	30		fo4	
+Actor	SetForcedLandingMarker	identical	native		None	ObjectReference aMarker	None SetForcedLandingMarker(ObjectReference aMarker)		1	1		fo4	
+Actor	SetGhost	identical	native		None	bool abIsGhost = true	None SetGhost(bool abIsGhost = true)		132	34		fo4	
+Actor	SetGroupFaction	missing	native		None	Faction akFaction			16	8		stub	Starfield's group-behaviour faction has no Fallout 4 counterpart. Does nothing.
+Actor	SetHasCharGenSkeleton	identical	native		None	bool abCharGen = true	None SetHasCharGenSkeleton(bool abCharGen = true)		0	0		fo4	
+Actor	SetHeadTracking	identical	native		None	bool abEnable = true	None SetHeadTracking(bool abEnable = true)		1	1		fo4	
+Actor	SetIntimidated	identical	native		None	bool abIntimidate = true	None SetIntimidated(bool abIntimidate = true)		0	0		fo4	
+Actor	SetLookAt	identical	native		None	ObjectReference akTarget, bool abPathingLookAt = false	None SetLookAt(ObjectReference akTarget, bool abPathingLookAt = false)		0	0		fo4	
+Actor	SetNoBleedoutRecovery	identical	native		None	bool abAllowed	None SetNoBleedoutRecovery(bool abAllowed)		31	19		fo4	
+Actor	SetNotShowOnStealthMeter	identical	native		None	bool abNotShow	None SetNotShowOnStealthMeter(bool abNotShow)		2	1		fo4	
+Actor	SetOutfit	identical	native		None	Outfit akOutfit, bool abSleepOutfit = false	None SetOutfit(Outfit akOutfit, bool abSleepOutfit = false)		68	28		fo4	
+Actor	SetOverrideVoiceType	identical	native		None	VoiceType akVoiceType	None SetOverrideVoiceType(VoiceType akVoiceType)		52	11		fo4	
+Actor	SetOverrideVoiceTypeRandom	missing	papyrus		voicetype	Formlist akVoiceList			3	3		papyrus	Overrides the actor's voice type with a random one of the list that matches the actor's sex (Fusion:Starfield.GetSex on the voice type).
+Actor	SetPlayerControls	identical	native		None	bool abControls	None SetPlayerControls(bool abControls)		0	0		fo4	
+Actor	SetPlayerResistingArrest	identical	native		None		None SetPlayerResistingArrest()		1	1		fo4	
+Actor	SetPlayerTeammate	identical	native		None	bool abTeammate = true, bool abCanDoFavor = true, bool abGivePlayerXP = false	None SetPlayerTeammate(bool abTeammate = true, bool abCanDoFavor = true, bool abGivePlayerXP = false)		11	8		fo4	
+Actor	SetProtected	identical	native		None	bool abProtected	None SetProtected(bool abProtected)		40	23		fo4	
+Actor	SetRace	identical	native		None	Race akRace = None	None SetRace(Race akRace = None)		0	0		fo4	
+Actor	SetRelationshipRank	identical	native		None	Actor akOther, int aiRank	None SetRelationshipRank(Actor akOther, int aiRank)		1	1		fo4	
+Actor	SetRestrained	identical	native		bool	bool abRestrained = true	bool SetRestrained(bool abRestrained = true)		44	19		fo4	
+Actor	SetSubGraphFloatVariable	identical	native		None	string asVariableName, float afValue	None SetSubGraphFloatVariable(string asVariableName, float afValue)		0	0		fo4	
+Actor	SetUnconscious	identical	native		bool	bool abUnconscious = true	bool SetUnconscious(bool abUnconscious = true)		85	37		fo4	
+Actor	SetVehicle	identical	native		None	Actor akVehicle	None SetVehicle(Actor akVehicle)		0	0		fo4	
+Actor	SetWantSprinting	missing	native		None	bool abWantSprint			0	0		fusion	Fusion:FO76.SetWantSprinting (fo76-pending lane: WantSprint graph variable).
+Actor	SheatheWeapon	missing	native		None				1	1		native	Sheathes the drawn weapon.
+Actor	ShowBarterMenu	identical	native		None		None ShowBarterMenu()		5	5		fo4	
+Actor	ShowCrewAssign	missing	native		None	bool abAssign = true			1	1	ships		
+Actor	SnapIntoInteraction	identical	native		bool	ObjectReference akTarget	bool SnapIntoInteraction(ObjectReference akTarget)		46	24		fo4	
+Actor	StartCombat	changed	native		bool	ObjectReference akTarget, bool abPreferredTarget = false	None StartCombat(Actor akTarget, bool abPreferredTarget = false)		172	88		papyrus	Fallout 4 StartCombat, which takes an Actor: returns False (and does nothing) when akTarget is not an actor.
+Actor	StartDeferredKill	identical	native		None		None StartDeferredKill()		0	0		fo4	
+Actor	StartFrenzyAttack	identical	native		None	float aChance = 0.1, float aInterval = 0.5	None StartFrenzyAttack(float aChance = 0.1, float aInterval = 0.5)		0	0		fo4	
+Actor	StartSneaking	identical	native		None		None StartSneaking()		0	0		fo4	
+Actor	StartVampireFeed	identical	native		None	Actor akTarget	None StartVampireFeed(Actor akTarget)		0	0		fo4	
+Actor	StopCombat	identical	native		None		None StopCombat()		79	38		fo4	
+Actor	StopCombatAlarm	identical	native		None		None StopCombatAlarm()		56	31		fo4	
+Actor	SwitchToPowerArmor	identical	native		None	ObjectReference aArmorFurniture	None SwitchToPowerArmor(ObjectReference aArmorFurniture)		0	0		fo4	
+Actor	TrapSoul	identical	native		bool	Actor akTarget	bool TrapSoul(Actor akTarget)		0	0		fo4	
+Actor	UnequipAll	identical	native		None		None UnequipAll()		0	0		fo4	
+Actor	UnequipItem	identical	native		None	Form akItem, bool abPreventEquip = false, bool abSilent = false	None UnequipItem(Form akItem, bool abPreventEquip = false, bool abSilent = false)		7	4		fo4	
+Actor	UnequipItemSlot	identical	native		None	int aiSlot	None UnequipItemSlot(int aiSlot)		6	2		fo4	
+Actor	UnequipSpell	identical	native		None	Spell akSpell, int aiSource	None UnequipSpell(Spell akSpell, int aiSource)		0	0		fo4	
+Actor	UnLockOwnedDoorsInCell	identical	native		None		None UnLockOwnedDoorsInCell()		0	0		fo4	
+Actor	WillIntimidateSucceed	identical	native		bool		bool WillIntimidateSucceed()		0	0		fo4	
+Actor	WornCoversBipedSlot	missing	native		bool	int aiSlot			2	1		native	True when a worn item fills biped slot aiSlot, numbered as in the Creation Kit (30..61).
+Actor	WornHasKeyword	identical	native		bool	Keyword akKeyword	bool WornHasKeyword(Keyword akKeyword)		11	7		fo4	
+Actor	WouldBeStealing	identical	native		bool	ObjectReference akObject	bool WouldBeStealing(ObjectReference akObject)		1	1		fo4	
+Actor	WouldRefuseCommand	identical	native		int	ObjectReference akObject	int WouldRefuseCommand(ObjectReference akObject)		0	0		fo4	
+ActorBase	DeriveGeneticParentAppearance	missing	native		None	ActorBase akChildSourceToDeriveFrom			2	1	other		
+ActorBase	GetClass	identical	native		Class		Class GetClass()		0	0		fo4	
+ActorBase	GetDeadCount	identical	native		int		int GetDeadCount()		0	0		fo4	
+ActorBase	GetGiftFilter	identical	native		FormList		FormList GetGiftFilter()		0	0		fo4	
+ActorBase	GetLevel	identical	native		int		int GetLevel()		0	0		fo4	
+ActorBase	GetLevelExact	identical	native		int		int GetLevelExact()		1	1		fo4	
+ActorBase	GetPronoun	missing	native		int				22	6		native	Starfield's pronoun from the base's sex: 1 He_Him (male), 2 She_Her (female); 0 Unselected for None. Fallout 4 stores no pronoun, so 3 They_Them never comes back.
+ActorBase	GetRace	identical	native		Race		Race GetRace()		0	0		fo4	
+ActorBase	GetSex	identical	native		int		int GetSex()		17	11		fo4	
+ActorBase	GetUniqueActor	identical	native		Actor		Actor GetUniqueActor()		4	4		fo4	
+ActorBase	IsEssential	identical	native		bool		bool IsEssential()		0	0		fo4	
+ActorBase	IsProtected	identical	native		bool		bool IsProtected()		0	0		fo4	
+ActorBase	IsUnique	identical	native		bool		bool IsUnique()		1	1		fo4	
+ActorBase	SetEssential	identical	native		None	bool abEssential = true	None SetEssential(bool abEssential = true)		10	7		fo4	
+ActorBase	SetOutfit	identical	native		None	Outfit akOutfit, bool abSleepOutfit = false	None SetOutfit(Outfit akOutfit, bool abSleepOutfit = false)		2	2		fo4	
+ActorBase	SetProtected	identical	native		None	bool abProtected = true	None SetProtected(bool abProtected = true)		4	1		fo4	
+ActorValue	GetResource	missing	native		Resource				2	2	resources		
+AffinityEvent	Reset	missing	native		None			Cell,EncounterZone,InputEnableLayer,Location,ObjectReference,Quest	0	0	other		
+AffinityEvent	Send	missing	native		None	ObjectReference akTarget = None			29	22		native	Sends the affinity event (its stand-in form). Needs a mod that provides affinity; does nothing without one.
+Alias	CopyIntoAlias	missing	papyrus		bool	Alias TargetAlias, bool SkipIfEmpty = true, bool CopyOver = true			1	1		papyrus	Copies what this alias holds into TargetAlias, for two reference, collection or location aliases. False when the kinds differ, when SkipIfEmpty finds this alias empty, or when CopyOver is off and the target is filled.
+Alias	GetOwningQuest	identical	native		Quest		Quest GetOwningQuest()		374	212		fo4	
+Alias	IsFilled	missing	papyrus		bool				2	1		papyrus	True when the alias holds a reference, at least one reference (collection) or a location.
+Alias	IsSameType	missing	papyrus		bool	Alias AliasToCheck			1	1		papyrus	True when both aliases are of the same kind: reference, reference collection or location.
+Alias	RefillAlias	missing	native		None				108	47		stub	Re-running one alias's fill conditions on a running quest is not possible from a script (Fallout 4 only fills every alias at quest start). Does nothing.
+Alias	RefillDependentAliases	missing	native		None				29	17		stub	See RefillAlias. Does nothing.
+Alias	StartObjectProfiling	identical	native		None		None StartObjectProfiling()		0	0		fo4	
+Alias	StopObjectProfiling	identical	native		None		None StopObjectProfiling()		0	0		fo4	
+Cell	EnableFastTravel	identical	native		None	bool abEnable = true	None EnableFastTravel(bool abEnable = true)		13	7		fo4	
+Cell	GetActorOwner	identical	native		ActorBase		ActorBase GetActorOwner()		0	0		fo4	
+Cell	GetFactionOwner	identical	native		Faction		Faction GetFactionOwner()		0	0		fo4	
+Cell	GetParentRef	missing	native		ObjectReference				4	2		stub	Starfield's cell parent reference is the ship a cell belongs to; Fallout 4 cells have none. Returns None.
+Cell	IsAttached	identical	native		bool		bool IsAttached()		1	1		fo4	
+Cell	IsInterior	identical	native		bool		bool IsInterior()		3	1		fo4	
+Cell	IsLoaded	identical	native		bool		bool IsLoaded()		0	0		fo4	
+Cell	Reset	identical	native		None		None Reset()		2	2		fo4	
+Cell	SetActorOwner	identical	native		None	ActorBase akActor	None SetActorOwner(ActorBase akActor)		1	1		fo4	
+Cell	SetFactionOwner	identical	native		None	Faction akFaction	None SetFactionOwner(Faction akFaction)		15	11		fo4	
+Cell	SetFogColor	identical	native		None	int aiNearRed, int aiNearGreen, int aiNearBlue, int aiFarRed, int aiFarGreen, int aiFarBlue	None SetFogColor(int aiNearRed, int aiNearGreen, int aiNearBlue, int aiFarRed, int aiFarGreen, int aiFarBlue)		0	0		fo4	
+Cell	SetFogPlanes	identical	native		None	float afNear, float afFar	None SetFogPlanes(float afNear, float afFar)		0	0		fo4	
+Cell	SetFogPower	identical	native		None	float afPower	None SetFogPower(float afPower)		0	0		fo4	
+Cell	SetGravityScale	missing	native		None	float aScale			26	16	space		
+Cell	SetOffLimits	missing	native		None	bool abOffLimits = true			2	1		papyrus	Fallout 4 Cell.SetPublic(!abOffLimits): an off-limits cell is a private one (trespassing).
+Cell	SetPublic	identical	native		None	bool abPublic = true	None SetPublic(bool abPublic = true)		15	15		fo4	
+Challenge	StartPlayerChallenge	missing	native		None				1	1	other		
+ConditionForm	IsTrue	missing	native		bool	ObjectReference akRefObject = None, ObjectReference akTargetObject = None			52	33		native	Evaluates the condition form (its stand-in form) with akRefObject as subject and akTargetObject as target. Needs a mod that provides this system; False without one.
+Curve	GetValueAt	missing	native		float	float afInput			3	3	other		
+Curve	GetValues	missing	papyrus		float[]	float[] Inputs			1	1	other		
+Curve	HasValueAt	missing	native		bool	float afInput			0	0	other		
+Debug	AutomatedTestLogDebug	missing	native	global	None	string asMessage			0	0	other		
+Debug	AutomatedTestLogError	missing	native	global	None	string asMessage			1	1	other		
+Debug	AutomatedTestLogProgress	missing	native	global	None	string asMessage			1	1	other		
+Debug	CenterOnCell	identical	native	global	None	string asCellname	None CenterOnCell(string asCellname) Global		0	0		fo4	
+Debug	CenterOnCellAndWait	identical	native	global	float	string asCellname	float CenterOnCellAndWait(string asCellname) Global		0	0		fo4	
+Debug	CloseUserLog	identical	native	global	None	string asLogName	None CloseUserLog(string asLogName) Global		0	0		fo4	
+Debug	DBSendPlayerPosition	identical	native	global	None		None DBSendPlayerPosition() Global		0	0		fo4	
+Debug	DumpAliasData	identical	native	global	None	Quest akQuest	None DumpAliasData(Quest akQuest) Global		0	0		fo4	
+Debug	DumpEventRegistrations	identical	native	global	None	ScriptObject akScript	None DumpEventRegistrations(ScriptObject akScript) Global		0	0		fo4	
+Debug	EnableAI	identical	native	global	None	bool abEnable = true	None EnableAI(bool abEnable = true) Global		0	0		fo4	
+Debug	EnableCollisions	identical	native	global	None	bool abEnable = true	None EnableCollisions(bool abEnable = true) Global		0	0		fo4	
+Debug	EnableDetection	identical	native	global	None	bool abEnable = true	None EnableDetection(bool abEnable = true) Global		0	0		fo4	
+Debug	EnableMenus	identical	native	global	None	bool abEnable = true	None EnableMenus(bool abEnable = true) Global		0	0		fo4	
+Debug	ExecuteConsole	missing	native	global	None	string aCommand			0	0		native	Runs a console command, as if typed with nothing selected.
+Debug	GetConfigName	identical	native	global	string		string GetConfigName() Global		0	0		fo4	
+Debug	GetPlatformName	identical	native	global	string		string GetPlatformName() Global		0	0		fo4	
+Debug	GetVersionNumber	identical	native	global	string		string GetVersionNumber() Global		0	0		fo4	
+Debug	MessageBox	identical	native	global	None	string asMessageBoxText	None MessageBox(string asMessageBoxText) Global		1	1		fo4	
+Debug	Notification	identical	native	global	None	string asNotificationText	None Notification(string asNotificationText) Global		0	0		fo4	
+Debug	OpenUserLog	identical	native	global	bool	string asLogName	bool OpenUserLog(string asLogName) Global		2	1		fo4	
+Debug	PlayerMoveToAndWait	identical	native	global	float	string asDestRef	float PlayerMoveToAndWait(string asDestRef) Global		0	0		fo4	
+Debug	QuitGame	identical	native	global	None		None QuitGame() Global		0	0		fo4	
+Debug	SetGodMode	identical	native	global	None	bool abGodMode	None SetGodMode(bool abGodMode) Global		0	0		fo4	
+Debug	ShowRefPosition	identical	native	global	None	ObjectReference arRef	None ShowRefPosition(ObjectReference arRef) Global		0	0		fo4	
+Debug	StartScriptProfiling	identical	native	global	None	string asScriptName	None StartScriptProfiling(string asScriptName) Global		0	0		fo4	
+Debug	StartStackProfiling	identical	native	global	None		None StartStackProfiling() Global		0	0		fo4	
+Debug	StartStackRootProfiling	identical	native	global	None	string asScriptName, ScriptObject akObj = None	None StartStackRootProfiling(string asScriptName, ScriptObject akObj = None) Global		0	0		fo4	
+Debug	StopScriptProfiling	identical	native	global	None	string asScriptName	None StopScriptProfiling(string asScriptName) Global		0	0		fo4	
+Debug	StopStackProfiling	identical	native	global	None		None StopStackProfiling() Global		0	0		fo4	
+Debug	StopStackRootProfiling	identical	native	global	None	string asScriptName, ScriptObject akObj = None	None StopStackRootProfiling(string asScriptName, ScriptObject akObj = None) Global		0	0		fo4	
+Debug	Trace	identical	native	global	None	string asTextToPrint, int aiSeverity = 0	None Trace(string asTextToPrint, int aiSeverity = 0) Global		13	7		fo4	
+Debug	TraceAndBox	identical	papyrus	global	None	string asTextToPrint, int aiSeverity = 0	None TraceAndBox(string asTextToPrint, int aiSeverity = 0) Global		0	0		fo4	
+Debug	TraceConditional	identical	papyrus	global	None	string TextToPrint, bool ShowTrace, int Severity = 0	None TraceConditional(string TextToPrint, bool ShowTrace, int Severity = 0) Global		0	0		fo4	
+Debug	TraceConditionalGlobal	identical	papyrus	global	None	string TextToPrint, GlobalVariable ShowTrace	None TraceConditionalGlobal(string TextToPrint, GlobalVariable ShowTrace) Global		0	0		fo4	
+Debug	TraceFunction	identical	native	global	None	string asTextToPrint = "Tracing function on request", int aiSeverity = 0	None TraceFunction(string asTextToPrint = "Tracing function on request", int aiSeverity = 0) Global		0	0		fo4	
+Debug	TraceLog	missing	papyrus	global	bool	ScriptObject CallingObject, string asTextToPrint, string logName, string SubLogName = "", int aiSeverity = 0, bool bShowNormalTrace = false, bool bShowWarning = false, bool bPrefixTraceWithLogNames = false, bool bPrefixTracesWithCallingObject = true			145	141		papyrus	Writes to user log logName (and logName_SubLogName), optionally to the main log; a warning becomes a severity-1 trace.
+Debug	TraceSelf	identical	papyrus	global	None	ScriptObject CallingScript, string FunctionName, string StringToTrace	None TraceSelf(ScriptObject CallingScript, string FunctionName, string StringToTrace) Global		0	0		fo4	
+Debug	TraceStack	identical	native	global	None	string asTextToPrint = "Tracing stack on request", int aiSeverity = 0	None TraceStack(string asTextToPrint = "Tracing stack on request", int aiSeverity = 0) Global		0	0		fo4	
+Debug	TraceUser	identical	native	global	bool	string asUserLog, string asTextToPrint, int aiSeverity = 0	bool TraceUser(string asUserLog, string asTextToPrint, int aiSeverity = 0) Global		2	1		fo4	
+EffectShader	Play	identical	native		None	ObjectReference akObject, float afDuration = -1.0	None Play(ObjectReference akObject, float afDuration = -1.0)		16	14		fo4	
+EffectShader	Stop	identical	native		None	ObjectReference akObject	None Stop(ObjectReference akObject)		8	7		fo4	
+Enchantment	IsHostile	identical	native		bool		bool IsHostile()		0	0		fo4	
+Faction	CanPayCrimeGold	identical	native		bool		bool CanPayCrimeGold()		0	0		fo4	
+Faction	GetCrimeGold	identical	native		int		int GetCrimeGold()		3	3		fo4	
+Faction	GetCrimeGoldNonViolent	identical	native		int		int GetCrimeGoldNonViolent()		0	0		fo4	
+Faction	GetCrimeGoldViolent	identical	native		int		int GetCrimeGoldViolent()		0	0		fo4	
+Faction	GetFactionReaction	identical	native		int	Actor akOther	int GetFactionReaction(Actor akOther)		0	0		fo4	
+Faction	GetInfamy	identical	native		int		int GetInfamy()		0	0		fo4	
+Faction	GetInfamyNonViolent	identical	native		int		int GetInfamyNonViolent()		0	0		fo4	
+Faction	GetInfamyViolent	identical	native		int		int GetInfamyViolent()		0	0		fo4	
+Faction	GetStolenItemValueCrime	identical	native		int		int GetStolenItemValueCrime()		0	0		fo4	
+Faction	GetStolenItemValueNoCrime	identical	native		int		int GetStolenItemValueNoCrime()		0	0		fo4	
+Faction	IsFactionInCrimeGroup	identical	native		bool	Faction akOther	bool IsFactionInCrimeGroup(Faction akOther)		3	2		fo4	
+Faction	IsPlayerEnemy	identical	native		bool		bool IsPlayerEnemy()		4	2		fo4	
+Faction	IsPlayerExpelled	identical	native		bool		bool IsPlayerExpelled()		0	0		fo4	
+Faction	ModCrimeGold	identical	native		None	int aiAmount, bool abViolent = false	None ModCrimeGold(int aiAmount, bool abViolent = false)		5	4		fo4	
+Faction	PlayerPayCrimeGold	identical	native		None	bool abRemoveStolenItems = true, bool abGoToJail = true	None PlayerPayCrimeGold(bool abRemoveStolenItems = true, bool abGoToJail = true)		2	2		fo4	
+Faction	RemovePlayerContrabandAndStolenItems	missing	native		None				1	1	other		
+Faction	SendAssaultAlarm	identical	native		None		None SendAssaultAlarm()		0	0		fo4	
+Faction	SendPlayerToJail	identical	native		None	bool abRemoveInventory = true, bool abRealJail = false	None SendPlayerToJail(bool abRemoveInventory = true, bool abRealJail = true)		5	5		fo4	
+Faction	SendPlayerToJailEx	missing	native		None	bool abRemoveInventory = true, bool abRealJail = false, bool abSilent = false			0	0		papyrus	Fallout 4 SendPlayerToJail; Starfield's abSilent is ignored.
+Faction	SetAlly	identical	native		None	Faction akOther, bool abSelfIsFriendToOther = false, bool abOtherIsFriendToSelf = false	None SetAlly(Faction akOther, bool abSelfIsFriendToOther = false, bool abOtherIsFriendToSelf = false)		23	9		fo4	
+Faction	SetCrimeGold	identical	native		None	int aiGold	None SetCrimeGold(int aiGold)		9	8		fo4	
+Faction	SetCrimeGoldViolent	identical	native		None	int aiGold	None SetCrimeGoldViolent(int aiGold)		8	7		fo4	
+Faction	SetEnemy	identical	native		None	Faction akOther, bool abSelfIsNeutralToOther = false, bool abOtherIsNeutralToSelf = false	None SetEnemy(Faction akOther, bool abSelfIsNeutralToOther = false, bool abOtherIsNeutralToSelf = false)		48	15		fo4	
+Faction	SetPlayerEnemy	identical	native		None	bool abIsEnemy = true	None SetPlayerEnemy(bool abIsEnemy = true)		5	4		fo4	
+Faction	SetPlayerExpelled	identical	native		None	bool abIsExpelled = true	None SetPlayerExpelled(bool abIsExpelled = true)		0	0		fo4	
+Form	GetFormEditorID	missing	native		string				0	0		native	The form's EditorID where Fallout 4 keeps it at runtime (quests, globals, keywords, actor values, worldspaces ...), "" otherwise.
+Form	GetFormID	identical	native		Int		Int GetFormID()		2	2		fo4	
+Form	GetGoldValue	identical	native		int		int GetGoldValue()		17	9		fo4	
+Form	GetWeight	identical	native		float		F4SE Float GetWeight()		4	3		fo4	
+Form	HasKeyword	identical	native		bool	Keyword akKeyword	bool HasKeyword(Keyword akKeyword)		98	44		fo4	
+Form	HasKeywordInFormList	identical	native		bool	FormList akKeywordList	bool HasKeywordInFormList(FormList akKeywordList)		5	2		fo4	
+Form	PlayerKnows	identical	native		bool		bool PlayerKnows()		0	0		fo4	
+Form	StartObjectProfiling	identical	native		None		None StartObjectProfiling()		0	0		fo4	
+Form	StopObjectProfiling	identical	native		None		None StopObjectProfiling()		0	0		fo4	
+FormList	AddForm	identical	native		None	Form apForm	None AddForm(Form apForm)		2	2		fo4	
+FormList	Find	identical	native		int	Form apForm	int Find(Form apForm)		8	6		fo4	
+FormList	GetArray	missing	native		Form[]	bool abRecurse = false			15	5		fusion	Fusion:FO76.GetArray(FormList) (no abRecurse: nested lists come back as list entries).
+FormList	GetAt	identical	native		Form	int aiIndex	Form GetAt(int aiIndex)		64	26		fo4	
+FormList	GetSize	identical	native		int		int GetSize()		36	24		fo4	
+FormList	HasForm	identical	native		bool	Form akForm	bool HasForm(Form akForm)		1	1		fo4	
+FormList	RemoveAddedForm	identical	native		None	Form apForm	None RemoveAddedForm(Form apForm)		0	0		fo4	
+FormList	Revert	identical	native		None		None Revert()		0	0		fo4	
+Furniture	GetAssociatedForm	identical	native		Form		Form GetAssociatedForm()		0	0		fo4	
+Game	AddAchievement	identical	native	global	None	int aiAchievementID	None AddAchievement(int aiAchievementID) Global		45	30		fo4	
+Game	AddPerkPoints	identical	native	global	None	int aiPerkPoints	None AddPerkPoints(int aiPerkPoints) Global		0	0		fo4	
+Game	AddPlayerOwnedShip	missing	native	global	None	SpaceshipReference arRef			3	3	ships		
+Game	AddToAvailableCrew	missing	native	global	bool	Actor akActor			1	1		native	Adds the actor to the crew the player can assign. Needs a mod that provides this system; False without one.
+Game	AdvanceSkill	identical	native	global	None	string asSkillName, float afMagnitude	None AdvanceSkill(string asSkillName, float afMagnitude) Global		0	0		fo4	
+Game	AreHostileActorsNear	missing	native	global	bool				1	1		native	Fallout 4's own sleep/wait check.
+Game	ClearPrison	identical	native	global	None		None ClearPrison() Global		0	0		fo4	
+Game	ClearTempEffects	identical	native	global	None		None ClearTempEffects() Global		0	0		fo4	
+Game	CreateStarbornGame	missing	native	global	None				1	1	other		
+Game	Error	identical	native	global	None	string asMessage	None Error(string asMessage) Global		0	0		fo4	
+Game	FadeOutGame	identical	native	global	None	bool abFadingOut, bool abBlackFade, float afSecsBeforeFade, float afFadeDuration, bool abStayFaded = false	None FadeOutGame(bool abFadingOut, bool abBlackFade, float afSecsBeforeFade, float afFadeDuration, bool abStayFaded = false) Global		33	17		fo4	
+Game	FastTravel	identical	native	global	None	ObjectReference akDestination	None FastTravel(ObjectReference akDestination) Global		8	2		fo4	
+Game	FindClosestActor	identical	native	global	Actor	float afX, float afY, float afZ, float afRadius	Actor FindClosestActor(float afX, float afY, float afZ, float afRadius) Global		1	1		fo4	
+Game	FindClosestActorFromRef	identical	papyrus	global	Actor	ObjectReference arCenter, float afRadius	Actor FindClosestActorFromRef(ObjectReference arCenter, float afRadius) Global		0	0		fo4	
+Game	FindClosestLivingActor	missing	native	global	Actor	float afX, float afY, float afZ, float afRadius			1	1		native	Closest loaded living actor (player included) within afRadius of the point.
+Game	FindClosestLivingActorFromRef	missing	papyrus	global	Actor	ObjectReference arCenter, float afRadius			0	0		papyrus	FindClosestLivingActor around arCenter.
+Game	FindClosestReferenceOfAnyTypeInList	identical	native	global	ObjectReference	FormList arBaseObjects, float afX, float afY, float afZ, float afRadius	ObjectReference FindClosestReferenceOfAnyTypeInList(FormList arBaseObjects, float afX, float afY, float afZ, float afRadius) Global		1	1		fo4	
+Game	FindClosestReferenceOfAnyTypeInListFromRef	identical	papyrus	global	ObjectReference	FormList arBaseObjects, ObjectReference arCenter, float afRadius	ObjectReference FindClosestReferenceOfAnyTypeInListFromRef(FormList arBaseObjects, ObjectReference arCenter, float afRadius) Global		1	1		fo4	
+Game	FindClosestReferenceOfType	identical	native	global	ObjectReference	Form arBaseObject, float afX, float afY, float afZ, float afRadius	ObjectReference FindClosestReferenceOfType(Form arBaseObject, float afX, float afY, float afZ, float afRadius) Global		3	2		fo4	
+Game	FindClosestReferenceOfTypeFromRef	identical	papyrus	global	ObjectReference	Form arBaseObject, ObjectReference arCenter, float afRadius	ObjectReference FindClosestReferenceOfTypeFromRef(Form arBaseObject, ObjectReference arCenter, float afRadius) Global		2	2		fo4	
+Game	FindRandomActor	identical	native	global	Actor	float afX, float afY, float afZ, float afRadius	Actor FindRandomActor(float afX, float afY, float afZ, float afRadius) Global		1	1		fo4	
+Game	FindRandomActorFromRef	identical	papyrus	global	Actor	ObjectReference arCenter, float afRadius	Actor FindRandomActorFromRef(ObjectReference arCenter, float afRadius) Global		1	1		fo4	
+Game	FindRandomLivingActor	missing	native	global	Actor	float afX, float afY, float afZ, float afRadius			1	1		native	A random loaded living actor (player included) within afRadius of the point.
+Game	FindRandomLivingActorFromRef	missing	papyrus	global	Actor	ObjectReference arCenter, float afRadius			0	0		papyrus	FindRandomLivingActor around arCenter.
+Game	FindRandomReferenceOfAnyTypeInList	identical	native	global	ObjectReference	FormList arBaseObjects, float afX, float afY, float afZ, float afRadius	ObjectReference FindRandomReferenceOfAnyTypeInList(FormList arBaseObjects, float afX, float afY, float afZ, float afRadius) Global		1	1		fo4	
+Game	FindRandomReferenceOfAnyTypeInListFromRef	identical	papyrus	global	ObjectReference	FormList arBaseObjects, ObjectReference arCenter, float afRadius	ObjectReference FindRandomReferenceOfAnyTypeInListFromRef(FormList arBaseObjects, ObjectReference arCenter, float afRadius) Global		0	0		fo4	
+Game	FindRandomReferenceOfType	identical	native	global	ObjectReference	Form arBaseObject, float afX, float afY, float afZ, float afRadius	ObjectReference FindRandomReferenceOfType(Form arBaseObject, float afX, float afY, float afZ, float afRadius) Global		1	1		fo4	
+Game	FindRandomReferenceOfTypeFromRef	identical	papyrus	global	ObjectReference	Form arBaseObject, ObjectReference arCenter, float afRadius	ObjectReference FindRandomReferenceOfTypeFromRef(Form arBaseObject, ObjectReference arCenter, float afRadius) Global		0	0		fo4	
+Game	ForceDisableSSRDirLight	missing	native	global	None	bool abDisableSSR, bool abDisableDirLight			0	0		fusion	Fusion:FO76.ForceDisableSSRDirLight.
+Game	ForceFirstPerson	identical	native	global	None		None ForceFirstPerson() Global		5	5		fo4	
+Game	ForceThirdPerson	identical	native	global	None		None ForceThirdPerson() Global		2	2		fo4	
+Game	GameplayAutomatedTestComplete	missing	native	global	None	bool abSuccessful			0	0	other		
+Game	GetAggressionAV	identical	native	global	ActorValue		ActorValue GetAggressionAV() Global		33	21		fo4	
+Game	GetAgilityAV	identical	native	global	ActorValue		ActorValue GetAgilityAV() Global		0	0		fo4	
+Game	GetAllLocations	missing	native	global	Location[]				0	0		fusion	Fusion:FO76.GetAllLocations.
+Game	GetCameraHeadingAngle	missing	native	global	float	ObjectReference akTarget			2	2		native	Degrees from the camera's heading to the target, -180..180 (positive: target to the right).
+Game	GetCaps	identical	papyrus	global	MiscObject		MiscObject GetCaps() Global		2	1		fo4	
+Game	GetCharismaAV	identical	native	global	ActorValue		ActorValue GetCharismaAV() Global		0	0		fo4	
+Game	GetConfidenceAV	identical	native	global	ActorValue		ActorValue GetConfidenceAV() Global		2	1		fo4	
+Game	GetCredits	missing	papyrus	global	MiscObject				18	16		papyrus	Form 0x0000000F, which in Fallout 4 is the bottle cap (Caps001).
+Game	GetDieRoll	missing	papyrus	global	int	int MinResult = 1, int NumberOfSides = 100, int DebugDieRoll = -1			2	2		papyrus	A random roll from MinResult to NumberOfSides, or DebugDieRoll when it is not -1, with a severity-1 trace.
+Game	GetDieRollSuccess	missing	papyrus	global	bool	int Chance, int MinResult = 1, int NumberOfSides = 100, int DebugDieRoll = -1, int ForcedDieRoll = -1			22	14		papyrus	True when the roll is Chance or lower. ForcedDieRoll (0 or more) is the roll unless DebugDieRoll is set.
+Game	GetDifficulty	identical	native	global	int		int GetDifficulty() Global		0	0		fo4	
+Game	GetEnduranceAV	identical	native	global	ActorValue		ActorValue GetEnduranceAV() Global		0	0		fo4	
+Game	GetForm	identical	native	global	Form	int aiFormID	Form GetForm(int aiFormID) Global		16	11		fo4	
+Game	GetFormFromFile	identical	native	global	Form	int aiFormID, string asFilename	Form GetFormFromFile(int aiFormID, string asFilename) Global		5	5		fo4	
+Game	GetGameSettingBool	missing	native	global	bool	string asGameSetting			0	0		fusion	Fusion:FO76.GetGameSettingBool.
+Game	GetGameSettingFloat	identical	native	global	float	string asGameSetting	float GetGameSettingFloat(string asGameSetting) Global		2	2		fo4	
+Game	GetGameSettingInt	identical	native	global	int	string asGameSetting	int GetGameSettingInt(string asGameSetting) Global		0	0		fo4	
+Game	GetGameSettingString	identical	native	global	string	string asGameSetting	string GetGameSettingString(string asGameSetting) Global		0	0		fo4	
+Game	GetGameSettingUInt	missing	native	global	int	string asGameSetting			0	0		fusion	Fusion:FO76.GetGameSettingUInt.
+Game	GetHealthAV	identical	native	global	ActorValue		ActorValue GetHealthAV() Global		15	9		fo4	
+Game	GetIntelligenceAV	identical	native	global	ActorValue		ActorValue GetIntelligenceAV() Global		0	0		fo4	
+Game	GetInvulnerableAV	missing	native	global	ActorValue				6	4		stub	Fallout 4 has no Invulnerable actor value. Returns None.
+Game	GetLocalTime	missing	native	global	float				13	4		papyrus	The hour of day (GameHour).
+Game	GetLuckAV	identical	native	global	ActorValue		ActorValue GetLuckAV() Global		0	0		fo4	
+Game	GetMatchingLocation	missing	papyrus	global	Location	Location ParentLocation = none, keyword[] WantedKeywords = none, keyword[] UnwantedKeywords = none, LocationRefType[] WantedRefTypes = none, LocationRefType[] UnwantedRefTypes = none, bool MustFindAllWantedKeywords = true, bool MustNotFindAnyUnwantedKeywords = true, bool MustFindAllWantedRefTypes = true, bool MustNotFindAnyUnwantedRefTypes = true			0	0		papyrus	The first location Fusion:FO76.GetMatchingLocations finds, None when there is none.
+Game	GetMatchingLocations	missing	native	global	Location[]	Location ParentLocation = none, keyword[] WantedKeywords = none, keyword[] UnwantedKeywords = none, LocationRefType[] WantedRefTypes = none, LocationRefType[] UnwantedRefTypes = none, bool MustFindAllWantedKeywords = true, bool MustNotFindAnyUnwantedKeywords = true, bool MustFindAllWantedRefTypes = true, bool MustNotFindAnyUnwantedRefTypes = true, int LimitOfLocationsToReturn = 0			1	1		fusion	Fusion:FO76.GetMatchingLocations (no default arguments there: pass all ten).
+Game	GetPerceptionAV	identical	native	global	ActorValue		ActorValue GetPerceptionAV() Global		0	0		fo4	
+Game	GetPlayer	identical	native	global	Actor		Actor GetPlayer() Global		3406	1047		fo4	
+Game	GetPlayerActiveDialogueUnsaidInfo	missing	native	global	int[]				1	1		stub	Starfield's unsaid-info list of the dialogue menu has no Fallout 4 counterpart. Returns None.
+Game	GetPlayerActiveQuests	missing	native	global	Quest[]				1	1		native	Running quests, neither completed nor failed, with at least one displayed open objective (the quest log's active quests).
+Game	GetPlayerFollowers	identical	native	global	Actor[]		Actor[] GetPlayerFollowers() Global		2	1		fo4	
+Game	GetPlayerGrabbedRef	identical	native	global	ObjectReference		ObjectReference GetPlayerGrabbedRef() Global		0	0		fo4	
+Game	GetPlayerHomeSpaceShip	missing	native	global	SpaceshipReference				5	5	ships		
+Game	GetPlayerLevel	identical	papyrus	global	int		int GetPlayerLevel() Global		2	2		fo4	
+Game	GetPlayerOwnedShips	missing	native	global	SpaceshipReference[]				3	2	ships		
+Game	GetPlayerRadioFrequency	identical	native	global	float		float GetPlayerRadioFrequency() Global		0	0		fo4	
+Game	GetPlayersLastRiddenHorse	identical	native	global	Actor		Actor GetPlayersLastRiddenHorse() Global		0	0		fo4	
+Game	GetRealHoursPassed	identical	native	global	float		float GetRealHoursPassed() Global		0	0		fo4	
+Game	GetStrengthAV	identical	native	global	ActorValue		ActorValue GetStrengthAV() Global		0	0		fo4	
+Game	GetSuspiciousAV	identical	native	global	ActorValue		ActorValue GetSuspiciousAV() Global		3	1		fo4	
+Game	GetXPForLevel	identical	native	global	int	int auiLevel	int GetXPForLevel(int auiLevel) Global		4	2		fo4	
+Game	GivePlayerCaps	identical	papyrus	global	None	int nCaps	None GivePlayerCaps(int nCaps) Global		0	0		fo4	
+Game	HideContrabandScanWarning	missing	native	global	None	bool abSkipCompletionAnim = false, bool abWasDetectionEvaded = false			1	1	other		
+Game	HideHudMenus	missing	native	global	None				1	1		stub	Starfield hides its HUD and ship HUD until the next menu; Fallout 4 has no such call. Does nothing.
+Game	HideTitleSequenceMenu	identical	native	global	None		None HideTitleSequenceMenu() Global		1	1		fo4	
+Game	IncrementSkill	identical	native	global	None	ActorValue akActorValue, int aiCount = 1	None IncrementSkill(ActorValue akActorValue, int aiCount = 1) Global		0	0		fo4	
+Game	IncrementStat	identical	native	global	None	string asStatName, int aiModAmount = 1	None IncrementStat(string asStatName, int aiModAmount = 1) Global		0	0		fo4	
+Game	IsActivateControlsEnabled	identical	native	global	bool		bool IsActivateControlsEnabled() Global		0	0		fo4	
+Game	IsAutomatedTestControllingPlayerInProgress	missing	native	global	bool				0	0	other		
+Game	IsCamSwitchControlsEnabled	identical	native	global	bool		bool IsCamSwitchControlsEnabled() Global		0	0		fo4	
+Game	IsFarTravelControlsEnabled	missing	native	global	bool				0	0	space		
+Game	IsFastTravelControlsEnabled	identical	native	global	bool		bool IsFastTravelControlsEnabled() Global		0	0		fo4	
+Game	IsFastTravelEnabled	identical	native	global	bool		bool IsFastTravelEnabled() Global		0	0		fo4	
+Game	IsFavoritesControlsEnabled	identical	native	global	bool		bool IsFavoritesControlsEnabled() Global		0	0		fo4	
+Game	IsFightingControlsEnabled	identical	native	global	bool		bool IsFightingControlsEnabled() Global		0	0		fo4	
+Game	IsGravJumpControlsEnabled	missing	native	global	bool				0	0	space		
+Game	IsGuardPursuingPlayer	missing	native	global	bool				2	2		stub	Needs the crime pursuit state of guards. Returns False.
+Game	IsJournalControlsEnabled	identical	native	global	bool		bool IsJournalControlsEnabled() Global		0	0		fo4	
+Game	IsJumpingControlsEnabled	identical	native	global	bool		bool IsJumpingControlsEnabled() Global		0	0		fo4	
+Game	IsLookingControlsEnabled	identical	native	global	bool		bool IsLookingControlsEnabled() Global		0	0		fo4	
+Game	IsMenuControlsEnabled	identical	native	global	bool		bool IsMenuControlsEnabled() Global		1	1		fo4	
+Game	IsMovementControlsEnabled	identical	native	global	bool		bool IsMovementControlsEnabled() Global		0	0		fo4	
+Game	IsPlayerInDialogue	missing	native	global	bool				4	2		native	True while the dialogue menu is open (MenuTopicManager).
+Game	IsPlayerInMessageBox	missing	native	global	bool				3	1		native	True while a message box is open (MessageBoxMenu).
+Game	IsPlayerInRadioRange	identical	native	global	bool	float afFrequency	bool IsPlayerInRadioRange(float afFrequency) Global		0	0		fo4	
+Game	IsPlayerListening	identical	native	global	bool	float afFrequency	bool IsPlayerListening(float afFrequency) Global		0	0		fo4	
+Game	IsPlayerLoitering	missing	native	global	bool				0	0		stub	Starfield's loitering detection has no Fallout 4 counterpart. Returns False.
+Game	IsPlayerRadioOn	identical	native	global	bool		bool IsPlayerRadioOn() Global		0	0		fo4	
+Game	IsPlayerSpaceshipOwner	missing	native	global	bool	SpaceshipReference arRef			0	0	ships		
+Game	IsPluginInstalled	identical	native	global	bool	string asName	bool IsPluginInstalled(string asName) Global		0	0		fo4	
+Game	IsResearchComplete	missing	native	global	bool	ResearchProject akResearchProject			2	1	resources		
+Game	IsSneakingControlsEnabled	identical	native	global	bool		bool IsSneakingControlsEnabled() Global		0	0		fo4	
+Game	IsTakeoffControlsEnabled	missing	native	global	bool				0	0	ships		
+Game	IsVATSControlsEnabled	identical	native	global	bool		bool IsVATSControlsEnabled() Global		0	0		fo4	
+Game	IsVATSPlaybackActive	identical	native	global	bool		bool IsVATSPlaybackActive() Global		0	0		fo4	
+Game	PassTime	identical	native	global	None	int aiHours	None PassTime(int aiHours) Global		2	2		fo4	
+Game	PlayBink	identical	native	global	None	string asFileName, bool abInterruptible = false, bool abMuteAudio = true, bool abMuteMusic = true, bool abLetterbox = true, bool abIsNewGameBink = false	None PlayBink(string asFileName, bool abInterruptible = false, bool abMuteAudio = true, bool abMuteMusic = true, bool abLetterbox = true, bool abIsNewGameBink = false) Global		2	2		fo4	
+Game	PlayBinkNoWait	missing	native	global	None	string asFileName, bool abInterruptible = false, bool abMuteAudio = true, bool abMuteMusic = true, bool abLetterbox = true, bool abIsNewGameBink = false, bool aPlayDuringLoadingScreen = false			5	5		papyrus	Fallout 4 PlayBink through CallGlobalFunctionNoWait; Starfield's aPlayDuringLoadingScreen is ignored.
+Game	PlayEventCamera	identical	native	global	None	CameraShot akCamera, ObjectReference akRef	None PlayEventCamera(CameraShot akCamera, ObjectReference akRef) Global		1	1		fo4	
+Game	PopPlayerTo	missing	native	global	bool	ObjectReference akTarget, float afXOffset = 0.0, float afYOffset = 0.0, float afZOffset = 0.0, bool abMatchRotation = true, bool abCheckForCollision = false			7	2		papyrus	Fallout 4 MoveTo of the player; abCheckForCollision is ignored. Returns False without a target.
+Game	PrecacheCharGen	identical	native	global	None		None PrecacheCharGen() Global		0	0		fo4	
+Game	PrecacheCharGenClear	identical	native	global	None		None PrecacheCharGenClear() Global		0	0		fo4	
+Game	QueryStat	identical	native	global	int	string asStat	int QueryStat(string asStat) Global		0	0		fo4	
+Game	QuitToMainMenu	identical	native	global	None		None QuitToMainMenu() Global		0	0		fo4	
+Game	RemoveFromAvailableCrew	missing	native	global	None	Actor akActor			5	2		native	Removes the actor from the crew the player can assign. Needs a mod that provides this system; does nothing without one.
+Game	RemovePlayerCaps	identical	papyrus	global	None	int nCaps	None RemovePlayerCaps(int nCaps) Global		0	0		fo4	
+Game	RemovePlayerOwnedShip	missing	native	global	bool	SpaceshipReference arRef			3	3	ships		
+Game	RequestAutoSave	identical	native	global	None		None RequestAutoSave() Global		3	2		fo4	
+Game	RequestDialogueExit	missing	native	global	None				1	1	other		
+Game	RequestDialogueSelect	missing	native	global	None	int aiIndex			1	1	other		
+Game	RequestDialogueSkip	missing	native	global	None				1	1	other		
+Game	RequestGameplayBotState	missing	native	global	None	ObjectReference arRef, int aiState			4	1	other		
+Game	RequestHUDRolloverRefresh	missing	native	global	None				1	1	other		
+Game	RequestMessageBoxSelect	missing	native	global	None	int aiIndex			1	1	other		
+Game	RequestModel	identical	native	global	None	string asModelName	None RequestModel(string asModelName) Global		0	0		fo4	
+Game	RequestSave	identical	native	global	None		None RequestSave() Global		5	4		fo4	
+Game	RequestSaveByName	missing	native	global	None	string asSaveName			0	0		papyrus	The console's Save command (ExecuteConsole), which saves under that name.
+Game	RewardPlayerXP	identical	native	global	None	int auiXPAmount, bool abDirect = false	None RewardPlayerXP(int auiXPAmount, bool abDirect = false) Global		5	3		fo4	
+Game	ServeTime	identical	native	global	None		None ServeTime() Global		0	0		fo4	
+Game	SetCameraTarget	identical	native	global	None	Actor arTarget	None SetCameraTarget(Actor arTarget) Global		2	2		fo4	
+Game	SetCharGenHUDMode	identical	native	global	None	int aiCGHUDMode	None SetCharGenHUDMode(int aiCGHUDMode) Global		10	3		fo4	
+Game	SetHandscannerDistortionLevel	missing	native	global	None	int aLevel			3	1	resources		
+Game	SetInChargen	identical	native	global	None	bool abDisableSaving, bool abDisableWaiting, bool abShowControlsDisabledMessage	None SetInChargen(bool abDisableSaving, bool abDisableWaiting, bool abShowControlsDisabledMessage) Global		21	9		fo4	
+Game	SetLocalTime	missing	native	global	None	float afLocalTime			8	1		papyrus	Sets the hour of day (GameHour, Fallout4.esm 0x38); see GetLocalTime.
+Game	SetPlayerAIDriven	identical	native	global	None	bool abAIDriven = true	None SetPlayerAIDriven(bool abAIDriven = true) Global		0	0		fo4	
+Game	SetPlayerOnElevator	identical	native	global	None	bool abOnElevator = true	None SetPlayerOnElevator(bool abOnElevator = true) Global		0	0		fo4	
+Game	SetPlayerRadioFrequency	identical	native	global	None	float afFrequency	None SetPlayerRadioFrequency(float afFrequency) Global		0	0		fo4	
+Game	SetPlayerReportCrime	identical	native	global	None	bool abReportCrime = true	None SetPlayerReportCrime(bool abReportCrime = true) Global		6	2		fo4	
+Game	SetSittingRotation	identical	native	global	None	float afValue	None SetSittingRotation(float afValue) Global		0	0		fo4	
+Game	ShakeCamera	identical	native	global	None	ObjectReference akSource = None, float afStrength = 0.5, float afDuration = 0.0	None ShakeCamera(ObjectReference akSource = None, float afStrength = 0.5, float afDuration = 0.0) Global		25	16		fo4	
+Game	ShakeController	identical	native	global	None	float afSmallMotorStrength, float afBigMotorStreangth, float afDuration	None ShakeController(float afSmallMotorStrength, float afBigMotorStreangth, float afDuration) Global		5	4		fo4	
+Game	ShowAllMapMarkers	identical	native	global	None		None ShowAllMapMarkers() Global		0	0		fo4	
+Game	ShowContrabandScanWarning	missing	native	global	None	int aiChanceToEvadeDetection, bool abScanInProgress = false			1	1	other		
+Game	ShowCustomWatchAlert	missing	native	global	None	string aAnimName			1	1	other		
+Game	ShowFatigueWarningOnHUD	identical	native	global	None		None ShowFatigueWarningOnHUD() Global		0	0		fo4	
+Game	ShowFirstPersonGeometry	identical	native	global	None	bool abShow = true	None ShowFirstPersonGeometry(bool abShow = true) Global		0	0		fo4	
+Game	ShowGalaxyStarMapMenu	missing	native	global	None				1	1	space		
+Game	ShowMissionBoardMenu	missing	native	global	None	keyword akFilterByKeyword = None, int iFaction = -1			1	1		native	Opens the mission board on the running mission quests at a ready stage (with akFilterByKeyword when given); accepting one sends OnMissionAccepted to the quest. iFaction (Starfield's board theme) is not shown. Needs a mod that provides a mission board; does nothing without one.
+Game	ShowRaceMenu	identical	native	global	None	ObjectReference akMenuTarget = None, int uiMode = 0, ObjectReference akMenuSpouseFemale = None, ObjectReference akMenuSpouseMale = None, ObjectReference akVendor = None	None ShowRaceMenu(ObjectReference akMenuTarget = None, int uiMode = 0, ObjectReference akMenuSpouseFemale = None, ObjectReference akMenuSpouseMale = None, ObjectReference akVendor = None) Global		10	8		fo4	
+Game	ShowTitleSequenceMenu	identical	native	global	None		None ShowTitleSequenceMenu() Global		1	1		fo4	
+Game	StartDialogueCameraOrCenterOnTarget	identical	native	global	None	ObjectReference akCameraTarget = None	None StartDialogueCameraOrCenterOnTarget(ObjectReference akCameraTarget = None) Global		0	0		fo4	
+Game	StartTitleSequence	identical	native	global	None	string asSequenceName	None StartTitleSequence(string asSequenceName) Global		3	1		fo4	
+Game	StopDialogueCamera	identical	native	global	None	bool abConsiderResume = false, bool abSwitchingTo1stP = false	None StopDialogueCamera(bool abConsiderResume = false, bool abSwitchingTo1stP = false) Global		18	17		fo4	
+Game	TriggerScreenBlood	identical	native	global	None	int aiValue	None TriggerScreenBlood(int aiValue) Global		0	0		fo4	
+Game	TrySetPlayerHomeSpaceShip	missing	native	global	bool	ObjectReference akHomeShip			2	2	ships		
+Game	TurnPlayerRadioOn	identical	native	global	None	bool abRadioOn = true	None TurnPlayerRadioOn(bool abRadioOn = true) Global		0	0		fo4	
+Game	UsingGamepad	identical	native	global	bool		bool UsingGamepad() Global		11	5		fo4	
+Game	Warning	identical	native	global	None	string asMessage	None Warning(string asMessage) Global		2	2		fo4	
+GameplayOption	GetRewardValue	missing	native		float				0	0	other		
+GameplayOption	GetValue	missing	native		float			GlobalVariable,ObjectReference	2	1	other		
+GameplayOption	GetXPTotal	missing	native	global	float				1	1	other		
+GameplayOption	NotifyGameplayOptionUpdateFinished	missing	native	global	None				1	1	other		
+GlobalVariable	get	identical	papyrus		float		float get()		0	0		fo4	
+GlobalVariable	GetValue	identical	native		float		float GetValue()		945	355		fo4	
+GlobalVariable	GetValueInt	identical	papyrus		int		int GetValueInt()		526	198		fo4	
+GlobalVariable	Mod	identical	papyrus		float	float afHowMuch	float Mod(float afHowMuch)		321	123		fo4	
+GlobalVariable	set	identical	papyrus		None	float afValue	None set(float afValue)		0	0		fo4	
+GlobalVariable	SetValue	identical	native		None	float afNewValue	None SetValue(float afNewValue)		1463	499		fo4	
+GlobalVariable	SetValueInt	identical	papyrus		None	int aiNewValue	None SetValueInt(int aiNewValue)		269	85		fo4	
+ImageSpaceModifier	Apply	identical	native		None	float afStrength = 1.0	None Apply(float afStrength = 1.0)		10	8		fo4	
+ImageSpaceModifier	ApplyCrossFade	identical	native		None	float afFadeDuration = 1.0	None ApplyCrossFade(float afFadeDuration = 1.0)		0	0		fo4	
+ImageSpaceModifier	PopTo	identical	native		None	ImageSpaceModifier akNewModifier, float afStrength = 1.0	None PopTo(ImageSpaceModifier akNewModifier, float afStrength = 1.0)		0	0		fo4	
+ImageSpaceModifier	Remove	identical	native		None		None Remove()		8	6		fo4	
+ImageSpaceModifier	RemoveCrossFade	identical	native	global	None	float afFadeDuration = 1.0	None RemoveCrossFade(float afFadeDuration = 1.0) Global		0	0		fo4	
+Ingredient	IsHostile	identical	native		bool		bool IsHostile()		0	0		fo4	
+Ingredient	LearnAllEffects	identical	native		None		None LearnAllEffects()		0	0		fo4	
+Ingredient	LearnEffect	identical	native		None	int aiIndex	None LearnEffect(int aiIndex)		0	0		fo4	
+Ingredient	LearnNextEffect	identical	native		int		int LearnNextEffect()		0	0		fo4	
+InputEnableLayer	Create	identical	native	global	InputEnableLayer		InputEnableLayer Create() Global		71	48		fo4	
+InputEnableLayer	Delete	identical	native		None		None Delete()		44	31		fo4	
+InputEnableLayer	DisablePlayerControls	identical	native		None	bool abMovement = true, bool abFighting = true, bool abCamSwitch = false, bool abLooking = false, bool abSneaking = false, bool abMenu = true, bool abActivate = true, bool abJournalTabs = false, bool abVATS = true, bool abFavorites = true, bool abRunning = false	None DisablePlayerControls(bool abMovement = true, bool abFighting = true, bool abCamSwitch = false, bool abLooking = false, bool abSneaking = false, bool abMenu = true, bool abActivate = true, bool abJournalTabs = false, bool abVATS = true, bool abFavorites = true, bool abRunning = false)		50	37		fo4	
+InputEnableLayer	EnableActivate	identical	native		None	bool abEnable = true	None EnableActivate(bool abEnable = true)		0	0		fo4	
+InputEnableLayer	EnableCamSwitch	identical	native		None	bool abEnable = true	None EnableCamSwitch(bool abEnable = true)		1	1		fo4	
+InputEnableLayer	EnableFarTravel	missing	native		None	bool abEnable = true			23	12	space		
+InputEnableLayer	EnableFastTravel	identical	native		None	bool abEnable = true	None EnableFastTravel(bool abEnable = true)		48	19		fo4	
+InputEnableLayer	EnableFavorites	identical	native		None	bool abEnable = true	None EnableFavorites(bool abEnable = true)		0	0		fo4	
+InputEnableLayer	EnableFighting	identical	native		None	bool abEnable = true	None EnableFighting(bool abEnable = true)		2	2		fo4	
+InputEnableLayer	EnableGravJump	missing	native		None	bool abEnable = true			23	11	space		
+InputEnableLayer	EnableHandscanner	missing	native		None	bool abEnable = true			6	2	resources		
+InputEnableLayer	EnableInventoryMenuAccess	missing	native		None	bool aEnable = true			1	1		stub	Fallout 4 layers only block every menu at once (EnableMenu). Does nothing.
+InputEnableLayer	EnableJournal	identical	native		None	bool abEnable = true	None EnableJournal(bool abEnable = true)		0	0		fo4	
+InputEnableLayer	EnableJumping	identical	native		None	bool abEnable = true	None EnableJumping(bool abEnable = true)		1	1		fo4	
+InputEnableLayer	EnableLocationDiscovery	missing	native		None	bool abEnable = true			1	1		stub	Fallout 4 has no input layer for location discovery. Does nothing.
+InputEnableLayer	EnableLooking	identical	native		None	bool abEnable = true	None EnableLooking(bool abEnable = true)		0	0		fo4	
+InputEnableLayer	EnableMenu	identical	native		None	bool abEnable = true	None EnableMenu(bool abEnable = true)		3	3		fo4	
+InputEnableLayer	EnableMovement	identical	native		None	bool abEnable = true	None EnableMovement(bool abEnable = true)		2	2		fo4	
+InputEnableLayer	EnablePlayerControls	identical	native		None	bool abMovement = true, bool abFighting = true, bool abCamSwitch = true, bool abLooking = true, bool abSneaking = true, bool abMenu = true, bool abActivate = true, bool abJournalTabs = true, bool abVATS = true, bool abFavorites = true, bool abRunning = true	None EnablePlayerControls(bool abMovement = true, bool abFighting = true, bool abCamSwitch = true, bool abLooking = true, bool abSneaking = true, bool abMenu = true, bool abActivate = true, bool abJournalTabs = true, bool abVATS = true, bool abFavorites = true, bool abRunning = true)		22	12		fo4	
+InputEnableLayer	EnableRunning	identical	native		None	bool abEnable = true	None EnableRunning(bool abEnable = true)		0	0		fo4	
+InputEnableLayer	EnableSneaking	identical	native		None	bool abEnable = true	None EnableSneaking(bool abEnable = true)		1	1		fo4	
+InputEnableLayer	EnableSprinting	identical	native		None	bool abEnable = true	None EnableSprinting(bool abEnable = true)		5	2		fo4	
+InputEnableLayer	EnableTakeoff	missing	native		None	bool abEnable = true			10	5	ships		
+InputEnableLayer	EnableVATS	identical	native		None	bool abEnable = true	None EnableVATS(bool abEnable = true)		0	0		fo4	
+InputEnableLayer	EnableZKey	identical	native		None	bool abEnable = true	None EnableZKey(bool abEnable = true)		0	0		fo4	
+InputEnableLayer	IsActivateEnabled	identical	native		bool		bool IsActivateEnabled()		0	0		fo4	
+InputEnableLayer	IsCamSwitchEnabled	identical	native		bool		bool IsCamSwitchEnabled()		0	0		fo4	
+InputEnableLayer	IsFarTravelEnabled	missing	native		bool				0	0	space		
+InputEnableLayer	IsFastTravelEnabled	identical	native		bool		bool IsFastTravelEnabled()		0	0		fo4	
+InputEnableLayer	IsFavoritesEnabled	identical	native		bool		bool IsFavoritesEnabled()		0	0		fo4	
+InputEnableLayer	IsFightingEnabled	identical	native		bool		bool IsFightingEnabled()		0	0		fo4	
+InputEnableLayer	IsGravJumpEnabled	missing	native		bool				0	0	space		
+InputEnableLayer	IsHandscannerEnabled	missing	native		bool				0	0	resources		
+InputEnableLayer	IsInventoryMenuAccessEnabled	missing	native		bool				0	0		stub	See EnableInventoryMenuAccess. Returns False.
+InputEnableLayer	IsJournalEnabled	identical	native		bool		bool IsJournalEnabled()		0	0		fo4	
+InputEnableLayer	IsJumpingEnabled	identical	native		bool		bool IsJumpingEnabled()		0	0		fo4	
+InputEnableLayer	IsLocationDiscoveryEnabled	missing	native		bool				0	0		stub	See EnableLocationDiscovery. Returns False.
+InputEnableLayer	IsLookingEnabled	identical	native		bool		bool IsLookingEnabled()		0	0		fo4	
+InputEnableLayer	IsMenuEnabled	identical	native		bool		bool IsMenuEnabled()		0	0		fo4	
+InputEnableLayer	IsMovementEnabled	identical	native		bool		bool IsMovementEnabled()		0	0		fo4	
+InputEnableLayer	IsRunningEnabled	identical	native		bool		bool IsRunningEnabled()		0	0		fo4	
+InputEnableLayer	IsSneakingEnabled	identical	native		bool		bool IsSneakingEnabled()		0	0		fo4	
+InputEnableLayer	IsSprintingEnabled	identical	native		bool		bool IsSprintingEnabled()		0	0		fo4	
+InputEnableLayer	IsTakeoffEnabled	missing	native		bool				0	0	ships		
+InputEnableLayer	IsVATSEnabled	identical	native		bool		bool IsVATSEnabled()		0	0		fo4	
+InputEnableLayer	IsZKeyEnabled	identical	native		bool		bool IsZKeyEnabled()		0	0		fo4	
+InputEnableLayer	Reset	identical	native		None		None Reset()		2	2		fo4	
+InstanceNamingRules	MergeWith	identical	native		None	InstanceNamingRules aSource	None MergeWith(InstanceNamingRules aSource)		0	0		fo4	
+Keyword	SendStoryEvent	identical	native		None	Location akLoc = None, ObjectReference akRef1 = None, ObjectReference akRef2 = None, int aiValue1 = 0, int aiValue2 = 0	None SendStoryEvent(Location akLoc = None, ObjectReference akRef1 = None, ObjectReference akRef2 = None, int aiValue1 = 0, int aiValue2 = 0)		85	64		fo4	
+Keyword	SendStoryEventAndWait	changed	native		Quest[]	Location akLoc = None, ObjectReference akRef1 = None, ObjectReference akRef2 = None, int aiValue1 = 0, int aiValue2 = 0	bool SendStoryEventAndWait(Location akLoc = None, ObjectReference akRef1 = None, ObjectReference akRef2 = None, int aiValue1 = 0, int aiValue2 = 0)		41	31		papyrus	Fallout 4 SendStoryEventAndWait, which only reports success: returns None either way (Fallout 4 does not say which quests started).
+LeveledActor	AddForm	identical	native		None	Form apForm, int aiLevel	None AddForm(Form apForm, int aiLevel)		0	0		fo4	
+LeveledActor	Revert	identical	native		None		None Revert()		0	0		fo4	
+LeveledItem	AddForm	identical	native		None	Form apForm, int aiLevel, int aiCount	None AddForm(Form apForm, int aiLevel, int aiCount)		1	1		fo4	
+LeveledItem	Revert	identical	native		None		None Revert()		0	0		fo4	
+LeveledSpaceshipBase	AddForm	missing	native		None	SpaceshipBase apSpaceship, int aiLevel		FormList,LeveledActor,LeveledItem,LeveledSpell	0	0	ships		
+LeveledSpaceshipBase	Revert	missing	native		None			FormList,LeveledActor,LeveledItem,LeveledSpell	0	0	ships		
+LeveledSpell	AddForm	identical	native		None	Form apForm, int aiLevel	None AddForm(Form apForm, int aiLevel)		0	0		fo4	
+LeveledSpell	Revert	identical	native		None		None Revert()		0	0		fo4	
+Location	AddKeyword	missing	native		None	Keyword akKeyword		ObjectReference	67	48		fusion	Fusion:FO76.AddKeyword(Location).
+Location	AddLinkedLocation	identical	native		None	Location akLoc, Keyword akKeyword	None AddLinkedLocation(Location akLoc, Keyword akKeyword)		0	0		fo4	
+Location	CountActors	missing	native		int	Keyword apRequiredLinkedRefKeyword = None, Keyword apExcludeLinkedRefKeyword = None		EncounterZone	0	0		fusion	Fusion:FO76.CountActors(Location).
+Location	DisableSpaceTravelToAllExcept	missing	native		bool	Quest akQuest, bool abAddLocation = true			14	2	space		
+Location	EnableSpaceTravel	missing	native		bool	Quest akQuest, bool abEnable = true			13	5	space		
+Location	GetActors	missing	native		Actor[]	Keyword apRequiredLinkedRefKeyword = None, Keyword apExcludeLinkedRefKeyword = None		EncounterZone	1	1		fusion	Fusion:FO76.GetActors(Location).
+Location	GetAllLinkedLocations	identical	native		Location[]	Keyword akKeyword	Location[] GetAllLinkedLocations(Keyword akKeyword)		0	0		fo4	
+Location	GetCurrentPlanet	missing	native		Planet				9	8		native	The planet (a Form) the location or reference is on, from a mod that adds ships; None without one. One global for Location and ObjectReference: akSelf is a Form.
+Location	GetKeywordData	identical	native		float	Keyword akKeyword	float GetKeywordData(Keyword akKeyword)		5	2		fo4	
+Location	GetMaxLevel	missing	native		int			EncounterZone	0	0		pending	Fusion:FO76 lane (pending there: Fallout 4 keeps levels on the encounter zone).
+Location	GetMinLevel	missing	native		int			EncounterZone	0	0		pending	Fusion:FO76 lane (pending there).
+Location	GetParentLocations	missing	native		Location[]	Keyword apKeyword = None			11	7		fusion	Fusion:FO76.GetParentLocations.
+Location	GetRefTypeAliveCount	identical	native		int	LocationRefType akRefType	int GetRefTypeAliveCount(LocationRefType akRefType)		2	2		fo4	
+Location	GetRefTypeDeadCount	identical	native		int	LocationRefType akRefType	int GetRefTypeDeadCount(LocationRefType akRefType)		0	0		fo4	
+Location	GetValue	missing	native		float	ActorValue akActorValue		GlobalVariable,ObjectReference	9	4		native	Actor value stored on the location by SetValue (co-saved); 0.0 when never set (Fallout 4 locations have no actor values).
+Location	HasCommonParent	identical	native		bool	Location akOther, Keyword akFilter = None	bool HasCommonParent(Location akOther, Keyword akFilter = None)		2	2		fo4	
+Location	HasEverBeenExplored	missing	native		bool				0	0		stub	Fallout 4 locations track cleared, not explored (see Location.HasEverBeenCleared). Returns False.
+Location	HasRefType	identical	native		bool	LocationRefType akRefType	bool HasRefType(LocationRefType akRefType)		4	3		fo4	
+Location	IsChild	identical	native		bool	Location akOther	bool IsChild(Location akOther)		33	20		fo4	
+Location	IsExplored	missing	native		bool				3	2		stub	See HasEverBeenExplored. Returns False.
+Location	IsLinkedLocation	identical	native		bool	Location akLocation, Keyword akKeyword	bool IsLinkedLocation(Location akLocation, Keyword akKeyword)		0	0		fo4	
+Location	IsLoaded	identical	native		bool		bool IsLoaded()		3	2		fo4	
+Location	IsSameLocation	identical	papyrus		bool	Location akOtherLocation, Keyword akKeyword = None	bool IsSameLocation(Location akOtherLocation, Keyword akKeyword = None)		35	17		fo4	
+Location	ModifyKeywordData	identical	papyrus		None	Keyword akKeyword, float afData	None ModifyKeywordData(Keyword akKeyword, float afData)		0	0		fo4	
+Location	ModValue	missing	papyrus		None	ActorValue akActorValue, float afAmount		ObjectReference	3	1		papyrus	Adds afAmount to the location's actor value.
+Location	RemoveKeyword	missing	native		None	Keyword akKeyword		ObjectReference	24	13		fusion	Fusion:FO76.RemoveKeyword(Location).
+Location	RemoveLinkedLocation	identical	native		None	Location akLoc, Keyword akKeyword	None RemoveLinkedLocation(Location akLoc, Keyword akKeyword)		0	0		fo4	
+Location	Reset	identical	native		None		None Reset()		29	13		fo4	
+Location	SetExplored	missing	native		None	bool abExplored = true			5	4		stub	See HasEverBeenExplored. Does nothing.
+Location	SetFactionOwner	missing	native		None	Faction akFaction		Cell,ObjectReference	2	2		stub	Fallout 4 locations have no owner (cells and references do). Does nothing.
+Location	SetKeywordData	identical	native		None	Keyword akKeyword, float afData	None SetKeywordData(Keyword akKeyword, float afData)		3	2		fo4	
+Location	SetMaxLevel	missing	native		None	int aiMaxLevel		EncounterZone	0	0		stub	Fallout 4 keeps level ranges on encounter zones, not locations. Does nothing.
+Location	SetMinLevel	missing	native		None	int aiMinLevel		EncounterZone	0	0		stub	See SetMaxLevel. Does nothing.
+Location	SetNeverResets	missing	native		None	bool abFlag = true			1	1		stub	Fallout 4 has no runtime never-resets flag on locations. Does nothing.
+Location	SetValue	missing	native		None	ActorValue akActorValue, float afValue		GlobalVariable,ObjectReference,RefCollectionAlias	14	10		native	Stores an actor value on the location (co-saved).
+LocationAlias	Clear	identical	native		None		None Clear()		2	2		fo4	
+LocationAlias	ClearAndRefillAlias	missing	papyrus		None				6	2		stub	Clear then RefillAlias; RefillAlias is not implemented, so this would only clear. Does nothing.
+LocationAlias	ForceLocationTo	identical	native		None	Location akNewLocation	None ForceLocationTo(Location akNewLocation)		33	16		fo4	
+LocationAlias	GetLocation	identical	native		Location		Location GetLocation()		360	206		fo4	
+MagicEffect	GetAssociatedSkill	changed	native		ActorValue		string GetAssociatedSkill()		0	0		native	The effect's skill as an ActorValue (Fallout 4 returns its name as a string).
+Math	abs	identical	native	global	float	float afValue	float abs(float afValue) Global		16	9		fo4	
+Math	acos	identical	native	global	float	float afValue	float acos(float afValue) Global		1	1		fo4	
+Math	asin	identical	native	global	float	float afValue	float asin(float afValue) Global		1	1		fo4	
+Math	atan	identical	native	global	float	float afValue	float atan(float afValue) Global		0	0		fo4	
+Math	Ceiling	identical	native	global	int	float afValue	int Ceiling(float afValue) Global		2	2		fo4	
+Math	Clamp	missing	papyrus	global	float	float ValueToClamp, float afValueMin, float afValueMax			17	11		papyrus	ValueToClamp, kept between afValueMin and afValueMax.
+Math	cos	identical	native	global	float	float afValue	float cos(float afValue) Global		7	5		fo4	
+Math	DaysAsHours	missing	papyrus	global	float	float afDays			2	2		papyrus	Days converted to hours.
+Math	DaysAsMinutes	missing	papyrus	global	float	float afDays			0	0		papyrus	Days converted to minutes.
+Math	DaysAsSeconds	missing	papyrus	global	float	float afDays			0	0		papyrus	Days converted to seconds.
+Math	DegreesToRadians	identical	native	global	float	float afDegrees	float DegreesToRadians(float afDegrees) Global		0	0		fo4	
+Math	ExtractDigit	missing	papyrus	global	int	int number, int position, int NonExistentDigit = -1			0	0		papyrus	The decimal digit at position (0 = ones); NonExistentDigit past the number's first digit, and for 0 and negative numbers.
+Math	Floor	identical	native	global	int	float afValue	int Floor(float afValue) Global		13	13		fo4	
+Math	HoursAsDays	missing	papyrus	global	float	float afHours			0	0		papyrus	Hours converted to days.
+Math	Max	identical	papyrus	global	float	float afValue1, float afValue2	float Max(float afValue1, float afValue2) Global		31	20		fo4	
+Math	Min	identical	papyrus	global	float	float afValue1, float afValue2	float Min(float afValue1, float afValue2) Global		33	21		fo4	
+Math	MinutesAsDays	missing	papyrus	global	float	float afMinutes			0	0		papyrus	Minutes converted to days.
+Math	Normalize	missing	papyrus	global	float	float afValue, float afMin, float afMax			0	0		papyrus	Where afValue lies between afMin (0.0) and afMax (1.0).
+Math	pow	identical	native	global	float	float x, float y	float pow(float x, float y) Global		4	3		fo4	
+Math	RadiansToDegrees	identical	native	global	float	float afRadians	float RadiansToDegrees(float afRadians) Global		0	0		fo4	
+Math	Round	missing	papyrus	global	int	float afValueToRound			5	3		papyrus	The nearest whole number; halves go away from zero.
+Math	SecondsAsDays	missing	papyrus	global	float	float afSeconds			0	0		papyrus	Seconds converted to days.
+Math	sin	identical	native	global	float	float afValue	float sin(float afValue) Global		9	5		fo4	
+Math	sqrt	identical	native	global	float	float afValue	float sqrt(float afValue) Global		7	5		fo4	
+Math	tan	identical	native	global	float	float afValue	float tan(float afValue) Global		0	0		fo4	
+Message	AttachLoadDoors	missing	native		None	ObjectReference[] aDoorRefsToAdd			1	1		stub	Starfield attaches load doors to a message's map-marker text; Fallout 4 has no counterpart. Does nothing.
+Message	ClearHelpMessages	identical	native	global	None		None ClearHelpMessages() Global		55	8		fo4	
+Message	ResetHelpMessage	identical	native	global	None	string asEvent	None ResetHelpMessage(string asEvent) Global		1	1		fo4	
+Message	Show	identical	native		int	float afArg1 = 0.0, float afArg2 = 0.0, float afArg3 = 0.0, float afArg4 = 0.0, float afArg5 = 0.0, float afArg6 = 0.0, float afArg7 = 0.0, float afArg8 = 0.0, float afArg9 = 0.0	int Show(float afArg1 = 0.0, float afArg2 = 0.0, float afArg3 = 0.0, float afArg4 = 0.0, float afArg5 = 0.0, float afArg6 = 0.0, float afArg7 = 0.0, float afArg8 = 0.0, float afArg9 = 0.0)		379	186		fo4	
+Message	ShowAsHelpMessage	changed	native		None	string asEvent, float afDuration, float afInterval, int aiMaxTimes, string asContext = "", int aiPriority = 0, Message GamepadMsg = None	None ShowAsHelpMessage(string asEvent, float afDuration, float afInterval, int aiMaxTimes, string asContext = "", int aiPriority = 0)		47	16		papyrus	Fallout 4 ShowAsHelpMessage; Starfield's gamepad message is ignored.
+Message	UnshowAsHelpMessage	identical	native		None		None UnshowAsHelpMessage()		11	3		fo4	
+MiscObject	GetObjectResourceCount	missing	native		int	Resource akResource			1	1	resources		
+MusicType	Add	identical	native		None		None Add()		134	69		fo4	
+MusicType	Remove	identical	native		None		None Remove()		42	14		fo4	
+ObjectReference	Activate	identical	native		bool	ObjectReference akActivator, bool abDefaultProcessingOnly = false	bool Activate(ObjectReference akActivator, bool abDefaultProcessingOnly = false)		87	61		fo4	
+ObjectReference	AddAliasedItem	missing	papyrus		None	Form akItemToAdd, Alias akAlias, int aiCount = 1, bool abSilent = true			163	59		papyrus	AddAliasedItemWithKeywords without keywords.
+ObjectReference	AddAliasedItemSingle	missing	papyrus		ObjectReference	Form akItemToAdd, Alias akAlias, bool abSilent = true			1	1		papyrus	One item placed in the alias and moved into this container.
+ObjectReference	AddAliasedItemWithKeywords	missing	papyrus		None	Form akItemToAdd, Alias akAlias, int aiCount = 1, bool abSilent = true, Keyword[] keywords = NONE			1	1		papyrus	aiCount separate items, each in the alias (a collection alias takes them all) with the keywords.
+ObjectReference	AddAliasedItemWithKeywordsSingle	missing	papyrus		ObjectReference	Form akItemToAdd, Alias akAlias, bool abSilent = true, Keyword[] keywords = NONE			3	2		papyrus	Creates one item, puts it in the alias, adds the keywords and moves it into this container. None when it cannot be created.
+ObjectReference	AddDependentAnimatedObjectReference	identical	native		bool	ObjectReference akDependent	bool AddDependentAnimatedObjectReference(ObjectReference akDependent)		0	0		fo4	
+ObjectReference	AddDynamicTerminalMenuItem	missing	native		None	TerminalMenu akTemplateSource, int aiTemplateIndex, int aiItemID, Form[] akTagReplacementForms			0	0	other		
+ObjectReference	AddItem	identical	native		None	Form akItemToAdd, int aiCount = 1, bool abSilent = false	None AddItem(Form akItemToAdd, int aiCount = 1, bool abSilent = false)		1073	349		fo4	
+ObjectReference	AddKeyIfNeeded	identical	native		None	ObjectReference aLockedRef	None AddKeyIfNeeded(ObjectReference ObjectWithNeededKey)		3	2		fo4	
+ObjectReference	AddKeyword	identical	native		None	Keyword apKeyword	None AddKeyword(Keyword apKeyword)		118	57		fo4	
+ObjectReference	AddSpell	missing	native		bool	Spell akSpell, bool abVerbose = true		Actor	33	15		papyrus	Fallout 4 Actor.AddSpell; False when the reference is not an actor.
+ObjectReference	AddTextReplacementData	identical	native		None	string asTokenLabel, Form akForm	None AddTextReplacementData(string asTokenLabel, Form akForm)		18	9		fo4	
+ObjectReference	AddTextReplacementValue	missing	native		None	string asTokenLabel, float aValue			33	8		fusion	Fusion:FO76.AddTextReplacementValue (fo76-pending lane).
+ObjectReference	AddToMap	identical	native		None	bool abAllowFastTravel = false	None AddToMap(bool abAllowFastTravel = false)		4	3		fo4	
+ObjectReference	AddToMapScanned	missing	papyrus		None	bool abAllowFastTravel = false			73	53		papyrus	Fallout 4 AddToMap; Starfield's scanned flag has no counterpart.
+ObjectReference	AddTransferLink	missing	native		bool	ObjectReference akTarget			1	1	outposts		
+ObjectReference	ApplyConveyorBelt	identical	native		None	string aTarget, float aLinVelX, float aLinVelY, float aLinVelZ, bool abOn = true, bool abReverse = false	None ApplyConveyorBelt(string aTarget, float aLinVelX, float aLinVelY, float aLinVelZ, bool abOn = true, bool abReverse = false)		0	0		fo4	
+ObjectReference	ApplyFanMotor	identical	native		None	string aTarget, float aAxisX, float aAxisY, float aAxisZ, float aForce, bool abOn = true	None ApplyFanMotor(string aTarget, float aAxisX, float aAxisY, float aAxisZ, float aForce, bool abOn = true)		1	1		fo4	
+ObjectReference	ApplyHavokImpulse	identical	native		None	float afX, float afY, float afZ, float afMagnitude	None ApplyHavokImpulse(float afX, float afY, float afZ, float afMagnitude)		18	14		fo4	
+ObjectReference	AreAllInTrigger	missing	native		bool	ObjectReference[] refsToCheck			1	1		native	True when every reference of the array is inside this trigger (False for an empty array).
+ObjectReference	AreAnyInTrigger	missing	native		bool	ObjectReference[] refsToCheck			0	0		native	True when any reference of the array is inside this trigger.
+ObjectReference	AssignCrew	missing	native		None	Actor aCrewMember			3	3		native	Assigns the crew member to this ship or outpost. Needs a mod that provides this system; does nothing without one.
+ObjectReference	AttachMod	identical	native		bool	ObjectMod akMod, int aiAttachIndex = 0	bool AttachMod(ObjectMod akMod, int aiAttachIndex = 0)		4	4		fo4	
+ObjectReference	AttachModToInventoryItem	identical	native		bool	Form akItem, ObjectMod akMod	bool AttachModToInventoryItem(Form akItem, ObjectMod akMod)		1	1		fo4	
+ObjectReference	AttachTo	identical	native		None	ObjectReference akParent	None AttachTo(ObjectReference akParent)		2	2		fo4	
+ObjectReference	BlockActivation	identical	native		None	bool abBlocked = true, bool abHideActivateText = false	None BlockActivation(bool abBlocked = true, bool abHideActivateText = false)		341	125		fo4	
+ObjectReference	CalculateEncounterLevel	identical	native		int	int aiDifficulty = 4	int CalculateEncounterLevel(int aiDifficulty = 4)		1	1		fo4	
+ObjectReference	CanFastTravelToMarker	identical	native		bool		bool CanFastTravelToMarker()		0	0		fo4	
+ObjectReference	CanProduceForWorkshop	identical	native		bool		bool CanProduceForWorkshop()		1	1		fo4	
+ObjectReference	ClearDestruction	identical	native		None		None ClearDestruction()		8	4		fo4	
+ObjectReference	ClearDynamicTerminalMenuItems	missing	native		None				0	0	other		
+ObjectReference	ClearFromOldLocations	identical	native		None		None ClearFromOldLocations()		0	0		fo4	
+ObjectReference	ConveyorBeltOn	identical	native		None	bool abOn = true	None ConveyorBeltOn(bool abOn = true)		0	0		fo4	
+ObjectReference	CountActorsLinkedToMe	identical	native		int	Keyword apLinkKeyword = None, Keyword apExcludeKeyword = None	int CountActorsLinkedToMe(Keyword apLinkKeyword = None, Keyword apExcludeKeyword = None)		1	1		fo4	
+ObjectReference	CountLinkedRefChain	identical	native		int	keyword apKeyword = None, int maxExpectedLinkedRefs = 100	int CountLinkedRefChain(keyword apKeyword = None, int maxExpectedLinkedRefs = 100)		3	2		fo4	
+ObjectReference	CountRefsLinkedToMe	identical	native		int	Keyword apLinkKeyword = None, Keyword apExcludeKeyword = None	int CountRefsLinkedToMe(Keyword apLinkKeyword = None, Keyword apExcludeKeyword = None)		0	0		fo4	
+ObjectReference	CreateDetectionEvent	identical	native		None	Actor akOwner, int aiSoundLevel = 0	None CreateDetectionEvent(Actor akOwner, int aiSoundLevel = 0)		2	2		fo4	
+ObjectReference	DamageObject	identical	native		None	float afDamage	None DamageObject(float afDamage)		20	15		fo4	
+ObjectReference	DamageValue	identical	native		None	ActorValue akAV, float afDamage	None DamageValue(ActorValue akAV, float afDamage)		97	42		fo4	
+ObjectReference	Delete	identical	native		None		None Delete()		74	45		fo4	
+ObjectReference	Disable	identical	native		None	bool abFadeOut = false	None Disable(bool abFadeOut = false)		985	375		fo4	
+ObjectReference	DisableLinkChain	identical	native		None	Keyword apKeyword = None, bool abFadeOut = false	None DisableLinkChain(Keyword apKeyword = None, bool abFadeOut = false)		3	2		fo4	
+ObjectReference	DisableNoWait	identical	native		None	bool abFadeOut = false	None DisableNoWait(bool abFadeOut = false)		453	151		fo4	
+ObjectReference	DispelSpell	missing	native		bool	Spell akSpell		Actor	12	7		papyrus	Fallout 4 Actor.DispelSpell; False when the reference is not an actor.
+ObjectReference	Drop	identical	native		None	bool abSilent = false	None Drop(bool abSilent = false)		0	0		fo4	
+ObjectReference	DropFirstObject	identical	native		ObjectReference	bool abInitiallyDisabled = false	ObjectReference DropFirstObject(bool abInitiallyDisabled = false)		1	1		fo4	
+ObjectReference	DropObject	identical	native		ObjectReference	Form akObject, int aiCount = 1	ObjectReference DropObject(Form akObject, int aiCount = 1)		0	0		fo4	
+ObjectReference	Enable	changed	native		bool	bool abFadeIn = false	None Enable(bool abFadeIn = false)		1046	352		papyrus	Fallout 4 Enable; returns whether the reference is enabled afterwards.
+ObjectReference	EnableFastTravel	identical	native		None	bool abEnable = true	None EnableFastTravel(bool abEnable = true)		9	4		fo4	
+ObjectReference	EnableLinkChain	identical	native		None	Keyword apKeyword = None, bool abFadeIn = false	None EnableLinkChain(Keyword apKeyword = None, bool abFadeIn = false)		2	1		fo4	
+ObjectReference	EnableNoWait	changed	native		bool	bool abFadeIn = false	None EnableNoWait(bool abFadeIn = false)		382	114		papyrus	Fallout 4 EnableNoWait; returns True (the enable is queued).
+ObjectReference	FanMotorOn	identical	native		None	bool abOn = true	None FanMotorOn(bool abOn = true)		5	1		fo4	
+ObjectReference	FindAllReferencesOfType	identical	native		ObjectReference[]	Form akObjectOrList, float afRadius	ObjectReference[] FindAllReferencesOfType(Form akObjectOrList, float afRadius)		3	3		fo4	
+ObjectReference	FindAllReferencesWithKeyword	identical	native		ObjectReference[]	Form akKeywordOrList, float afRadius	ObjectReference[] FindAllReferencesWithKeyword(Form akKeywordOrList, float afRadius)		11	8		fo4	
+ObjectReference	ForceAddRagdollToWorld	identical	native		None		None ForceAddRagdollToWorld()		0	0		fo4	
+ObjectReference	ForceRemoveRagdollFromWorld	identical	native		None		None ForceRemoveRagdollFromWorld()		0	0		fo4	
+ObjectReference	get	identical	papyrus		float		float get()		0	0		fo4	
+ObjectReference	GetActorBaseForResource	missing	native		ActorBase	ActorValue akAV			1	1	resources		
+ObjectReference	GetActorOwner	identical	native		ActorBase		ActorBase GetActorOwner()		5	3		fo4	
+ObjectReference	GetActorRefOwner	identical	native		Actor		Actor GetActorRefOwner()		3	2		fo4	
+ObjectReference	GetActorsLinkedToMe	identical	native		Actor[]	Keyword apLinkKeyword = None, Keyword apExcludeKeyword = None	Actor[] GetActorsLinkedToMe(Keyword apLinkKeyword = None, Keyword apExcludeKeyword = None)		15	4		fo4	
+ObjectReference	GetAllCrewMembers	missing	native		Actor[]				4	3	ships		
+ObjectReference	GetAllRefsInTrigger	missing	native		ObjectReference[]				6	6		native	Every reference currently inside this trigger volume.
+ObjectReference	GetAngleX	identical	native		float		float GetAngleX()		11	4		fo4	
+ObjectReference	GetAngleY	identical	native		float		float GetAngleY()		18	5		fo4	
+ObjectReference	GetAngleZ	identical	native		float		float GetAngleZ()		16	8		fo4	
+ObjectReference	GetAnimationVariableBool	identical	native		bool	string arVariableName	bool GetAnimationVariableBool(string arVariableName)		1	1		fo4	
+ObjectReference	GetAnimationVariableFloat	identical	native		float	string arVariableName	float GetAnimationVariableFloat(string arVariableName)		0	0		fo4	
+ObjectReference	GetAnimationVariableInt	identical	native		int	string arVariableName	int GetAnimationVariableInt(string arVariableName)		0	0		fo4	
+ObjectReference	GetBaseObject	identical	native		Form		Form GetBaseObject()		53	40		fo4	
+ObjectReference	GetBaseValue	identical	native		float	ActorValue akAV	float GetBaseValue(ActorValue akAV)		37	20		fo4	
+ObjectReference	GetBiomeActors	missing	native		ActorBase[]	float afMaxPercentageKnown = 1.0			1	1	space		
+ObjectReference	GetBiomeFlora	missing	native		Flora[]	float afMaxPercentageKnown = 1.0			0	0	space		
+ObjectReference	GetComponentCount	identical	native		int	Form akItem = None	int GetComponentCount(Form akItem = None)		3	2		fo4	
+ObjectReference	GetContainer	identical	native		ObjectReference		ObjectReference GetContainer()		3	3		fo4	
+ObjectReference	GetCurrentDestructionStage	identical	native		int		int GetCurrentDestructionStage()		2	2		fo4	
+ObjectReference	GetCurrentLocation	identical	native		Location		Location GetCurrentLocation()		189	129		fo4	
+ObjectReference	GetCurrentPlanet	missing	native		Planet				42	23		native	Location.GetCurrentPlanet (one global, akSelf a Form).
+ObjectReference	GetCurrentScene	identical	native		Scene		Scene GetCurrentScene()		1	1		fo4	
+ObjectReference	GetCurrentShipRef	missing	papyrus		SpaceshipReference				29	17		native	The ship (an Actor) the reference is on, from a mod that adds ships; None without one.
+ObjectReference	GetDayLength	missing	papyrus		float				2	2	space		
+ObjectReference	GetDebugTextColor	missing	native		int[]				0	0		stub	Starfield's debug text billboards have no Fallout 4 counterpart. Returns None.
+ObjectReference	GetDebugTextSize	missing	native		int				0	0		stub	See GetDebugTextColor. Returns 0.
+ObjectReference	GetDebugTextString	missing	native		string				0	0		stub	See GetDebugTextColor. Returns "".
+ObjectReference	GetDestructibleOutpostObjects	missing	native		ObjectReference[]				1	1	outposts		
+ObjectReference	GetDistance	identical	native		float	ObjectReference akOther	float GetDistance(ObjectReference akOther)		141	77		fo4	
+ObjectReference	GetEditorLocation	identical	native		Location		Location GetEditorLocation()		2	2		fo4	
+ObjectReference	GetFactionOwner	identical	native		Faction		Faction GetFactionOwner()		5	4		fo4	
+ObjectReference	GetFloraForResource	missing	native		Flora	ActorValue akAV			1	1	resources		
+ObjectReference	GetGravityScale	missing	native		float				2	2		native	The gravity scale where the reference is; 1.0 unless a mod provides another.
+ObjectReference	GetHeadingAngle	identical	native		float	ObjectReference akOther	float GetHeadingAngle(ObjectReference akOther)		6	4		fo4	
+ObjectReference	GetHeight	identical	native		float		float GetHeight()		4	3		fo4	
+ObjectReference	GetHighestItemCountKeywords	missing	native		int	Formlist akKeywords, bool abMustMatchAll			0	0		fusion	Fusion:FO76.GetHighestItemCountKeywords.
+ObjectReference	GetInventoryValue	identical	native		int		int GetInventoryValue()		2	1		fo4	
+ObjectReference	GetItemCount	identical	native		int	Form akItem = None	int GetItemCount(Form akItem = None)		180	102		fo4	
+ObjectReference	GetItemCountKeywords	missing	native		int	Formlist akKeywords, bool abMustMatchAll			0	0		fusion	Fusion:FO76.GetItemCountKeywords.
+ObjectReference	GetItemHealthPercent	identical	native		float		float GetItemHealthPercent()		0	0		fo4	
+ObjectReference	GetKey	identical	native		Key		Key GetKey()		5	4		fo4	
+ObjectReference	GetLength	identical	native		float		float GetLength()		4	3		fo4	
+ObjectReference	GetLinkedCell	missing	native		Cell	Keyword akKeyword			3	3		stub	Starfield links cells (ship interiors) by keyword; Fallout 4 has no linked cells. Returns None.
+ObjectReference	GetLinkedRef	identical	native		ObjectReference	Keyword apKeyword = NONE	ObjectReference GetLinkedRef(Keyword apKeyword = NONE)		996	272		fo4	
+ObjectReference	GetLinkedRefChain	identical	native		ObjectReference[]	keyword apKeyword = None, int iMaxExpectedLinkedRefs = 100	ObjectReference[] GetLinkedRefChain(keyword apKeyword = None, int iMaxExpectedLinkedRefs = 100)		129	82		fo4	
+ObjectReference	GetLockLevel	identical	native		int		int GetLockLevel()		5	5		fo4	
+ObjectReference	GetLocRefTypes	identical	native		LocationRefType[]		LocationRefType[] GetLocRefTypes()		0	0		fo4	
+ObjectReference	GetMass	identical	native		float		float GetMass()		3	3		fo4	
+ObjectReference	GetNthLinkedRef	identical	native		ObjectReference	int aiLinkedRef, Keyword apKeyword = None	ObjectReference GetNthLinkedRef(int aiLinkedRef, Keyword apKeyword = None)		10	3		fo4	
+ObjectReference	GetOpenState	identical	native		int		int GetOpenState()		55	33		fo4	
+ObjectReference	GetParentCell	identical	native		Cell		Cell GetParentCell()		53	38		fo4	
+ObjectReference	GetPercentageKnown	missing	native		float				2	1	resources		
+ObjectReference	GetPositionX	identical	native		float		float GetPositionX()		19	12		fo4	
+ObjectReference	GetPositionY	identical	native		float		float GetPositionY()		16	11		fo4	
+ObjectReference	GetPositionZ	identical	native		float		float GetPositionZ()		23	13		fo4	
+ObjectReference	GetRadioFrequency	identical	native		float		float GetRadioFrequency()		0	0		fo4	
+ObjectReference	GetRadioVolume	identical	native		float		float GetRadioVolume()		0	0		fo4	
+ObjectReference	GetRefsLinkedToMe	identical	native		ObjectReference[]	Keyword apLinkKeyword = None, Keyword apExcludeKeyword = None	ObjectReference[] GetRefsLinkedToMe(Keyword apLinkKeyword = None, Keyword apExcludeKeyword = None)		73	41		fo4	
+ObjectReference	GetResourceDamage	identical	native		float	ActorValue akValue = None	float GetResourceDamage(ActorValue akValue = None)		0	0		fo4	
+ObjectReference	GetSafePosition	identical	native		float[]	float aSearchRadius = -1.0, float aSafeRadius = -1.0	float[] GetSafePosition(float aSearchRadius = -1.0, float aSafeRadius = -1.0)		0	0		fo4	
+ObjectReference	GetScale	identical	native		float		float GetScale()		24	6		fo4	
+ObjectReference	GetSelfAsActor	identical	papyrus		actor		actor GetSelfAsActor()		0	0		fo4	
+ObjectReference	GetSingleRefArray	missing	papyrus		ObjectReference[]				16	13		papyrus	A one-element array holding this reference.
+ObjectReference	GetSpacePosition	missing	native		float[]				1	1	space		
+ObjectReference	GetSpaceshipAutopilotAI	missing	native		Actor				0	0	ships		
+ObjectReference	GetSpaceTransform	missing	native		float[]				1	1	space		
+ObjectReference	GetTeleportCell	identical	native		Cell		Cell GetTeleportCell()		0	0		fo4	
+ObjectReference	GetTransitionCell	identical	native		Cell		Cell GetTransitionCell()		0	0		fo4	
+ObjectReference	GetTransmitterDistance	identical	native		float		float GetTransmitterDistance()		0	0		fo4	
+ObjectReference	GetTriggerObjectCount	identical	native		int		int GetTriggerObjectCount()		10	7		fo4	
+ObjectReference	GetValue	identical	native		float	ActorValue akAV	float GetValue(ActorValue akAV)		389	152		fo4	
+ObjectReference	GetValueEnumGlobal	missing	papyrus		GlobalVariable	ActorValue akAV, GlobalVariable[] akEnumGlobals			4	1		papyrus	The first global whose value equals this reference's actor value, None when no global matches.
+ObjectReference	GetValueInt	missing	papyrus		int	ActorValue akAV		GlobalVariable	16	11		papyrus	The actor value as an Int, without its fraction.
+ObjectReference	GetValuePercentage	identical	native		float	ActorValue akAV	float GetValuePercentage(ActorValue akAV)		9	5		fo4	
+ObjectReference	GetValueResources	missing	native		Resource[]				2	2	resources		
+ObjectReference	GetVoiceType	identical	native		VoiceType		VoiceType GetVoiceType()		8	5		fo4	
+ObjectReference	GetWeight	identical	native		float		F4SE Form.Float GetWeight()		0	0		fo4	
+ObjectReference	GetWeightInContainer	missing	native		float				5	3		native	Total weight of the items in this container.
+ObjectReference	GetWidth	identical	native		float		float GetWidth()		4	3		fo4	
+ObjectReference	GetWorkshop	missing	native		ObjectReference			WorkshopParentScript	10	7		fusion	Fusion:FO76.GetWorkshop (fo76-pending lane).
+ObjectReference	GetWorkshopOwnedObjects	identical	native		ObjectReference[]	Actor akActor	ObjectReference[] GetWorkshopOwnedObjects(Actor akActor)		0	0		fo4	
+ObjectReference	GetWorkshopResourceDamage	identical	native		float	ActorValue akValue	float GetWorkshopResourceDamage(ActorValue akValue)		0	0		fo4	
+ObjectReference	GetWorkshopResourceObjects	identical	native		ObjectReference[]	ActorValue akAV = None, int aiOption = 0	ObjectReference[] GetWorkshopResourceObjects(ActorValue akAV = None, int aiOption = 0)		1	1		fo4	
+ObjectReference	GetWorldSpace	identical	native		WorldSpace		WorldSpace GetWorldSpace()		1	1		fo4	
+ObjectReference	HasActorRefOwner	identical	native		bool		bool HasActorRefOwner()		1	1		fo4	
+ObjectReference	HasCrew	missing	native		bool				0	0	ships		
+ObjectReference	HasDirectLOS	identical	native		bool	ObjectReference akTarget, string asSourceNode = "", string asTargetNode = ""	bool HasDirectLOS(ObjectReference akTarget, string asSourceNode = "", string asTargetNode = "")		4	3		fo4	
+ObjectReference	HasEffectKeyword	identical	native		bool	Keyword akKeyword	bool HasEffectKeyword(Keyword akKeyword)		0	0		fo4	
+ObjectReference	HasKeyword	identical	native		bool	Keyword apKeyword	bool HasKeyword(Keyword apKeyword)		309	114		fo4	
+ObjectReference	HasKeywordInFormList	identical	native		bool	FormList akKeywordList	bool HasKeywordInFormList(FormList akKeywordList)		4	2		fo4	
+ObjectReference	HasLocRefType	identical	native		bool	LocationRefType akRefType	bool HasLocRefType(LocationRefType akRefType)		11	4		fo4	
+ObjectReference	HasMagicEffect	missing	native		bool	MagicEffect akMagicEffect		Actor	0	0		papyrus	Fallout 4 Actor.HasMagicEffect; False when the reference is not an actor.
+ObjectReference	HasNode	identical	native		bool	string asNodeName	bool HasNode(string asNodeName)		1	1		fo4	
+ObjectReference	HasOwner	identical	papyrus		bool		bool HasOwner()		0	0		fo4	
+ObjectReference	HasRefType	identical	papyrus		bool	LocationRefType akRefType	bool HasRefType(LocationRefType akRefType)		2	2		fo4	
+ObjectReference	HasSharedPowerGrid	identical	native		bool	ObjectReference akCompare	bool HasSharedPowerGrid(ObjectReference akCompare)		0	0		fo4	
+ObjectReference	IgnoreFriendlyHits	identical	native		None	bool abIgnore = true	None IgnoreFriendlyHits(bool abIgnore = true)		61	33		fo4	
+ObjectReference	IncrementLoopingValue	missing	papyrus		int	ActorValue akAV, int aiMaxValue, int aiIncrementAmount = 1			1	1		papyrus	Adds aiIncrementAmount to the actor value and wraps past aiMaxValue to 0. Returns the new value.
+ObjectReference	InterruptCast	identical	native		None		None InterruptCast()		0	0		fo4	
+ObjectReference	Is3DLoaded	identical	native		bool		bool Is3DLoaded()		88	60		fo4	
+ObjectReference	IsActivationBlocked	identical	native		bool		bool IsActivationBlocked()		4	4		fo4	
+ObjectReference	IsConveyorBeltOn	identical	native		bool		bool IsConveyorBeltOn()		0	0		fo4	
+ObjectReference	IsCreated	identical	native		bool		bool IsCreated()		2	2		fo4	
+ObjectReference	IsCrew	missing	papyrus		bool	Actor akActor			2	1	ships		
+ObjectReference	IsDebugTextBillboard	missing	native		bool				0	0		stub	See GetDebugTextColor. Returns False.
+ObjectReference	IsDeleted	identical	native		bool		bool IsDeleted()		1	1		fo4	
+ObjectReference	IsDestroyed	identical	native		bool		bool IsDestroyed()		7	6		fo4	
+ObjectReference	IsDisabled	identical	native		bool		bool IsDisabled()		72	52		fo4	
+ObjectReference	IsDoorInaccessible	missing	native		bool				1	1		stub	Fallout 4 keeps inaccessibility on the door base form, not per reference. Returns False.
+ObjectReference	IsEnabled	identical	papyrus		bool		bool IsEnabled()		48	30		fo4	
+ObjectReference	IsFanMotorOn	identical	native		bool		bool IsFanMotorOn()		0	0		fo4	
+ObjectReference	IsFurnitureInUse	identical	native		bool	bool abIgnoreReserved = false	bool IsFurnitureInUse(bool abIgnoreReserved = false)		10	3		fo4	
+ObjectReference	IsFurnitureMarkerInUse	identical	native		bool	int aiMarker, bool abIgnoreReserved = false	bool IsFurnitureMarkerInUse(int aiMarker, bool abIgnoreReserved = false)		0	0		fo4	
+ObjectReference	IsIgnoringFriendlyHits	identical	native		bool		bool IsIgnoringFriendlyHits()		0	0		fo4	
+ObjectReference	IsInDialogueWithPlayer	identical	native		bool		bool IsInDialogueWithPlayer()		0	0		fo4	
+ObjectReference	IsInInterior	identical	papyrus		bool		bool IsInInterior()		2	2		fo4	
+ObjectReference	IsInLocation	identical	papyrus		bool	Location akLocation	bool IsInLocation(Location akLocation)		61	30		fo4	
+ObjectReference	IsInSpace	missing	native		bool				9	5	space		
+ObjectReference	IsInTrigger	missing	native		bool	ObjectReference refToCheck			37	24		native	True while refToCheck is inside this trigger volume (the engine's active-trigger list).
+ObjectReference	IsLockBroken	identical	native		bool		bool IsLockBroken()		0	0		fo4	
+ObjectReference	IsLocked	identical	native		bool		bool IsLocked()		31	16		fo4	
+ObjectReference	IsMapMarkerVisible	identical	native		bool		bool IsMapMarkerVisible()		1	1		fo4	
+ObjectReference	IsNearPlayer	identical	papyrus		bool		bool IsNearPlayer()		0	0		fo4	
+ObjectReference	IsOwnedBy	identical	native		bool	Actor akOwner	bool IsOwnedBy(Actor akOwner)		0	0		fo4	
+ObjectReference	IsPowered	identical	native		bool		bool IsPowered()		8	6		fo4	
+ObjectReference	IsQuestItem	identical	native		bool		bool IsQuestItem()		0	0		fo4	
+ObjectReference	IsRadioOn	identical	native		bool		bool IsRadioOn()		0	0		fo4	
+ObjectReference	IsRefInTransitionCell	identical	native		bool	ObjectReference akRef	bool IsRefInTransitionCell(ObjectReference akRef)		0	0		fo4	
+ObjectReference	IsScanned	missing	native		bool				0	0	resources		
+ObjectReference	IsSpellTarget	missing	native		bool	Form akMagicItemForm			3	2		fusion	Fusion:FO76.IsSpellTarget.
+ObjectReference	IsTeleportAreaLoaded	identical	native		bool		bool IsTeleportAreaLoaded()		0	0		fo4	
+ObjectReference	IsWithinBuildableArea	identical	native		bool	ObjectReference akRef	bool IsWithinBuildableArea(ObjectReference akRef)		0	0		fo4	
+ObjectReference	KnockAreaEffect	identical	native		None	float afMagnitude, float afRadius	None KnockAreaEffect(float afMagnitude, float afRadius)		0	0		fo4	
+ObjectReference	Lock	changed	native		None	bool abLock = true, bool abAsOwner = false, bool abTraverseLinkedLockables = true	None Lock(bool abLock = true, bool abAsOwner = false)		291	96		papyrus	Fallout 4 Lock (which already locks linked lockables); with a RefCollectionAlias, every reference in it. abTraverseLinkedLockables is ignored.
+ObjectReference	MakeAliasedRefFromInventory	missing	native		ObjectReference	Form akObject, Alias akAlias			2	1		papyrus	Drops one akObject from this inventory as a reference, fills the alias with it and puts it back (it stays a persistent reference in the container).
+ObjectReference	MakeTransmitterRepeater	identical	native		None	ObjectReference akTransmitterToRepeat, float afInnerRadius, float afOuterRadius, bool abUnlimitedRange = false	None MakeTransmitterRepeater(ObjectReference akTransmitterToRepeat, float afInnerRadius, float afOuterRadius, bool abUnlimitedRange = false)		0	0		fo4	
+ObjectReference	MatchOutpostName	missing	native		None	ObjectReference akNewNameObject			0	0	outposts		
+ObjectReference	ModValue	identical	native		None	ActorValue akAV, float afAmount	None ModValue(ActorValue akAV, float afAmount)		47	24		fo4	
+ObjectReference	ModValueTo	missing	papyrus		None	ActorValue akAV, float afValue			1	1		papyrus	Brings the actor value to afValue with ModValue.
+ObjectReference	MoveContainerContentToUnfilledContainers	missing	native		None				6	2	outposts		
+ObjectReference	MoveNear	missing	papyrus		None	ObjectReference akTarget, int positionVal = 0, int distanceVal = 0, int facingVal = 0			29	12		papyrus	Moves the reference next to akTarget, by Starfield's distance, position and facing codes and both objects' Fallout 4 GetWidth/Height/Length; facing is relative to looking at akTarget.
+ObjectReference	MoveTo	changed	native		None	ObjectReference akTarget, float afXOffset = 0.0, float afYOffset = 0.0, float afZOffset = 0.0, bool abMatchRotation = true, bool abRotateOffset = false	None MoveTo(ObjectReference akTarget, float afXOffset = 0.0, float afYOffset = 0.0, float afZOffset = 0.0, bool abMatchRotation = true)		1836	405		papyrus	Fallout 4 MoveTo; with abRotateOffset the offsets turn with akTarget's heading (x right, y forward).
+ObjectReference	MoveToIfUnloaded	identical	papyrus		bool	ObjectReference akTarget, float afXOffset = 0.0, float afYOffset = 0.0, float afZOffset = 0.0	bool MoveToIfUnloaded(ObjectReference akTarget, float afXOffset = 0.0, float afYOffset = 0.0, float afZOffset = 0.0)		0	0		fo4	
+ObjectReference	MoveToMyEditorLocation	identical	native		None		None MoveToMyEditorLocation()		17	14		fo4	
+ObjectReference	MoveToNearestNavmeshLocation	identical	native		None		None MoveToNearestNavmeshLocation()		15	10		fo4	
+ObjectReference	MoveToNode	identical	native		None	ObjectReference akTarget, string asNodeName, string asMatchNodeName = ""	None MoveToNode(ObjectReference akTarget, string asNodeName, string asMatchNodeName = "")		0	0		fo4	
+ObjectReference	MoveToWhenUnloaded	identical	papyrus		None	ObjectReference akTarget, float afXOffset = 0.0, float afYOffset = 0.0, float afZOffset = 0.0	None MoveToWhenUnloaded(ObjectReference akTarget, float afXOffset = 0.0, float afYOffset = 0.0, float afZOffset = 0.0)		0	0		fo4	
+ObjectReference	OpenOneWayTransferMenu	missing	native		None	bool aIsGiveOnly, FormList aFilterList = None			4	4		stub	Starfield's give-only / take-only container menu has no Fallout 4 counterpart. Does nothing.
+ObjectReference	PauseAudio	identical	native		None		None PauseAudio()		0	0		fo4	
+ObjectReference	PlaceActorAtMe	changed	native		Actor	ActorBase akActorToPlace, int aiLevelMod = 4, Location akEncLoc = None, bool abForcePersist = false, bool abInitiallyDisabled = false, bool abDeleteWhenAble = true, float[] akOffsetValues = none, bool abSnapOffsetToNavmesh = true	Actor PlaceActorAtMe(ActorBase akActorToPlace, int aiLevelMod = 4, EncounterZone akZone = None)		31	15		papyrus	Fusion:FO76.PlaceActorAtMe (persist / disabled / delete-when-able), then Starfield's offset array; akEncLoc and navmesh snapping are ignored.
+ObjectReference	PlaceAtMe	changed	native		ObjectReference	Form akFormToPlace, int aiCount = 1, bool abForcePersist = false, bool abInitiallyDisabled = false, bool abDeleteWhenAble = true, float[] akOffsetValues = none, Alias akAliasToFill = None, bool abSnapOffsetToNavmesh = true	ObjectReference PlaceAtMe(Form akFormToPlace, int aiCount = 1, bool abForcePersist = false, bool abInitiallyDisabled = false, bool abDeleteWhenAble = true)		267	144		papyrus	Fallout 4 PlaceAtMe, then Starfield's offset array [x right, y forward, z up, angles] and the alias fill; navmesh snapping is ignored.
+ObjectReference	PlaceAtNode	identical	native		ObjectReference	string asNodeName, Form akFormToPlace, int aiCount = 1, bool abForcePersist = false, bool abInitiallyDisabled = false, bool abDeleteWhenAble = true, bool abAttach = false	ObjectReference PlaceAtNode(string asNodeName, Form akFormToPlace, int aiCount = 1, bool abForcePersist = false, bool abInitiallyDisabled = false, bool abDeleteWhenAble = true, bool abAttach = false)		3	3		fo4	
+ObjectReference	PlaceCellAtMe	missing	native		Cell	Cell akCellToCopy, RefCollectionAlias akRefCollection = None, bool abForcePersist = false, bool abDeleteWhenAble = true, bool abInitiallyDisabled = false, float[] akOffsetValues = none			4	4	other		
+ObjectReference	PlaceDuplicateActorAtMe	missing	native		Actor	Actor akActorToDuplicate, bool abForcePersist = false, bool abInitiallyDisabled = false, bool abDeleteWhenAble = true, float[] akOffsetValues = none, Alias akAliasToFill = None, bool abSnapOffsetToNavmesh = true			2	2		papyrus	Places a new actor of the source's leveled base (Fallout 4 cannot copy a live actor's state), then the offset array and alias fill.
+ObjectReference	PlaceLockedRefKeyAtMe	missing	native		ObjectReference	ObjectReference aLockedRef, int aiCount = 1, bool abForcePersist = false, bool abInitiallyDisabled = false, bool abDeleteWhenAble = true			9	9		papyrus	Places the key of aLockedRef's lock (InternalLockKey) here; None when the lock has no key.
+ObjectReference	PlaceShipAtMe	missing	native		SpaceshipReference	Form akFormToPlace, int aiLevelMod = 4, bool abPlayFx = true, bool abForcePersist = false, bool abInitiallyDisabled = false, bool abDeleteWhenAble = true, float[] akOffsetValues = none, Alias akAliasToFill = None, Location akEncLoc = None, bool abSnapOffsetToNavmesh = true			45	28	ships		
+ObjectReference	PlaceShipAtMeOffset	missing	papyrus		SpaceshipReference	Form akFormToPlace, float xOffset = 0.0, float yOffset = 0.0, float zOffset = 0.0, int aiLevelMod = 4, bool abPlayFx = true, bool abForcePersist = false, bool abInitiallyDisabled = false, bool abDeleteWhenAble = true, Alias akAliasToFill = None, Location akEncLoc = None, bool abSnapOffsetToNavmesh = true			9	5	ships		
+ObjectReference	PlaceShipNearMe	missing	papyrus		SpaceshipReference	Form akFormToPlace, int positionVal = 0, int distanceVal = 0, int facingVal = 0, int aiLevelMod = 4, bool abPlayFx = true, bool abForcePersist = false, bool abInitiallyDisabled = false, bool abDeleteWhenAble = true, Alias akAliasToFill = None			9	4	ships		
+ObjectReference	PlayAnimation	identical	native		bool	string asAnimation	bool PlayAnimation(string asAnimation)		253	93		fo4	
+ObjectReference	PlayAnimationAndWait	identical	native		bool	string asAnimation, string asEventName	bool PlayAnimationAndWait(string asAnimation, string asEventName)		44	18		fo4	
+ObjectReference	PlayGamebryoAnimation	identical	native		bool	string asAnimation, bool abStartOver = false, float afEaseInTime = 0.0	bool PlayGamebryoAnimation(string asAnimation, bool abStartOver = false, float afEaseInTime = 0.0)		0	0		fo4	
+ObjectReference	PlayImpactEffect	identical	native		bool	ImpactDataSet akImpactEffect, string asNodeName = "", float afPickDirX = 0.0, float afPickDirY = 0.0, float afPickDirZ = -1.0, float afPickLength = 512.0, bool abApplyNodeRotation = false, bool abUseNodeLocalRotation = false	bool PlayImpactEffect(ImpactDataSet akImpactEffect, string asNodeName = "", float afPickDirX = 0.0, float afPickDirY = 0.0, float afPickDirZ = -1.0, float afPickLength = 512.0, bool abApplyNodeRotation = false, bool abUseNodeLocalRotation = false)		16	5		fo4	
+ObjectReference	PlaySyncedAnimationAndWaitSS	identical	native		bool	string asAnimation1, string asEvent1, ObjectReference akObj2, string asAnimation2, string asEvent2	bool PlaySyncedAnimationAndWaitSS(string asAnimation1, string asEvent1, ObjectReference akObj2, string asAnimation2, string asEvent2)		0	0		fo4	
+ObjectReference	PlaySyncedAnimationSS	identical	native		bool	string asAnimation1, ObjectReference akObj2, string asAnimation2	bool PlaySyncedAnimationSS(string asAnimation1, ObjectReference akObj2, string asAnimation2)		0	0		fo4	
+ObjectReference	PlayTerrainEffect	identical	native		None	string asEffectModelName, string asAttachBoneName	None PlayTerrainEffect(string asEffectModelName, string asAttachBoneName)		0	0		fo4	
+ObjectReference	PreloadExteriorCell	identical	native		None		None PreloadExteriorCell()		0	0		fo4	
+ObjectReference	PreloadTargetArea	identical	native		None		None PreloadTargetArea()		3	2		fo4	
+ObjectReference	ProcessTrapHit	identical	native		None	ObjectReference akTrap, float afDamage, float afPushback, float afXVel, float afYVel, float afZVel, float afXPos, float afYPos, float afZPos, int aeMaterial, float afStagger	None ProcessTrapHit(ObjectReference akTrap, float afDamage, float afPushback, float afXVel, float afYVel, float afZVel, float afXPos, float afYPos, float afZPos, int aeMaterial, float afStagger)		1	1		fo4	
+ObjectReference	PromoteToLegendary	missing	native		None	int aiRank = 0, LegendaryItem akItemDefinition = None			1	1	other		
+ObjectReference	PushActorAway	identical	native		None	Actor akActorToPush, float aiKnockbackForce	None PushActorAway(Actor akActorToPush, float aiKnockbackForce)		1	1		fo4	
+ObjectReference	rampRumble	identical	papyrus		bool	float power = 0.5, float duration = 0.25, float falloff = 1600.0	bool rampRumble(float power = 0.5, float duration = 0.25, float falloff = 1600.0)		1	1		fo4	
+ObjectReference	RemoveAllItems	changed	native		None	ObjectReference akTransferTo = None, bool abKeepOwnership = false, bool abRespectTargetCapacity = false	None RemoveAllItems(ObjectReference akTransferTo = None, bool abKeepOwnership = false)		35	17		papyrus	Fallout 4 RemoveAllItems; Starfield's abRespectTargetCapacity is ignored.
+ObjectReference	RemoveAllItemsEx	missing	native		None	ObjectReference akTransferTo = None, bool abKeepOwnership = false, bool abRespectTargetCapacity = false, bool abSilent = false			0	0		papyrus	Fallout 4 RemoveAllItems (already silent); capacity and silent flags are ignored.
+ObjectReference	RemoveAllMods	identical	native		None		None RemoveAllMods()		0	0		fo4	
+ObjectReference	RemoveAllModsFromInventoryItem	identical	native		None	Form akItem	None RemoveAllModsFromInventoryItem(Form akItem)		0	0		fo4	
+ObjectReference	RemoveDependentAnimatedObjectReference	identical	native		bool	ObjectReference akDependent	bool RemoveDependentAnimatedObjectReference(ObjectReference akDependent)		0	0		fo4	
+ObjectReference	RemoveItem	changed	native		int	Form akItemToRemove, int aiCount = 1, bool abSilent = false, ObjectReference akOtherContainer = None	None RemoveItem(Form akItemToRemove, int aiCount = 1, bool abSilent = false, ObjectReference akOtherContainer = None)		713	312		fusion	Fusion:FO76.RemoveItem (returns the count; pass abIncludeStash False).
+ObjectReference	RemoveItemByComponent	changed	native		int	Form akComponentToRemove, int aiCount = 1, bool abSilent = false, ObjectReference akOtherContainer = None	None RemoveItemByComponent(Form akComponentToRemove, int aiCount = 1, bool abSilent = false, ObjectReference akOtherContainer = None)		9	3		fusion	Fusion:FO76.RemoveItemByComponent (returns the count).
+ObjectReference	RemoveKeyword	identical	native		None	Keyword apKeyword	None RemoveKeyword(Keyword apKeyword)		77	44		fo4	
+ObjectReference	RemoveMod	identical	native		None	ObjectMod akMod	None RemoveMod(ObjectMod akMod)		0	0		fo4	
+ObjectReference	RemoveModFromInventoryItem	identical	native		None	Form akItem, ObjectMod akMod	None RemoveModFromInventoryItem(Form akItem, ObjectMod akMod)		0	0		fo4	
+ObjectReference	RemoveResources	missing	native		int	Resource akResource, int aiCount, bool abSilent = false			1	1	resources		
+ObjectReference	RemoveTransferLink	missing	native		None	ObjectReference akTarget			1	1	outposts		
+ObjectReference	Repair	identical	native		None		None Repair()		1	1		fo4	
+ObjectReference	Reset	identical	native		None	ObjectReference akTarget = None	None Reset(ObjectReference akTarget = None)		28	18		fo4	
+ObjectReference	ResetKeyword	identical	native		None	Keyword apKeyword	None ResetKeyword(Keyword apKeyword)		0	0		fo4	
+ObjectReference	RestoreValue	identical	native		None	ActorValue akAV, float afAmount	None RestoreValue(ActorValue akAV, float afAmount)		69	30		fo4	
+ObjectReference	ResumeAudio	identical	native		None		None ResumeAudio()		0	0		fo4	
+ObjectReference	ReverseConveyorBelt	identical	native		None	bool abReverse = true	None ReverseConveyorBelt(bool abReverse = true)		0	0		fo4	
+ObjectReference	RotateCarouselDisplayCase	missing	native		None	int aiDirection			2	1	other		
+ObjectReference	Say	identical	native		None	Topic akTopicToSay, Actor akActorToSpeakAs = None, bool abSpeakInPlayersHead = false, ObjectReference akTarget = None	None Say(Topic akTopicToSay, Actor akActorToSpeakAs = None, bool abSpeakInPlayersHead = false, ObjectReference akTarget = None)		21	14		fo4	
+ObjectReference	SayCustom	identical	native		None	Keyword akKeywordToSay, Actor akActorToSpeakAs = None, bool abSpeakInPlayersHead = false, ObjectReference akTarget = None	None SayCustom(Keyword akKeywordToSay, Actor akActorToSpeakAs = None, bool abSpeakInPlayersHead = false, ObjectReference akTarget = None)		19	14		fo4	
+ObjectReference	SendStealAlarm	identical	native		None	Actor akThief	None SendStealAlarm(Actor akThief)		3	2		fo4	
+ObjectReference	SetActivateTextOverride	identical	native		None	Message akText	None SetActivateTextOverride(Message akText)		36	11		fo4	
+ObjectReference	SetActorCause	identical	native		None	Actor akActor	None SetActorCause(Actor akActor)		0	0		fo4	
+ObjectReference	SetActorOwner	identical	native		None	ActorBase akActorBase, bool abNoCrime = false	None SetActorOwner(ActorBase akActorBase, bool abNoCrime = false)		18	8		fo4	
+ObjectReference	SetActorRefOwner	identical	native		None	Actor akActor, bool abNoCrime = false	None SetActorRefOwner(Actor akActor, bool abNoCrime = false)		7	7		fo4	
+ObjectReference	SetAngle	identical	native		None	float afXAngle, float afYAngle, float afZAngle	None SetAngle(float afXAngle, float afYAngle, float afZAngle)		8	6		fo4	
+ObjectReference	SetAnimationVariableBool	identical	native		None	string arVariableName, bool abNewValue	None SetAnimationVariableBool(string arVariableName, bool abNewValue)		2	1		fo4	
+ObjectReference	SetAnimationVariableFloat	identical	native		None	string arVariableName, float afNewValue	None SetAnimationVariableFloat(string arVariableName, float afNewValue)		80	22		fo4	
+ObjectReference	SetAnimationVariableInt	identical	native		None	string arVariableName, int aiNewValue	None SetAnimationVariableInt(string arVariableName, int aiNewValue)		0	0		fo4	
+ObjectReference	SetAttractionActive	identical	native		None	Keyword apKeyword, bool abActive = true	None SetAttractionActive(Keyword apKeyword, bool abActive = true)		0	0		fo4	
+ObjectReference	SetConveyorBeltVelocity	identical	native		None	float afLinVelX, float afLinVelY, float afLinVelZ	None SetConveyorBeltVelocity(float afLinVelX, float afLinVelY, float afLinVelZ)		0	0		fo4	
+ObjectReference	SetDebugTextBillboard	missing	native		None	bool abBillboard = true			0	0		stub	See GetDebugTextColor. Does nothing.
+ObjectReference	SetDebugTextColor	missing	native		None	int aiRed, int aiGreen, int aiBlue, int aiAlpha = 255			0	0		stub	See GetDebugTextColor. Does nothing.
+ObjectReference	SetDebugTextSize	missing	native		None	int aiFontSize			0	0		stub	See GetDebugTextColor. Does nothing.
+ObjectReference	SetDebugTextString	missing	native		None	string asText			0	0		stub	See GetDebugTextColor. Does nothing.
+ObjectReference	SetDestroyed	identical	native		None	bool abDestroyed = true	None SetDestroyed(bool abDestroyed = true)		7	5		fo4	
+ObjectReference	SetDirectAtTarget	identical	native		None	ObjectReference akTarget	None SetDirectAtTarget(ObjectReference akTarget)		0	0		fo4	
+ObjectReference	SetDoorInaccessible	missing	native		None	bool abInaccessible			4	3		stub	See IsDoorInaccessible. Does nothing.
+ObjectReference	SetFactionOwner	identical	native		None	Faction akFaction, bool abNoCrime = false	None SetFactionOwner(Faction akFaction, bool abNoCrime = false)		59	31		fo4	
+ObjectReference	SetHarvested	identical	native		None	bool abHarvested	None SetHarvested(bool abHarvested)		2	2		fo4	
+ObjectReference	SetLinkedRef	changed	native		None	ObjectReference akLinkedRef, Keyword apKeyword = NONE, bool abPromoteParentRefr = true	None SetLinkedRef(ObjectReference akLinkedRef, Keyword apKeyword = NONE)		229	81		papyrus	Fallout 4 SetLinkedRef; abPromoteParentRefr is ignored.
+ObjectReference	SetLockLevel	identical	native		None	int aiLockLevel	None SetLockLevel(int aiLockLevel)		142	69		fo4	
+ObjectReference	SetLocRefType	identical	native		None	Location akLoc, LocationRefType akRefType	None SetLocRefType(Location akLoc, LocationRefType akRefType)		1	1		fo4	
+ObjectReference	SetMapMarkerCategory	missing	native		None	int iCategory = 0			4	4		stub	Starfield map-marker categories have no Fallout 4 counterpart. Does nothing.
+ObjectReference	SetMapMarkerType	missing	native		None	int iType = 0			2	2		stub	Starfield's marker type numbers do not match Fallout 4's icon list. Does nothing.
+ObjectReference	SetMapMarkerUnexploredName	missing	native		None	Message aName			1	1		stub	Fallout 4 markers have one name. Does nothing.
+ObjectReference	SetMarkerAllowGravJump	missing	native		None	bool aAllowGravJump = true			1	1	space		
+ObjectReference	SetMarkerDiscovered	missing	native		None				4	4		papyrus	Fallout 4 AddToMap (shows the marker, no fast travel).
+ObjectReference	SetMarkerUndiscoveredVisibility	missing	native		None	int iVisibilityEnum = 0			2	2		stub	Fallout 4 has no undiscovered-visibility setting. Does nothing.
+ObjectReference	SetMarkerVisibleOnStarMap	missing	native		None	bool aVisible = true			36	24	space		
+ObjectReference	SetMotionType	identical	native		None	int aeMotionType, bool abImmediatelySimulate = true	None SetMotionType(int aeMotionType, bool abAllowActivate = true)		14	8		fo4	
+ObjectReference	SetNoFavorAllowed	identical	native		None	bool abNoFavor = true	None SetNoFavorAllowed(bool abNoFavor = true)		0	0		fo4	
+ObjectReference	SetOpen	identical	native		None	bool abOpen = true	None SetOpen(bool abOpen = true)		263	161		fo4	
+ObjectReference	SetOverrideName	missing	native		None	Message akText			43	17		fusion	Fusion:FO76.SetOverrideName.
+ObjectReference	SetPersistLoc	identical	native		None	Location akLoc	None SetPersistLoc(Location akLoc)		0	0		fo4	
+ObjectReference	SetPlayerHasTaken	identical	native		None	bool abTaken = true	None SetPlayerHasTaken(bool abTaken = true)		0	0		fo4	
+ObjectReference	SetPosition	identical	native		None	float afX, float afY, float afZ	None SetPosition(float afX, float afY, float afZ)		9	7		fo4	
+ObjectReference	SetRadioFrequency	identical	native		None	float afFrequency	None SetRadioFrequency(float afFrequency)		0	0		fo4	
+ObjectReference	SetRadioOn	identical	native		None	bool abOn = true	None SetRadioOn(bool abOn = true)		0	0		fo4	
+ObjectReference	SetRadioVolume	identical	native		None	float afVolume	None SetRadioVolume(float afVolume)		0	0		fo4	
+ObjectReference	SetRequiresScanning	missing	native		None	bool abRequiresScanning = true			17	10	resources		
+ObjectReference	SetScale	identical	native		None	float afScale	None SetScale(float afScale)		71	15		fo4	
+ObjectReference	SetScanned	missing	native		None	bool abValue = true			6	5	resources		
+ObjectReference	SetValue	identical	native		None	ActorValue akAV, float afValue	None SetValue(ActorValue akAV, float afValue)		1187	425		fo4	
+ObjectReference	SetWorkshopState	missing	native		bool	int aState			0	0	outposts		
+ObjectReference	ShowHangarMenu	missing	native		None	int aiMode = 0, Actor akVendor = None, SpaceshipReference akMenuTarget = None, bool abOpenToAvailableTab = false			14	9	ships		
+ObjectReference	ShowWorkshopBuilderMenu	missing	native		None				2	1	outposts		
+ObjectReference	ShowWorkshopTargetMenu	missing	native		None	bool abIncludeSameSystem = true, Keyword akSameSystemRequiredKeyword = None, bool abIncludeIntersystem = true, Keyword akIntersystemRequiredKeyword = None			2	2	outposts		
+ObjectReference	SplineTranslateTo	identical	native		None	float afX, float afY, float afZ, float afXAngle, float afYAngle, float afZAngle, float afTangentMagnitude, float afSpeed, float afMaxRotationSpeed = 0.0	None SplineTranslateTo(float afX, float afY, float afZ, float afXAngle, float afYAngle, float afZAngle, float afTangentMagnitude, float afSpeed, float afMaxRotationSpeed = 0.0)		1	1		fo4	
+ObjectReference	SplineTranslateToRef	identical	papyrus		None	ObjectReference arTarget, float afTangentMagnitude, float afSpeed, float afMaxRotationSpeed = 0.0	None SplineTranslateToRef(ObjectReference arTarget, float afTangentMagnitude, float afSpeed, float afMaxRotationSpeed = 0.0)		5	3		fo4	
+ObjectReference	SplineTranslateToRefNode	identical	native		None	ObjectReference arTarget, string arNodeName, float afTangentMagnitude, float afSpeed, float afMaxRotationSpeed = 0.0	None SplineTranslateToRefNode(ObjectReference arTarget, string arNodeName, float afTangentMagnitude, float afSpeed, float afMaxRotationSpeed = 0.0)		0	0		fo4	
+ObjectReference	StartSequence	missing	native		None	string aSequenceName, bool aAttach, float afWeight = 1.0			3	3		papyrus	Fallout 4 PlayGamebryoAnimation (NIF controller sequences); aAttach and afWeight are ignored.
+ObjectReference	StartSequenceOnReferences	missing	native	global	None	string aSequenceName, ObjectReference[] aRefs, bool aAttach			0	0		papyrus	StartSequence on each reference.
+ObjectReference	StartWorkshop	identical	native		None	bool abStart = true	None StartWorkshop(bool abStart = true)		0	0		fo4	
+ObjectReference	StopAllSequences	missing	native		None				0	0		stub	See StopSequence. Does nothing.
+ObjectReference	StopAllSequencesOnReferences	missing	native	global	None	ObjectReference[] aRefs			0	0		stub	See StopSequence. Does nothing.
+ObjectReference	StopSequence	missing	native		None	string aSequenceName			2	2		stub	Fallout 4 Papyrus cannot stop a Gamebryo sequence. Does nothing.
+ObjectReference	StopTranslation	identical	native		None		None StopTranslation()		2	2		fo4	
+ObjectReference	TranslateTo	identical	native		None	float afX, float afY, float afZ, float afXAngle, float afYAngle, float afZAngle, float afSpeed, float afMaxRotationSpeed = 0.0	None TranslateTo(float afX, float afY, float afZ, float afXAngle, float afYAngle, float afZAngle, float afSpeed, float afMaxRotationSpeed = 0.0)		6	3		fo4	
+ObjectReference	TranslateToRef	identical	papyrus		None	ObjectReference arTarget, float afSpeed, float afMaxRotationSpeed = 0.0	None TranslateToRef(ObjectReference arTarget, float afSpeed, float afMaxRotationSpeed = 0.0)		35	12		fo4	
+ObjectReference	TryToAddToFaction	missing	papyrus		bool	Faction akFaction		ReferenceAlias	3	3		papyrus	Adds the actor to the faction. False when this is not an actor.
+ObjectReference	TryToEvaluatePackage	missing	papyrus		bool			ReferenceAlias	4	4		papyrus	Makes the actor evaluate its packages. False when this is not an actor.
+ObjectReference	TryToKill	missing	papyrus		bool	ObjectReference akKiller		ReferenceAlias	3	3		papyrus	Kills the actor, or the actor in a ReferenceAlias. False when there is none.
+ObjectReference	TryToRemoveFromAllFactions	missing	papyrus		bool				1	1		papyrus	Removes the actor from all factions. False when this is not an actor.
+ObjectReference	TryToRemoveFromFaction	missing	papyrus		bool	Faction akFaction		ReferenceAlias	3	3		papyrus	Removes the actor from the faction. False when this is not an actor.
+ObjectReference	TryToSetEssential	missing	papyrus		bool	bool bSetEssential = True			2	2		papyrus	Sets or clears essential on the actor. False when this is not an actor.
+ObjectReference	TryToSetGhost	missing	papyrus		bool	bool bSetGhost = True			1	1		papyrus	Sets or clears ghost on the actor. False when this is not an actor.
+ObjectReference	TryToSetProtected	missing	papyrus		bool	bool bSetProtected = True			1	1		papyrus	Sets or clears protected on the actor. False when this is not an actor.
+ObjectReference	TryToStartCombat	missing	papyrus		bool	ObjectReference akTarget, bool abPreferredTarget = false			3	2		papyrus	Makes the actor start combat with akTarget. False when either is not an actor.
+ObjectReference	TryToStopCombat	missing	papyrus		bool			ReferenceAlias	3	3		papyrus	Stops the actor's combat. False when this is not an actor.
+ObjectReference	TryToStopCombatAlarm	missing	papyrus		bool				1	1		papyrus	Stops the combat alarm on the actor. False when this is not an actor.
+ObjectReference	UnassignCrew	missing	native		None	Actor aCrewMember			5	4		native	Removes the crew member from this ship or outpost. Needs a mod that provides this system; does nothing without one.
+ObjectReference	Unlock	identical	papyrus		None	bool abAsOwner = false	None Unlock(bool abAsOwner = false)		191	103		fo4	
+ObjectReference	WaitFor3DLoad	identical	native		bool		bool WaitFor3DLoad()		36	23		fo4	
+ObjectReference	WaitForAnimationEvent	identical	native		bool	string asEventName	bool WaitForAnimationEvent(string asEventName)		0	0		fo4	
+Package	GetOwningQuest	identical	native		Quest		Quest GetOwningQuest()		0	0		fo4	
+Package	GetTemplate	identical	native		Package		Package GetTemplate()		0	0		fo4	
+Planet	GetAtmosphereType	missing	native		Keyword				0	0	space		
+Planet	GetDayLength	missing	native		float				4	3	space		
+Planet	GetGravity	missing	native		float				0	0	space		
+Planet	GetKeywordTypeList	missing	native		Keyword[]	int aType			10	4	space		
+Planet	GetLocation	missing	native		Location			EncounterZone,LocationAlias	5	4	space		
+Planet	GetPressure	missing	native		float				0	0	space		
+Planet	GetSurveyPercent	missing	native		float				4	3	space		
+Planet	GetTemperature	missing	native		float				0	0	space		
+Planet	GetType	missing	native		Keyword			HeadPart	0	0	space		
+Planet	IsTraitKnown	missing	native		bool	Keyword aKeyword			8	4	space		
+Planet	SetTraitKnown	missing	native		None	Keyword aKeyword, bool abKnown = true			2	1	space		
+Potion	IsHostile	identical	native		bool		bool IsHostile()		0	0		fo4	
+Quest	CompleteAllObjectives	identical	native		None		None CompleteAllObjectives()		2	2		fo4	
+Quest	CompleteQuest	identical	native		None		None CompleteQuest()		57	21		fo4	
+Quest	FailAllObjectives	identical	native		None		None FailAllObjectives()		10	3		fo4	
+Quest	GetAlias	identical	native		Alias	int aiAliasID	Alias GetAlias(int aiAliasID)		0	0		fo4	
+Quest	GetCurrentStageID	identical	native		int		int GetCurrentStageID()		3	3		fo4	
+Quest	GetCurrentStageTargets	missing	native		ObjectReference[]				3	1		stub	Needs the quest-target list of the displayed objectives. Returns None.
+Quest	GetQuestStageDone	identical	papyrus	global	bool	QuestStage questStageToCheck	bool GetQuestStageDone(QuestStage questStageToCheck) Global		0	0		fo4	
+Quest	GetQuestTimeRemaining	missing	native		float				0	0		native	Game hours left on the timer, 0.0 without one.
+Quest	GetStage	identical	papyrus		int		int GetStage()		42	25		fo4	
+Quest	GetStageDone	identical	papyrus		bool	int aiStage	bool GetStageDone(int aiStage)		1040	379		fo4	
+Quest	HasObjective	identical	native		bool	int aiObjective	bool HasObjective(int aiObjective)		0	0		fo4	
+Quest	IsActive	identical	native		bool		bool IsActive()		2	2		fo4	
+Quest	IsCompleted	identical	native		bool		bool IsCompleted()		58	26		fo4	
+Quest	IsObjectiveCompleted	identical	native		bool	int aiObjective	bool IsObjectiveCompleted(int aiObjective)		5	2		fo4	
+Quest	IsObjectiveDisplayed	identical	native		bool	int aiObjective	bool IsObjectiveDisplayed(int aiObjective)		27	10		fo4	
+Quest	IsObjectiveFailed	identical	native		bool	int aiObjective	bool IsObjectiveFailed(int aiObjective)		1	1		fo4	
+Quest	IsQuestTimerPaused	missing	native		bool				0	0		native	True while the timer is paused.
+Quest	IsRunning	identical	native		bool		bool IsRunning()		296	142		fo4	
+Quest	IsStageDone	identical	native		bool	int aiStage	bool IsStageDone(int aiStage)		3	3		fo4	
+Quest	IsStarting	identical	native		bool		bool IsStarting()		6	6		fo4	
+Quest	IsStopped	identical	native		bool		bool IsStopped()		1	1		fo4	
+Quest	IsStopping	identical	native		bool		bool IsStopping()		0	0		fo4	
+Quest	ModObjectiveGlobal	identical	papyrus		bool	float afModValue, GlobalVariable aModGlobal, int aiObjectiveID = -1, float afTargetValue = -1.0, bool abCountingUp = true, bool abCompleteObjective = true, bool abRedisplayObjective = true, bool abAllowRollbackObjective = false	bool ModObjectiveGlobal(float afModValue, GlobalVariable aModGlobal, int aiObjectiveID = -1, float afTargetValue = -1.0, bool abCountingUp = true, bool abCompleteObjective = true, bool abRedisplayObjective = true, bool abAllowRollbackObjective = false)		16	13		fo4	
+Quest	ModQuestTimer	missing	native		None	float afModValue			0	0		native	Adds afModValue game hours (negative shortens) and calls OnQuestTimerMod(2).
+Quest	PauseQuestTimer	missing	native		None	bool abPause = true			0	0		native	Pauses (abPause) or resumes the timer; calls OnQuestTimerPause(2) / OnQuestTimerResume(2) when the state changes.
+Quest	RemoveRequestedPCMQuestLocations	missing	native		None				1	1	other		
+Quest	Reset	identical	native		None		None Reset()		8	7		fo4	
+Quest	SetActive	identical	native		None	bool abActive = true	None SetActive(bool abActive = true)		10	9		fo4	
+Quest	SetAllStages	identical	papyrus		None	int lastStage	None SetAllStages(int lastStage)		0	0		fo4	
+Quest	SetCurrentStageID	identical	native		bool	int aiStageID	bool SetCurrentStageID(int aiStageID)		1	1		fo4	
+Quest	SetObjectiveActive	missing	papyrus		None	int aiObjective, bool abForceRedisplay = true			2	2		papyrus	Displays the objective again, no longer failed or completed.
+Quest	SetObjectiveCompleted	identical	native		None	int aiObjective, bool abCompleted = true	None SetObjectiveCompleted(int aiObjective, bool abCompleted = true)		75	26		fo4	
+Quest	SetObjectiveDisplayed	identical	native		None	int aiObjective, bool abDisplayed = true, bool abForce = false	None SetObjectiveDisplayed(int aiObjective, bool abDisplayed = true, bool abForce = false)		136	47		fo4	
+Quest	SetObjectiveDisplayedAtTop	missing	native		None	int aiObjective			5	4		stub	Fallout 4 orders objectives itself. Does nothing.
+Quest	SetObjectiveFailed	identical	native		None	int aiObjective, bool abFailed = true	None SetObjectiveFailed(int aiObjective, bool abFailed = true)		7	5		fo4	
+Quest	SetObjectiveFailedIfNotCompleted	missing	papyrus		None	int aiObjective			0	0		papyrus	Fails the objective unless it is completed.
+Quest	SetObjectiveSkipped	identical	papyrus		None	int aiObjectiveID	None SetObjectiveSkipped(int aiObjectiveID)		21	6		fo4	
+Quest	SetQuestStage	identical	papyrus	global	None	QuestStage questStageToSet	None SetQuestStage(QuestStage questStageToSet) Global		0	0		fo4	
+Quest	SetStage	identical	papyrus		bool	int aiStage	bool SetStage(int aiStage)		2503	923		fo4	
+Quest	SetStageNoWait	missing	native		None	int aiStage			58	30		papyrus	SetStage through CallFunctionNoWait (returns at once; the stage runs on its own stack).
+Quest	Start	identical	native		bool		bool Start()		383	217		fo4	
+Quest	StartNoWait	missing	native		bool				0	0		papyrus	Start through CallFunctionNoWait; True when the quest exists (not whether it started).
+Quest	StartQuestTimer	missing	native		None	float afTimeInHours = -1.0			3	1		native	Starts (or restarts) the quest timer for afTimeInHours game hours and calls OnQuestTimerStart(2) on the quest's scripts; -1 (Starfield's time stored on the quest) does nothing, Fallout 4 quests store none. Co-saved.
+Quest	Stop	identical	native		None		None Stop()		254	132		fo4	
+Quest	StopQuestTimer	missing	native		None				2	1		native	Stops the timer and calls OnQuestTimerEnd(2). At expiry the poller calls OnQuestTimerEnd(0).
+Quest	UpdateCurrentInstanceGlobal	identical	native		bool	GlobalVariable aUpdateGlobal	bool UpdateCurrentInstanceGlobal(GlobalVariable aUpdateGlobal)		74	39		fo4	
+RefCollectionAlias	AddArray	identical	papyrus		None	ObjectReference[] refArrayToAdd	None AddArray(ObjectReference[] refArrayToAdd)		8	5		fo4	
+RefCollectionAlias	AddRef	identical	native		None	ObjectReference akNewRef	None AddRef(ObjectReference akNewRef)		283	90		fo4	
+RefCollectionAlias	AddRefCollection	identical	papyrus		None	RefCollectionAlias refCollectionAliasToAdd	None AddRefCollection(RefCollectionAlias refCollectionAliasToAdd)		84	16		fo4	
+RefCollectionAlias	AddToFaction	identical	papyrus		None	faction akFaction	None AddToFaction(faction akFaction)		71	48		fo4	
+RefCollectionAlias	BlockActivation	identical	papyrus		None	bool abBlocked = True, bool abHideActivateText = false	None BlockActivation(bool abBlocked = True, bool abHideActivateText = false)		9	5		fo4	
+RefCollectionAlias	DisableAll	identical	papyrus		None	bool bFadeOut = false	None DisableAll(bool bFadeOut = false)		108	45		fo4	
+RefCollectionAlias	EnableAll	identical	papyrus		None	bool bFadeIn = false	None EnableAll(bool bFadeIn = false)		124	62		fo4	
+RefCollectionAlias	EvaluateAll	identical	papyrus		None		None EvaluateAll()		95	40		fo4	
+RefCollectionAlias	Find	identical	native		int	ObjectReference akFindRef	int Find(ObjectReference akFindRef)		53	21		fo4	
+RefCollectionAlias	GetActorArray	missing	native		Actor[]				23	16		papyrus	Every actor in the collection (non-actors skipped).
+RefCollectionAlias	GetActorAt	identical	papyrus		Actor	int aiIndex	Actor GetActorAt(int aiIndex)		9	6		fo4	
+RefCollectionAlias	GetArray	missing	native		ObjectReference[]				339	58		papyrus	Every reference in the collection (GetAt over GetCount; Papyrus arrays hold at most 128).
+RefCollectionAlias	GetAt	identical	native		ObjectReference	int aiIndex	ObjectReference GetAt(int aiIndex)		273	106		fo4	
+RefCollectionAlias	GetCount	identical	native		int		int GetCount()		343	137		fo4	
+RefCollectionAlias	GetCountAliveAnd3DLoaded	missing	papyrus		int				1	1		papyrus	How many references are loaded and not dead actors.
+RefCollectionAlias	GetCountDead	missing	papyrus		int				3	3		papyrus	How many of the collection's actors are dead.
+RefCollectionAlias	GetCountDeadOr3DUnloaded	missing	papyrus		int				2	1		papyrus	How many references are unloaded or dead actors.
+RefCollectionAlias	GetCountDisabled	missing	papyrus		int				1	1		papyrus	How many references of the collection are disabled.
+RefCollectionAlias	GetFirstOwnedObject	identical	papyrus		ObjectReference	Actor actorOwner	ObjectReference GetFirstOwnedObject(Actor actorOwner)		0	0		fo4	
+RefCollectionAlias	GetRandom	missing	papyrus		ObjectReference				0	0		papyrus	A random reference of the collection, None when it is empty.
+RefCollectionAlias	GetRandomObjects	missing	papyrus		ObjectReference[]	int aiNumberToGet = 0			0	0		papyrus	aiNumberToGet distinct random references (fewer when the collection is smaller).
+RefCollectionAlias	GetShipAt	missing	papyrus		SpaceshipReference	int aiIndex			8	4	ships		
+RefCollectionAlias	HasDetectionLOS	missing	papyrus		bool	Actor actorTarget		Actor	0	0		papyrus	True when any actor in the collection has detection line of sight to actorTarget.
+RefCollectionAlias	IsDetectedBy	missing	papyrus		bool	Actor detectionTarget		Actor	0	0		papyrus	True when any actor in the collection detects detectionTarget.
+RefCollectionAlias	IsOwnedObjectInList	identical	papyrus		bool	Actor actorOwner	bool IsOwnedObjectInList(Actor actorOwner)		0	0		fo4	
+RefCollectionAlias	KillAll	changed	papyrus		None	ObjectReference akKiller = NONE	None KillAll(actor akKiller = NONE)		26	14		papyrus	TryToKill on each reference; the killer may be any reference.
+RefCollectionAlias	LinkCollectionTo	identical	papyrus		bool	RefCollectionAlias LinkedRefCollectionAlias, keyword LinkKeyword = none, bool WrapLinks = false	bool LinkCollectionTo(RefCollectionAlias LinkedRefCollectionAlias, keyword LinkKeyword = none, bool WrapLinks = false)		0	0		fo4	
+RefCollectionAlias	Lock	missing	papyrus		None	bool abLock = true, bool abAsOwner = false, bool abTraverseLinkedLockables = true		ObjectReference	6	3		papyrus	See ObjectReference.Lock (one ScriptObject function serves both).
+RefCollectionAlias	MoveAllTo	identical	papyrus		None	ObjectReference akTarget	None MoveAllTo(ObjectReference akTarget)		2	2		fo4	
+RefCollectionAlias	MoveAllToPackageLocation	missing	papyrus		None				0	0		papyrus	Moves every actor of the collection to its package location.
+RefCollectionAlias	RemoveAll	identical	native		None		None RemoveAll()		46	19		fo4	
+RefCollectionAlias	RemoveDisabled	missing	papyrus		int				1	1		papyrus	Takes the disabled references out of the collection and returns how many there were.
+RefCollectionAlias	RemoveFromAllFactions	identical	papyrus		None		None RemoveFromAllFactions()		10	10		fo4	
+RefCollectionAlias	RemoveFromFaction	identical	papyrus		None	faction akFaction	None RemoveFromFaction(faction akFaction)		60	30		fo4	
+RefCollectionAlias	RemoveRef	identical	native		None	ObjectReference akRemoveRef	None RemoveRef(ObjectReference akRemoveRef)		218	90		fo4	
+RefCollectionAlias	RemoveRefCollection	missing	papyrus		None	RefCollectionAlias refCollectionAliasToRemove			20	1		papyrus	Removes the other collection's references from this one.
+RefCollectionAlias	ResetAll	identical	papyrus		None		None ResetAll()		27	10		fo4	
+RefCollectionAlias	SetEssential	identical	papyrus		None	bool bSetEssential = true	None SetEssential(bool bSetEssential = true)		2	1		fo4	
+RefCollectionAlias	SetGhost	missing	papyrus		None	bool bSetGhost = True		Actor	4	2		papyrus	TryToSetGhost on each reference.
+RefCollectionAlias	SetOpen	missing	papyrus		None	bool abOpen = true		DN017_PrototypeLabDoorScript,DN070_TreasureDoorScript,DN084_AssaultronDoorScript,DN133CastleSpeakerControllerScript,DN136_DeconArchScript,Default2StateActivator,ObjectReference,TwoStateWithGlobalActivator,dn133_SecurityDoorScript	13	5		papyrus	Opens or closes every reference of the collection.
+RefCollectionAlias	SetProtected	identical	papyrus		None	bool bSetProtected = true	None SetProtected(bool bSetProtected = true)		0	0		fo4	
+RefCollectionAlias	SetUnconscious	missing	papyrus		None	bool abUnconscious = true		Actor	4	3		papyrus	Sets or clears unconscious on every actor of the collection.
+RefCollectionAlias	SetValue	identical	papyrus		None	ActorValue akActorValue, float fValue	None SetValue(ActorValue akActorValue, float fValue)		55	35		fo4	
+RefCollectionAlias	StartCombatAll	changed	papyrus		None	ObjectReference akCombatTarget	None StartCombatAll(actor akCombatTarget)		46	33		papyrus	TryToStartCombat on each reference; the target may be any reference.
+RefCollectionAlias	StopCombat	missing	papyrus		None			Actor	10	4		papyrus	TryToStopCombat on each reference.
+RefCollectionAlias	StopCombatAlarm	missing	papyrus		None			Actor	1	1		papyrus	TryToStopCombatAlarm on each reference.
+ReferenceAlias	ApplyToRef	identical	native		None	ObjectReference akRef	None ApplyToRef(ObjectReference akRef)		3	3		fo4	
+ReferenceAlias	Clear	identical	native		None		None Clear()		156	74		fo4	
+ReferenceAlias	ClearAndRefillAlias	missing	papyrus		None				12	5		stub	See LocationAlias.ClearAndRefillAlias.
+ReferenceAlias	ForceRefIfEmpty	identical	papyrus		bool	ObjectReference akNewRef	bool ForceRefIfEmpty(ObjectReference akNewRef)		3	1		fo4	
+ReferenceAlias	ForceRefTo	identical	native		None	ObjectReference akNewRef	None ForceRefTo(ObjectReference akNewRef)		457	172		fo4	
+ReferenceAlias	GetActorRef	identical	papyrus		Actor		Actor GetActorRef()		4107	606		fo4	
+ReferenceAlias	GetActorReference	identical	papyrus		Actor		Actor GetActorReference()		165	49		fo4	
+ReferenceAlias	GetRef	identical	papyrus		ObjectReference		ObjectReference GetRef()		5992	925		fo4	
+ReferenceAlias	GetReference	identical	native		ObjectReference		ObjectReference GetReference()		268	74		fo4	
+ReferenceAlias	GetShipRef	missing	papyrus		SpaceshipReference				680	184	ships		
+ReferenceAlias	GetShipReference	missing	papyrus		SpaceshipReference				93	35	ships		
+ReferenceAlias	RemoveFromRef	identical	native		None	ObjectReference akRef	None RemoveFromRef(ObjectReference akRef)		1	1		fo4	
+ReferenceAlias	TryIsLocked	missing	papyrus		bool				2	1		papyrus	True when the alias's reference is locked. False when the alias is empty.
+ReferenceAlias	TryToAddToFaction	identical	papyrus		bool	Faction FactionToAddTo	bool TryToAddToFaction(Faction FactionToAddTo)		3	3		fo4	
+ReferenceAlias	TryToClear	identical	papyrus		bool		bool TryToClear()		0	0		fo4	
+ReferenceAlias	TryToDelete	missing	papyrus		bool				3	3		papyrus	Deletes the alias's reference. False when the alias is empty.
+ReferenceAlias	TryToDisable	identical	papyrus		bool		bool TryToDisable()		104	28		fo4	
+ReferenceAlias	TryToDisableNoWait	identical	papyrus		bool		bool TryToDisableNoWait()		27	3		fo4	
+ReferenceAlias	TryToEnable	identical	papyrus		bool		bool TryToEnable()		166	59		fo4	
+ReferenceAlias	TryToEnableNoWait	identical	papyrus		bool		bool TryToEnableNoWait()		9	5		fo4	
+ReferenceAlias	TryToEvaluatePackage	identical	papyrus		bool		bool TryToEvaluatePackage()		68	15		fo4	
+ReferenceAlias	TryToGetActorValue	identical	papyrus		float	ActorValue ActorValueToGet	float TryToGetActorValue(ActorValue ActorValueToGet)		0	0		fo4	
+ReferenceAlias	TryToGetCrimeFaction	missing	papyrus		Faction				5	2		papyrus	The crime faction of the alias's actor, None when there is no actor.
+ReferenceAlias	TryToGetCurrentLocation	missing	papyrus		location				26	25		papyrus	The location the alias's reference is in, None when the alias is empty.
+ReferenceAlias	TryToGetValue	identical	papyrus		float	ActorValue akAV	float TryToGetValue(ActorValue akAV)		1	1		fo4	
+ReferenceAlias	TryToInstantDock	missing	papyrus		bool	ReferenceAlias akTarget			2	2	ships		
+ReferenceAlias	TryToKill	changed	papyrus		bool	ObjectReference akKiller = NONE	bool TryToKill()		6	5		papyrus	See ObjectReference.TryToKill (one ScriptObject function serves both).
+ReferenceAlias	TryToMoveNear	missing	papyrus		bool	ObjectReference akTarget, int positionVal = 0, int distanceVal = 0, int facingVal = 0			0	0		papyrus	MoveNear for the alias's reference. False when the alias is empty or akTarget is None.
+ReferenceAlias	TryToMoveTo	identical	papyrus		bool	ObjectReference RefToMoveTo	bool TryToMoveTo(ObjectReference RefToMoveTo)		39	11		fo4	
+ReferenceAlias	TryToPlayerPayFine	missing	papyrus		None	bool abRemoveStolenItems = true, bool abGoToJail = true			2	2		papyrus	The player pays the fine of the alias's crime faction. Does nothing when there is none.
+ReferenceAlias	TryToRemoveFromFaction	identical	papyrus		bool	Faction FactionToRemoveFrom	bool TryToRemoveFromFaction(Faction FactionToRemoveFrom)		4	4		fo4	
+ReferenceAlias	TryToReset	identical	papyrus		bool		bool TryToReset()		11	4		fo4	
+ReferenceAlias	TryToSendPlayerToJail	missing	papyrus		None	bool abRemoveInventory = true, bool abRealJail = false			1	1		papyrus	Sends the player to jail for the alias's crime faction. Does nothing when there is none.
+ReferenceAlias	TryToSendSmugglingAlarm	missing	papyrus		None				2	2	other		
+ReferenceAlias	TryToSetActorValue	identical	papyrus		bool	ActorValue ValueToSet, float afValue	bool TryToSetActorValue(ActorValue ValueToSet, float afValue)		0	0		fo4	
+ReferenceAlias	TryToSetPlayerResistingArrest	missing	papyrus		None				1	1		papyrus	The alias's actor treats the player as resisting arrest. Does nothing when there is no actor.
+ReferenceAlias	TryToSetValue	identical	papyrus		bool	ActorValue akAV, float afValue	bool TryToSetValue(ActorValue akAV, float afValue)		10	8		fo4	
+ReferenceAlias	TryToStopCombat	identical	papyrus		bool		bool TryToStopCombat()		2	2		fo4	
+ResearchProject	Complete	missing	native		None				1	1	resources		
+Resource	GetCreatedObject	missing	native		Form			ConstructibleObject	1	1	resources		
+Scene	ForceStart	identical	native		None		None ForceStart()		0	0		fo4	
+Scene	GetOwningQuest	identical	native		Quest		Quest GetOwningQuest()		2	2		fo4	
+Scene	IsActionComplete	identical	native		bool	int aiActionID	bool IsActionComplete(int aiActionID)		0	0		fo4	
+Scene	IsPlaying	identical	native		bool		bool IsPlaying()		53	37		fo4	
+Scene	Pause	identical	native		None	bool abPause	None Pause(bool abPause)		0	0		fo4	
+Scene	Start	identical	native		None		None Start()		1377	485		fo4	
+Scene	Stop	identical	native		None		None Stop()		397	136		fo4	
+ScriptObject	AddInventoryEventFilter	identical	native		None	Form akFilter	None AddInventoryEventFilter(Form akFilter)		42	39		fo4	
+ScriptObject	CallFunction	identical	native		Var	string asFuncName, Var[] aParams	Var CallFunction(string asFuncName, Var[] aParams)		13	4		fo4	
+ScriptObject	CallFunctionNoWait	identical	native		None	string asFuncName, Var[] aParams	None CallFunctionNoWait(string asFuncName, Var[] aParams)		45	15		fo4	
+ScriptObject	CancelTimer	identical	native		None	int aiTimerID = 0	None CancelTimer(int aiTimerID = 0)		37	26		fo4	
+ScriptObject	CancelTimerGameTime	identical	native		None	int aiTimerID = 0	None CancelTimerGameTime(int aiTimerID = 0)		14	10		fo4	
+ScriptObject	CastAs	identical	native		ScriptObject	string asScriptName	ScriptObject CastAs(string asScriptName)		3	1		fo4	
+ScriptObject	GetPropertyValue	identical	native		Var	string asPropertyName	Var GetPropertyValue(string asPropertyName)		0	0		fo4	
+ScriptObject	GetState	identical	papyrus		string		string GetState()		16	8		fo4	
+ScriptObject	GotoState	identical	papyrus		None	string asNewState	None GotoState(string asNewState)		355	145		fo4	
+ScriptObject	IsBoundGameObjectAvailable	identical	native		bool		bool IsBoundGameObjectAvailable()		3	3		fo4	
+ScriptObject	PauseTimer	missing	native		None	int aiTimerID, bool abPause = true			2	1		papyrus	Pauses (cancels, keeping its seconds left) or resumes (restarts with them) the script's real-time timer; nothing happens without one, or when it already is in that state. Paused timers are co-saved.
+ScriptObject	PauseTimerGameTime	missing	native		None	int aiTimerID, bool abPause = true			0	0		pending	Fusion:FO76 lane (pending there: needs the VM timer table).
+ScriptObject	RegisterForActorValueChangedEvent	missing	native		None	ObjectReference akObjRef, ActorValue akActorValue			5	4		papyrus	Calls akSelf's Function OnActorValueChanged(ObjectReference akObjRef, ActorValue akActorValue) whenever the value changes (polled 4x a second; kept across saves).
+ScriptObject	RegisterForActorValueGreaterThanEvent	missing	native		None	ObjectReference akObjRef, ActorValue akActorValue, float afCompareValue			5	2		papyrus	Calls akSelf's Function OnActorValueGreaterThan(ObjectReference akObjRef, ActorValue akActorValue) once, when the value changes to above afCompareValue (re-register to keep receiving it).
+ScriptObject	RegisterForActorValueLessThanEvent	missing	native		None	ObjectReference akObjRef, ActorValue akActorValue, float afCompareValue			50	20		papyrus	Calls akSelf's Function OnActorValueLessThan(ObjectReference akObjRef, ActorValue akActorValue) once, when the value changes to below afCompareValue (re-register to keep receiving it).
+ScriptObject	RegisterForAffinityEvent	missing	native		None	AffinityEvent akAffinityEvent			0	0	other		
+ScriptObject	RegisterForAnimationEvent	identical	native		bool	ObjectReference akSender, string asEventName	bool RegisterForAnimationEvent(ObjectReference akSender, string asEventName)		16	10		fo4	
+ScriptObject	RegisterForChallengeEvents	missing	native		None				1	1	other		
+ScriptObject	RegisterForCustomEvent	identical	native		None	ScriptObject akSender, CustomEventName asEventName	None RegisterForCustomEvent(ScriptObject akSender, CustomEventName asEventName)		85	52		fo4	
+ScriptObject	RegisterForDetectionLOSGain	identical	native		None	Actor akViewer, ObjectReference akTarget	None RegisterForDetectionLOSGain(Actor akViewer, ObjectReference akTarget)		3	2		fo4	
+ScriptObject	RegisterForDetectionLOSLost	identical	native		None	Actor akViewer, ObjectReference akTarget	None RegisterForDetectionLOSLost(Actor akViewer, ObjectReference akTarget)		1	1		fo4	
+ScriptObject	RegisterForDirectLOSGain	identical	native		None	ObjectReference akViewer, ObjectReference akTarget, string asViewerNode = "", string asTargetNode = ""	None RegisterForDirectLOSGain(ObjectReference akViewer, ObjectReference akTarget, string asViewerNode = "", string asTargetNode = "")		3	2		fo4	
+ScriptObject	RegisterForDirectLOSLost	identical	native		None	ObjectReference akViewer, ObjectReference akTarget, string asViewerNode = "", string asTargetNode = ""	None RegisterForDirectLOSLost(ObjectReference akViewer, ObjectReference akTarget, string asViewerNode = "", string asTargetNode = "")		0	0		fo4	
+ScriptObject	RegisterForDistanceGreaterThanEvent	changed	native		None	ScriptObject akObj1, ScriptObject akObj2, float afDistance, int aiEventID = 0	None RegisterForDistanceGreaterThanEvent(ScriptObject akObj1, ScriptObject akObj2, float afDistance)		6	4		fo4	Fallout 4's ScriptObject owns the name; Starfield's aiEventID (several registrations per pair) is dropped, call FO4's.
+ScriptObject	RegisterForDistanceLessThanEvent	changed	native		None	ScriptObject akObj1, ScriptObject akObj2, float afDistance, int aiEventID = 0	None RegisterForDistanceLessThanEvent(ScriptObject akObj1, ScriptObject akObj2, float afDistance)		50	26		fo4	Fallout 4's ScriptObject owns the name; call FO4's without aiEventID.
+ScriptObject	RegisterForGameplayOptionChangedEvent	missing	native		None				0	0	other		
+ScriptObject	RegisterForHitEvent	identical	native		None	ScriptObject akTarget, ScriptObject akAggressorFilter = None, Form akSourceFilter = None, Form akProjectileFilter = None, int aiPowerFilter = -1, int aiSneakFilter = -1, int aiBashFilter = -1, int aiBlockFilter = -1, bool abMatch = true	None RegisterForHitEvent(ScriptObject akTarget, ScriptObject akAggressorFilter = None, Form akSourceFilter = None, Form akProjectileFilter = None, int aiPowerFilter = -1, int aiSneakFilter = -1, int aiBashFilter = -1, int aiBlockFilter = -1, bool abMatch = true)		102	59		fo4	
+ScriptObject	RegisterForHitEventAggressorFactionArray	missing	papyrus		None	ScriptObject akTarget, Faction[] akAggressorFilterFactionArray, Form akSourceFilter = None, Form akProjectileFilter = None, int aiPowerFilter = -1, int aiSneakFilter = -1, int aiBashFilter = -1, int aiBlockFilter = -1, bool abMatch = true			4	4		papyrus	One FO4 RegisterForHitEvent per faction.
+ScriptObject	RegisterForHitEventAggressorRefAliasArray	missing	papyrus		None	ScriptObject akTarget, ReferenceAlias[] akAggressorFilterRefAliasArray, Form akSourceFilter = None, Form akProjectileFilter = None, int aiPowerFilter = -1, int aiSneakFilter = -1, int aiBashFilter = -1, int aiBlockFilter = -1, bool abMatch = true			4	4		papyrus	One FO4 RegisterForHitEvent per alias.
+ScriptObject	RegisterForHitEventAggressorRefArray	missing	papyrus		None	ScriptObject akTarget, ObjectReference[] akAggressorFilterRefArray, Form akSourceFilter = None, Form akProjectileFilter = None, int aiPowerFilter = -1, int aiSneakFilter = -1, int aiBashFilter = -1, int aiBlockFilter = -1, bool abMatch = true			4	4		papyrus	One FO4 RegisterForHitEvent per reference.
+ScriptObject	RegisterForMagicEffectApplyEvent	identical	native		None	ScriptObject akTarget, ScriptObject akCasterFilter = None, Form akEffectFilter = None, bool abMatch = true	None RegisterForMagicEffectApplyEvent(ScriptObject akTarget, ScriptObject akCasterFilter = None, Form akEffectFilter = None, bool abMatch = true)		9	5		fo4	
+ScriptObject	RegisterForMenuOpenCloseEvent	identical	native		None	string asMenuName	None RegisterForMenuOpenCloseEvent(string asMenuName)		42	18		fo4	
+ScriptObject	RegisterForPlanetSiteSelectEvent	missing	native		None				0	0	space		
+ScriptObject	RegisterForPlayerSleep	identical	native		None		None RegisterForPlayerSleep()		2	2		fo4	
+ScriptObject	RegisterForPlayerTeleport	identical	native		None		None RegisterForPlayerTeleport()		3	2		fo4	
+ScriptObject	RegisterForPlayerWait	identical	native		None		None RegisterForPlayerWait()		0	0		fo4	
+ScriptObject	RegisterForRadiationDamageEvent	identical	native		None	ScriptObject akTarget	None RegisterForRadiationDamageEvent(ScriptObject akTarget)		0	0		fo4	
+ScriptObject	RegisterForRemoteEvent	identical	native		bool	ScriptObject akEventSource, ScriptEventName asEventName	bool RegisterForRemoteEvent(ScriptObject akEventSource, ScriptEventName asEventName)		478	172		fo4	
+ScriptObject	RegisterForStarmapTargetSelectEvent	missing	native		None				0	0	space		
+ScriptObject	RegisterForTrackedStatsEvent	identical	native		None	string asStat, int aiThreshold	None RegisterForTrackedStatsEvent(string asStat, int aiThreshold)		8	2		fo4	
+ScriptObject	RegisterForTutorialEvent	identical	native		None	String asEventName	None RegisterForTutorialEvent(String asEventName)		4	2		fo4	
+ScriptObject	RemoveAllInventoryEventFilters	identical	native		None		None RemoveAllInventoryEventFilters()		7	6		fo4	
+ScriptObject	RemoveInventoryEventFilter	identical	native		None	Form akFilter	None RemoveInventoryEventFilter(Form akFilter)		10	9		fo4	
+ScriptObject	SendCustomEvent	identical	native		None	CustomEventName asEvent, Var[] akArgs = None	None SendCustomEvent(CustomEventName asEvent, Var[] akArgs = None)		58	31		fo4	
+ScriptObject	SetPropertyValue	identical	native		None	string asPropertyName, Var aValue	None SetPropertyValue(string asPropertyName, Var aValue)		0	0		fo4	
+ScriptObject	SetPropertyValueNoWait	identical	native		None	string asPropertyName, Var aValue	None SetPropertyValueNoWait(string asPropertyName, Var aValue)		0	0		fo4	
+ScriptObject	StartTimer	identical	native		None	float afInterval, int aiTimerID = 0	None StartTimer(float afInterval, int aiTimerID = 0)		271	136		fo4	
+ScriptObject	StartTimerGameTime	identical	native		None	float afInterval, int aiTimerID = 0	None StartTimerGameTime(float afInterval, int aiTimerID = 0)		39	30		fo4	
+ScriptObject	UnregisterForActorValueChangedEvent	missing	native		None	ObjectReference akObjRef, ActorValue akActorValue			1	1		papyrus	Removes that registration.
+ScriptObject	UnregisterForActorValueGreaterThanEvent	missing	native		None	ObjectReference akObjRef, ActorValue akActorValue, float afCompareValue			0	0		papyrus	Removes that registration (same compare value).
+ScriptObject	UnregisterForActorValueLessThanEvent	missing	native		None	ObjectReference akObjRef, ActorValue akActorValue, float afCompareValue			5	4		papyrus	Removes that registration (same compare value).
+ScriptObject	UnregisterForAffinityEvent	missing	native		None	AffinityEvent akAffinityEvent			0	0	other		
+ScriptObject	UnregisterForAllActorValueEvents	missing	native		None				0	0		papyrus	Removes every actor-value registration of akSelf.
+ScriptObject	UnregisterForAllAffinityEvents	missing	native		None				0	0	other		
+ScriptObject	UnregisterForAllCustomEvents	identical	native		None		None UnregisterForAllCustomEvents()		1	1		fo4	
+ScriptObject	UnregisterForAllEvents	identical	native		None		None UnregisterForAllEvents()		10	9		fo4	
+ScriptObject	UnregisterForAllHitEvents	identical	native		None	ScriptObject akTarget = None	None UnregisterForAllHitEvents(ScriptObject akTarget = None)		32	25		fo4	
+ScriptObject	UnregisterForAllMagicEffectApplyEvents	identical	native		None	ScriptObject akTarget = None	None UnregisterForAllMagicEffectApplyEvents(ScriptObject akTarget = None)		0	0		fo4	
+ScriptObject	UnregisterForAllMenuOpenCloseEvents	identical	native		None		None UnregisterForAllMenuOpenCloseEvents()		0	0		fo4	
+ScriptObject	UnregisterForAllRadiationDamageEvents	identical	native		None		None UnregisterForAllRadiationDamageEvents()		0	0		fo4	
+ScriptObject	UnregisterForAllRemoteEvents	identical	native		None		None UnregisterForAllRemoteEvents()		2	2		fo4	
+ScriptObject	UnregisterForAllTrackedStatsEvents	identical	native		None		None UnregisterForAllTrackedStatsEvents()		0	0		fo4	
+ScriptObject	UnregisterForAnimationEvent	identical	native		None	ObjectReference akSender, string asEventName	None UnregisterForAnimationEvent(ObjectReference akSender, string asEventName)		8	7		fo4	
+ScriptObject	UnregisterForChallengeEvents	missing	native		None				0	0	other		
+ScriptObject	UnregisterForCustomEvent	identical	native		None	ScriptObject akSender, CustomEventName asEventName	None UnregisterForCustomEvent(ScriptObject akSender, CustomEventName asEventName)		16	13		fo4	
+ScriptObject	UnregisterForDistanceEvents	changed	native		None	ScriptObject akObj1, ScriptObject akObj2, int aiEventID = -1	None UnregisterForDistanceEvents(ScriptObject akObj1, ScriptObject akObj2)		14	11		fo4	Fallout 4's ScriptObject owns the name; call FO4's without aiEventID.
+ScriptObject	UnregisterForGameplayOptionChangedEvent	missing	native		None				0	0	other		
+ScriptObject	UnregisterForHitEvent	identical	native		None	ScriptObject akTarget, ScriptObject akAggressorFilter = None, Form akSourceFilter = None, Form akProjectileFilter = None, int aiPowerFilter = -1, int aiSneakFilter = -1, int aiBashFilter = -1, int aiBlockFilter = -1, bool abMatch = true	None UnregisterForHitEvent(ScriptObject akTarget, ScriptObject akAggressorFilter = None, Form akSourceFilter = None, Form akProjectileFilter = None, int aiPowerFilter = -1, int aiSneakFilter = -1, int aiBashFilter = -1, int aiBlockFilter = -1, bool abMatch = true)		8	7		fo4	
+ScriptObject	UnregisterForLOS	identical	native		None	ObjectReference akViewer, ObjectReference akTarget	None UnregisterForLOS(ObjectReference akViewer, ObjectReference akTarget)		1	1		fo4	
+ScriptObject	UnregisterForMagicEffectApplyEvent	identical	native		None	ScriptObject akTarget, ScriptObject akCasterFilter = None, Form akEffectFilter = None, bool abMatch = true	None UnregisterForMagicEffectApplyEvent(ScriptObject akTarget, ScriptObject akCasterFilter = None, Form akEffectFilter = None, bool abMatch = true)		0	0		fo4	
+ScriptObject	UnregisterForMenuOpenCloseEvent	identical	native		None	string asMenuName	None UnregisterForMenuOpenCloseEvent(string asMenuName)		38	15		fo4	
+ScriptObject	UnregisterForPlanetSiteSelectEvent	missing	native		None				0	0	space		
+ScriptObject	UnregisterForPlayerSleep	identical	native		None		None UnregisterForPlayerSleep()		0	0		fo4	
+ScriptObject	UnregisterForPlayerTeleport	identical	native		None		None UnregisterForPlayerTeleport()		3	1		fo4	
+ScriptObject	UnregisterForPlayerWait	identical	native		None		None UnregisterForPlayerWait()		0	0		fo4	
+ScriptObject	UnregisterForRadiationDamageEvent	identical	native		None	ScriptObject akTarget	None UnregisterForRadiationDamageEvent(ScriptObject akTarget)		0	0		fo4	
+ScriptObject	UnregisterForRemoteEvent	identical	native		None	ScriptObject akEventSource, ScriptEventName asEventName	None UnregisterForRemoteEvent(ScriptObject akEventSource, ScriptEventName asEventName)		139	65		fo4	
+ScriptObject	UnregisterForStarmapTargetSelectEvent	missing	native		None				0	0	space		
+ScriptObject	UnregisterForTrackedStatsEvent	identical	native		None	string asStat	None UnregisterForTrackedStatsEvent(string asStat)		3	1		fo4	
+ScriptObject	UnregisterForTrackedStatsEventThreshold	missing	native		None	string asStat, int aiThreshold			0	0		papyrus	Fallout 4 UnregisterForTrackedStatsEvent, which drops every threshold of the stat (Fallout 4 cannot drop one).
+ScriptObject	UnregisterForTutorialEvent	identical	native		None	String asEventName	None UnregisterForTutorialEvent(String asEventName)		3	1		fo4	
+Scroll	Cast	identical	native		None	ObjectReference akSource, ObjectReference akTarget = NONE	None Cast(ObjectReference akSource, ObjectReference akTarget = NONE)		0	0		fo4	
+ShaderParticleGeometry	Apply	identical	native		None	float afFadeInTime = 0.0	None Apply(float afFadeInTime = 0.0)		0	0		fo4	
+ShaderParticleGeometry	Remove	identical	native		None	Float afFadeOutTime = 0.0	None Remove(Float afFadeOutTime = 0.0)		0	0		fo4	
+SpaceshipBase	IsUnique	missing	native		bool			ActorBase	0	0	ships		
+SpaceshipReference	AddPerk	missing	native		None	Perk akPerk, bool abNotify = false		Actor	7	7	ships		
+SpaceshipReference	AddToFaction	missing	papyrus		None	Faction akFaction		Actor,RefCollectionAlias	67	40	ships		
+SpaceshipReference	CanLandAtMarker	missing	native		bool	ObjectReference akLandingMarker			0	0	ships		
+SpaceshipReference	CheckContrabandStatus	missing	native		int	bool abCheckWholeShip = true			2	2	ships		
+SpaceshipReference	DisableWithGravJump	missing	native		None				120	78	ships		
+SpaceshipReference	DisableWithGravJumpNoWait	missing	native		None				15	11	ships		
+SpaceshipReference	DisableWithTakeOffOrLanding	missing	native		None				4	3	ships		
+SpaceshipReference	DisableWithTakeOffOrLandingNoWait	missing	native		None				4	4	ships		
+SpaceshipReference	EnableAI	missing	native		None	bool abEnable = true, bool abPauseVoice = false		Actor,Debug	0	0	ships		
+SpaceshipReference	EnablePartRepair	missing	native		None	ActorValue aSystemHealth, bool abEnable = true			50	17	ships		
+SpaceshipReference	EnableWithGravJump	missing	native		bool				94	30	ships		
+SpaceshipReference	EnableWithGravJumpNoWait	missing	native		bool				33	13	ships		
+SpaceshipReference	EnableWithLanding	missing	native		bool				2	2	ships		
+SpaceshipReference	EnableWithLandingNoWait	missing	native		bool				1	1	ships		
+SpaceshipReference	EvaluatePackage	missing	native		None	bool abResetAI = false		Actor	39	21	ships		
+SpaceshipReference	GetActorFactionReaction	missing	native		int	Actor akOtherActor			1	1	ships		
+SpaceshipReference	GetAllCombatTargets	missing	native		SpaceshipReference[]			Actor	2	1	ships		
+SpaceshipReference	GetCombatTarget	missing	native		SpaceshipReference			Actor	2	1	ships		
+SpaceshipReference	GetContrabandWeight	missing	native		float	bool abCheckWholeShip = true			3	2	ships		
+SpaceshipReference	GetCrimeFaction	missing	native		Faction			Actor	5	4	ships		
+SpaceshipReference	GetCurrentPackage	missing	native		Package			Actor	1	1	ships		
+SpaceshipReference	GetDockedShips	missing	native		SpaceshipReference[]				0	0	ships		
+SpaceshipReference	GetExteriorLoadDoors	missing	native		ObjectReference[]				7	4	ships		
+SpaceshipReference	GetExteriorRefs	missing	native		ObjectReference[]	keyword apKeyword			0	0	ships		
+SpaceshipReference	GetFactionRank	missing	native		int	Faction akFaction		Actor	0	0	ships		
+SpaceshipReference	GetFactionReaction	missing	native		int	SpaceshipReference akOther		Actor,Faction	0	0	ships		
+SpaceshipReference	GetFirstDockedShip	missing	native		SpaceshipReference				1	1	ships		
+SpaceshipReference	GetGravJumpRange	missing	native		float				7	5	ships		
+SpaceshipReference	GetKiller	missing	native		ObjectReference			Actor	0	0	ships		
+SpaceshipReference	GetLandingRamps	missing	native		ObjectReference[]				4	2	ships		
+SpaceshipReference	GetLevel	missing	native		int			Actor,ActorBase,Perk	0	0	ships		
+SpaceshipReference	GetLeveledSpaceshipBase	missing	native		SpaceshipBase				0	0	ships		
+SpaceshipReference	GetNoBleedoutRecovery	missing	native		bool			Actor	0	0	ships		
+SpaceshipReference	GetPartCount	missing	native		int	int aiShipPartID			1	1	ships		
+SpaceshipReference	GetPartPower	missing	native		int	int aiShipPartID, int aiShipPartIndex			1	1	ships		
+SpaceshipReference	GetReactorClassKeyword	missing	native		Keyword				0	0	ships		
+SpaceshipReference	GetShipMaxCargoWeight	missing	native		float				3	2	ships		
+SpaceshipReference	GetWeaponGroupBaseObject	missing	native		Weapon	ActorValue aWeaponGroupSystemHealth			0	0	ships		
+SpaceshipReference	HasPerk	missing	native		bool	Perk akPerk		Actor	1	1	ships		
+SpaceshipReference	InstantDock	missing	native		bool	ObjectReference akTarget			26	14	ships		
+SpaceshipReference	InstantUndock	missing	native		None				10	6	ships		
+SpaceshipReference	IsAIEnabled	missing	native		bool			Actor	1	1	ships		
+SpaceshipReference	IsAlarmed	missing	native		bool			Actor	0	0	ships		
+SpaceshipReference	IsAlerted	missing	native		bool			Actor	0	0	ships		
+SpaceshipReference	IsDead	missing	native		bool			Actor,CommonTeam	14	7	ships		
+SpaceshipReference	IsDetectedBy	missing	native		bool	SpaceshipReference akOther		Actor	0	0	ships		
+SpaceshipReference	IsDocked	missing	native		bool				4	4	ships		
+SpaceshipReference	IsDockedAsChild	missing	native		bool				0	0	ships		
+SpaceshipReference	IsDockedWith	missing	native		bool	SpaceshipReference akTarget			2	2	ships		
+SpaceshipReference	IsEssential	missing	native		bool	bool abIncludeActors = true		Actor,ActorBase	4	3	ships		
+SpaceshipReference	IsExteriorLoadDoorInaccessible	missing	papyrus		bool				1	1	ships		
+SpaceshipReference	IsGhost	missing	native		bool			Actor	0	0	ships		
+SpaceshipReference	IsHostileToSpaceship	missing	native		bool	SpaceshipReference akSpaceship			0	0	ships		
+SpaceshipReference	IsInCombat	missing	native		bool			Actor	0	0	ships		
+SpaceshipReference	IsInFaction	missing	native		bool	Faction akFaction		Actor	8	3	ships		
+SpaceshipReference	IsInScene	missing	native		bool			Actor	0	0	ships		
+SpaceshipReference	IsLanded	missing	native		bool				7	4	ships		
+SpaceshipReference	IsLandingDeckClear	missing	papyrus		bool				1	1	ships		
+SpaceshipReference	IsProtected	missing	native		bool	bool abIncludeActors = true		Actor,ActorBase	0	0	ships		
+SpaceshipReference	IsRampDown	missing	native		bool				1	1	ships		
+SpaceshipReference	Kill	missing	native		None	SpaceshipReference akKiller = none		Actor	30	14	ships		
+SpaceshipReference	KillEssential	missing	native		None	SpaceshipReference akKiller = none		Actor	1	1	ships		
+SpaceshipReference	KillSilent	missing	native		None	SpaceshipReference akKiller = none		Actor	1	1	ships		
+SpaceshipReference	LockPowerAllocation	missing	native		None	int aiShipPartID, int aiShipPartIndex, bool abLock = true			4	3	ships		
+SpaceshipReference	ModFactionRank	missing	native		None	Faction akFaction, int aiAmount		Actor	0	0	ships		
+SpaceshipReference	MoveToPackageLocation	missing	native		None			Actor	1	1	ships		
+SpaceshipReference	OpenInventory	missing	native		None			Actor	1	1	ships		
+SpaceshipReference	PathToReference	missing	native		int	ObjectReference aTarget, float afNormalizedSpeed, float afNormalizedRotationSpeed, float afTargetRadius = -1.0, bool abHardRadius = false		Actor	0	0	ships		
+SpaceshipReference	RemoveFromAllFactions	missing	native		None			Actor,RefCollectionAlias	9	6	ships		
+SpaceshipReference	RemoveFromFaction	missing	native		None	Faction akFaction		Actor,RefCollectionAlias	39	20	ships		
+SpaceshipReference	RemovePerk	missing	native		None	Perk akPerk		Actor	6	6	ships		
+SpaceshipReference	SendAssaultAlarm	missing	native		None			Actor,Faction	0	0	ships		
+SpaceshipReference	SendPiracyAlarm	missing	native		None				1	1	ships		
+SpaceshipReference	SendSmugglingAlarm	missing	native		None	bool abCheckWholeShip = true			1	1	ships		
+SpaceshipReference	SetAlert	missing	native		None	bool abAlerted = true		Actor	0	0	ships		
+SpaceshipReference	SetAttackShipOnSight	missing	native		None	bool abAttackOnSight = true			0	0	ships		
+SpaceshipReference	SetAvoidPlayer	missing	native		None	bool abAvoid = true		Actor	0	0	ships		
+SpaceshipReference	SetCombatStyle	missing	native		None	CombatStyle akCombatStyle		Actor	0	0	ships		
+SpaceshipReference	SetCrimeFaction	missing	native		None	Faction akFaction		Actor	5	4	ships		
+SpaceshipReference	SetEssential	missing	native		None	bool abEssential		Actor,ActorBase,RefCollectionAlias	17	8	ships		
+SpaceshipReference	SetExteriorLoadDoorInaccessible	missing	papyrus		None	bool abInaccessible = true			31	19	ships		
+SpaceshipReference	SetFactionRank	missing	native		None	Faction akFaction, int aiRank		Actor	1	1	ships		
+SpaceshipReference	SetForwardVelocity	missing	native		None	float aVelocity			5	5	ships		
+SpaceshipReference	SetGhost	missing	native		None	bool abIsGhost = true		Actor	27	13	ships		
+SpaceshipReference	SetIgnoreFriendlyHits	missing	native		None	bool aIgnoreFriendlyHits			1	1	ships		
+SpaceshipReference	SetNoBleedoutRecovery	missing	native		None	bool abBleedoutRecoveryNotAllowed = true		Actor	5	5	ships		
+SpaceshipReference	SetNotShowOnStealthMeter	missing	native		None	bool abNotShow = true		Actor	0	0	ships		
+SpaceshipReference	SetPartPower	missing	native		None	int aiShipPartID, int aiShipPartIndex, int aiPower			3	3	ships		
+SpaceshipReference	SetPlayerResistingArrest	missing	native		None			Actor	1	1	ships		
+SpaceshipReference	SetProtected	missing	native		None	bool abProtected		Actor,ActorBase,RefCollectionAlias	1	1	ships		
+SpaceshipReference	SetUnconscious	missing	native		None	bool aUnconscious		Actor	9	7	ships		
+SpaceshipReference	ShowBarterMenu	missing	native		None			Actor	1	1	ships		
+SpaceshipReference	StartCombat	missing	native		None	SpaceshipReference akTarget, bool abPreferTarget = false		Actor	44	28	ships		
+SpaceshipReference	StopCombat	missing	native		None			Actor	9	5	ships		
+SpaceshipReference	StopCombatAlarm	missing	native		None			Actor	2	2	ships		
+SpaceshipReference	TakeOff	missing	native		None			VultureCritterScript	3	3	ships		
+Spell	Cast	identical	native		None	ObjectReference akSource, ObjectReference akTarget = NONE	None Cast(ObjectReference akSource, ObjectReference akTarget = NONE)		76	42		fo4	
+Spell	IsHostile	identical	native		bool		bool IsHostile()		4	4		fo4	
+Spell	RemoteCast	identical	native		None	ObjectReference akSource, Actor akBlameActor, ObjectReference akTarget = NONE	None RemoteCast(ObjectReference akSource, Actor akBlameActor, ObjectReference akTarget = NONE)		0	0		fo4	
+TerminalMenu	AddDynamicBodyTextItem	missing	native		None	ObjectReference aTerminalRef, int aiTemplateIndex, int aiItemID, Form[] akTagReplacementForms			7	4	other		
+TerminalMenu	AddDynamicMenuItem	missing	native		None	ObjectReference aTerminalRef, int aiTemplateIndex, int aiItemID, Form[] akTagReplacementForms			2	2	other		
+TerminalMenu	ClearDynamicBodyTextItems	missing	native		None	ObjectReference aTerminalRef			1	1	other		
+TerminalMenu	ClearDynamicMenuItems	missing	native		None	ObjectReference aTerminalRef			1	1	other		
+TerminalMenu	GetCurrentTerminalObjectRef	missing	native	global	ObjectReference				0	0	other		
+Topic	Add	identical	native		None		None Add()		0	0		fo4	
+TopicInfo	GetOwningQuest	identical	native		Quest		Quest GetOwningQuest()		8	7		fo4	
+TopicInfo	HasBeenSaid	identical	native		bool		bool HasBeenSaid()		0	0		fo4	
+Utility	CallGlobalFunction	identical	native	global	Var	string asScriptName, string asFuncName, Var[] aParams	Var CallGlobalFunction(string asScriptName, string asFuncName, Var[] aParams) Global		0	0		fo4	
+Utility	CallGlobalFunctionNoWait	identical	native	global	None	string asScriptName, string asFuncName, Var[] aParams	None CallGlobalFunctionNoWait(string asScriptName, string asFuncName, Var[] aParams) Global		0	0		fo4	
+Utility	CaptureFrameRate	identical	native	global	string	int numFrames	string CaptureFrameRate(int numFrames) Global		0	0		fo4	
+Utility	EndFrameRateCapture	identical	native	global	None		None EndFrameRateCapture() Global		0	0		fo4	
+Utility	EnterTestData	identical	native	global	None	string astestType, string astestMatter, string astestDetails, string astestResultContext, string astestResult	None EnterTestData(string astestType, string astestMatter, string astestDetails, string astestResultContext, string astestResult) Global		0	0		fo4	
+Utility	ExpiryDay	missing	papyrus	global	float	float DaysFromNow, Planet LocalPlanet = none, float MaxUniversalDays = -1.0, float FutureStartDay = -1.0			7	7		papyrus	The day as a number, with 24-hour days (LocalPlanet is ignored).
+Utility	GameTimeToString	identical	native	global	string	float afGameTime	string GameTimeToString(float afGameTime) Global		0	0		fo4	
+Utility	GetAverageFrameRate	identical	native	global	float		float GetAverageFrameRate() Global		0	0		fo4	
+Utility	GetBudgetCount	identical	native	global	int		int GetBudgetCount() Global		0	0		fo4	
+Utility	GetBudgetLimit	identical	native	global	string	int aiBudgetNumber	string GetBudgetLimit(int aiBudgetNumber) Global		0	0		fo4	
+Utility	GetBudgetName	identical	native	global	string	int aiBudgetNumber	string GetBudgetName(int aiBudgetNumber) Global		0	0		fo4	
+Utility	GetCurrentBudget	identical	native	global	string	int aiBudgetNumber	string GetCurrentBudget(int aiBudgetNumber) Global		0	0		fo4	
+Utility	GetCurrentGameTime	identical	native	global	float		float GetCurrentGameTime() Global		72	52		fo4	
+Utility	GetCurrentMemory	identical	native	global	string		string GetCurrentMemory() Global		0	0		fo4	
+Utility	GetCurrentRealTime	identical	native	global	float		float GetCurrentRealTime() Global		39	11		fo4	
+Utility	GetCurrentStackID	identical	native	global	int		int GetCurrentStackID() Global		0	0		fo4	
+Utility	GetFirstNonPlayer	missing	papyrus	global	ObjectReference	ObjectReference refToCheck01, ObjectReference refToCheck02, ObjectReference refToCheck03 = NONE, ObjectReference refTocheck04 = NONE			0	0		papyrus	The first argument that is not the player (None arguments count as not the player).
+Utility	GetFirstPlayer	missing	papyrus	global	ObjectReference	ObjectReference refToCheck01, ObjectReference refToCheck02, ObjectReference refToCheck03 = NONE, ObjectReference refTocheck04 = NONE			0	0		papyrus	The player when one of the arguments is the player, else None.
+Utility	GetHoursUntilLocalHour	missing	papyrus	global	float	float afTargetHourLocal			2	2		papyrus	The day as a number, with 24-hour days: game hours until the next afTargetHourLocal o'clock.
+Utility	GetMaxFrameRate	identical	native	global	float		float GetMaxFrameRate() Global		0	0		fo4	
+Utility	GetMinFrameRate	identical	native	global	float		float GetMinFrameRate() Global		0	0		fo4	
+Utility	HasExpiryDayPassed	missing	papyrus	global	bool	float afExpiryDay			2	2		papyrus	True when the game time in days has reached afExpiryDay.
+Utility	IntToHex	missing	native	global	String	int IntID			2	2		fusion	Fusion:FO76.IntToHex (eight upper-case digits; Fusion:Strings.IntToHex takes a digit count).
+Utility	IsGameMenuPaused	missing	native	global	bool				8	8		fusion	Fusion:FO76.IsGameMenuPaused.
+Utility	OverBudget	identical	native	global	bool	int aiBudgetNumber	bool OverBudget(int aiBudgetNumber) Global		0	0		fo4	
+Utility	PostStartUpTimes	identical	native	global	None		None PostStartUpTimes() Global		0	0		fo4	
+Utility	RandomFloat	identical	native	global	float	float afMin = 0.0, float afMax = 1.0	float RandomFloat(float afMin = 0.0, float afMax = 1.0) Global		216	87		fo4	
+Utility	RandomFloatsFromSeed	missing	native	global	float[]	int aiSeed, int aiCount, float afMin = 0.0, float afMax = 1.0			4	3		fusion	Fusion:FO76.RandomFloatsFromSeed.
+Utility	RandomInt	identical	native	global	int	int aiMin = 0, int aiMax = 100	int RandomInt(int aiMin = 0, int aiMax = 100) Global		446	181		fo4	
+Utility	RandomIntsFromSeed	missing	native	global	int[]	int aiSeed, int aiCount, int aiMin = 0, int aiMax = 100			0	0		fusion	Fusion:FO76.RandomIntsFromSeed.
+Utility	SetINIBool	identical	native	global	None	string ini, bool value	None SetINIBool(string ini, bool value) Global		0	0		fo4	
+Utility	SetINIFloat	identical	native	global	None	string ini, float value	None SetINIFloat(string ini, float value) Global		0	0		fo4	
+Utility	SetINIInt	identical	native	global	None	string ini, int value	None SetINIInt(string ini, int value) Global		0	0		fo4	
+Utility	SetINIString	identical	native	global	None	string ini, string value	None SetINIString(string ini, string value) Global		0	0		fo4	
+Utility	SplitStringChars	missing	native	global	int[]	string aString			0	0		fusion	Fusion:FO76.SplitStringChars.
+Utility	StartFrameRateCapture	identical	native	global	None		None StartFrameRateCapture() Global		0	0		fo4	
+Utility	Wait	identical	native	global	None	float afSeconds	None Wait(float afSeconds) Global		1049	403		fo4	
+Utility	WaitGameTime	identical	native	global	None	float afHours	None WaitGameTime(float afHours) Global		0	0		fo4	
+Utility	WaitMenuPause	missing	native	global	None	float afSeconds			1	1		fusion	Fusion:FO76.WaitMenuPause.
+VisualEffect	Play	identical	native		None	ObjectReference akObject, float afTime = -1.0, ObjectReference akFacingObject = None	None Play(ObjectReference akObject, float afTime = -1.0, ObjectReference akFacingObject = None)		24	19		fo4	
+VisualEffect	Stop	identical	native		None	ObjectReference akObject	None Stop(ObjectReference akObject)		18	12		fo4	
+VoiceType	GetSex	missing	native		int			ActorBase	1	1		native	0 male, 1 female (the voice type's female flag); -1 for None.
+Weapon	Fire	identical	native		None	ObjectReference akSource, Ammo akAmmo = None	None Fire(ObjectReference akSource, Ammo akAmmo = None)		2	2		fo4	
+Weapon	GetAmmo	identical	native		Ammo		Ammo GetAmmo()		1	1		fo4	
+Weather	EnableAmbientParticles	identical	native	global	None	bool abEnable = true	None EnableAmbientParticles(bool abEnable = true) Global		0	0		fo4	
+Weather	FindWeather	changed	native	global	Weather	Keyword aKeyword	Weather FindWeather(int auiType) Global		0	0		fusion	Fusion:FO76.FindWeather (stub there: Fallout 4 weathers have no keywords).
+Weather	ForceActive	identical	native		None	bool abOverride = false	None ForceActive(bool abOverride = false)		0	0		fo4	
+Weather	GetClassification	changed	native		Keyword[]		int GetClassification()		0	0		fusion	Fusion:FO76.GetClassification (stub there: Fallout 4 returns an Int).
+Weather	GetCurrentWeather	identical	native	global	Weather		Weather GetCurrentWeather() Global		2	2		fo4	
+Weather	GetCurrentWeatherTransition	identical	native	global	float		float GetCurrentWeatherTransition() Global		0	0		fo4	
+Weather	GetOutgoingWeather	identical	native	global	Weather		Weather GetOutgoingWeather() Global		0	0		fo4	
+Weather	GetSkyMode	identical	native	global	int		int GetSkyMode() Global		0	0		fo4	
+Weather	ReleaseOverride	identical	native	global	None		None ReleaseOverride() Global		5	5		fo4	
+Weather	SetActive	identical	native		None	bool abOverride = false, bool abAccelerate = false	None SetActive(bool abOverride = false, bool abAccelerate = false)		7	5		fo4	
+WwiseEvent	ExtractRTPCNames	missing	papyrus	global	string[]	WwiseRTPCParam[] aRTPCParams			5	1	other		
+WwiseEvent	ExtractRTPCValues	missing	papyrus	global	float[]	WwiseRTPCParam[] aRTPCParams			5	1	other		
+WwiseEvent	ExtractSwitchGroups	missing	papyrus	global	string[]	WwiseSwitchParam[] aSwitchParams			4	1	other		
+WwiseEvent	ExtractSwitchStates	missing	papyrus	global	string[]	WwiseSwitchParam[] aSwitchParams			4	1	other		
+WwiseEvent	MakeNewWwiseRTPCParam	missing	papyrus	global	WwiseRTPCParam	string aName, float aValue			0	0	other		
+WwiseEvent	MakeNewWwiseSwitchParam	missing	papyrus	global	WwiseSwitchParam	string aGroupName, string aStateName			2	1	other		
+WwiseEvent	Play	missing	papyrus		int	ObjectReference akSource, WwiseSwitchParam[] aSwitchParams = none, WwiseRTPCParam[] aRTPCParams = none		DefaultEventCameraScript,EffectShader,Sound,VisualEffect	329	136	other		
+WwiseEvent	PlayAndWait	missing	papyrus		bool	ObjectReference akSource, WwiseSwitchParam[] aSwitchParams = none, WwiseRTPCParam[] aRTPCParams = none		Sound	13	11	other		
+WwiseEvent	PlayAndWaitImpl	missing	native		bool	ObjectReference akSource, string[] aSwitchGroups, string[] aSwitchStates, string[] aRTPCNames, float[] aRTPCValues			1	1	other		
+WwiseEvent	PlayImpl	missing	native		int	ObjectReference akSource, string[] aSwitchGroups, string[] aSwitchStates, string[] aRTPCNames, float[] aRTPCValues			1	1	other		
+WwiseEvent	PlayMenuSound	missing	native	global	None	string asSoundID			10	3	other		
+WwiseEvent	PlayUI	missing	papyrus		int	WwiseSwitchParam[] aSwitchParams = none, WwiseRTPCParam[] aRTPCParams = none			15	13	other		
+WwiseEvent	PlayUIAndWait	missing	papyrus		bool	WwiseSwitchParam[] aSwitchParams = none, WwiseRTPCParam[] aRTPCParams = none			0	0	other		
+WwiseEvent	PlayUIAndWaitImpl	missing	native		bool	string[] aSwitchGroups, string[] aSwitchStates, string[] aRTPCNames, float[] aRTPCValues			1	1	other		
+WwiseEvent	PlayUIImpl	missing	native		int	string[] aSwitchGroups, string[] aSwitchStates, string[] aRTPCNames, float[] aRTPCValues			1	1	other		
+WwiseEvent	PlayUIWithRTPC	missing	native		int	string asRTPCName, float afRTPCValue			0	0	other		
+WwiseEvent	PlayWithRTPC	missing	native		int	ObjectReference akSource, string asRTPCName, float afRTPCValue			8	3	other		
+WwiseEvent	SetGlobalRTPC	missing	native	global	None	string asRTPCName, float afRTPCValue			2	1	other		
+WwiseEvent	SetGlobalState	missing	native	global	None	string asStateGroup, string asStateName			6	3	other		
+WwiseEvent	StopInstance	missing	native	global	None	int aiPlaybackInstance		Sound	48	23	other		
+WwiseEvent	UpdateInstanceRTPC	missing	native	global	None	int aiPlaybackInstance, string asRTPCName, float afRTPCValue			6	3	other		
+WwiseEvent	UpdateInstanceRTPCs	missing	papyrus	global	None	int aiPlaybackInstance, WwiseRTPCParam[] aRTPCParams			0	0	other		
+WwiseEvent	UpdateInstanceRTPCsImpl	missing	native	global	None	int aiPlaybackInstance, string[] aRTPCNames, float[] aRTPCValues			1	1	other		

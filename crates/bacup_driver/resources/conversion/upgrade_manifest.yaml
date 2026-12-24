@@ -1,0 +1,77 @@
+current: beta1.0.2
+# Global per-conversion known issues shown in BACUP under Help > Known Issues.
+# Not tied to a version; edit between releases.
+known_issues_by_conversion:
+  "fo76:fo4":
+    - Many quests are incomplete
+  "skyrimse:fo4":
+    - Still a WIP
+  "fnv:fo4": []
+  "fo3:fo4": []
+  "starfield:fo4":
+    - Still a WIP
+  "oblivionremastered:fo4":
+    - Still a WIP
+versions:
+  - id: beta1.0.0
+    families_by_conversion:
+      "fo76:fo4": [ALL]
+      "fnv:fo4": [ALL]
+      "fo3:fo4": [ALL]
+      "skyrimse:fo4": [ALL]
+      "starfield:fo4": [ALL]
+      "oblivionremastered:fo4": [ALL]
+      "fo4:starfield": [NONE]
+      "folon:fo4": [ALL]
+    notes_by_conversion:
+      "fo76:fo4":
+        - initial public beta
+      "skyrimse:fo4":
+        - initial public beta
+      "fnv:fo4":
+        - initial public beta
+      "fo3:fo4":
+        - initial public beta
+      "starfield:fo4":
+        - initial public beta
+      "oblivionremastered:fo4":
+        - disabled for initial public beta
+      "folon:fo4":
+        - initial public beta
+  - id: beta1.0.1
+    families_by_conversion:
+      "fo76:fo4": [NONE]
+      "fnv:fo4": [NONE]
+      "fo3:fo4": [NONE]
+      "skyrimse:fo4": [NONE]
+      "starfield:fo4": [NONE]
+      "oblivionremastered:fo4": [NONE]
+      "fo4:starfield": [NONE]
+      "folon:fo4": [NONE]
+    notes_by_conversion:
+      "fo76:fo4":
+        - added a browse button for each game folder under Game install information
+      "skyrimse:fo4":
+        - added a browse button for each game folder under Game install information
+      "fnv:fo4":
+        - added a browse button for each game folder under Game install information
+      "fo3:fo4":
+        - added a browse button for each game folder under Game install information
+      "starfield:fo4":
+        - added a browse button for each game folder under Game install information
+      "folon:fo4":
+        - added a browse button for each game folder under Game install information
+  - id: beta1.0.2
+    families_by_conversion:
+      "fo76:fo4": [NONE]
+      "fnv:fo4": [NONE]
+      "fo3:fo4": [NONE]
+      "skyrimse:fo4": [ALL]
+      "starfield:fo4": [NONE]
+      "oblivionremastered:fo4": [NONE]
+      "fo4:starfield": [NONE]
+      "folon:fo4": [NONE]
+    notes_by_conversion:
+      "skyrimse:fo4":
+        - Skyrim's scripts now convert without the Creation Kit; without it they were missing, so convert again if you don't have it installed
+        - 'fixed conversions stopping with "The system cannot find the path specified" when an archive holds script sources'

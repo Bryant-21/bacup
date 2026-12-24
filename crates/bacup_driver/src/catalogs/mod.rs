@@ -1,0 +1,32 @@
+pub mod animation_bridge;
+pub mod battle_music;
+pub mod bridge_sounds;
+pub mod camp_scrap;
+pub mod camp_snap;
+pub mod camp_variants;
+pub mod camp_wallpapers;
+pub mod casino;
+pub mod challenge;
+pub mod combat_perks;
+pub mod companions;
+pub mod diseases;
+pub mod emote_support;
+pub mod fnv_quest_foundation;
+pub mod food_spoilage;
+pub mod infestations;
+pub mod item_effects;
+pub mod legendary_perk_bindings;
+pub mod perk_card_extras;
+pub mod pet_rewards;
+pub mod pets;
+pub mod photo_mode;
+pub mod pipboy_quest;
+pub mod player_ghoul;
+pub mod player_ghoul_native;
+pub mod realtime_vats;
+pub mod reputation;
+pub mod source;
+pub mod wallpaper_meshes;
+
+#[cfg(test)]
+mod golden;

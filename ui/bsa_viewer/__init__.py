@@ -1,2 +1,0 @@
-"""BSA Viewer workspace package."""
-

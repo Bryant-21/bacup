@@ -1,0 +1,37 @@
+[package]
+name = "conv_rules_legacy"
+version = "0.1.0"
+edition = "2024"
+description = "FNV/FO3→FO4 conversion rules over raw records, one module per fixup family."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+conv_core = { path = "../conv_core" }
+conv_codecs = { path = "../../creation-lib-rs/crates/conv_codecs" }
+conv_translate = { path = "../conv_translate" }
+# Creature phase modules: the rig contracts and their record model, asset paths.
+conv_legacy_model = { path = "../conv_legacy_model" }
+conv_rigs = { path = "../conv_rigs" }
+# Creature live/motion/rig cluster: clips, skeletons, NIF/Havok ragdolls, material texture paths.
+conv_anims = { path = "../conv_anims" }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
+# Fixture lights read glow-map and diffuse colours.
+directxtex_native = { path = "../../creation-lib-rs/crates/directxtex" }
+havok_native = { path = "../../creation-lib-rs/crates/havok" }
+materials_native = { path = "../../creation-lib-rs/crates/materials" }
+conv_rules_fo76 = { path = "../conv_rules_fo76" }
+roxmltree = { workspace = true }
+smallvec = { version = "1", features = ["const_generics"] }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+thiserror = { workspace = true }
+conv_fnv_scripting = { path = "../conv_fnv_scripting" }
+fnv_script_native = { path = "../../creation-lib-rs/crates/fnv_script" }
+blake3 = "1"
+rayon = "1"
+rustc-hash = "2"
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+conv_rigs = { path = "../conv_rigs", features = ["test-support"] }

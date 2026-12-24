@@ -1,0 +1,23 @@
+[package]
+name = "mk_index"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+audio_native = { path = "../../creation-lib-rs/crates/audio" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp", default-features = false }
+log = "0.4"
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+regex = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde_json = { version = "1.0.145", features = ["preserve_order"] }
+swf_native = { path = "../../creation-lib-rs/crates/swf" }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[features]
+default = []
+archive-io = []

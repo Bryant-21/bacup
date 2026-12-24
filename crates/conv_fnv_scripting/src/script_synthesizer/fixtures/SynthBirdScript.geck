@@ -1,0 +1,38 @@
+scn SynthBirdScript
+
+; Perches until the player comes near or it is hit, flies off for a while, then removes itself.
+
+float fTimeLeft
+short bFlying
+short bArmed
+
+Begin OnLoad
+	If bArmed != 1
+		Set bArmed to 1
+	EndIf
+End
+
+Begin OnHit
+	PlayIdle SynthFlapAway
+	Set fTimeLeft to 9
+	Set bFlying to 1
+End
+
+Begin GameMode
+	If bArmed != 1
+		Return
+	ElseIf bFlying != 1
+		If GetDistance Player < 512
+			PlayIdle SynthFlapAway
+			Set fTimeLeft to 9
+			Set bFlying to 1
+		EndIf
+	Else
+		Set fTimeLeft to ( fTimeLeft - GetSecondsPassed )
+		If fTimeLeft <= 0
+			Set bArmed to 0
+			Disable
+			MarkForDelete
+		EndIf
+	EndIf
+End

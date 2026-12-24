@@ -1,0 +1,5 @@
+Function SetName(String name) Native
+String Function GetName() Native
+Function SetGoldValue(Int value) Native
+Function SetWorldModelPath(String path) Native
+Float Function GetWeight() Native

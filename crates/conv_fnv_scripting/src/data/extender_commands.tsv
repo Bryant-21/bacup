@@ -1,0 +1,2881 @@
+# Script-extender commands (name and alias) from the FusionPapyrus command tables (docs/*_functions.tsv).
+# A call to one with no function-map entry becomes a per-statement `B21 unconverted` stub, not a failed script.
+xNVSE	GetNVSEVersion
+xNVSE	GetNVSERevision
+xNVSE	GetNVSEBeta
+xNVSE	GetBaseObject
+xNVSE	gbo
+xNVSE	GetWeight
+xNVSE	GetHealth
+xNVSE	GetBaseHealth
+xNVSE	GetValue
+xNVSE	GetItemValue
+xNVSE	SetWeight
+xNVSE	SetHealth
+xNVSE	SetObjectHealth
+xNVSE	SetBaseItemValue
+xNVSE	SetValue
+xNVSE	GetType
+xNVSE	GetObjectType
+xNVSE	GetRepairList
+xNVSE	grl
+xNVSE	GetEquipType
+xNVSE	GetWeaponAmmo
+xNVSE	GetAmmo
+xNVSE	GetWeaponClipRounds
+xNVSE	GetClipSize
+xNVSE	GetAttackDamage
+xNVSE	GetDamage
+xNVSE	GetWeaponType
+xNVSE	GetWeapType
+xNVSE	GetWeaponMinSpread
+xNVSE	GetMinSpread
+xNVSE	GetWeaponSpread
+xNVSE	GetSpread
+xNVSE	GetWeaponProjectile
+xNVSE	GetWeapProj
+xNVSE	GetWeaponSightFOV
+xNVSE	GetSightFOV
+xNVSE	GetWeaponMinRange
+xNVSE	GetMinRange
+xNVSE	GetWeaponMaxRange
+xNVSE	GetMaxRange
+xNVSE	GetWeaponAmmoUse
+xNVSE	GetAmmoUse
+xNVSE	GetWeaponActionPoints
+xNVSE	GetAP
+xNVSE	GetWeaponCritDamage
+xNVSE	GetCritDam
+xNVSE	GetWeaponCritChance
+xNVSE	GetCritPerc
+xNVSE	GetWeaponCritEffect
+xNVSE	GetCritEffect
+xNVSE	GetWeaponFireRate
+xNVSE	GetFireRate
+xNVSE	GetWeaponAnimAttackMult
+xNVSE	GetAnimAttackMult
+xNVSE	GetWeaponRumbleLeftMotor
+xNVSE	GetRumbleLeft
+xNVSE	GetWeaponRumbleRightMotor
+xNVSE	GetRumbleRight
+xNVSE	GetWeaponRumbleDuration
+xNVSE	GetRumbleDuration
+xNVSE	GetWeaponRumbleWavelength
+xNVSE	GetRumbleWavelen
+xNVSE	GetWeaponAnimShotsPerSec
+xNVSE	GetAnimShotsPerSec
+xNVSE	GetWeaponAnimReloadTime
+xNVSE	GetAnimReloadTime
+xNVSE	GetWeaponAnimJamTime
+xNVSE	GetAnimJamTime
+xNVSE	GetWeaponSkill
+xNVSE	GetWeaponResistType
+xNVSE	GetWeaponResist
+xNVSE	GetWeaponFireDelayMin
+xNVSE	GetFireDelayMin
+xNVSE	GetWeaponFireDelayMax
+xNVSE	GetFireDelayMax
+xNVSE	GetWeaponAnimMult
+xNVSE	GetAnimMult
+xNVSE	GetWeaponReach
+xNVSE	GetReach
+xNVSE	GetWeaponIsAutomatic
+xNVSE	GetIsAutomatic
+xNVSE	GetWeaponHandGrip
+xNVSE	GetHandGrip
+xNVSE	GetWeaponReloadAnim
+xNVSE	GetReloadAnim
+xNVSE	GetWeaponBaseVATSChance
+xNVSE	GetVATSChance
+xNVSE	GetWeaponAttackAnimation
+xNVSE	GetAttackAnim
+xNVSE	GetWeaponNumProjectiles
+xNVSE	GetNumProj
+xNVSE	GetWeaponAimArc
+xNVSE	GetAimArc
+xNVSE	GetWeaponLimbDamageMult
+xNVSE	GetLimbDamageMult
+xNVSE	GetWeaponSightUsage
+xNVSE	GetSightUsage
+xNVSE	GetWeaponHasScope
+xNVSE	ListGetCount
+xNVSE	ListGetNthForm
+xNVSE	ListGetFormIndex
+xNVSE	ListAddForm
+xNVSE	ListAddReference
+xNVSE	ListAddRef
+xNVSE	ListRemoveNthForm
+xNVSE	ListRemoveNth
+xNVSE	ListRemoveForm
+xNVSE	ListReplaceNthForm
+xNVSE	ListReplaceNth
+xNVSE	ListReplaceForm
+xNVSE	ListClear
+xNVSE	GetEquippedObject
+xNVSE	GetEqObj
+xNVSE	GetEquippedCurrentHealth
+xNVSE	GetEqCurHealth
+xNVSE	CompareNames
+xNVSE	SetName
+xNVSE	GetHotkeyItem
+xNVSE	GetNumItems
+xNVSE	GetNumObjects
+xNVSE	GetInventoryObject
+xNVSE	GetNthObject
+xNVSE	SetEquippedCurrentHealth
+xNVSE	SetEqCurHealth
+xNVSE	GetCurrentHealth
+xNVSE	SetCurrentHealth
+xNVSE	IsKeyPressed
+xNVSE	TapKey
+xNVSE	tk
+xNVSE	HoldKey
+xNVSE	hk
+xNVSE	ReleaseKey
+xNVSE	rk
+xNVSE	DisableKey
+xNVSE	dk
+xNVSE	EnableKey
+xNVSE	ek
+xNVSE	GetNumKeysPressed
+xNVSE	gnkp
+xNVSE	GetKeyPress
+xNVSE	gkp
+xNVSE	GetNumMouseButtonsPressed
+xNVSE	gnmbp
+xNVSE	GetMouseButtonPress
+xNVSE	gmbp
+xNVSE	GetControl
+xNVSE	GetAltControl
+xNVSE	MenuTapKey
+xNVSE	mtk
+xNVSE	MenuHoldKey
+xNVSE	mhk
+xNVSE	MenuReleaseKey
+xNVSE	mrk
+xNVSE	DisableControl
+xNVSE	dc
+xNVSE	EnableControl
+xNVSE	ec
+xNVSE	TapControl
+xNVSE	tc
+xNVSE	SetControl
+xNVSE	SetAltControl
+xNVSE	SetIsControl
+xNVSE	IsControl
+xNVSE	IsKeyDisabled
+xNVSE	IsControlDisabled
+xNVSE	IsControlPressed
+xNVSE	IsPersistent
+xNVSE	GetParentCell
+xNVSE	gpc
+xNVSE	GetParentWorldspace
+xNVSE	gpw
+xNVSE	GetTeleportCell
+xNVSE	GetLinkedDoor
+xNVSE	GetFirstRef
+xNVSE	GetNextRef
+xNVSE	GetNumRefs
+xNVSE	GetFirstRefInCell
+xNVSE	GetNumRefsInCell
+xNVSE	GetRefCount
+xNVSE	SetRefCount
+xNVSE	GetArmorAR
+xNVSE	GetArmorArmorRating
+xNVSE	IsPowerArmor
+xNVSE	IsPA
+xNVSE	SetIsPowerArmor
+xNVSE	SetIsPA
+xNVSE	SetRepairList
+xNVSE	IsQuestItem
+xNVSE	SetQuestItem
+xNVSE	GetObjectEffect
+xNVSE	GetEnchantment
+xNVSE	SetWeaponAmmo
+xNVSE	SetAmmo
+xNVSE	SetWeaponClipRounds
+xNVSE	SetClipSize
+xNVSE	SetAttackDamage
+xNVSE	SetDamage
+xNVSE	SetWeaponType
+xNVSE	SetWeaponMinSpread
+xNVSE	SetMinSpread
+xNVSE	SetWeaponSpread
+xNVSE	SetSpread
+xNVSE	SetWeaponProjectile
+xNVSE	SetProjectile
+xNVSE	SetWeaponSightFOV
+xNVSE	SetSightFOV
+xNVSE	SetWeaponMinRange
+xNVSE	SetMinRange
+xNVSE	SetWeaponMaxRange
+xNVSE	SetMaxRange
+xNVSE	SetWeaponAmmoUse
+xNVSE	SetAmmoUse
+xNVSE	SetWeaponActionPoints
+xNVSE	SetAP
+xNVSE	SetWeaponCritDamage
+xNVSE	SetCritDam
+xNVSE	SetWeaponCritChance
+xNVSE	SetCritPerc
+xNVSE	SetWeaponCritEffect
+xNVSE	SetCritEffect
+xNVSE	SetWeaponAnimAttackMult
+xNVSE	SetAnimAttackMult
+xNVSE	SetWeaponAnimMult
+xNVSE	SetAnimMult
+xNVSE	SetWeaponReach
+xNVSE	SetReach
+xNVSE	SetWeaponIsAutomatic
+xNVSE	SetIsAutomatic
+xNVSE	SetWeaponHandGrip
+xNVSE	SetHandGrip
+xNVSE	SetWeaponReloadAnim
+xNVSE	SetReloadAnim
+xNVSE	SetWeaponBaseVATSChance
+xNVSE	SetVATSChance
+xNVSE	SetWeaponAttackAnimation
+xNVSE	SetAttackAnim
+xNVSE	SetWeaponNumProjectiles
+xNVSE	SetNumProj
+xNVSE	SetWeaponAimArc
+xNVSE	SetAimArc
+xNVSE	SetWeaponLimbDamageMult
+xNVSE	SetLimbDamageMult
+xNVSE	SetWeaponSightUsage
+xNVSE	SetSightUsage
+xNVSE	GetNumericGameSetting
+xNVSE	SetNumericGameSetting
+xNVSE	GetNumericIniSetting
+xNVSE	SetNumericIniSetting
+xNVSE	Label
+xNVSE	Goto
+xNVSE	PrintToConsole
+xNVSE	printc
+xNVSE	DebugPrint
+xNVSE	dbprintc
+xNVSE	SetDebugMode
+xNVSE	dbmode
+xNVSE	GetDebugMode
+xNVSE	GetDbMode
+xNVSE	GetUIFloat
+xNVSE	SetUIFloat
+xNVSE	SetUIString
+xNVSE	GetCrosshairRef
+xNVSE	GetGameRestarted
+xNVSE	GetGameLoaded
+xNVSE	GetWeaponItemMod
+xNVSE	IsModLoaded
+xNVSE	GetModIndex
+xNVSE	GetNumLoadedMods
+xNVSE	GetSourceModIndex
+xNVSE	GetDebugSelection
+xNVSE	GetArmorDT
+xNVSE	GetArmorDamageThreshold
+xNVSE	SetArmorAR
+xNVSE	SetArmorArmorRating
+xNVSE	SetArmorDT
+xNVSE	SetArmorDamageThreshold
+xNVSE	IsScripted
+xNVSE	GetScript
+xNVSE	RemoveScript
+xNVSE	SetScript
+xNVSE	IsFormValid
+xNVSE	IsReference
+xNVSE	GetWeaponRequiredStrength
+xNVSE	GetReqStr
+xNVSE	GetWeaponRequiredSkill
+xNVSE	GetReqSkill
+xNVSE	SetWeaponRequiredStrength
+xNVSE	SetReqStr
+xNVSE	SetWeaponRequiredSkill
+xNVSE	SetReqSkill
+xNVSE	SetWeaponResistType
+xNVSE	SetWeaponResist
+xNVSE	SetWeaponSkill
+xNVSE	GetAmmoSpeed
+xNVSE	GetAmmoConsumedPercent
+xNVSE	GetAmmoCasing
+xNVSE	GetPlayerCurrentAmmoRounds
+xNVSE	SetPlayerCurrentAmmoRounds
+xNVSE	GetPlayerCurrentAmmo
+xNVSE	GetOpenKey
+xNVSE	GetKey
+xNVSE	Exp
+xNVSE	Log10
+xNVSE	Floor
+xNVSE	flr
+xNVSE	Ceil
+xNVSE	LeftShift
+xNVSE	RightShift
+xNVSE	LogicalAnd
+xNVSE	LogicalOr
+xNVSE	LogicalXor
+xNVSE	LogicalNot
+xNVSE	Pow
+xNVSE	Fmod
+xNVSE	Rand
+xNVSE	r
+xNVSE	SortUIListBox
+xNVSE	GetOwner
+xNVSE	GetLocalRefIndex
+xNVSE	BuildRef
+xNVSE	SetNameEx
+xNVSE	MessageEx
+xNVSE	MessageBoxEx
+xNVSE	TempCloneForm
+xNVSE	IsClonedForm
+xNVSE	IsCloned
+xNVSE	GetParentCellOwner
+xNVSE	GetOwningFactionRequiredRank
+xNVSE	GetParentCellOwningFactionRequiredRank
+xNVSE	SetUIStringEx
+xNVSE	SetWeaponFireRate
+xNVSE	SetFireRate
+xNVSE	GetWeaponLongBursts
+xNVSE	GetLongBursts
+xNVSE	SetWeaponLongBursts
+xNVSE	SetLongBursts
+xNVSE	GetWeaponFlags1
+xNVSE	GetWeaponFlags2
+xNVSE	SetWeaponFlags1
+xNVSE	SetWeaponFlags2
+xNVSE	GetActorBaseFlagsLow
+xNVSE	SetActorBaseFlagsLow
+xNVSE	GetActorBaseFlagsHigh
+xNVSE	SetActorBaseFlagsHigh
+xNVSE	ClearBit
+xNVSE	SetBit
+xNVSE	GetEquippedWeaponModFlags
+xNVSE	SetEquippedWeaponModFlags
+xNVSE	GetWeaponItemModEffect
+xNVSE	GetWeaponItemModValue1
+xNVSE	GetWeaponItemModValue2
+xNVSE	HasOwnership
+xNVSE	IsOwned
+xNVSE	SetOwningFactionRequiredRank
+xNVSE	GetDialogueTarget
+xNVSE	GDT
+xNVSE	GetDialogueSubject
+xNVSE	GDS
+xNVSE	GetDialogueSpeaker
+xNVSE	GDK
+xNVSE	SetPackageLocationReference
+xNVSE	GetAgeClass
+xNVSE	RemoveMeIR
+xNVSE	CopyIR
+xNVSE	CreateTempRef
+xNVSE	GetFirstRefForItem
+xNVSE	GetNextRefForItem
+xNVSE	AddItemOwnership
+xNVSE	AddItemHealthPercentOwner
+xNVSE	GetTokenValue
+xNVSE	GetTV
+xNVSE	SetTokenValue
+xNVSE	SetTV
+xNVSE	GetTokenRef
+xNVSE	GetTR
+xNVSE	SetTokenRef
+xNVSE	SetTR
+xNVSE	SetTokenValueAndRef
+xNVSE	SetTVR
+xNVSE	GetPaired
+xNVSE	GetRespawn
+xNVSE	SetRespawn
+xNVSE	GetPermanent
+xNVSE	SetPermanent
+xNVSE	GetBaseForm
+xNVSE	gbf
+xNVSE	IsRefInList
+xNVSE	SetOpenKey
+xNVSE	SetKey
+xNVSE	GetCurrentPackage
+xNVSE	GetPackageLocation
+xNVSE	GetPackageLocationReference
+xNVSE	GetPackageCount
+xNVSE	GetNthPackage
+xNVSE	SetNthPackage
+xNVSE	AddPackageAt
+xNVSE	RemovePackageAt
+xNVSE	RemoveAllPackages
+xNVSE	ClearOpenKey
+xNVSE	ClearKey
+xNVSE	SetPackageTargetReference
+xNVSE	SetPackageTargetCount
+xNVSE	SetPackageTargetDistance
+xNVSE	GetPackageTargetCount
+xNVSE	GetPackageTargetDistance
+xNVSE	SetPackageLocationRadius
+xNVSE	GetPackageLocationRadius
+xNVSE	SetEyes
+xNVSE	GetEyes
+xNVSE	SetHair
+xNVSE	GetHair
+xNVSE	GetHairLength
+xNVSE	SetHairLength
+xNVSE	GetHairColor
+xNVSE	SetHairColor
+xNVSE	GetNPCWeight
+xNVSE	SetNPCWeight
+xNVSE	GetNPCHeight
+xNVSE	SetNPCHeight
+xNVSE	Update3D
+xNVSE	GetVariable
+xNVSE	HasVariable
+xNVSE	GetRefVariable
+xNVSE	GetArrayVariable
+xNVSE	GetArrayVar
+xNVSE	CompareScripts
+xNVSE	ResetAllVariables
+xNVSE	GetNumExplicitRefs
+xNVSE	GetNthExplicitRef
+xNVSE	RunScript
+xNVSE	GetCurrentScript
+xNVSE	GetCallingScript
+xNVSE	Let
+xNVSE	eval
+xNVSE	while
+xNVSE	loop
+xNVSE	ForEach
+xNVSE	continue
+xNVSE	break
+xNVSE	ToString
+xNVSE	Print
+xNVSE	testexpr
+xNVSE	TypeOf
+xNVSE	Function
+xNVSE	Call
+xNVSE	SetFunctionValue
+xNVSE	GetUserTime
+xNVSE	GetModLocalData
+xNVSE	SetModLocalData
+xNVSE	ModLocalDataExists
+xNVSE	RemoveModLocalData
+xNVSE	GetAllModLocalData
+xNVSE	@PushExecutionContext
+xNVSE	@PopExecutionContext
+xNVSE	ar_Construct
+xNVSE	ar_Size
+xNVSE	ar_Dump
+xNVSE	ar_DumpID
+xNVSE	ar_Erase
+xNVSE	ar_Sort
+xNVSE	ar_CustomSort
+xNVSE	ar_SortAlpha
+xNVSE	ar_Find
+xNVSE	ar_First
+xNVSE	ar_Last
+xNVSE	ar_Next
+xNVSE	ar_Prev
+xNVSE	ar_Keys
+xNVSE	ar_HasKey
+xNVSE	ar_BadStringIndex
+xNVSE	ar_BadNumericIndex
+xNVSE	ar_Copy
+xNVSE	ar_DeepCopy
+xNVSE	ar_Null
+xNVSE	ar_Resize
+xNVSE	ar_Insert
+xNVSE	ar_InsertRange
+xNVSE	ar_Append
+xNVSE	ar_List
+xNVSE	ar_Map
+xNVSE	ar_Range
+xNVSE	sv_Destruct
+xNVSE	sv_Construct
+xNVSE	sv_Set
+xNVSE	sv_Compare
+xNVSE	sv_Length
+xNVSE	sv_Erase
+xNVSE	sv_SubString
+xNVSE	sv_ToNumeric
+xNVSE	sv_Insert
+xNVSE	sv_Count
+xNVSE	sv_Find
+xNVSE	sv_Replace
+xNVSE	sv_GetChar
+xNVSE	sv_Split
+xNVSE	sv_Percentify
+xNVSE	sv_ToUpper
+xNVSE	sv_ToLower
+xNVSE	IsLetter
+xNVSE	IsDigit
+xNVSE	IsPrintable
+xNVSE	IsPunctuation
+xNVSE	IsUpperCase
+xNVSE	CharToAscii
+xNVSE	ToUpper
+xNVSE	ToLower
+xNVSE	AsciiToChar
+xNVSE	NumToHex_OLD
+xNVSE	ToNumber
+xNVSE	GetNthModName
+xNVSE	GetName
+xNVSE	GetKeyName
+xNVSE	GetFormIDString
+xNVSE	GetRawFormIDString
+xNVSE	GetFormIDString2
+xNVSE	GetFalloutDirectory
+xNVSE	GetFalloutDir
+xNVSE	ActorValueToString
+xNVSE	AVString
+xNVSE	ActorValueToStringC
+xNVSE	AVStringC
+xNVSE	GetModelPath
+xNVSE	GetIconPath
+xNVSE	GetBipedModelPath
+xNVSE	GetBipedIconPath
+xNVSE	GetTexturePath
+xNVSE	SetModelPathEX
+xNVSE	SetIconPathEX
+xNVSE	SetBipedIconPathEX
+xNVSE	SetBipedModelPathEX
+xNVSE	SetTexturePath
+xNVSE	GetNthFactionRankName
+xNVSE	SetNthFactionRankNameEX
+xNVSE	GetStringGameSetting
+xNVSE	SetStringGameSettingEX_DEPRECATED
+xNVSE	GetRace
+xNVSE	GetRaceName
+xNVSE	PickOneOf
+xNVSE	IsPlayerSwimming
+xNVSE	GetTFC
+xNVSE	V3Length
+xNVSE	v3len
+xNVSE	V3Normalize
+xNVSE	v3norm
+xNVSE	V3Crossproduct
+xNVSE	v3xprod
+xNVSE	QFromEuler
+xNVSE	qfrome
+xNVSE	QFromAxisAngle
+xNVSE	qfromaa
+xNVSE	QNormalize
+xNVSE	qnorm
+xNVSE	QMultQuatQuat
+xNVSE	qmultq
+xNVSE	QMultQuatVector3
+xNVSE	qmultv3
+xNVSE	QToEuler
+xNVSE	qtoe
+xNVSE	QInterpolate
+xNVSE	qint
+xNVSE	IsPlayable
+xNVSE	SetIsPlayable
+xNVSE	GetEquipmentSlotsMask
+xNVSE	GetESM
+xNVSE	SetEquipmentSlotsMask
+xNVSE	SetESM
+xNVSE	GetConsoleEcho
+xNVSE	SetConsoleEcho
+xNVSE	GetScopeModelPath
+xNVSE	SetScopeModelPath
+xNVSE	EndVATScam
+xNVSE	EquipItem2
+xNVSE	EquipMe
+xNVSE	UnequipMe
+xNVSE	IsEquipped
+xNVSE	GetInvRefsForItem
+xNVSE	SetHotkeyItem
+xNVSE	ClearHotkey
+xNVSE	PrintDebug
+xNVSE	PrintD
+xNVSE	SetVariable
+xNVSE	SetRefVariable
+xNVSE	GetStringIniSetting
+xNVSE	SetStringIniSetting_DEPRECATED
+xNVSE	GetPerkRank
+xNVSE	GetAltPerkRank
+xNVSE	GetEquipmentBipedMask
+xNVSE	GetEBM
+xNVSE	SetEquipmentBipedMask
+xNVSE	SetEBM
+xNVSE	GetRefs
+xNVSE	GetRefsInCell
+xNVSE	GetBaseNumFactions
+xNVSE	GetBaseNthFaction
+xNVSE	GetBaseNthRank
+xNVSE	GetNumRanks
+xNVSE	GetRaceHairs
+xNVSE	GetRaceEyes
+xNVSE	GetBaseSpellListSpells
+xNVSE	GetBaseSpellListLevSpells
+xNVSE	GetBasePackages
+xNVSE	GetBaseFactions
+xNVSE	GetBaseRanks
+xNVSE	GetActiveFactions
+xNVSE	GetActiveRanks
+xNVSE	GetFactionRankNames
+xNVSE	GetFactionRankFemaleNames
+xNVSE	GetHeadParts
+xNVSE	GetLevCreatureRefs
+xNVSE	GetLevCharacterRefs
+xNVSE	GetListForms
+xNVSE	GenericAddForm
+xNVSE	GenericReplaceForm
+xNVSE	GenericDeleteForm
+xNVSE	IsPluginInstalled
+xNVSE	GetPluginVersion
+xNVSE	GenericGetForm
+xNVSE	GetNthDefaultForm
+xNVSE	SetNthDefaultForm
+xNVSE	GetDefaultForms
+xNVSE	GetGridsToLoad
+xNVSE	OutputLocalMapPicturesOverride
+xNVSE	OLMPOR
+xNVSE	SetOutputLocalMapPicturesGrids
+xNVSE	SetOLMPGrids
+xNVSE	SetEventHandler
+xNVSE	RemoveEventHandler
+xNVSE	GetCurrentEventName
+xNVSE	DispatchEvent
+xNVSE	GetInGrid
+xNVSE	GetInGridInCell
+xNVSE	AddSpellNS
+xNVSE	GetFlagsLow
+xNVSE	SetFlagsLow
+xNVSE	GetFlagsHigh
+xNVSE	SetFlagsHigh
+xNVSE	HasConsoleOutputFilename
+xNVSE	HasCOF
+xNVSE	GetConsoleOutputFilename
+xNVSE	GetCOF
+xNVSE	PrintF
+xNVSE	PrintDebugF
+xNVSE	PrintDF
+xNVSE	IsLoadDoor
+xNVSE	GetDoorTeleportX
+xNVSE	GetDoorTeleportY
+xNVSE	GetDoorTeleportZ
+xNVSE	GetDoorTeleportRot
+xNVSE	SetDoorTeleport
+xNVSE	GenericCheckForm
+xNVSE	GetEyesFlags
+xNVSE	SetEyesFlags
+xNVSE	GetHairFlags
+xNVSE	SetHairFlags
+xNVSE	ar_Packed
+xNVSE	GetActorFIKstatus
+xNVSE	GetFIK
+xNVSE	SetActorFIKstatus
+xNVSE	SetFIK
+xNVSE	GetBit
+xNVSE	HasEffectShader
+xNVSE	GetCurrentQuestObjectiveTeleportLinks
+xNVSE	GCQOTL
+xNVSE	ATan2
+xNVSE	Sinh
+xNVSE	Cosh
+xNVSE	Tanh
+xNVSE	dSin
+xNVSE	dCos
+xNVSE	dTan
+xNVSE	dASin
+xNVSE	dACos
+xNVSE	dATan
+xNVSE	dATan2
+xNVSE	dSinh
+xNVSE	dCosh
+xNVSE	dTanh
+xNVSE	GetNthAnimation
+xNVSE	AddAnimation
+xNVSE	DelAnimation
+xNVSE	DelAnimations
+xNVSE	GetClass
+xNVSE	GetNameOfClass
+xNVSE	ShowLevelUpMenu
+xNVSE	GetUIFloatAlt
+xNVSE	SetUIFloatAlt
+xNVSE	SetUIStringAlt
+xNVSE	CallAfterSeconds_OLD
+xNVSE	CallAfter_OLD
+xNVSE	CallWhile_OLD
+xNVSE	CallForSeconds_OLD
+xNVSE	CallFor_OLD
+xNVSE	ar_DumpF
+xNVSE	PrintVar
+xNVSE	PrintV
+xNVSE	ar_FindWhere
+xNVSE	ar_Filter
+xNVSE	ar_MapTo
+xNVSE	DecompileScript
+xNVSE	HasScriptCommand
+xNVSE	GetCommandOpcode
+xNVSE	ar_Generate
+xNVSE	ar_Init
+xNVSE	ar_Initialize
+xNVSE	ar_DeepEquals
+xNVSE	ar_DeepCompare
+xNVSE	ar_ForEach
+xNVSE	ar_Any
+xNVSE	ar_All
+xNVSE	GetWeaponRegenRate
+xNVSE	SetWeaponRegenRate
+xNVSE	ar_Unique
+xNVSE	CallFunctionCond
+xNVSE	CallWhen_OLD
+xNVSE	ForEachInList
+xNVSE	TernaryUDF
+xNVSE	ModUIFloat
+xNVSE	GetQuestObjectiveCount
+xNVSE	GetObjectiveCount
+xNVSE	GetNthQuestObjective
+xNVSE	GetNthObjective
+xNVSE	GetCurrentObjective
+xNVSE	GetCurObjID
+xNVSE	PrintActiveTile
+xNVSE	SetCurrentQuest
+xNVSE	sv_Trim
+xNVSE	CallAfterSeconds
+xNVSE	CallAfter
+xNVSE	CallForSeconds
+xNVSE	CallFor
+xNVSE	CallWhile
+xNVSE	CallWhen
+xNVSE	SetEditorID
+xNVSE	Assert
+xNVSE	AssertTrue
+xNVSE	DispatchEventAlt
+xNVSE	DumpEventHandlers
+xNVSE	GetEventHandlers
+xNVSE	GetSelfAlt_OLD
+xNVSE	ThisAlt_OLD
+xNVSE	SetEventHandlerAlt
+xNVSE	CreateFormList
+xNVSE	CallWhilePerSeconds
+xNVSE	CallAfterFrames
+xNVSE	GetSoldItemInvRef
+xNVSE	IsEventHandlerFirst
+xNVSE	IsEventHandlerLast
+xNVSE	GetHigherPriorityEventHandlers
+xNVSE	GetLowerPriorityEventHandlers
+xNVSE	ValidateRegex
+xNVSE	IntToBin
+xNVSE	NumToHex
+xNVSE	IntToHex
+xNVSE	HasAmmoEquipped
+xNVSE	IsAmmoEquipped
+xNVSE	GetEquippedWeaponCanUseAmmo
+xNVSE	IsEquippedAmmoInList
+xNVSE	GetEquippedWeaponUsesAmmoList
+xNVSE	IsInventoryRef
+xNVSE	DebugPrintVar
+xNVSE	DPrintV
+xNVSE	SetStringIniSetting
+xNVSE	GetHeadingAngleX
+xNVSE	GetWeaponCanUseAmmo
+xNVSE	SetAmmoConsumedPercent
+xNVSE	DisablePlayerControlsAlt
+xNVSE	DPCAlt
+xNVSE	EnablePlayerControlsAlt
+xNVSE	EPCAlt
+xNVSE	GetPlayerControlsDisabledAlt
+xNVSE	GPCDAlt
+xNVSE	DisablePlayerControlsAltEx
+xNVSE	DPCEx
+xNVSE	EnablePlayerControlsAltEx
+xNVSE	EPCEx
+xNVSE	GetPlayerControlsDisabledAltEx
+xNVSE	GPCDEx
+xNVSE	CopyIRAlt
+xNVSE	CompileScript
+xNVSE	GetUDFFromFile
+xNVSE	GetSelfAlt
+xNVSE	ThisAlt
+xNVSE	DumpDocs
+xNVSE	DumpCommandWikiDoc
+xNVSE	DumpWikiDoc
+xNVSE	DumpCommandWikiDocs
+xNVSE	DumpWikiDocs
+xNVSE	SetModelPath
+xNVSE	Ternary
+xNVSE	MatchesAnyOf
+xNVSE	ForEachAlt
+xNVSE	ar_Exists
+xNVSE	ar_Count
+xNVSE	ar_CountWhere
+xNVSE	EvaluateInventory
+xNVSE	EvalInv
+xNVSE	ar_GetNth
+xNVSE	PluginVersion
+xNVSE	GetDoorSound
+xNVSE	FireChallenge
+xNVSE	GetDisabledKeys
+xNVSE	ReloadPluginConfig
+xNVSE	GetPressedKeys
+xNVSE	GetStringVariable
+xNVSE	SetStringVariable
+xNVSE	ar_Cat
+xNVSE	pinto_Cat
+xNVSE	Jmp_If_True
+xNVSE	Jmp_If_False
+xNVSE	Jmp
+xNVSE	V3NormalizeEx
+xNVSE	V3NormEx
+xNVSE	V3CrossproductEx
+xNVSE	V3CrossEx
+xNVSE	QFromEulerEx
+xNVSE	QFromEEx
+xNVSE	QFromAxisAngleEx
+xNVSE	QFromAAEx
+xNVSE	QNormalizeEx
+xNVSE	QNormEx
+xNVSE	QMultQuatQuatEx
+xNVSE	QMultQEx
+xNVSE	QMultQuatVector3Ex
+xNVSE	QMultV3Ex
+xNVSE	QInterpolateEx
+xNVSE	QIntEx
+xNVSE	QToEulerEx
+xNVSE	QToEEx
+xNVSE	GetUIFloatInherited
+xNVSE	ListGetSaveBakedObjectCount
+xNVSE	GetNumLevSaveBakedItems
+xNVSE	LListGetSaveBakedCount
+xNVSE	GetFOSEVersion
+xNVSE	GetFOSERevision
+xNVSE	GetFOSEBeta
+xNVSE	CloneForm
+xNVSE	GetCurrentQuest
+xNVSE	IsOffLimits
+xNVSE	IsIllegal
+xNVSE	ModelPathIncludes
+JIP LN	GetLNVersion
+JIP LN	GetJIPLNVersion
+JIP LN	FileExists
+JIP LN	GetTimeStamp
+JIP LN	GetController
+JIP LN	IsButtonPressed
+JIP LN	GetLeftStickX
+JIP LN	GetLSX
+JIP LN	GetLeftStickY
+JIP LN	GetLSY
+JIP LN	GetRightStickX
+JIP LN	GetRSX
+JIP LN	GetRightStickY
+JIP LN	GetRSY
+JIP LN	GetLeftTrigger
+JIP LN	GetLTr
+JIP LN	GetRightTrigger
+JIP LN	GetRTr
+JIP LN	GetDeadZoneLS
+JIP LN	GetDeadZoneRS
+JIP LN	SetDeadZoneLS
+JIP LN	SetDeadZoneRS
+JIP LN	GetPressedButtons
+JIP LN	GetButtons
+JIP LN	GetNVSEVersionFull
+JIP LN	GetLoadedType
+JIP LN	GLT
+JIP LN	ListToArray
+JIP LN	GetCombatStyle
+JIP LN	SaveHotkeys
+JIP LN	RestoreHotkeys
+JIP LN	GetBipedModelList
+JIP LN	GetBMList
+JIP LN	SetBipedModelList
+JIP LN	SetBMList
+JIP LN	GetModName
+JIP LN	HasPerkRank
+JIP LN	SetGlobalValue
+JIP LN	SGV
+JIP LN	GetSelfModIndex
+JIP LN	LeveledListAddForm
+JIP LN	LListAddForm
+JIP LN	LeveledListRemoveForm
+JIP LN	LListRemoveForm
+JIP LN	GetLevItemIndexByForm
+JIP LN	LListGetFormIndex
+JIP LN	GetLevItemIndexByLevel
+JIP LN	LListGetLevelIndex
+JIP LN	GetChanceNone
+JIP LN	SetChanceNone
+JIP LN	GetNumLevItems
+JIP LN	LListGetCount
+JIP LN	GetNthLevItem
+JIP LN	LListGetNthForm
+JIP LN	GetNthLevItemLevel
+JIP LN	LListGetNthLevel
+JIP LN	GetNthLevItemCount
+JIP LN	LListGetNthCount
+JIP LN	RemoveNthLevItem
+JIP LN	LListRemoveNthForm
+JIP LN	LeveledListClear
+JIP LN	LListClear
+JIP LN	DumpLevList
+JIP LN	LListDump
+JIP LN	GetChanceNoneGlobal
+JIP LN	ClearAllHotkeys
+JIP LN	GetMapMarkerRep
+JIP LN	SetMapMarkerRep
+JIP LN	GetMapMarkerName
+JIP LN	SetMapMarkerName
+JIP LN	GetMapMarkerType
+JIP LN	SetMapMarkerType
+JIP LN	SetMapMarkerVisible
+JIP LN	GetMapMarkerHidden
+JIP LN	SetMapMarkerHidden
+JIP LN	GetMapMarkerTravel
+JIP LN	SetMapMarkerTravel
+JIP LN	GetFormMods
+JIP LN	IsFormOverridden
+JIP LN	SetPerkRank
+JIP LN	GetMerchantContainer
+JIP LN	GetRadioBroadcastType
+JIP LN	SetRadioBroadcastType
+JIP LN	GetRadioRadius
+JIP LN	SetRadioRadius
+JIP LN	GetRadioStatic
+JIP LN	SetRadioStatic
+JIP LN	GetRadioPosRef
+JIP LN	SetRadioPosRef
+JIP LN	IsRadioRef
+JIP LN	Search
+JIP LN	LNGetAggroRadius
+JIP LN	LNSetAggroRadius
+JIP LN	IsMapMarker
+JIP LN	GetCellCoords
+JIP LN	GetLockedOut
+JIP LN	SetLockedOut
+JIP LN	GetCreatureType
+JIP LN	GetLoadedTypeArray
+JIP LN	GLTA
+JIP LN	GetPasswordNote
+JIP LN	SetPasswordNote
+JIP LN	GetFormRefs
+JIP LN	GetCellLightingTemplate
+JIP LN	SetCellLightingTemplate
+JIP LN	GetRecipeInputForms
+JIP LN	GetRecipeOutputForms
+JIP LN	GetRecipeInputCount
+JIP LN	SetRecipeInputCount
+JIP LN	GetRecipeOutputCount
+JIP LN	SetRecipeOutputCount
+JIP LN	GetRecipeRequiredSkill
+JIP LN	SetRecipeRequiredSkill
+JIP LN	GetRecipeRequiredSkillLevel
+JIP LN	SetRecipeRequiredSkillLevel
+JIP LN	ReplaceRecipeInputForm
+JIP LN	ReplaceRecipeOutputForm
+JIP LN	GetFormRecipes
+JIP LN	GetFormRecipeOutputs
+JIP LN	GetWorldspaceParentWorldspace
+JIP LN	GetWorldParentWorld
+JIP LN	GetTerminalLock
+JIP LN	GetArmorClass
+JIP LN	GetAC
+JIP LN	IsRaceInList
+JIP LN	GetFormFromMod
+JIP LN	GFFM
+JIP LN	GetPerkEntryCount
+JIP LN	GetNthPerkEntryType
+JIP LN	GetNthPerkEntryFunction
+JIP LN	SetNthPerkEntryFunction
+JIP LN	GetNthPerkEntryForm
+JIP LN	SetNthPerkEntryForm
+JIP LN	GetNthPerkEntryValue1
+JIP LN	SetNthPerkEntryValue1
+JIP LN	GetNthPerkEntryValue2
+JIP LN	SetNthPerkEntryValue2
+JIP LN	GetNthPerkEntryString
+JIP LN	SetNthPerkEntryString
+JIP LN	GetActivatorRadioStation
+JIP LN	SetActivatorRadioStation
+JIP LN	GetActivatorPrompt
+JIP LN	SetActivatorPrompt
+JIP LN	GetActivatorWaterType
+JIP LN	SetActivatorWaterType
+JIP LN	GetActiveQuest
+JIP LN	GetINIFloat
+JIP LN	GetINIString
+JIP LN	SetINIFloat
+JIP LN	SetINIString
+JIP LN	GetINISection
+JIP LN	SetINISection
+JIP LN	IsParentActivateOnly
+JIP LN	SetLinkedReference
+JIP LN	SetLinkedRef
+JIP LN	SetBaseForm
+JIP LN	GetStringSetting
+JIP LN	SetStringSetting
+JIP LN	GetINISectionNames
+JIP LN	GetRaceVoice
+JIP LN	SetRaceVoice
+JIP LN	GetRaceAgeRace
+JIP LN	SetRaceAgeRace
+JIP LN	GetFilesInFolder
+JIP LN	GetFiles
+JIP LN	GetLeveledListFlags
+JIP LN	LListGetFlags
+JIP LN	SetLeveledListFlags
+JIP LN	LListSetFlags
+JIP LN	GetActivatorSoundLooping
+JIP LN	SetActivatorSoundLooping
+JIP LN	GetActivatorSoundActivate
+JIP LN	SetActivatorSoundActivate
+JIP LN	EnableButton
+JIP LN	DisableButton
+JIP LN	IsButtonDisabled
+JIP LN	HoldButton
+JIP LN	ReleaseButton
+JIP LN	IsButtonHeld
+JIP LN	IsTrait
+JIP LN	GetLoadScreenTexture
+JIP LN	SetLoadScreenTexture
+JIP LN	GetLoadScreenType
+JIP LN	SetLoadScreenType
+JIP LN	GetLoadScreenTypeTextRGB
+JIP LN	SetLoadScreenTypeTextRGB
+JIP LN	CopyFaceGenFrom
+JIP LN	SetRace
+JIP LN	GetFoldersInFolder
+JIP LN	GetFolders
+JIP LN	EnableTrigger
+JIP LN	DisableTrigger
+JIP LN	IsTriggerDisabled
+JIP LN	HoldTrigger
+JIP LN	ReleaseTrigger
+JIP LN	IsTriggerHeld
+JIP LN	GetPCCanUsePowerArmor
+JIP LN	GetIdleAnimPath
+JIP LN	SetIdleAnimPath
+JIP LN	LNGetName
+JIP LN	RemoveINIKey
+JIP LN	RemoveINISection
+JIP LN	GetGlobalTimeMultiplier
+JIP LN	ggtm
+JIP LN	GetCasinoMaxWinnings
+JIP LN	SetCasinoMaxWinnings
+JIP LN	GetCasinoBJPayout
+JIP LN	SetCasinoBJPayout
+JIP LN	GetCasinoBJ17Stand
+JIP LN	SetCasinoBJ17Stand
+JIP LN	GetCasinoNumDecks
+JIP LN	SetCasinoNumDecks
+JIP LN	GetCasinoShufflePercent
+JIP LN	SetCasinoShufflePercent
+JIP LN	GetCasinoReelStops
+JIP LN	SetCasinoReelStops
+JIP LN	AddNoteNS
+JIP LN	GetCellWaterForm
+JIP LN	GetWaterFormEffect
+JIP LN	GetInventoryWeight
+JIP LN	GetInvWeight
+JIP LN	GetChallengeType
+JIP LN	GetChallengeThreshold
+JIP LN	SetChallengeThreshold
+JIP LN	GetChallengeInterval
+JIP LN	SetChallengeInterval
+JIP LN	GetChallengeValue1
+JIP LN	SetChallengeValue1
+JIP LN	GetChallengeValue2
+JIP LN	SetChallengeValue2
+JIP LN	GetChallengeValue3
+JIP LN	SetChallengeValue3
+JIP LN	GetChallengeForm1
+JIP LN	SetChallengeForm1
+JIP LN	GetChallengeForm2
+JIP LN	SetChallengeForm2
+JIP LN	GetRecipeCategory
+JIP LN	SetRecipeCategory
+JIP LN	GetRecipeSubcategory
+JIP LN	SetRecipeSubcategory
+JIP LN	GetReferenceFlag
+JIP LN	GetRefFlag
+JIP LN	SetReferenceFlag
+JIP LN	SetRefFlag
+JIP LN	AddRecipeInputForm
+JIP LN	AddRecipeOutputForm
+JIP LN	RemoveRecipeInputForm
+JIP LN	RemoveRecipeOutputForm
+JIP LN	AddRecipeCondition
+JIP LN	GetFormFlag
+JIP LN	SetFormFlag
+JIP LN	GetDistance2D
+JIP LN	GetDistance3D
+JIP LN	GetIngestibleFlag
+JIP LN	SetIngestibleFlag
+JIP LN	IsSkillMagazine
+JIP LN	GetServiceFlag
+JIP LN	SetServiceFlag
+JIP LN	LeveledListReplaceForm
+JIP LN	LListReplaceForm
+JIP LN	GetCellImageSpace
+JIP LN	PlayerHasKey
+JIP LN	GetCellFlag
+JIP LN	SetCellFlag
+JIP LN	fsqrt
+JIP LN	GetCellWaterHeight
+JIP LN	SetCellWaterHeight
+JIP LN	GetAnimObjectIdle
+JIP LN	GetANIOIdle
+JIP LN	SetAnimObjectIdle
+JIP LN	SetANIOIdle
+JIP LN	GetActorTemplateFlag
+JIP LN	SetActorTemplateFlag
+JIP LN	BaseGetItemCount
+JIP LN	BaseAddItem
+JIP LN	BaseRemoveItem
+JIP LN	LNSetActorTemplate
+JIP LN	BaseAddItemHealth
+JIP LN	LNSetName
+JIP LN	fSin
+JIP LN	fCos
+JIP LN	SortFormsByType
+JIP LN	GetFormCountType
+JIP LN	GetPickupSound
+JIP LN	SetPickupSound
+JIP LN	GetPutdownSound
+JIP LN	SetPutdownSound
+JIP LN	GetContainerOpenSound
+JIP LN	SetContainerOpenSound
+JIP LN	GetContainerCloseSound
+JIP LN	SetContainerCloseSound
+JIP LN	GetPlayerRegions
+JIP LN	fAtan
+JIP LN	GetPerkLevel
+JIP LN	GetZoneFlag
+JIP LN	SetZoneFlag
+JIP LN	fAsin
+JIP LN	fAcos
+JIP LN	SetNthLevItem
+JIP LN	LListsetNthForm
+JIP LN	SetNthLevItemLevel
+JIP LN	LListSetNthLevel
+JIP LN	SetNthLevItemCount
+JIP LN	LListSetNthCount
+JIP LN	GetBaseFactionRank
+JIP LN	SetBaseFactionRank
+JIP LN	GetImpactDataSet
+JIP LN	SetImpactDataSet
+JIP LN	HasActionRef
+JIP LN	SetHotkey
+JIP LN	GetChallengeFlags
+JIP LN	SetChallengeFlags
+JIP LN	LNIsPlayable
+JIP LN	LNSetIsPlayable
+JIP LN	GetZone
+JIP LN	GetBaseKarma
+JIP LN	SetBaseKarma
+JIP LN	ActorHasEffect
+JIP LN	GetEquippedData
+JIP LN	GetEqData
+JIP LN	SetEquippedData
+JIP LN	SetEqData
+JIP LN	EquipItemData
+JIP LN	Console
+JIP LN	GetDefaultMessageTime
+JIP LN	GetDMT
+JIP LN	SetDefaultMessageTime
+JIP LN	SetDMT
+JIP LN	GetWeaponKillImpulse
+JIP LN	SetWeaponKillImpulse
+JIP LN	GetWeaponImpulseDistance
+JIP LN	SetWeaponImpulseDistance
+JIP LN	GetWeaponVATSEffect
+JIP LN	SetWeaponVATSEffect
+JIP LN	GetWeaponCritFlags
+JIP LN	SetWeaponCritFlags
+JIP LN	GetBodyPartData
+JIP LN	GetRadius
+JIP LN	SetRadius
+JIP LN	CrosshairRefInList
+JIP LN	GetGameSettings
+JIP LN	GetShowQuestItems
+JIP LN	GetWaterTrait
+JIP LN	SetWaterTrait
+JIP LN	SetPersistent
+JIP LN	GetActorTemplate
+JIP LN	GetLeveledActorBase
+JIP LN	GetCreatureDamage
+JIP LN	SetCreatureDamage
+JIP LN	GetIsPoisoned
+JIP LN	AddItemAlt
+JIP LN	GetValueAlt
+JIP LN	IsComponentLoaded
+JIP LN	InjectUIXML
+JIP LN	InjectUIComponent
+JIP LN	GetAmmoTraitNumeric
+JIP LN	SetAmmoTraitNumeric
+JIP LN	GetAmmoProjectile
+JIP LN	SetAmmoProjectile
+JIP LN	GetNumAmmoEffects
+JIP LN	GetNthAmmoEffect
+JIP LN	AddAmmoEffect
+JIP LN	RemoveAmmoEffect
+JIP LN	GetAmmoEffectTraitNumeric
+JIP LN	SetAmmoEffectTraitNumeric
+JIP LN	GetProjectileTraitNumeric
+JIP LN	SetProjectileTraitNumeric
+JIP LN	GetProjectileFlag
+JIP LN	SetProjectileFlag
+JIP LN	GetProjectileExplosion
+JIP LN	SetProjectileExplosion
+JIP LN	GetExplosionTraitNumeric
+JIP LN	SetExplosionTraitNumeric
+JIP LN	GetExplosionTraitForm
+JIP LN	SetExplosionTraitForm
+JIP LN	GetExplosionFlag
+JIP LN	SetExplosionFlag
+JIP LN	AddScriptVariable
+JIP LN	GetDelayElapsed
+JIP LN	SetDelayElapsed
+JIP LN	GetPackageFlag
+JIP LN	SetPackageFlag
+JIP LN	GetGlobalVariable
+JIP LN	SetGlobalVariable
+JIP LN	GetFactionReputationType
+JIP LN	SetFactionReputationType
+JIP LN	RefToString
+JIP LN	StringToRef
+JIP LN	GetObjectDimensions
+JIP LN	GetObjDim
+JIP LN	GetIsItem
+JIP LN	GetMinOf
+JIP LN	GetMaxOf
+JIP LN	GetCombatStyleTraitNumeric
+JIP LN	SetCombatStyleTraitNumeric
+JIP LN	GetCombatStyleFlag
+JIP LN	SetCombatStyleFlag
+JIP LN	GetEnableChildren
+JIP LN	GetLinkedChildren
+JIP LN	GetFollowers
+JIP LN	GetCursorPos
+JIP LN	GetUIString
+JIP LN	ReadArrayFromFile
+JIP LN	ReadStringFromFile
+JIP LN	WriteArrayToFile
+JIP LN	WriteStringToFile
+JIP LN	GetClassTraitNumeric
+JIP LN	SetClassTraitNumeric
+JIP LN	GetClassFlag
+JIP LN	SetClassFlag
+JIP LN	GetLightTraitNumeric
+JIP LN	SetLightTraitNumeric
+JIP LN	GetLightFlag
+JIP LN	SetLightFlag
+JIP LN	GetSoundTraitNumeric
+JIP LN	SetSoundTraitNumeric
+JIP LN	GetSoundFlag
+JIP LN	SetSoundFlag
+JIP LN	GetWeaponDetectionSoundLevel
+JIP LN	SetWeaponDetectionSoundLevel
+JIP LN	IsEquippedWeaponSilenced
+JIP LN	IsEquippedWeaponScoped
+JIP LN	GetWeaponSound
+JIP LN	SetWeaponSound
+JIP LN	SetWeaponItemMod
+JIP LN	SetWeaponItemModEffect
+JIP LN	SetWeaponItemModValue
+JIP LN	GetWeatherImageSpaceMod
+JIP LN	SetWeatherImageSpaceMod
+JIP LN	GetWeatherTexture
+JIP LN	SetWeatherTexture
+JIP LN	GetWeatherPrecipitationModel
+JIP LN	SetWeatherPrecipitationModel
+JIP LN	GetWeatherTraitNumeric
+JIP LN	SetWeatherTraitNumeric
+JIP LN	GetWeatherRGBColor
+JIP LN	SetWeatherRGBColor
+JIP LN	GetLandTextureTextureSet
+JIP LN	SetLandTextureTextureSet
+JIP LN	GetLandTextureTraitNumeric
+JIP LN	SetLandTextureTraitNumeric
+JIP LN	GetLandTextureNumGrasses
+JIP LN	GetLandTextureNthGrass
+JIP LN	LandTextureAddGrass
+JIP LN	LandTextureRemoveGrass
+JIP LN	GetTextureSetTexture
+JIP LN	SetTextureSetTexture
+JIP LN	GetTextureSetTraitNumeric
+JIP LN	SetTextureSetTraitNumeric
+JIP LN	GetTextureSetFlag
+JIP LN	SetTextureSetFlag
+JIP LN	GetClimateSunTexture
+JIP LN	SetClimateSunTexture
+JIP LN	GetClimateSunGlareTexture
+JIP LN	SetClimateSunGlareTexture
+JIP LN	GetClimateNightSkyModel
+JIP LN	SetClimateNightSkyModel
+JIP LN	GetClimateTraitNumeric
+JIP LN	SetClimateTraitNumeric
+JIP LN	GetClimateNumWeatherTypes
+JIP LN	GetClimateNthWeatherType
+JIP LN	GetClimateNthWeatherChance
+JIP LN	GetClimateNthWeatherGlobal
+JIP LN	ClimateAddWeatherType
+JIP LN	ClimateRemoveWeatherType
+JIP LN	GetPrimitiveBound
+JIP LN	SetPrimitiveBound
+JIP LN	GetNumEffects
+JIP LN	GetNthEffectBase
+JIP LN	GetNthEffectTraitNumeric
+JIP LN	SetNthEffectTraitNumeric
+JIP LN	GetNumActorEffects
+JIP LN	GetNthActorEffect
+JIP LN	GetActiveMenuMode
+JIP LN	GetActiveUIComponentName
+JIP LN	GetActiveUIComponentFullName
+JIP LN	GetActiveUIComponentID
+JIP LN	GetMenuTargetRef
+JIP LN	GetMenuItemFilter
+JIP LN	ClickMenuButton
+JIP LN	RemoveItemTarget
+JIP LN	GetActorLevelingData
+JIP LN	SetActorLevelingData
+JIP LN	SetNthEffectBase
+JIP LN	HasVariableAdded
+JIP LN	RemoveScriptVariable
+JIP LN	GetLoadOrderChanged
+JIP LN	ValidateModIndex
+JIP LN	RemoveAllAddedVariables
+JIP LN	AuxiliaryVariableGetSize
+JIP LN	AuxVarSize
+JIP LN	AuxiliaryVariableGetType
+JIP LN	AuxVarType
+JIP LN	AuxiliaryVariableGetFloat
+JIP LN	AuxVarGetFlt
+JIP LN	AuxiliaryVariableSetFloat
+JIP LN	AuxVarSetFlt
+JIP LN	AuxiliaryVariableGetRef
+JIP LN	AuxVarGetRef
+JIP LN	AuxiliaryVariableSetRef
+JIP LN	AuxVarSetRef
+JIP LN	AuxiliaryVariableGetString
+JIP LN	AuxVarGetStr
+JIP LN	AuxiliaryVariableSetString
+JIP LN	AuxVarSetStr
+JIP LN	AuxiliaryVariableGetAll
+JIP LN	AuxVarGetAll
+JIP LN	AuxiliaryVariableErase
+JIP LN	AuxVarErase
+JIP LN	AuxiliaryVariableEraseAll
+JIP LN	AuxVarEraseAll
+JIP LN	RefMapArrayGetSize
+JIP LN	RefMapSize
+JIP LN	RefMapArrayGetType
+JIP LN	RefMapGetType
+JIP LN	RefMapArrayGetFirst
+JIP LN	RefMapFirst
+JIP LN	RefMapArrayGetNext
+JIP LN	RefMapNext
+JIP LN	RefMapArrayGetKeys
+JIP LN	RefMapKeys
+JIP LN	RefMapArrayGetAll
+JIP LN	RefMapGetAll
+JIP LN	RefMapArrayErase
+JIP LN	RefMapErase
+JIP LN	RefMapArrayDestroy
+JIP LN	RefMapDestroy
+JIP LN	RefMapArrayGetFloat
+JIP LN	RefMapGetFlt
+JIP LN	RefMapArraySetFloat
+JIP LN	RefMapSetFlt
+JIP LN	RefMapArrayGetRef
+JIP LN	RefMapGetRef
+JIP LN	RefMapArraySetRef
+JIP LN	RefMapSetRef
+JIP LN	RefMapArrayGetString
+JIP LN	RefMapGetStr
+JIP LN	RefMapArraySetString
+JIP LN	RefMapSetStr
+JIP LN	ClearJIPSavedData
+JIP LN	SetValueAlt
+JIP LN	GetBodyPartDataSkeleton
+JIP LN	SetBodyPartDataSkeleton
+JIP LN	GetBodyPartDataRagdoll
+JIP LN	SetBodyPartDataRagdoll
+JIP LN	GetBodyPartDataHasPart
+JIP LN	GetBodyPartTraitNumeric
+JIP LN	SetBodyPartTraitNumeric
+JIP LN	GetBodyPartTraitForm
+JIP LN	SetBodyPartTraitForm
+JIP LN	GetBodyPartName
+JIP LN	SetBodyPartName
+JIP LN	GetBodyPartReplacementModel
+JIP LN	SetBodyPartReplacementModel
+JIP LN	GetBodyPartFlag
+JIP LN	SetBodyPartFlag
+JIP LN	GetWeaponModReloadAnim
+JIP LN	SetWeaponModReloadAnim
+JIP LN	AuxiliaryVariableGetAsArray
+JIP LN	AuxVarGetAsArr
+JIP LN	AuxiliaryVariableSetFromArray
+JIP LN	AuxVarSetFromArr
+JIP LN	GetSoundSourceFile
+JIP LN	SetSoundSourceFile
+JIP LN	GetDestructionDataHealth
+JIP LN	SetDestructionDataHealth
+JIP LN	GetDestructionDataTargetable
+JIP LN	SetDestructionDataTargetable
+JIP LN	GetDestructionDataNumStages
+JIP LN	GetNthDestructionStageTrait
+JIP LN	SetNthDestructionStageTrait
+JIP LN	GetNthDestructionStageExplosion
+JIP LN	SetNthDestructionStageExplosion
+JIP LN	GetNthDestructionStageDebris
+JIP LN	SetNthDestructionStageDebris
+JIP LN	GetNthDestructionStageReplacement
+JIP LN	SetNthDestructionStageReplacement
+JIP LN	GetTeammates
+JIP LN	GetCurrentWeather
+JIP LN	GetCurrentClimate
+JIP LN	SetCurrentClimate
+JIP LN	RefreshCurrentClimate
+JIP LN	GetWorldspaceClimate
+JIP LN	SetWorldspaceClimate
+JIP LN	GetActorVoiceType
+JIP LN	SetActorVoiceType
+JIP LN	GetCreatureReach
+JIP LN	GetIsImmobile
+JIP LN	PickFromList
+JIP LN	SetStageAlt
+JIP LN	ToggleNoZPosReset
+JIP LN	GetProjectileRefSource
+JIP LN	SetProjectileRefSource
+JIP LN	GetProjectileRefWeapon
+JIP LN	SetProjectileRefWeapon
+JIP LN	GetProjectileRefLifeTime
+JIP LN	GetProjectileRefDistanceTraveled
+JIP LN	GetProjectileRefDamage
+JIP LN	SetProjectileRefDamage
+JIP LN	GetProjectileRefSpeedMult
+JIP LN	SetProjectileRefSpeedMult
+JIP LN	GetWorldspaceFlag
+JIP LN	SetWorldspaceFlag
+JIP LN	GetIdleLoopTimes
+JIP LN	ToggleCreatureModel
+JIP LN	CreatureHasModel
+JIP LN	GetCreatureModels
+JIP LN	DisableNavMeshAlt
+JIP LN	EnableNavMeshAlt
+JIP LN	GetTerrainHeight
+JIP LN	RefMapArrayValidate
+JIP LN	RefMapValidate
+JIP LN	HasPrimitive
+JIP LN	AddPrimitive
+JIP LN	AddDestructionStage
+JIP LN	RemoveDestructionStage
+JIP LN	GetWeaponShellCasingModel
+JIP LN	SetWeaponShellCasingModel
+JIP LN	AddNewEffect
+JIP LN	RemoveNthEffect
+JIP LN	SetObjectEffect
+JIP LN	GetActorUnarmedEffect
+JIP LN	SetActorUnarmedEffect
+JIP LN	IsPCInCombat
+JIP LN	CCCOnLoad
+JIP LN	CCCSetFloat
+JIP LN	CCCSetString
+JIP LN	CCCSetTrait
+JIP LN	CCCGetDistance
+JIP LN	CCCTaskPackageFlags
+JIP LN	CCCSetEquipped
+JIP LN	CCCInFaction
+JIP LN	CCCSetNCCS
+JIP LN	GetEncumbranceRate
+JIP LN	CCCLoadNCCS
+JIP LN	CCCSavedForm
+JIP LN	CCCLocationName
+JIP LN	CCCGetReputation
+JIP LN	GetSelectedItemRef
+JIP LN	GetWeaponRefModFlags
+JIP LN	SetWeaponRefModFlags
+JIP LN	GetBarterItems
+JIP LN	GetItemRefCurrentHealth
+JIP LN	SetItemRefCurrentHealth
+JIP LN	GetBarterGoldAlt
+JIP LN	GetRecipeMenuSelection
+JIP LN	GetRecipeMenuCategory
+JIP LN	UnlockRecipeMenuQuantity
+JIP LN	GetRecipeMenuNumSubcategories
+JIP LN	SetHotkeyItemRef
+JIP LN	EquipItemAlt
+JIP LN	UnequipItemAlt
+JIP LN	DropAlt
+JIP LN	DropMeAlt
+JIP LN	GetFormDescription
+JIP LN	GetAddictionEffect
+JIP LN	SetAddictionEffect
+JIP LN	GetAddictionChance
+JIP LN	SetAddictionChance
+JIP LN	GetIsPoison
+JIP LN	GetContainerRespawns
+JIP LN	SetContainerRespawns
+JIP LN	ModBaseActorValue
+JIP LN	ModBaseAV
+JIP LN	GetGrassTraitNumeric
+JIP LN	SetGrassTraitNumeric
+JIP LN	GetGrassModel
+JIP LN	SetGrassModel
+JIP LN	GetWheelDisabled
+JIP LN	SetWheelDisabled
+JIP LN	GetInterruptPackage
+JIP LN	EnableImprovedRecipeMenu
+JIP LN	InitItemFilter
+JIP LN	SetItemFilter
+JIP LN	GetSessionTime
+JIP LN	GetQuestTargetsChanged
+JIP LN	GetWorldMapPosMults
+JIP LN	GetActiveEffects
+JIP LN	GetActorProcessingLevel
+JIP LN	GetActorsByProcessingLevel
+JIP LN	GetExteriorCell
+JIP LN	GetCellBuffered
+JIP LN	MessageExAlt
+JIP LN	GetTempEffects
+JIP LN	RemoveNthTempEffect
+JIP LN	GetActorLightAmount
+JIP LN	GetActorAlpha
+JIP LN	GetActorDiveBreath
+JIP LN	SetActorDiveBreath
+JIP LN	GetGameDifficulty
+JIP LN	ToggleFirstPerson
+JIP LN	StopIdle
+JIP LN	GetCombatTargets
+JIP LN	GetCombatAllies
+JIP LN	GetDetectedActors
+JIP LN	GetDetectingActors
+JIP LN	ClearActiveQuest
+JIP LN	SetFormDescription
+JIP LN	GetPCFastTravelled
+JIP LN	GetPCMovedCell
+JIP LN	GetPCDetectionState
+JIP LN	GetFontFile
+JIP LN	SetFontFile
+JIP LN	ShowTextInputMenu
+JIP LN	GetPipboyRadio
+JIP LN	CCCSayTo
+JIP LN	CCCRunResultScripts
+JIP LN	GetCombatDisabled
+JIP LN	SetCombatDisabled
+JIP LN	ToggleNoHealthReset
+JIP LN	GetCurrentStablePackage
+JIP LN	MoveToCell
+JIP LN	MoveToEditorPosition
+JIP LN	GetTeammateUsingAmmo
+JIP LN	SetTeammateUsingAmmo
+JIP LN	ToggleDetectionFix
+JIP LN	ToggleIgnoreLockedDoors
+JIP LN	CCCSetFollowState
+JIP LN	IsInCombatWith
+JIP LN	RefToPosStr
+JIP LN	MoveToPosStr
+JIP LN	RefMapArrayGetValue
+JIP LN	RefMapGetVal
+JIP LN	RefMapArraySetValue
+JIP LN	RefMapSetVal
+JIP LN	GetAllItems
+JIP LN	GetAllItemRefs
+JIP LN	LockEquipment
+JIP LN	IsAttacking
+JIP LN	GetPCUsingScope
+JIP LN	HolsterWeapon
+JIP LN	GetFallTimeElapsed
+JIP LN	GetFallTimeRemaining
+JIP LN	ResetFallTime
+JIP LN	GetCenterPos
+JIP LN	SetIdleLoopTimes
+JIP LN	CCCSMS
+JIP LN	GetDetonationTimer
+JIP LN	SetDetonationTimer
+JIP LN	GetMineArmed
+JIP LN	GetRefType
+JIP LN	GetEffectFlag
+JIP LN	SetEffectFlag
+JIP LN	GetBaseEffectFlag
+JIP LN	SetBaseEffectFlag
+JIP LN	GetPCUsingIronSights
+JIP LN	GetPCLastExteriorDoor
+JIP LN	GetRadiationLevelAlt
+JIP LN	IsInWater
+JIP LN	SetEmbeddedWeaponNode
+JIP LN	SetEmbeddedWeaponAV
+JIP LN	GetDroppedRefs
+JIP LN	MoveAwayFromPlayer
+JIP LN	FaceObject
+JIP LN	Turn
+JIP LN	SetMessageDisabled
+JIP LN	GetMessageDisabled
+JIP LN	GetAshPileSource
+JIP LN	GetMessageFlags
+JIP LN	SetMessageFlags
+JIP LN	ToggleObjectCollision
+JIP LN	TOC
+JIP LN	IsSoundPlaying
+JIP LN	SwapTextureEx
+JIP LN	GetMaterialPropertyValue
+JIP LN	GetMatrPropVal
+JIP LN	SetMaterialPropertyValue
+JIP LN	SetMatrPropVal
+JIP LN	GetSoundPlayers
+JIP LN	SetMessageDisplayTime
+JIP LN	GetImpactDataModel
+JIP LN	SetImpactDataModel
+JIP LN	GetImpactDataTrait
+JIP LN	SetImpactDataTraitNumeric
+JIP LN	SetImpactDataTraitForm
+JIP LN	sv_RegexMatch
+JIP LN	sv_RegexSearch
+JIP LN	sv_RegexReplace
+JIP LN	SetOnMenuClickEventHandler
+JIP LN	SetOnFastTravelEventHandler
+JIP LN	SetOnMenuOpenEventHandler
+JIP LN	SetOnMenuCloseEventHandler
+JIP LN	SetOnAnimActionEventHandler
+JIP LN	SetOnPlayGroupEventHandler
+JIP LN	SetOnHealthDamageEventHandler
+JIP LN	SetOnCrippledLimbEventHandler
+JIP LN	SetOnFireWeaponEventHandler
+JIP LN	GetCurrentAmmo
+JIP LN	GetCurrentAmmoRounds
+JIP LN	GetMoonTexture
+JIP LN	SetMoonTexture
+JIP LN	SetFullNameAlt
+JIP LN	SetActorFullNameAlt
+JIP LN	SetWeatherTransitionTimeOverride
+JIP LN	GetDetectionValue
+JIP LN	GetBaseActorValueAlt
+JIP LN	GetBaseAVAlt
+JIP LN	SetOnMouseoverChangeEventHandler
+JIP LN	GetAlwaysRun
+JIP LN	GetAutoMove
+JIP LN	SetSpeedMult
+JIP LN	GetIsRagdolled
+JIP LN	ForceActorDetectionValue
+JIP LN	SetOnPCTargetChangeEventHandler
+JIP LN	FreePlayer
+JIP LN	GoodbyeWorldspace
+JIP LN	AuxVarGetFltCond
+JIP LN	GetLocalGravity
+JIP LN	SetLocalGravityVector
+JIP LN	GetActorVelocity
+JIP LN	IsInAir
+JIP LN	GetHasContact
+JIP LN	GetContactRefs
+JIP LN	GetHasContactBase
+JIP LN	GetHasContactType
+JIP LN	GetObjectUnderFeet
+JIP LN	GetHasPhantom
+JIP LN	GetArmorRCT
+JIP LN	SetArmorRCT
+JIP LN	GetPerkFlag
+JIP LN	SetPerkFlag
+JIP LN	ModLogPrint
+JIP LN	GetBaseEffectScript
+JIP LN	SetBaseEffectScript
+JIP LN	GetWaterNoiseTexture
+JIP LN	SetWaterNoiseTexture
+JIP LN	SetWaterFormEffect
+JIP LN	GetWaterSound
+JIP LN	SetWaterSound
+JIP LN	GetInteractionDisabled
+JIP LN	SetInteractionDisabled
+JIP LN	GetInteractionDisabledType
+JIP LN	SetInteractionDisabledType
+JIP LN	GetImageSpaceTrait
+JIP LN	SetImageSpaceTrait
+JIP LN	GetImageSpaceModTrait
+JIP LN	SetImageSpaceModTrait
+JIP LN	SetOnKeyDownEventHandler
+JIP LN	SetOnKeyUpEventHandler
+JIP LN	SetOnControlDownEventHandler
+JIP LN	SetOnControlUpEventHandler
+JIP LN	SetGameMainLoopCallback
+JIP LN	SGMLC
+JIP LN	GetGlobalRef
+JIP LN	SetGlobalRef
+JIP LN	GetWorldspaceNoiseTexture
+JIP LN	SetWorldspaceNoiseTexture
+JIP LN	GetWorldspaceWaterType
+JIP LN	SetWorldspaceWaterType
+JIP LN	GetWorldspaceImagespace
+JIP LN	SetWorldspaceImagespace
+JIP LN	SetCellWaterForm
+JIP LN	GetCellClimate
+JIP LN	SetCellClimate
+JIP LN	GetCellNoiseTexture
+JIP LN	SetCellNoiseTexture
+JIP LN	RemoveMeIRAlt
+JIP LN	GetScriptDisabled
+JIP LN	SetScriptDisabled
+JIP LN	GetScriptEventDisabled
+JIP LN	SetScriptEventDisabled
+JIP LN	FakeScriptEvent
+JIP LN	RefreshItemsList
+JIP LN	AddRefMapMarker
+JIP LN	RemoveRefMapMarker
+JIP LN	RefHasMapMarker
+JIP LN	IsSpellTargetAlt
+JIP LN	GetCalculatedWeaponDamage
+JIP LN	GetOptionalPatch
+JIP LN	SetOptionalPatch
+JIP LN	SetPosEx
+JIP LN	GetReticlePos
+JIP LN	GetReticleRange
+JIP LN	MoveToReticle
+JIP LN	SetRefName
+JIP LN	GetActorValueModifier
+JIP LN	GetAVMod
+JIP LN	GetPerkModifier
+JIP LN	SetOnQuestStageEventHandler
+JIP LN	SetAngleEx
+JIP LN	GetTeleportDoor
+JIP LN	GetBarterPriceMult
+JIP LN	SetBarterPriceMult
+JIP LN	SetOnDialogTopicEventHandler
+JIP LN	TapButton
+JIP LN	TapTrigger
+JIP LN	SetOnTriggerDownEventHandler
+JIP LN	SetOnTriggerUpEventHandler
+JIP LN	SetOnCriticalHitEventHandler
+JIP LN	GetHitHealthDamage
+JIP LN	GetHitLimbDamage
+JIP LN	CrippleLimb
+JIP LN	HoldControl
+JIP LN	ReleaseControl
+JIP LN	PlayIdleEx
+JIP LN	SetBipedModelPathAlt
+JIP LN	GetKillXP
+JIP LN	GetKiller
+JIP LN	KillActorAlt
+JIP LN	ReloadEquippedModels
+JIP LN	ReloadModels
+JIP LN	MoveToFadeDelay
+JIP LN	RunScriptSnippet
+JIP LN	ScriptWait
+JIP LN	IsScriptWaiting
+JIP LN	StopScriptWaiting
+JIP LN	GetCrosshairWater
+JIP LN	GetScriptBlockDisabled
+JIP LN	SetScriptBlockDisabled
+JIP LN	GetPlayedIdle
+JIP LN	IsIdlePlayingEx
+JIP LN	GetObjectiveTargets
+JIP LN	SetObjectiveNthTarget
+JIP LN	GetObjectiveHasTarget
+JIP LN	AddObjectiveTarget
+JIP LN	RemoveObjectiveTarget
+JIP LN	GetObjectiveText
+JIP LN	SetObjectiveText
+JIP LN	GetArmorAudioTemplate
+JIP LN	SetArmorAudioTemplate
+JIP LN	SetWeaponOut
+JIP LN	SetTerminalUIModel
+JIP LN	AddBaseEffectListEffect
+JIP LN	RemoveBaseEffectListEffect
+JIP LN	ShowQuantityMenu
+JIP LN	MessageBoxExAlt
+JIP LN	GetVATSTargets
+JIP LN	HasScriptBlock
+JIP LN	CastImmediate
+JIP LN	IsInCharGen
+JIP LN	DisableScriptedActivate
+JIP LN	GetHitAttacker
+JIP LN	GetHitProjectile
+JIP LN	GetHitWeapon
+JIP LN	GetGameDaysPassed
+JIP LN	GetWaterImmersionPerc
+JIP LN	GetProjectileMuzzleFlash
+JIP LN	SetProjectileMuzzleFlash
+JIP LN	DismemberLimb
+JIP LN	RunBatchScript
+JIP LN	IsArmorAddon
+JIP LN	ToggleCraftingMessages
+JIP LN	ToggleHardcoreTracking
+JIP LN	SetGameDifficulty
+JIP LN	GetEquippedItemRef
+JIP LN	ExecuteScript
+JIP LN	IsFleeing
+JIP LN	GetEnemyHealthTarget
+JIP LN	SetCurrentAmmoRounds
+JIP LN	IsAnimPlayingEx
+JIP LN	AttachAshPileEx
+JIP LN	MarkActivatorAshPile
+JIP LN	SetActorVelocity
+JIP LN	GetRigidBodyMass
+JIP LN	PushObject
+JIP LN	GetSkeletonModel
+JIP LN	SetNPCSkeletonModel
+JIP LN	SetCRESkeletonModel
+JIP LN	SetBodyPartData
+JIP LN	GetTargetUnreachable
+JIP LN	MoveToContainer
+JIP LN	GetNifBlockTranslation
+JIP LN	GetNifTrans
+JIP LN	SetNifBlockTranslation
+JIP LN	SetNifTrans
+JIP LN	GetNifBlockRotation
+JIP LN	GetNifRot
+JIP LN	SetNifBlockRotation
+JIP LN	SetNifRot
+JIP LN	GetNifBlockScale
+JIP LN	GetNifScale
+JIP LN	SetNifBlockScale
+JIP LN	SetNifScale
+JIP LN	GetNifBlockFlag
+JIP LN	GetNifFlag
+JIP LN	SetNifBlockFlag
+JIP LN	SetNifFlag
+JIP LN	GetBufferedCells
+JIP LN	SetVATSTargetable
+JIP LN	GetWindDirection
+JIP LN	SetWindDirection
+JIP LN	GetCreatureWeaponList
+JIP LN	SetWindSpeedMult
+JIP LN	TriggerLightningFX
+JIP LN	GetObjectVelocity
+JIP LN	GetAngularVelocity
+JIP LN	GetAngVel
+JIP LN	SetAngularVelocity
+JIP LN	SetAngVel
+JIP LN	PlaceAtCell
+JIP LN	GetRayCastPos
+JIP LN	GetAnimSequenceFrequency
+JIP LN	GetAnimSeqFreq
+JIP LN	SetAnimSequenceFrequency
+JIP LN	SetAnimSeqFreq
+JIP LN	StopSound
+JIP LN	IsMusicPlaying
+JIP LN	SetMusicState
+JIP LN	GetNoUnequip
+JIP LN	SetNoUnequip
+JIP LN	SetCursorPos
+JIP LN	MoveToNode
+JIP LN	GetDeathItem
+JIP LN	SetDeathItem
+JIP LN	GetActorLeveledList
+JIP LN	GetPlayerPerks
+JIP LN	UnloadUIComponent
+JIP LN	GetQuests
+JIP LN	GetQuestObjectives
+JIP LN	GetActiveObjectives
+JIP LN	GetObjectiveTeleportLinks
+JIP LN	GetNifBlockParentNodes
+JIP LN	GetNifParents
+JIP LN	ClearMessageQueue
+JIP LN	InitMiniMap
+JIP LN	UpdateMiniMap
+JIP LN	GetCrosshairRefEx
+JIP LN	IsMobile
+JIP LN	IsGrabbable
+JIP LN	SetOnLocationDiscoverEventHandler
+JIP LN	AttachLight
+JIP LN	RemoveLight
+JIP LN	SetOnCraftingEventHandler
+JIP LN	IsInKillCam
+JIP LN	SwapObjectLOD
+JIP LN	ResetClouds
+JIP LN	GetPluginHeaderVersion
+JIP LN	SetOnHitEventHandler
+JIP LN	SetSystemColor
+JIP LN	GetArmourPenetrated
+JIP LN	GetImpactMaterialType
+JIP LN	SetImpactMaterialType
+JIP LN	GetImpactDataSetForm
+JIP LN	SetImpactDataSetForm
+JIP LN	SetQuestFlag
+JIP LN	GetQuestFlag
+JIP LN	PushActorAwayAlt
+JIP LN	SetGameHour
+JIP LN	GetGameVolume
+JIP LN	SetGameVolume
+JIP LN	MoveAwayFrom
+JIP LN	GetEquippedWeaponPoison
+JIP LN	SuppressQuestMessages
+JIP LN	TravelToRef
+JIP LN	GetIsLAA
+JIP LN	fTan
+JIP LN	fAtan2
+JIP LN	DonnerReedKuruParty
+JIP LN	TheOtherOtherWhiteMeat
+JIP LN	SetArmorClass
+JIP LN	GetEquippedEx
+JIP LN	TestEquippedSlots
+JIP LN	GetWeaponOnHitSetting
+JIP LN	SetWeaponOnHitSetting
+JIP LN	GetWeaponSemiAutoFireDelay
+JIP LN	SetWeaponSemiAutoFireDelay
+JIP LN	IsStickDisabled
+JIP LN	SetStickDisabled
+JIP LN	GetActiveIMODs
+JIP LN	ToggleItemUnique
+JIP LN	SetTextInputExtendedProps
+JIP LN	SetTextInputString
+JIP LN	ClickMenuTile
+JIP LN	StringToActorValue
+JIP LN	GetFactions
+JIP LN	GetBaseItems
+JIP LN	GetHit3DData
+JIP LN	GetWeaponModel
+JIP LN	SetWeaponModel
+JIP LN	GetOwnerOfCell
+JIP LN	TogglePipBoyLight
+JIP LN	GetHardcoreTracking
+JIP LN	SetPerkLevel
+JIP LN	GetProjectileRefImpactRef
+JIP LN	SetOnProjectileImpactEventHandler
+JIP LN	GetNoteRead
+JIP LN	SetOnNoteAddedEventHandler
+JIP LN	SetOnUseAidItemEventHandler
+JIP LN	ToggleVanityWheel
+JIP LN	ToggleHUDCursor
+JIP LN	GetHardcoreStageThreshold
+JIP LN	SetHardcoreStageThreshold
+JIP LN	GetHardcoreStageEffect
+JIP LN	SetHardcoreStageEffect
+JIP LN	ClearModelAltTextures
+JIP LN	GetCreatureSoundsTemplate
+JIP LN	SetCreatureSoundsTemplate
+JIP LN	GetDebugModeState
+JIP LN	GetProjectileRefImpactMaterial
+JIP LN	FreezeTime
+JIP LN	GetConditionDamagePenalty
+JIP LN	SetConditionDamagePenalty
+JIP LN	ToggleBipedSlotVisibility
+JIP LN	SetOnReloadWeaponEventHandler
+JIP LN	AddTileFromTemplate
+JIP LN	UpdatePlayer3D
+JIP LN	GetArrayValue
+JIP LN	SetOnRagdollEventHandler
+JIP LN	PushActorNoRagdoll
+JIP LN	SetUIFloatGradual
+JIP LN	CloseActiveMenu
+JIP LN	ReloadCloudTextures
+JIP LN	ToggleImmortalMode
+JIP LN	TIMM
+JIP LN	GetBodyPartVATSTarget
+JIP LN	SetLinearVelocity
+JIP LN	GetEquippedArmorRefs
+JIP LN	GetHitNode
+JIP LN	InsertNode
+JIP LN	AttachModel
+JIP LN	SynchronizePosition
+JIP LN	SyncPos
+JIP LN	ToggleCameraCollision
+JIP LN	InitRockItLauncher
+JIP LN	ForceClimate
+JIP LN	GetInFactionList
+JIP LN	LeveledListHasFormDeep
+JIP LN	LListHasFormDeep
+JIP LN	GetActorTiltAngle
+JIP LN	SetActorTiltAngle
+JIP LN	ReloadCharController
+JIP LN	GetRandomInRange
+JIP LN	ModelHasBlock
+JIP LN	GetGroundMaterial
+JIP LN	ShowLevelUpMenuEx
+JIP LN	GetRayCastRef
+JIP LN	GetRayCastMaterial
+JIP LN	FireWeaponEx
+JIP LN	GetArmorEffectiveDT
+JIP LN	GetArmorEffectiveDR
+JIP LN	GetActorGravityMult
+JIP LN	SetActorGravityMult
+JIP LN	ToggleHitEffects
+JIP LN	ToggleNoMovementCombat
+JIP LN	ToggleTeammateKillable
+JIP LN	SetTeammateKillable
+JIP LN	ToggleNoGunWobble
+JIP LN	SetNoGunWobble
+JIP LN	RewardXPExact
+JIP LN	GetHitExtendedFlag
+JIP LN	ClearDeadActors
+JIP LN	GetCameraMovement
+JIP LN	GetHotkeyItemRef
+JIP LN	GetCollisionNodes
+JIP LN	GetChildBlocks
+JIP LN	GetBlockTextureSet
+JIP LN	GetReticleNode
+JIP LN	EquippedWeaponHasModType
+JIP LN	GetPosEx
+JIP LN	GetAngleEx
+JIP LN	ToggleMouseMovement
+JIP LN	SetTextureTransformKey
+JIP LN	SetTexTransKey
+JIP LN	AttachExtraCamera
+JIP LN	AttachCam
+JIP LN	ProjectExtraCamera
+JIP LN	ProjCam
+JIP LN	AttachUIXML
+JIP LN	AttachUIComponent
+JIP LN	RenameNifBlock
+JIP LN	RemoveNifBlock
+JIP LN	SetInternalMarker
+JIP LN	FailQuest
+JIP LN	PlayAnimSequence
+JIP LN	RemoveAllPerks
+JIP LN	GetPointRayCastPos
+JIP LN	TogglePlayerSneaking
+JIP LN	GetActorMovementFlags
+JIP LN	GetTranslatedPos
+JIP LN	GetHitBaseWeaponDamage
+JIP LN	GetHitFatigueDamage
+JIP LN	RefreshAnimData
+JIP LN	GetNifBlockTranslationAlt
+JIP LN	GetNifTransAlt
+JIP LN	GetNifBlockRotationAlt
+JIP LN	GetNifRotAlt
+JIP LN	GetLinearVelocityAlt
+JIP LN	GetLinVelAlt
+JIP LN	GetAngularVelocityAlt
+JIP LN	GetAngVelAlt
+JIP LN	SetAngularVelocityEx
+JIP LN	SetAngVelEx
+JIP LN	GetActorVelocityAlt
+JIP LN	GetCollisionObjProperty
+JIP LN	GetCollProp
+JIP LN	SetCollisionObjProperty
+JIP LN	SetCollProp
+JIP LN	GetCollisionObjLayerType
+JIP LN	GetCollLayer
+JIP LN	SetCollisionObjLayerType
+JIP LN	SetCollLayer
+JIP LN	SetRefrModelPath
+JIP LN	SetRefModel
+JIP LN	AttachLine
+JIP LN	IsSpellTargetList
+JIP LN	GetExcludedCombatActions
+JIP LN	SetExcludedCombatActions
+JIP LN	SetArmorConditionPenalty
+JIP LN	PlaySound3DNode
+JIP LN	GetReticlePosAlt
+JIP LN	GetLightAmountAtPoint
+JIP LN	TransformWorldToLocal
+JIP LN	GetAnglesBetweenPoints
+JIP LN	GetP2PRayCastRange
+JIP LN	WeaponHasModType
+JIP LN	ProjectUITile
+JIP LN	RotateAroundPoint
+JIP LN	GetStringUIDimensions
+JIP LN	ToggleNodeCollision
+JIP LN	GetAllPerks
+JIP LN	GetEditorPosition
+JIP LN	GetWorldspacePersistentCell
+JIP LN	ScrollMouseWheel
+JIP LN	GetCellNorthRotation
+JIP LN	RefHasExtraData
+JIP LN	GetRefExtraData
+JIP LN	SetRefExtraData
+JIP LN	TogglePurgeOnUnload
+JIP LN	TPOU
+JIP LN	GetProjectileLight
+JIP LN	SetProjectileLight
+JIP LN	IsItemUnique
+JIP LN	GetMenuItemListRefs
+JIP LN	GetSelfAsInventoryRef
+JIP LN	SetDamageToArmorMaxPercent
+JIP LN	DTAMP
+JIP LN	RegisterSRScript
+JIP LN	SetAmmoCasing
+JIP LN	AssignKeyword
+JIP LN	HasKeyword
+JIP LN	GetKeywordForms
+JIP LN	ToggleDepthClear
+JIP LN	HasKeywordCond
+JIP LN	GetStringHash
+JIP LN	GetHash
+JIP LN	CalculateShotsPerSec
+JIP LN	IsAttackQueued
+JIP LN	GetReticleTargetLimb
+JohnnyGuitar	JGLegacyWorldToScreen
+JohnnyGuitar	ToggleLevelUpMenu
+JohnnyGuitar	IsLevelUpMenuEnabled
+JohnnyGuitar	GetBaseEffectAV
+JohnnyGuitar	GetBaseEffectArchetype
+JohnnyGuitar	IsCellVisited
+JohnnyGuitar	IsCellExpired
+JohnnyGuitar	MD5File
+JohnnyGuitar	SHA1File
+JohnnyGuitar	TogglePipBoy
+JohnnyGuitar	GetCalculatedWeaponDPS
+JohnnyGuitar	GetInteriorLightingTraitNumeric
+JohnnyGuitar	SetInteriorLightingTraitNumeric
+JohnnyGuitar	GetPixelFromBMP
+JohnnyGuitar	GetWorldSpaceMapTexture
+JohnnyGuitar	Jump
+JohnnyGuitar	SetCameraShake
+JohnnyGuitar	StopVATSCam
+JohnnyGuitar	GetIMODAnimatable
+JohnnyGuitar	SetIMODAnimatable
+JohnnyGuitar	GetEditorID
+JohnnyGuitar	GetEdID
+JohnnyGuitar	GetJohnnyPatch
+JohnnyGuitar	SetVelEx
+JohnnyGuitar	NullArgs
+JohnnyGuitar	GetMediaSetTraitNumeric
+JohnnyGuitar	SetMediaSetTraitNumeric
+JohnnyGuitar	GetMediaSetTraitString
+JohnnyGuitar	SetMediaSetTraitString
+JohnnyGuitar	GetMediaSetTraitSound
+JohnnyGuitar	SetMediaSetTraitSound
+JohnnyGuitar	GetWeapon1stPersonModel
+JohnnyGuitar	SetWeapon1stPersonModel
+JohnnyGuitar	GetBufferedCellsAlt
+JohnnyGuitar	GetTimePlayed
+JohnnyGuitar	GetActorValueModifierAlt
+JohnnyGuitar	GetAVModAlt
+JohnnyGuitar	AsmBreak
+JohnnyGuitar	RefAddr
+JohnnyGuitar	GetMusicTypePath
+JohnnyGuitar	GetMusicTypeDB
+JohnnyGuitar	SetMusicTypeDB
+JohnnyGuitar	EditorIDToFormID
+JohnnyGuitar	GetRegionWeatherOverride
+JohnnyGuitar	SetRegionWeatherOverride
+JohnnyGuitar	GetRegionWeatherPriority
+JohnnyGuitar	SetRegionWeatherPriority
+JohnnyGuitar	IsWeatherInRegion
+JohnnyGuitar	RemoveRegionWeather
+JohnnyGuitar	AddRegionWeather
+JohnnyGuitar	GetRegionWeathers
+JohnnyGuitar	ClearRegionWeathers
+JohnnyGuitar	StopSoundAlt
+JohnnyGuitar	RemovePrimitive
+JohnnyGuitar	GetPrimitiveType
+JohnnyGuitar	GetBaseScale
+JohnnyGuitar	GetBasedScale
+JohnnyGuitar	GetCustomMapMarker
+JohnnyGuitar	UnsetAV
+JohnnyGuitar	UnforceAV
+JohnnyGuitar	ToggleNthPipboyLight
+JohnnyGuitar	SetBipedIconPathAlt
+JohnnyGuitar	GetFacegenModelFlag
+JohnnyGuitar	SetFacegenModelFlag
+JohnnyGuitar	GetRaceBodyModelPath
+JohnnyGuitar	SetEquipType
+JohnnyGuitar	GetFactionMembers
+JohnnyGuitar	GetRaceHeadModelPath
+JohnnyGuitar	GetDefaultHeapSize
+JohnnyGuitar	Get3DDistanceBetweenNiNodes
+JohnnyGuitar	Get3DDistanceToNiNode
+JohnnyGuitar	Get3DDistanceFromHitToNiNode
+JohnnyGuitar	GetVector3DDistance
+JohnnyGuitar	GetLinearVelocity
+JohnnyGuitar	GetLifeState
+JohnnyGuitar	GetRaceFlag
+JohnnyGuitar	SetRaceFlag
+JohnnyGuitar	GetContainerSound
+JohnnyGuitar	SetContainerSound
+JohnnyGuitar	SetJohnnyOnDyingEventHandler
+JohnnyGuitar	SetOnDyingEventHandler
+JohnnyGuitar	SetJohnnyOnStartQuestEventHandler
+JohnnyGuitar	SetOnStartQuestEventHandler
+JohnnyGuitar	SetJohnnyOnStopQuestEventHandler
+JohnnyGuitar	SetOnStopQuestEventHandler
+JohnnyGuitar	DisableMuzzleFlashLights
+JohnnyGuitar	SetCustomMapMarkerIcon
+JohnnyGuitar	GetCreatureCombatSkill
+JohnnyGuitar	SetExplosionSound
+JohnnyGuitar	SetProjectileSound
+JohnnyGuitar	SetWeaponWorldModelPath
+JohnnyGuitar	Clamp
+JohnnyGuitar	Remap
+JohnnyGuitar	Lerp
+JohnnyGuitar	SetJohnnySeenDataEventHandler
+JohnnyGuitar	SetSeenDataEventHandler
+JohnnyGuitar	SetJohnnyOnLimbGoneEventHandler
+JohnnyGuitar	SetOnLimbGoneEventHandler
+JohnnyGuitar	Sign
+JohnnyGuitar	AddTerminalMenuItem
+JohnnyGuitar	GetTerminalMenuItemText
+JohnnyGuitar	SetTerminalMenuItemText
+JohnnyGuitar	GetTerminalMenuItemNote
+JohnnyGuitar	SetTerminalMenuItemNote
+JohnnyGuitar	GetTerminalMenuItemSubmenu
+JohnnyGuitar	SetTerminalMenuItemSubmenu
+JohnnyGuitar	GetRunSpeed
+JohnnyGuitar	DisableMenuArrowKeys
+JohnnyGuitar	EnableMenuArrowKeys
+JohnnyGuitar	GetQuestFailed
+JohnnyGuitar	GetQF
+JohnnyGuitar	SetJohnnyOnChallengeCompleteEventHandler
+JohnnyGuitar	SetOnChallengeCompleteEventHandler
+JohnnyGuitar	GetTerminalMenuItemCount
+JohnnyGuitar	GetPipBoyMode
+JohnnyGuitar	GetWeaponVATSTraitNumeric
+JohnnyGuitar	SetWeaponVATSTraitNumeric
+JohnnyGuitar	RemoveTerminalMenuItem
+JohnnyGuitar	SetWorldSpaceMapTexture
+JohnnyGuitar	GetFormOverrideIndex
+JohnnyGuitar	SetJohnnyOnCrosshairEventHandler
+JohnnyGuitar	SetOnCrosshairEventHandler
+JohnnyGuitar	GetSequenceAnimGroup
+JohnnyGuitar	QueueObjectiveText
+JohnnyGuitar	QueueCinematicText
+JohnnyGuitar	ar_SortEditor
+JohnnyGuitar	SetUIUpdateSound
+JohnnyGuitar	GetActorValueAlt
+JohnnyGuitar	GetAVAlt
+JohnnyGuitar	ModActorValueAlt
+JohnnyGuitar	ModAVAlt
+JohnnyGuitar	SetActorValueAlt
+JohnnyGuitar	SetAVAlt
+JohnnyGuitar	ForceActorValueAlt
+JohnnyGuitar	ForceAVAlt
+JohnnyGuitar	DamageActorValueAlt
+JohnnyGuitar	DamageAVAlt
+JohnnyGuitar	RestoreActorValueAlt
+JohnnyGuitar	RestoreAVAlt
+JohnnyGuitar	HighlightBodyPartAlt
+JohnnyGuitar	DeactivateAllHighlightsAlt
+JohnnyGuitar	SetJohnnyOnCompleteQuestEventHandler
+JohnnyGuitar	SetOnCompleteQuestEventHandler
+JohnnyGuitar	SetJohnnyOnFailQuestEventHandler
+JohnnyGuitar	SetOnFailQuestEventHandler
+JohnnyGuitar	IsDLLLoaded
+JohnnyGuitar	SetJohnnyOnSettingsUpdateEventHandler
+JohnnyGuitar	SetOnSettingsUpdateEventHandler
+JohnnyGuitar	GetQuestDelay
+JohnnyGuitar	GetNearestCompassHostileDirection
+JohnnyGuitar	GetNearestCompassHostile
+JohnnyGuitar	RefreshIdle
+JohnnyGuitar	SetNoteRead
+JohnnyGuitar	SetDisablePlayerControlsHUDVisibilityFlags
+JohnnyGuitar	SetDPCHUDFlags
+JohnnyGuitar	GetCameraTranslation
+JohnnyGuitar	IsCompassHostile
+JohnnyGuitar	SetMessageIconPath
+JohnnyGuitar	GetMessageIconPath
+JohnnyGuitar	ExitGameAlt
+JohnnyGuitar	ToggleCombatMusic
+JohnnyGuitar	IsCombatMusicEnabled
+JohnnyGuitar	SetJohnnyOnAddPerkEventHandler
+JohnnyGuitar	SetOnAddPerkEventHandler
+JohnnyGuitar	SetJohnnyOnRemovePerkEventHandler
+JohnnyGuitar	SetOnRemovePerkEventHandler
+JohnnyGuitar	IsHostilesNearby
+JohnnyGuitar	ModNthTempEffectTimeLeft
+JohnnyGuitar	GetWeaponWorldModelPath
+JohnnyGuitar	GetBodyPartTraitString
+JohnnyGuitar	GetActorEffectType
+JohnnyGuitar	GetTextureWidth
+JohnnyGuitar	GetTextureHeight
+JohnnyGuitar	GetTextureFormat
+JohnnyGuitar	GetTextureMipMapCount
+JohnnyGuitar	GetCalculatedSpread
+JohnnyGuitar	SendStealingAlarm
+JohnnyGuitar	ApplyWeaponPoison
+JohnnyGuitar	GetTalkingActivatorActor
+JohnnyGuitar	GetPlayerKarmaTitle
+JohnnyGuitar	GetCompassHostiles
+JohnnyGuitar	ToggleDisableSaves
+JohnnyGuitar	SetJohnnyOnRenderUpdateEventHandler
+JohnnyGuitar	SetOnRenderUpdateEventHandler
+JohnnyGuitar	WorldToScreen
+JohnnyGuitar	FaceGenGetNthProperty
+JohnnyGuitar	FaceGGetNth
+JohnnyGuitar	FaceGenSetNthProperty
+JohnnyGuitar	FaceGSetNth
+JohnnyGuitar	FaceGenRefreshAppearance
+JohnnyGuitar	FaceGRefresh
+JohnnyGuitar	SendTrespassAlarmAlt
+JohnnyGuitar	IsCrimeOrEnemy
+JohnnyGuitar	GetAvailablePerks
+JohnnyGuitar	GetThresholdedActorValue
+JohnnyGuitar	GetThresholdAV
+JohnnyGuitar	GetEffectShaderTraitNumeric
+JohnnyGuitar	SetEffectShaderTraitNumeric
+JohnnyGuitar	GetEffectShaderTexturePath
+JohnnyGuitar	SetEffectShaderTexturePath
+JohnnyGuitar	GetSystemColor
+JohnnyGuitar	RGBtoHSV
+JohnnyGuitar	HSVtoRGB
+JohnnyGuitar	GetLocationSpecificLoadScreensOnly
+JohnnyGuitar	GetArmorAltTextures
+JohnnyGuitar	GetIdleMarkerTraitNumeric
+JohnnyGuitar	GetIdleMarkerAnimations
+JohnnyGuitar	SetIdleMarkerTraitNumeric
+JohnnyGuitar	SetIdleMarkerAnimation
+JohnnyGuitar	SetIdleMarkerAnimations
+JohnnyGuitar	GetWeaponAltTextures
+JohnnyGuitar	GetRefActivationPromptOverride
+JohnnyGuitar	GetXATO
+JohnnyGuitar	SetRefActivationPromptOverride
+JohnnyGuitar	SetXATO
+JohnnyGuitar	GetTerminalMenuItemFlags
+JohnnyGuitar	SetTerminalMenuItemFlags
+JohnnyGuitar	GetLocationName
+JohnnyGuitar	GetRegionMapName
+JohnnyGuitar	SetRegionMapName
+JohnnyGuitar	GetRGBColor
+JohnnyGuitar	GetPlayingEffectShaders
+JohnnyGuitar	GetBookFlags
+JohnnyGuitar	SetBookFlags
+JohnnyGuitar	GetBookSkill
+JohnnyGuitar	SetBookSkill
+JohnnyGuitar	SetOnActorValueChangeEventHandler
+JohnnyGuitar	SetJohnnyOnActorValueChangeEventHandler
+JohnnyGuitar	RefreshTerminalMenu
+JohnnyGuitar	rtm
+JohnnyGuitar	SetRefEncounterZone
+JohnnyGuitar	SetRefZone
+JohnnyGuitar	GetRefEncounterZone
+JohnnyGuitar	GetRefZone
+JohnnyGuitar	SetCellEncounterZone
+JohnnyGuitar	SetCellZone
+JohnnyGuitar	SetWorldspaceEncounterZone
+JohnnyGuitar	SetWorldZone
+JohnnyGuitar	GetWorldspaceEncounterZone
+JohnnyGuitar	GetWorldZone
+JohnnyGuitar	UpdateCrosshairPrompt
+JohnnyGuitar	GetLightingTemplateTraitNumeric
+JohnnyGuitar	SetLightingTemplateTraitNumeric
+JohnnyGuitar	GetLightingTemplateCell
+JohnnyGuitar	SetLightingTemplateCell
+JohnnyGuitar	RemoveScopeModelPath
+JohnnyGuitar	GetNthRegionWeatherType
+JohnnyGuitar	GetNthRegionWeatherChance
+JohnnyGuitar	GetNthRegionWeatherGlobal
+JohnnyGuitar	PlaySoundFile
+JohnnyGuitar	StopSoundFile
+JohnnyGuitar	StopSoundLooping
+JohnnyGuitar	GetSystemColorAlt
+JohnnyGuitar	SetCustomReputationChangeIcon
+JohnnyGuitar	scrci
+JohnnyGuitar	SetArmorAltTexture
+JohnnyGuitar	SetWeaponAltTexture
+JohnnyGuitar	ClearWeaponAltTexture
+JohnnyGuitar	ClearArmorAltTexture
+JohnnyGuitar	AddNavmeshObstacle
+JohnnyGuitar	RemoveNavmeshObstacle
+JohnnyGuitar	RollCredits
+JohnnyGuitar	GetFactionFlags
+JohnnyGuitar	SetFactionFlags
+JohnnyGuitar	GetLandTextureUnderFeet
+JohnnyGuitar	SetOnProcessLevelChangeEventHandler
+JohnnyGuitar	GetExtraMiscStat
+JohnnyGuitar	ModExtraMiscStat
+JohnnyGuitar	GetMoonPhase
+JohnnyGuitar	GetFormRecipesAlt
+JohnnyGuitar	RewardKarmaAlt
+JohnnyGuitar	GetPackedPlayerFOV
+JohnnyGuitar	DialogResponseAddRelatedTopic
+JohnnyGuitar	DialogResponseRelatedGetAll
+JohnnyGuitar	GetPlayerCamFOV
+JohnnyGuitar	ShowBarberMenuEx
+JohnnyGuitar	InitExtraMiscStat
+JohnnyGuitar	TriggerScreenSplatterEx
+JohnnyGuitar	SetViewmodelClipDistance
+JohnnyGuitar	GetViewmodelClipDistance
+JohnnyGuitar	SetBlockTransform
+JohnnyGuitar	RefAddrxData
+JohnnyGuitar	AudioMarkerGetController
+JohnnyGuitar	AMKGetCtrl
+JohnnyGuitar	AudioMarkerSetController
+JohnnyGuitar	AMKSetCtrl
+JohnnyGuitar	AudioMarkerGetProperty
+JohnnyGuitar	AMKGetProp
+JohnnyGuitar	AudioMarkerSetProperty
+JohnnyGuitar	AMKSetProp
+JohnnyGuitar	IsRadioRefPlaying
+JohnnyGuitar	TuneRadioRef
+JohnnyGuitar	GetAllGameRadios
+JohnnyGuitar	GetAvailableRadios
+JohnnyGuitar	SetJohnnyOnRadioPostSoundAttachEventHandler
+JohnnyGuitar	SetOnRadioPostSoundHandler
+JohnnyGuitar	AudioMarkerGetCurrent
+JohnnyGuitar	AMKGetCur
+JohnnyGuitar	HideItemBarterEx
+JohnnyGuitar	IsItemBarterHiddenEx
+JohnnyGuitar	GetCurrentFurnitureRef
+JohnnyGuitar	SetCameraShakeNoHUDShudder
+JohnnyGuitar	CamShakeNHUD
+JohnnyGuitar	GameGetSecondsPassed
+JohnnyGuitar	GGetSecPass
+JohnnyGuitar	SetJohnnyOnKeyboardControllerSelectionChangeEventHandler
+JohnnyGuitar	SetOnKBCTrlUIDeltaHandler
+JohnnyGuitar	IsBSALoaded
+JohnnyGuitar	GetTempIngestibleEffects
+JohnnyGuitar	PlaySoundFade
+JohnnyGuitar	GetPointInNavMesh
+JohnnyGuitar	GetNearestNavMeshTriangle
+JohnnyGuitar	GetAltTexturesEx
+JohnnyGuitar	HasHealthDamageEffect
+JohnnyGuitar	SetAlwaysRun
+JohnnyGuitar	SetAutoMove
+JohnnyGuitar	SetActorMovementFlags
+JohnnyGuitar	SetPlayerMovementFlags
+JohnnyGuitar	PushUIQuestToTop
+JohnnyGuitar	PushSelectedQuestInterfaceListEntryToTheTopOfThePipBoyQuestLogInterfaceImmediately
+JohnnyGuitar	SetExtraAccuracyPenaltyMult
+JohnnyGuitar	RemoveExtraAccuracyPenaltyMult
+JohnnyGuitar	SetJohnnyOnSleepWaitEventHandler
+JohnnyGuitar	SetONSleepWEventHandler
+JohnnyGuitar	GetExtraAccuracyPenaltyMult
+JohnnyGuitar	SetCustomMapMarker
+JohnnyGuitar	ClearCustomMapMarker
+JohnnyGuitar	EjectCasing
+JohnnyGuitar	GetNoteSpeaker
+JohnnyGuitar	SetNoteSpeaker
+JohnnyGuitar	GetNoteType
+JohnnyGuitar	SetNoteType
+JohnnyGuitar	GetNoteSound
+JohnnyGuitar	SetNoteSound
+JohnnyGuitar	GetNoteTopic
+JohnnyGuitar	SetNoteTopic
+JohnnyGuitar	GetNoteImage
+JohnnyGuitar	SetNoteImage
+JohnnyGuitar	GetNoteQuestList
+JohnnyGuitar	AddNoteQuest
+JohnnyGuitar	RemoveNoteQuest
+JohnnyGuitar	SetHUDShudderPower
+JohnnyGuitar	GetHUDShudderPower
+JohnnyGuitar	SetDialogResponseOverrideValues
+JohnnyGuitar	SetMediaLocationControllerOverride
+JohnnyGuitar	SetMLCOverride
+JohnnyGuitar	ClearMediaLocationControllerOverride
+JohnnyGuitar	ClearMLCOverride
+JohnnyGuitar	GetCasinoWinnings
+JohnnyGuitar	SetCasinoWinnings
+JohnnyGuitar	GetAcousticSpace
+JohnnyGuitar	SetAcousticSpace
+JohnnyGuitar	SetCameraTranslate
+JohnnyGuitar	SetCameraRotate
+JohnnyGuitar	PlayHolotape
+JohnnyGuitar	StopHolotape
+JohnnyGuitar	SetOnTakeBackItemEventHandler
+JohnnyGuitar	GetCasinoDeckTexture
+JohnnyGuitar	SetCasinoDeckTexture
+JohnnyGuitar	GetCasinoChip
+JohnnyGuitar	SetCasinoChip
+JohnnyGuitar	GetCustomMapMarkerIcon
+JohnnyGuitar	GetSleepWaitMenuState
+JohnnyGuitar	SetOnNPCResponseEventHandler
+JohnnyGuitar	PlaySoundFromPath
+JohnnyGuitar	PlaySound3DFromPath
+JohnnyGuitar	StopSoundFromPath
+JohnnyGuitar	StopSound3DFromPath
+JohnnyGuitar	IsSoundPlayingFromPath
+JohnnyGuitar	SetOnGeneralSubtitleEventHandler
+JohnnyGuitar	PathToRef
+JohnnyGuitar	SetOnReputationChangeEventHandler
+JohnnyGuitar	IsNiSequenceActive
+JohnnyGuitar	GetHotkeySlot
+JohnnyGuitar	SetOnNPCActorValueChangeEventHandler
+JohnnyGuitar	SetJohnnyOnNPCActorValueEventHandler
+JohnnyGuitar	GetGrenadeHoldTime
+JohnnyGuitar	RemoveHighlightedRef
+JohnnyGuitar	GetSaidOnce
+JohnnyGuitar	SetSaidOnce
+JohnnyGuitar	GetTopicInfo
+JohnnyGuitar	IsMenuPaused
+JohnnyGuitar	IsInDialogueWithPlayer
+JohnnyGuitar	SetHUDVisibilityOverride
+JohnnyGuitar	GetHUDVisibilityOverride
+JohnnyGuitar	UpdateRepairMenu
+JohnnyGuitar	GetWeaponsForMod
+JohnnyGuitar	GetMineArmedEx
+JohnnyGuitar	SetMusicTypePath
+JohnnyGuitar	GetParentTopic
+JohnnyGuitar	GetCameraShotTraitNumeric
+JohnnyGuitar	SetCameraShotTraitNumeric
+JohnnyGuitar	GetCameraShotFlags
+JohnnyGuitar	SetCameraShotFlags
+JohnnyGuitar	GetCameraShotPath
+JohnnyGuitar	SetCameraShotPath
+JohnnyGuitar	GetCameraShotImageSpaceModifier
+JohnnyGuitar	SetCameraShotImageSpaceModifier
+JohnnyGuitar	SetAlphaPropertyValue
+JohnnyGuitar	GetAlphaPropertyValue
+JohnnyGuitar	SetStencilPropertyValue
+JohnnyGuitar	GetStencilPropertyValue
+JohnnyGuitar	PathToPoint
+JohnnyGuitar	GetYieldTimer
+JohnnyGuitar	SetYieldTimer
+JohnnyGuitar	SetSwitchNodeIndex
+JohnnyGuitar	GetSwitchNodeIndex
+JohnnyGuitar	SetNiLODLevel
+JohnnyGuitar	GetNiLODLevel
+JohnnyGuitar	SetWeaponScopeUIModel
+JohnnyGuitar	ToggleWeaponScopeUIModel
+JohnnyGuitar	ClearWeaponScopeUIModel
+JohnnyGuitar	UpdateScenegraph
+JohnnyGuitar	GetNiBound
+JohnnyGuitar	CallPerRef
+JohnnyGuitar	CallPerRefEx
+JohnnyGuitar	CallPerMobileObject
+JohnnyGuitar	CallPerMobileObjectEx
+JohnnyGuitar	Update3DAlt
+JohnnyGuitar	SetNiPSysModifierValue
+JohnnyGuitar	GetNiPSysModifierValue
+JohnnyGuitar	ar_Shuffle
+JohnnyGuitar	GetRecipeCategoryFlags
+JohnnyGuitar	GetCurrentSkyColor
+JohnnyGuitar	RemapLand
+JohnnyGuitar	SetParticleEmitterSpawnRate
+JohnnyGuitar	GetParticleEmitterSpawnRate
+JohnnyGuitar	GetItemEffectString
+JohnnyGuitar	ApplyModelTextureSwap
+JohnnyGuitar	StopIdleLoop
+JohnnyGuitar	ForceDeactivateCurrentAnimationLoopForTargetReferenceButDontCancelTheAnimationItself
+JohnnyGuitar	SetIKState
+JohnnyGuitar	GetIKState
+JohnnyGuitar	IsCarryable
+JohnnyGuitar	PickIdleEx
+JohnnyGuitar	GetUsedItemHeight
+JohnnyGuitar	GetMenuItemListIndex
+JohnnyGuitar	SelectMenuItemListIndex
+JohnnyGuitar	StopNiSequence
+JohnnyGuitar	GetPCInRootWorldspace
+JohnnyGuitar	GetPCRootWorldspace
+JohnnyGuitar	GetAltTextures
+JohnnyGuitar	SetAltTexture
+JohnnyGuitar	ClearAltTexture
+JohnnyGuitar	SetNiLightValue
+JohnnyGuitar	GetNiLightValue
+JohnnyGuitar	SetNiLightColor
+JohnnyGuitar	GetNiLightColor
+JohnnyGuitar	ReloadEquippedModelsAlt
+JohnnyGuitar	ReloadModelsAlt
+JohnnyGuitar	ar_IsFormInList
+JohnnyGuitar	GetExternalEmittanceSource
+JohnnyGuitar	SetExternalEmittanceSource
+JohnnyGuitar	GetProjectileMuzzleFlashLight
+JohnnyGuitar	SetProjectileMuzzleFlashLight
+JohnnyGuitar	SetShaderPropertyFlag
+JohnnyGuitar	GetShaderPropertyFlag
+JohnnyGuitar	GetCustomReputationChangeIcon
+JohnnyGuitar	gcrci
+JohnnyGuitar	GetReputationTitle
+JohnnyGuitar	GetReputationIcon
+JohnnyGuitar	GetReputationFormIcon
+JohnnyGuitar	SetReputationFormIcon
+JohnnyGuitar	ToggleAddonNodes
+JohnnyGuitar	GetAddonNodeIndex
+JohnnyGuitar	GetAddonNodeSound
+JohnnyGuitar	SetAddonNodeSound
+SUP	SetHUDVisibilityFlags
+SUP	GetHUDVisibilityFlags
+SUP	DumpTileInfo
+SUP	DumpTileInfoAll
+SUP	GetScreenTrait
+SUP	GetCalculatedPos
+SUP	GetCursorTrait
+SUP	SetCursorTrait
+SUP	GetSUPVersion
+SUP	SetCursorTraitGradual
+SUP	GetFileSize
+SUP	GetLoadedSaveSize
+SUP	GetSavedSaveSize
+SUP	GetSaveName
+SUP	RoundAlt
+SUP	Round
+SUP	MarkScriptOnLoad
+SUP	IsScriptMarkedOnLoad
+SUP	GetNearCells
+SUP	DumpTileInfoToArray
+SUP	GetNearMapMarkers
+SUP	GetPCTrait
+SUP	SUPTest
+SUP	GetTFCAngleEx
+SUP	SetTFCAngleEx
+SUP	GetTFCRotEx
+SUP	SetTFCRotEx
+SUP	SetTFCPosEx
+SUP	GetTFCPosEx
+SUP	GetTFCPos
+SUP	SetTFCPos
+SUP	GetTFCAngle
+SUP	SetTFCAngle
+SUP	GetTFCRot
+SUP	SetTFCRot
+SUP	GetHeadingAngleAlt
+SUP	GetHeadingAngleBetweenPoints
+SUP	GetCalculatedAngleZForTFCCamera
+SUP	GetCalculatedAngleXForTFCCamera
+SUP	IsNumberNAN
+SUP	GetDistanceBetweenPoints
+SUP	GetCalculatedPosFrame
+SUP	GetCalculatedPosAlt
+SUP	CaptureScreenshot
+SUP	Screenshot
+SUP	DeleteScreenshot
+SUP	ReadINIFloatFromFile
+SUP	ReadINIFloatFromFileAlt
+SUP	ReadINIStringFromFile
+SUP	CaptureScreenshotAlt
+SUP	Ar_SetFloatsFrom
+SUP	ReadINISectionsFromFile
+SUP	ReadINISectionKeysFromFile
+SUP	GetMousePosition
+SUP	FakeMouseMovement
+SUP	GetGrenadeTimeHeld
+SUP	IsPlayerOverencumbered
+SUP	SetCaughtPCPickpocketting
+SUP	KillAllAlt
+SUP	KillAll2
+SUP	LunetteCMD
+SUP	FindClosestActorFromRef
+SUP	FindClosestActor
+SUP	FindRandomActorFromRef
+SUP	FindRandomActor
+SUP	Ar_GetRandomKey
+SUP	Ar_GetRandomKeyMap
+SUP	Ar_HasInvalidRefs
+SUP	GetUIValueType
+SUP	IsProgramRunning
+SUP	GetFileTime
+SUP	GetFileTimeSTR
+SUP	StringToClipboard
+SUP	ClipboardToString
+SUP	GetFontTrait
+SUP	DebugTextCreate
+SUP	DebugTextExists
+SUP	DebugTextSetString
+SUP	DebugTextDestroy
+SUP	DebugTextSetPos
+SUP	HudBarCreate
+SUP	HBCreate
+SUP	HudBarDestroy
+SUP	HBDestroy
+SUP	HudBarGetBarTrait
+SUP	HBGetBarTrait
+SUP	HudBarExists
+SUP	HBExists
+SUP	HudBarSetAutoPos
+SUP	HBSetAutoPos
+SUP	HudBarSetValueScriptVar
+SUP	HBSetValueScriptVar
+SUP	HudBarSetValueFloat
+SUP	HBSetValueFloat
+SUP	HudBarSetValuePercentage
+SUP	HBSetValuePercentage
+SUP	HudBarSetValueMax
+SUP	HBSetValueMax
+SUP	HudBarSetTextString
+SUP	HBSetTextString
+SUP	HudBarSetPos
+SUP	HBSetPos
+SUP	HudBarSetVisible
+SUP	HBSetVisible
+SUP	HudBarSetTexture
+SUP	HBSetTexture
+SUP	HudBarSetSize
+SUP	HBSetSize
+SUP	HudBarSetBarTrait
+SUP	HBSetBarTrait
+SUP	HudBarSetMeterTrait
+SUP	HBSetMeterTrait
+SUP	CallFunctionNextFrame
+SUP	HudBarSetValueUDF
+SUP	HBSetValueUDF
+SUP	HudBarShowBar
+SUP	HBShowBar
+SUP	HudBarGetAllBars
+SUP	HBGetAllBars
+SUP	HudBarGetElementUIPath
+SUP	HBGetElementUIPath
+SUP	HudBarSetAlpha
+SUP	HBSetAlpha
+SUP	HudBarDestroyAllBars
+SUP	HBDestroyAllBars
+SUP	HudBarSetColor
+SUP	HBSetColor
+SUP	HudBarSetSystemColor
+SUP	HBSetSystemColor
+SUP	HudBarSetTextTrait
+SUP	HBSetTextTrait
+SUP	HudBarSetSizeAlt
+SUP	HBSetSizeAlt
+SUP	HudBarSetDepth
+SUP	HBSetDepth
+SUP	HudBarSetZoom
+SUP	HBSetZoom
+SUP	HudBarSetItem
+SUP	HBSetItem
+SUP	HudBarSetRotation
+SUP	HBSetRotation
+SUP	HudBarSetFormList
+SUP	HBSetFormList
+SUP	HudBarGetDebugInfo
+SUP	HBGetDebugInfo
+SUP	HudBarGetDebugInfoAll
+SUP	HBGetDebugInfoAll
+SUP	HudBarSetIndent
+SUP	HBSetIndent
+SUP	DumpLoadOrder
+SUP	DumpLO
+SUP	GetModTraitSTR
+SUP	HudBarGetVisible
+SUP	HBGetVisible
+SUP	GetCurrentQuestObjectiveTeleportLinksAlt
+SUP	TopicInfoSetSaidOnce
+SUP	TopicInfoAddChoice
+SUP	TopicInfoHasChoice
+SUP	TopicInfoGetChoiceCount
+SUP	TopicInfoGetAllChoices
+SUP	TopicInfoSetPrompt
+SUP	TopicSetPriority
+SUP	TopicSetFlags
+SUP	TopicGetType
+SUP	TopicGetAllTopicInfos
+SUP	GetUIElementType
+SUP	SetUIFloatMultiple
+SUP	GetUIFloatGradualActiveForTileTrait
+SUP	GetUIFloatGradualActiveForTile
+SUP	GetUIFloatGradualTimer
+SUP	GetUIFloatGradualMode
+SUP	GetNifBlockTranslationToVars
+SUP	ExcelWriteFloat
+SUP	XLSWriteFloat
+SUP	ExcelWriteString
+SUP	XLSWriteString
+SUP	ExcelReadFloat
+SUP	XLSReadFloat
+SUP	ExcelReadString
+SUP	XLSReadString
+SUP	ExcelGetWorkSheetCount
+SUP	XLSGetWorkSheetCount
+SUP	ExcelGetRowCount
+SUP	XLSGetRowCount
+SUP	ExcelGetColCount
+SUP	XLSGetColCount
+SUP	ExcelSetSheetName
+SUP	XLSSetSheetName
+SUP	ExcelGetCellValueType
+SUP	XLSGetCellValueType
+SUP	ExcelEraseCell
+SUP	XLSEraseCell
+SUP	ExcelEraseSheet
+SUP	XLSEraseSheet
+SUP	GetMouseMovement
+SUP	GetMouseWheelMovement
+SUP	DebugTextSetZoom
+SUP	GetNifBlockNumVerticles
+SUP	CompareNifBlocks
+SUP	NifBlockInterpolateScale
+SUP	NifBlockInterpolateRotation
+SUP	NifBlockInterpolateTranslation
+SUP	IsNifBlockInterpolated
+SUP	NifBlockInterpolateStop
+SUP	NifBlockInterpolateSetTrait
+SUP	SetSUPOnInterpolateFinishEvent
+SUP	RemoveSUPOnInterpolateFinishEvent
+SUP	SetBobbyPinHealth
+SUP	GetLockPickMenuValue
+SUP	TopicInfoReplaceChoice
+SUP	ExcelArrayToFile
+SUP	XLSArrayToFile
+SUP	ExcelArrayFromFile
+SUP	XLSArrayFromFile
+SUP	TopicInfoSetFlagsHigh
+SUP	TopicInfoSetFlagsLow
+SUP	SUPGetConditionVarFloat
+SUP	NifBlockGetVerticles
+SUP	TopicReplaceTopicInfo
+kNVSE	ActivateAnim
+kNVSE	AddAnimTextKey
+kNVSE	BlendToAnim
+kNVSE	BlendToAnimFromPose
+kNVSE	CanFireWeapon
+kNVSE	CloneAnimation
+kNVSE	CopyAnimationsToForm
+kNVSE	CopyAnimPriorities
+kNVSE	CreateIdleAnimForm
+kNVSE	CrossFadeAnims
+kNVSE	DeactivateAnim
+kNVSE	EjectWeapon
+kNVSE	EraseCurrentAnimAction
+kNVSE	ForceFireWeapon
+kNVSE	ForcePlayIdle
+kNVSE	ForceStopIdle
+kNVSE	GetActiveAnims
+kNVSE	GetAnimationAttributes
+kNVSE	GetAnimationsByAnimGroup
+kNVSE	GetAnimCurrentTime
+kNVSE	GetAnimHandType
+kNVSE	GetAnimInterpPriority
+kNVSE	GetAnimMovementSpeedMult
+kNVSE	GetAnimPathBySequenceType
+kNVSE	GetAnimTextKeyTime
+kNVSE	GetAnimWeight
+kNVSE	GetDirectoryFiles
+kNVSE	GetGlobalAnimTime
+kNVSE	GetkNVSESetting
+kNVSE	GetPlayingAnimBySequenceType
+kNVSE	GetPlayingAnimSequencePaths
+kNVSE	IsAnimAdditive
+kNVSE	IsAnimPlayingAlt
+kNVSE	IsAnimQueued
+kNVSE	IsAnimSequencePlaying
+kNVSE	kNVSEReset
+kNVSE	kNVSETest
+kNVSE	kNVSEToggleSetting
+kNVSE	LoadAnimation
+kNVSE	PlayAnimationPath
+kNVSE	PlayAnimSequenceEx
+kNVSE	PlayGroupAlt
+kNVSE	QueueNextAnim
+kNVSE	RegisterCustomAnimGroup
+kNVSE	RemoveAnimTextKey
+kNVSE	SetActorAnimationPath
+kNVSE	SetAnimAdditive
+kNVSE	SetAnimAdditiveInterpsWeightMult
+kNVSE	SetAnimCurrentTime
+kNVSE	SetAnimCycleType
+kNVSE	SetAnimDestFrame
+kNVSE	SetAnimInterpPriority
+kNVSE	SetAnimSequenceFrequencyAlt
+kNVSE	SetAnimTextKeys
+kNVSE	SetAnimWeight
+kNVSE	SetGlobalAnimTime
+kNVSE	SetkNVSESetting
+kNVSE	SetWeaponAnimationPath
+kNVSE	ThisAnim
+kNVSE	ThisAnimDir
+hNVSE	SetWorldspaceMapBounds
+hNVSE	GetCellRegions
+Anh	DegToRad
+Anh	RadToDeg
+Anh	ScancodeToChar
+Anh	GetAngleQuadrant
+Anh	GetQuestCompletedAlt
+Anh	GetQuestSucceeded
+Anh	SetWeaponAnimJamTime
+Anh	SetWeaponAnimReloadTime
+Anh	SetWeaponAnimShotsPerSec
+Anh	SetWeaponFireDelayMin
+Anh	SetWeaponFireDelayMax
+Anh	SetWeaponRumbleDuration
+Anh	SetWeaponRumbleRightMotor
+Anh	SetWeaponRumbleLeftMotor
+Anh	SetWeaponRumbleWavelength
+Anh	V3NormalizeAlt
+Anh	V3CrossproductAlt
+Anh	QMultQuatQuatAlt
+Anh	QMultQuatVector3Alt
+Anh	QNormalizeAlt
+Anh	QFromAxisAngleAlt
+Anh	QInterpolateAlt
+Anh	V3Dotproduct
+Anh	GetArmorARAlt
+Anh	GetArmorArmorRatingAlt
+Anh	SetArmorARAlt
+Anh	SetArmorArmorRatingAlt
+Anh	Sv_PadStart
+Anh	Sv_PadEnd
+Anh	V3Lerp
+Anh	GenerateBezierPoint
+Anh	UpdateTubeMesh
+Anh	QuitMeshinWithMeAndUpdateAlready
+Anh	V3Mult
+Anh	V3MultByScalar
+Anh	Sv_Capitalize
+Anh	Ar_Min
+Anh	Ar_Max
+Anh	Ar_RangeMath
+Anh	GetZoneMinLevel
+Anh	WhatsTheMinimumRequiredLevelToBeInTheZone
+Anh	GetZoneMatchLevel
+Anh	AreWeAMatchInTheZoneOrWillIBeFriendZoned
+Anh	GetZoneOwner
+Anh	WhosTheZoner
+Anh	GetZoneLevel
+Anh	ImInTheZoneButIWantToKnowMyLevel
+Anh	SetZoneMinLevel
+Anh	IfYouWannaBeInTheZoneYouGottaBeThisLevelMinimum
+Anh	SetZoneOwner
+Anh	ImTheZoner
+Anh	ArrayToString
+Anh	GetCameraFOV

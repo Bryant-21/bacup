@@ -1,0 +1,19 @@
+[package]
+name = "lipgen"
+version = "0.1.0"
+edition = "2024"
+description = "Fallout 4 LIP generation from voice audio and its transcript: forced alignment, phoneme curves and speech gestures"
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+audio_native = { path = "../../creation-lib-rs/crates/audio" }
+flate2 = "1"
+rustfft = "6"
+
+[dev-dependencies]
+tempfile = { workspace = true }
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive" }
+hound = "3.5"
+pollster = "1.0"
+walkdir = "2.5"
+wgpu = "30"

@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="ascii"?>
+<hkpackfile classversion="11" contentsversion="hk_2014.1.0-r1">
+<hksection name="__data__">
+
+  <!-- Root behavior graph - translated from FO3 NiControllerManager -->
+  <hkobject name="behaviorGraph_0" class="hkbBehaviorGraph" signature="0xb1218f86">
+    <hkparam name="variableMode">VARIABLE_MODE_CONTINUOUS</hkparam>
+    <hkparam name="rootGenerator">#rootSM_1</hkparam>
+    <hkparam name="data">#behaviorData_2</hkparam>
+  </hkobject>
+
+  <!-- Wildcard transition: any state -> idle (default fallback) -->
+  <hkobject name="wildcardTrans_12" class="hkbStateMachineTransitionInfoArray" signature="0xe397b11e">
+    <hkparam name="transitions" numelements="1">
+      <hkobject>
+        <hkparam name="eventId">12</hkparam>
+        <hkparam name="toStateId">0</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+    </hkparam>
+  </hkobject>
+
+  <!-- Root state machine - one state per animation category -->
+  <hkobject name="rootSM_1" class="hkbStateMachine" signature="0x816c1dcb">
+    <hkparam name="startStateId">0</hkparam>
+    <hkparam name="states" numelements="4">
+      #catState_idle_4
+      #catState_attack_6
+      #catState_locomotion_8
+      #catState_misc_10
+    </hkparam>
+    <hkparam name="wildcardTransitions">#wildcardTrans_12</hkparam>
+  </hkobject>
+
+  <hkobject name="trans_idle_14" class="hkbStateMachineTransitionInfoArray" signature="0xe397b11e">
+    <hkparam name="transitions" numelements="3">
+      <hkobject>
+        <hkparam name="eventId">0</hkparam>
+        <hkparam name="toStateId">1</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="eventId">1</hkparam>
+        <hkparam name="toStateId">2</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="eventId">2</hkparam>
+        <hkparam name="toStateId">3</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+    </hkparam>
+  </hkobject>
+
+  <!-- Category state: idle (1 clip(s)) -->
+  <hkobject name="catState_idle_4" class="hkbStateMachineStateInfo" signature="0xed7f9d0">
+    <hkparam name="stateId">0</hkparam>
+    <hkparam name="name">idle</hkparam>
+    <hkparam name="generator">#catGen_idle_5</hkparam>
+    <hkparam name="transitions">#trans_idle_14</hkparam>
+  </hkobject>
+
+  <hkobject name="trans_attack_15" class="hkbStateMachineTransitionInfoArray" signature="0xe397b11e">
+    <hkparam name="transitions" numelements="3">
+      <hkobject>
+        <hkparam name="eventId">3</hkparam>
+        <hkparam name="toStateId">0</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="eventId">4</hkparam>
+        <hkparam name="toStateId">2</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="eventId">5</hkparam>
+        <hkparam name="toStateId">3</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+    </hkparam>
+  </hkobject>
+
+  <!-- Category state: attack (2 clip(s)) -->
+  <hkobject name="catState_attack_6" class="hkbStateMachineStateInfo" signature="0xed7f9d0">
+    <hkparam name="stateId">1</hkparam>
+    <hkparam name="name">attack</hkparam>
+    <hkparam name="generator">#catGen_attack_7</hkparam>
+    <hkparam name="transitions">#trans_attack_15</hkparam>
+  </hkobject>
+
+  <hkobject name="trans_locomotion_16" class="hkbStateMachineTransitionInfoArray" signature="0xe397b11e">
+    <hkparam name="transitions" numelements="3">
+      <hkobject>
+        <hkparam name="eventId">6</hkparam>
+        <hkparam name="toStateId">0</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="eventId">7</hkparam>
+        <hkparam name="toStateId">1</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="eventId">8</hkparam>
+        <hkparam name="toStateId">3</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+    </hkparam>
+  </hkobject>
+
+  <!-- Category state: locomotion (2 clip(s)) -->
+  <hkobject name="catState_locomotion_8" class="hkbStateMachineStateInfo" signature="0xed7f9d0">
+    <hkparam name="stateId">2</hkparam>
+    <hkparam name="name">locomotion</hkparam>
+    <hkparam name="generator">#catGen_locomotion_9</hkparam>
+    <hkparam name="transitions">#trans_locomotion_16</hkparam>
+  </hkobject>
+
+  <hkobject name="trans_misc_17" class="hkbStateMachineTransitionInfoArray" signature="0xe397b11e">
+    <hkparam name="transitions" numelements="3">
+      <hkobject>
+        <hkparam name="eventId">9</hkparam>
+        <hkparam name="toStateId">0</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="eventId">10</hkparam>
+        <hkparam name="toStateId">1</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="eventId">11</hkparam>
+        <hkparam name="toStateId">2</hkparam>
+        <hkparam name="transition">#null</hkparam>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+    </hkparam>
+  </hkobject>
+
+  <!-- Category state: misc (1 clip(s)) -->
+  <hkobject name="catState_misc_10" class="hkbStateMachineStateInfo" signature="0xed7f9d0">
+    <hkparam name="stateId">3</hkparam>
+    <hkparam name="name">misc</hkparam>
+    <hkparam name="generator">#catGen_misc_11</hkparam>
+    <hkparam name="transitions">#trans_misc_17</hkparam>
+  </hkobject>
+
+  <!-- Clip: Idle (priority=30, cycle=loop) -->
+  <hkobject name="catGen_idle_5" class="hkbClipGenerator" signature="0x333b85b9">
+    <hkparam name="animationName">idle.hkx</hkparam>
+    <hkparam name="playbackSpeed">1.0</hkparam>
+    <hkparam name="mode">MODE_LOOPING</hkparam>
+  </hkobject>
+
+  <!-- Sub-state machine for attack (2 variants) -->
+  <hkobject name="catGen_attack_7" class="hkbStateMachine" signature="0x816c1dcb">
+    <hkparam name="startStateId">0</hkparam>
+    <hkparam name="states" numelements="2">
+      #subState_attack_AttackRight_18
+      #subState_attack_AttackLeft_20
+    </hkparam>
+    <hkparam name="wildcardTransitions">#null</hkparam>
+  </hkobject>
+
+  <hkobject name="subState_attack_AttackRight_18" class="hkbStateMachineStateInfo" signature="0xed7f9d0">
+    <hkparam name="stateId">0</hkparam>
+    <hkparam name="name">AttackRight</hkparam>
+    <hkparam name="generator">#subClip_attack_AttackRight_19</hkparam>
+    <hkparam name="transitions">#null</hkparam>
+  </hkobject>
+
+  <!-- Clip: AttackRight (priority=40, cycle=clamp) -->
+  <hkobject name="subClip_attack_AttackRight_19" class="hkbClipGenerator" signature="0x333b85b9">
+    <hkparam name="animationName">attackright.hkx</hkparam>
+    <hkparam name="playbackSpeed">0.5</hkparam>
+    <hkparam name="mode">MODE_SINGLE_PLAY</hkparam>
+  </hkobject>
+
+  <hkobject name="subState_attack_AttackLeft_20" class="hkbStateMachineStateInfo" signature="0xed7f9d0">
+    <hkparam name="stateId">1</hkparam>
+    <hkparam name="name">AttackLeft</hkparam>
+    <hkparam name="generator">#subClip_attack_AttackLeft_21</hkparam>
+    <hkparam name="transitions">#null</hkparam>
+  </hkobject>
+
+  <!-- Clip: AttackLeft (priority=26, cycle=clamp) -->
+  <hkobject name="subClip_attack_AttackLeft_21" class="hkbClipGenerator" signature="0x333b85b9">
+    <hkparam name="animationName">attackleft.hkx</hkparam>
+    <hkparam name="playbackSpeed">1.0</hkparam>
+    <hkparam name="mode">MODE_SINGLE_PLAY</hkparam>
+  </hkobject>
+
+  <!-- Locomotion blend generator (2 clips, priority-ordered) -->
+  <hkobject name="catGen_locomotion_9" class="hkbBlenderGenerator" signature="0x22df7f">
+    <hkparam name="children" numelements="2">
+      #blendChild_RunForward_22
+      #blendChild_WalkForward_23
+    </hkparam>
+    <hkparam name="flags">0</hkparam>
+  </hkobject>
+
+  <!-- Clip: RunForward (priority=20, cycle=loop) -->
+  <hkobject name="blendChild_RunForward_22" class="hkbClipGenerator" signature="0x333b85b9">
+    <hkparam name="animationName">runforward.hkx</hkparam>
+    <hkparam name="playbackSpeed">1.5</hkparam>
+    <hkparam name="mode">MODE_LOOPING</hkparam>
+  </hkobject>
+
+  <!-- Clip: WalkForward (priority=10, cycle=loop) -->
+  <hkobject name="blendChild_WalkForward_23" class="hkbClipGenerator" signature="0x333b85b9">
+    <hkparam name="animationName">walkforward.hkx</hkparam>
+    <hkparam name="playbackSpeed">1.0</hkparam>
+    <hkparam name="mode">MODE_LOOPING</hkparam>
+  </hkobject>
+
+  <!-- Clip: Whatever 1 (priority=26, cycle=reverse) -->
+  <hkobject name="catGen_misc_11" class="hkbClipGenerator" signature="0x333b85b9">
+    <hkparam name="animationName">whatever_1.hkx</hkparam>
+    <hkparam name="playbackSpeed">1.0</hkparam>
+    <hkparam name="mode">MODE_SINGLE_PLAY</hkparam>
+  </hkobject>
+
+  <hkobject name="behaviorData_2" class="hkbBehaviorGraphData" signature="0x95aca5d">
+    <hkparam name="stringData">#stringData_3</hkparam>
+    <hkparam name="variableInfos" numelements="0"></hkparam>
+    <hkparam name="eventInfos" numelements="16">
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+      <hkobject>
+        <hkparam name="flags">0</hkparam>
+      </hkobject>
+    </hkparam>
+  </hkobject>
+
+  <hkobject name="stringData_3" class="hkbBehaviorGraphStringData" signature="0xc713064e">
+    <hkparam name="eventNames" numelements="16">
+      <hkcstring>idleToAttack</hkcstring>
+      <hkcstring>idleToLocomotion</hkcstring>
+      <hkcstring>idleToMisc</hkcstring>
+      <hkcstring>attackToIdle</hkcstring>
+      <hkcstring>attackToLocomotion</hkcstring>
+      <hkcstring>attackToMisc</hkcstring>
+      <hkcstring>locomotionToIdle</hkcstring>
+      <hkcstring>locomotionToAttack</hkcstring>
+      <hkcstring>locomotionToMisc</hkcstring>
+      <hkcstring>miscToIdle</hkcstring>
+      <hkcstring>miscToAttack</hkcstring>
+      <hkcstring>miscToLocomotion</hkcstring>
+      <hkcstring>wildcardToIdle</hkcstring>
+      <hkcstring>start</hkcstring>
+      <hkcstring>hit</hkcstring>
+      <hkcstring>end</hkcstring>
+    </hkparam>
+  </hkobject>
+
+</hksection>
+</hkpackfile>

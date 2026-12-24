@@ -1,0 +1,71 @@
+[package]
+name = "bacup_driver"
+version = "1.0.0"
+edition = "2024"
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+conversion_native = { path = "../conversion" }
+item_icons = { path = "../item_icons" }
+lipgen = { path = "../lipgen" }
+conv_legacy_model = { path = "../conv_legacy_model" }
+conv_core = { path = "../conv_core" }
+conv_rules_fo76 = { path = "../conv_rules_fo76" }
+conv_rules_skyrim = { path = "../conv_rules_skyrim" }
+conv_rules_legacy = { path = "../conv_rules_legacy" }
+conv_translate = { path = "../conv_translate" }
+regen_taps = { path = "../regen_taps" }
+regen_core = { path = "../../creation-lib-rs/crates/regen_core" }
+ck_native = { path = "../../creation-lib-rs/crates/ck" }
+swf_native = { path = "../../creation-lib-rs/crates/swf" }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
+sha2 = "0.10"
+indexmap = "2"
+materials_native = { path = "../../creation-lib-rs/crates/materials" }
+material_upgrade_native = { path = "../../creation-lib-rs/crates/material_upgrade" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+serde-saphyr = { workspace = true }
+thiserror = { workspace = true }
+toml_edit = { workspace = true }
+terrain_native = { path = "../../creation-lib-rs/crates/terrain" }
+sysinfo = "0.39"
+log = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+walkdir = "2.5.0"
+image = { version = "0.25", default-features = false, features = ["png"] }
+regex = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+directxtex_native = { path = "../../creation-lib-rs/crates/directxtex" }
+roxmltree = { workspace = true }
+havok_native = { path = "../../creation-lib-rs/crates/havok" }
+flate2 = "1.1.9"
+previs_native = { path = "../../creation-lib-rs/crates/previs" }
+transport_bake = { path = "../transport_bake" }
+lodl_native = { path = "../lodl", features = ["fo76"] }
+previs_sources = { path = "../previs_sources" }
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive" }
+mk_build = { path = "../mk_build" }
+lodgen_native = { path = "../../creation-lib-rs/crates/lodgen", features = ["real-esp", "archive-assets"] }
+renderer = { path = "../renderer" }
+glam = "0.34"
+rayon = "1"
+papyrus_core = { path = "../../creation-lib-rs/crates/papyrus_core" }
+audio_native = { path = "../../creation-lib-rs/crates/audio" }
+mk_index = { path = "../mk_index" }
+blake3 = "1"
+hound = "3.5"
+libloading = "0.8"
+tempfile = { workspace = true }
+clap = { version = "4", default-features = false, features = ["std", "help", "usage", "error-context"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Registry", "Win32_System_Console", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+parity = { path = "../../creation-lib-rs/crates/parity" }
+base64 = "0.22"
+

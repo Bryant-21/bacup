@@ -1,0 +1,201 @@
+# Every companion mod BACUP installs beside a conversion, and where players get it.
+#
+#   name    the folder of BACUP's bundled copy under BACUP/mods (the deploy code keys on it), not its Nexus name
+#   label   shown to the player
+#   nexus   its Nexus page, or "zip" while it still ships inside the BACUP release zip
+#   marker  the Data-relative file that marks an install (its DLL, or its plugin when it has none); the folder a mod
+#           manager installs it into can have any name
+#   needed  the conversions that need it, by source game: "all", "fo76", "fnv", "fo3", "skyrimse", "oblivion",
+#           "starfield", "folon"; empty when the player picks it
+#
+# Before converting, BACUP looks for each needed Nexus mod in the game's Data folder and the other MO2/Vortex mod
+# folders, and links to Nexus for any that are missing. An installed one is used instead of the bundled copy, and
+# BACUP writes only its settings into the converted mod. "zip" mods are not checked: BACUP installs its own copy.
+# Moving a "zip" mod to Nexus also needs its deploy step to skip the copy (`from_nexus` in
+# crates/bacup_driver/src/real_driver/companions.rs); the Nexus mods below already do. An optional mod (needed = [])
+# is checked only when the player switches it on.
+
+[[companion]]
+name = "fusion-framework-fo4"
+label = "Fusion Framework"
+nexus = "https://www.nexusmods.com/fallout4/mods/111399"
+marker = "F4SE/Plugins/FusionFramework.dll"
+needed = ["all"]
+
+[[companion]]
+name = "fusion-papyrus-fo4"
+label = "Fusion Papyrus"
+nexus = "https://www.nexusmods.com/fallout4/mods/112132"
+marker = "F4SE/Plugins/FusionPapyrus.dll"
+needed = ["all"]
+
+[[companion]]
+name = "fusion-hud-fo4"
+label = "Fusion HUD"
+nexus = "https://www.nexusmods.com/fallout4/mods/112129"
+marker = "F4SE/Plugins/FusionHUD.dll"
+needed = []
+
+[[companion]]
+name = "fusion-map-fo4"
+label = "Fusion Map"
+nexus = "https://www.nexusmods.com/fallout4/mods/112136"
+marker = "F4SE/Plugins/FusionMap.dll"
+needed = []
+
+[[companion]]
+name = "fusion-shaders-fo4"
+label = "Fusion Shaders"
+nexus = "https://www.nexusmods.com/fallout4/mods/112139"
+marker = "F4SE/Plugins/F4FS.dll"
+needed = []
+
+[[companion]]
+name = "fusion-tools-fo4"
+label = "Fusion Tools"
+nexus = "https://www.nexusmods.com/fallout4/mods/112015"
+marker = "F4SE/Plugins/FusionTools.dll"
+needed = []
+
+[[companion]]
+name = "B21_VertibirdTravel"
+label = "Vertibird Travel"
+nexus = "zip"
+marker = "B21_VertibirdTravel.esp"
+needed = ["all"]
+
+[[companion]]
+name = "B21_TalesFromAppalachia"
+label = "Tales from Appalachia"
+nexus = "https://www.nexusmods.com/fallout4/mods/112128"
+marker = "F4SE/Plugins/B21_TalesFromAppalachia.dll"
+needed = ["fo76"]
+
+[[companion]]
+name = "B21_LegendsOfTheWasteland"
+label = "Legends of the Wasteland"
+nexus = "https://www.nexusmods.com/fallout4/mods/112133"
+marker = "F4SE/Plugins/B21_LegendsOfTheWasteland.dll"
+needed = ["fnv", "fo3"]
+
+[[companion]]
+name = "B21_NorthernFables"
+label = "Northern Fables"
+nexus = "https://www.nexusmods.com/fallout4/mods/112135"
+marker = "F4SE/Plugins/B21_NorthernFables.dll"
+needed = ["skyrimse"]
+
+[[companion]]
+name = "B21_ImperialCity"
+label = "Imperial City"
+nexus = "https://www.nexusmods.com/fallout4/mods/112137"
+marker = "F4SE/Plugins/B21_ImperialCity.dll"
+needed = ["oblivion"]
+
+[[companion]]
+name = "B21_ToTheStars"
+label = "To the Stars"
+nexus = "https://www.nexusmods.com/fallout4/mods/112134"
+marker = "F4SE/Plugins/B21_ToTheStars.dll"
+needed = ["starfield"]
+
+[[companion]]
+name = "B21_LondonImmigration"
+label = "London Immigration"
+nexus = "https://www.nexusmods.com/fallout4/mods/112138"
+marker = "F4SE/Plugins/B21_LondonImmigration.dll"
+needed = ["folon"]
+
+# The standalone B21 mods split out of Tales (model/split_mods.rs): the player picks them in Companion mods.
+
+[[companion]]
+name = "B21_CND"
+label = "Equipment Condition"
+nexus = "https://www.nexusmods.com/fallout4/mods/112728"
+marker = "F4SE/Plugins/B21_CND.dll"
+needed = ["fo76"]
+
+[[companion]]
+name = "B21_Vehicles"
+label = "Drivable Vehicles"
+nexus = "https://www.nexusmods.com/fallout4/mods/112130"
+marker = "F4SE/Plugins/B21_Vehicles.dll"
+needed = ["starfield"]
+
+[[companion]]
+name = "B21_Trains"
+label = "Fusion Trains – Appalachia"
+# Only the Appalachian light plugin ships with BACUP. The base mod is installed separately.
+nexus = "zip"
+marker = "B21_Trains76.esp"
+needed = ["fo76"]
+
+[[companion]]
+name = "B21_Legendary"
+label = "Legendary Enemies and Gear"
+nexus = "https://www.nexusmods.com/fallout4/mods/112789"
+marker = "F4SE/Plugins/B21_Legendary.dll"
+needed = []
+
+[[companion]]
+name = "B21_Respawn"
+label = "Death and Respawn"
+nexus = "https://www.nexusmods.com/fallout4/mods/112788"
+marker = "F4SE/Plugins/B21_Respawn.dll"
+needed = []
+
+[[companion]]
+name = "B21_Teams"
+label = "Companion Team"
+nexus = "https://www.nexusmods.com/fallout4/mods/112653"
+marker = "F4SE/Plugins/B21_Teams.dll"
+needed = []
+
+[[companion]]
+name = "B21_Challenges"
+label = "Challenges"
+nexus = "https://www.nexusmods.com/fallout4/mods/112726"
+marker = "F4SE/Plugins/B21_Challenges.dll"
+needed = []
+
+[[companion]]
+name = "B21_FoodSpoilage"
+label = "Food Spoilage"
+nexus = "https://www.nexusmods.com/fallout4/mods/112787"
+marker = "F4SE/Plugins/B21_FoodSpoilage.dll"
+needed = []
+
+[[companion]]
+name = "B21_ItemLevels"
+label = "Item Levels"
+nexus = "https://www.nexusmods.com/fallout4/mods/112785"
+marker = "F4SE/Plugins/B21_ItemLevels.dll"
+needed = []
+
+[[companion]]
+name = "B21_Transmog"
+label = "Outfits over Armor"
+nexus = "https://www.nexusmods.com/fallout4/mods/112786"
+marker = "F4SE/Plugins/B21_Transmog.dll"
+needed = []
+
+[[companion]]
+name = "B21_DualWield"
+label = "Dual Wield"
+nexus = "https://www.nexusmods.com/fallout4/mods/112131"
+marker = "F4SE/Plugins/B21_DualWield.dll"
+needed = []
+
+[[companion]]
+name = "B21_Holsters"
+label = "Holstered Weapons"
+nexus = "https://www.nexusmods.com/fallout4/mods/112727"
+marker = "F4SE/Plugins/B21_Holsters.dll"
+needed = []
+
+[[companion]]
+name = "B21_DestructibleWorld"
+label = "Destructible World"
+nexus = "https://www.nexusmods.com/fallout4/mods/112519"
+marker = "F4SE/Plugins/B21_DestructibleWorld.dll"
+needed = []

@@ -1,0 +1,23 @@
+[package]
+name = "toolkit_shell_modding"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anyhow = "1"
+audio_native = { path = "../../creation-lib-rs/crates/audio" }
+dear-app = "0.21"
+glam = "0.34"
+log = "0.4"
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+mk_index = { path = "../mk_index" }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
+renderer = { path = "../renderer" }
+serde_json = { workspace = true }
+toolkit_shell = { path = "../../creation-lib-rs/crates/toolkit_shell" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+
+[dev-dependencies]
+app_texture_tools = { path = "../app_texture_tools" }
+tempfile = { workspace = true }

@@ -1,7 +1,8 @@
 name: Quest status
 # Comment commands on quest-board issues (created by devtools/quest_board.py):
 #   anyone:      /broken  /issues  /completed
-#   maintainers: /fixing  /untested
+#   maintainers: /fixing  /replay  /untested
+# Applying a status label also moves the card, without a comment.
 # Swaps the issue's "status: ..." label and moves its card on the FO76 Quest Testing board
 # ("quest" issues) or the FO76 Workshop Testing board ("workshop" issues).
 # Moving the card needs a QUEST_BOARD_TOKEN secret (classic PAT with the `project` scope);
@@ -9,6 +10,8 @@ name: Quest status
 on:
   issue_comment:
     types: [created]
+  issues:
+    types: [labeled]
 
 permissions:
   issues: write
@@ -21,7 +24,8 @@ jobs:
     if: >-
       !github.event.issue.pull_request &&
       (contains(github.event.issue.labels.*.name, 'quest') || contains(github.event.issue.labels.*.name, 'workshop')) &&
-      startsWith(github.event.comment.body, '/')
+      ((github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/')) ||
+       (github.event_name == 'issues' && startsWith(github.event.label.name, 'status: ')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v7
@@ -36,19 +40,22 @@ jobs:
               issues: { column: 'Completed with issues', label: 'status: completed with issues' },
               completed: { column: 'Completed', label: 'status: completed' },
               fixing: { column: 'Fixing', label: 'status: fixing', maintainer: true },
+              replay: { column: 'Ready for replay', label: 'status: ready for replay', maintainer: true },
               untested: { column: 'Untested', label: 'status: untested', maintainer: true },
             };
             const MAINTAINERS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
 
-            const { comment, issue } = context.payload;
-            const word = comment.body.trim().split(/\s+/)[0].slice(1).toLowerCase();
-            const command = COMMANDS[word];
+            const { comment, issue, label } = context.payload;
+            const word = comment?.body.trim().split(/\s+/)[0].slice(1).toLowerCase();
+            const command = comment
+              ? Object.hasOwn(COMMANDS, word) && COMMANDS[word]
+              : Object.values(COMMANDS).find((c) => c.label === label.name);
             if (!command) return;
 
-            const react = (content) => github.rest.reactions.createForIssueComment({
+            const react = (content) => comment ? github.rest.reactions.createForIssueComment({
               ...context.repo, comment_id: comment.id, content,
-            });
-            if (command.maintainer && !MAINTAINERS.includes(comment.author_association)) {
+            }) : Promise.resolve();
+            if (comment && command.maintainer && !MAINTAINERS.includes(comment.author_association)) {
               await react('-1');
               return;
             }
@@ -58,7 +65,9 @@ jobs:
                 await github.rest.issues.removeLabel({ ...context.repo, issue_number: issue.number, name: label });
               }
             }
-            await github.rest.issues.addLabels({ ...context.repo, issue_number: issue.number, labels: [command.label] });
+            if (comment) {
+              await github.rest.issues.addLabels({ ...context.repo, issue_number: issue.number, labels: [command.label] });
+            }
 
             if (process.env.BOARD_TOKEN) {
               const board = new github.constructor({ auth: process.env.BOARD_TOKEN });

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>BACUP.Unreal</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- No local source paths in the shipped .dll and .pdb. -->
+    <PathMap>$(MSBuildProjectDirectory)=bethesda_unreal</PathMap>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="*.usmap" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="CUE4Parse" Version="1.2.2.202610" />
+    <PackageReference Include="AssetRipper.TextureDecoder" Version="2.6.2" />
+    <PackageReference Include="Microsoft.Bcl.Memory" Version="10.0.14" />
+    <!-- Only the animation/mesh DTO decoder is used; its image exporters require unrelated image libraries. -->
+    <PackageDownload Include="CUE4Parse-Conversion" Version="[1.2.2.202610]" />
+    <Reference Include="CUE4Parse-Conversion">
+      <HintPath>$(NuGetPackageRoot)/cue4parse-conversion/1.2.2.202610/lib/net10.0/CUE4Parse-Conversion.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

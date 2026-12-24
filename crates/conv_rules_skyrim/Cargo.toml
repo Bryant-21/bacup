@@ -1,0 +1,19 @@
+[package]
+name = "conv_rules_skyrim"
+version = "0.1.0"
+edition = "2024"
+description = "Skyrim SE→FO4 translator rules over raw records."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+conv_codecs = { path = "../../creation-lib-rs/crates/conv_codecs" }
+conv_core = { path = "../conv_core" }
+conv_translate = { path = "../conv_translate" }
+# Shared raw-record helpers of the FO76 rules (the `Entry` view, model-path canonicalisation).
+conv_rules_fo76 = { path = "../conv_rules_fo76" }
+# The FO4 land layer fit shared with the FNV/FO3 rules.
+conv_rules_legacy = { path = "../conv_rules_legacy" }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
+rayon = "1"
+rustc-hash = "2"
+serde = { version = "1", features = ["derive"] }

@@ -1,0 +1,34 @@
+[package]
+name = "mk_build"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive" }
+base64 = "0.22"
+md-5 = "0.10"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+papyrus_core = { path = "../../creation-lib-rs/crates/papyrus_core" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+serde-saphyr = { workspace = true }
+sha2 = "0.10"
+thiserror = { workspace = true }
+toml_edit = { workspace = true }
+walkdir = "2.5.0"
+regex = "1"
+roxmltree = { workspace = true }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+blake3 = "1"
+tempfile = { workspace = true }
+
+[features]
+native-hooks = []

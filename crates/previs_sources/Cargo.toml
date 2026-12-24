@@ -1,0 +1,14 @@
+[package]
+name = "previs_sources"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+mod_manager = { path = "../../creation-lib-rs/crates/mod_manager" }
+previs_native = { path = "../../creation-lib-rs/crates/previs" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

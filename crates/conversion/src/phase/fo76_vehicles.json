@@ -1,0 +1,5535 @@
+{
+  "Bicycle": {
+    "source": "meshes/setdressing/bicycle/bicycle01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/Bicycle01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/Bicycle01.nif"},
+    "yaw": -90,
+    "hull": [
+      "Bicycle01:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 20.0,
+    "wheels": {
+      "WheelF": [
+        0.0,
+        44.88,
+        28.41
+      ],
+      "WheelR": [
+        0.0,
+        -43.07,
+        28.77
+      ]
+    },
+    "wheel_radius": 25.6,
+    "wheel_width": 0.5,
+    "wheel_sizes": {
+      "WheelR": [
+        25.8,
+        2.0
+      ]
+    },
+    "boxes": {
+      "Steering": {
+        "centre": [
+          0.0,
+          17.25,
+          87.66
+        ],
+        "boxes": [
+          [
+            -21,
+            21,
+            15,
+            75,
+            19,
+            80
+          ],
+          [
+            -21,
+            21,
+            4,
+            35,
+            80,
+            95
+          ]
+        ]
+      },
+      "B21Veh_Crank": {
+        "centre": [
+          0.0,
+          -5.82,
+          22.23
+        ],
+        "boxes": [
+          [
+            -8.5,
+            -4.2,
+            -20,
+            -3.5,
+            16,
+            24.3
+          ],
+          [
+            4.2,
+            8.5,
+            -8,
+            8.5,
+            20.2,
+            28.4
+          ],
+          [
+            3.3,
+            4.1,
+            -14,
+            2.5,
+            14,
+            30.5
+          ]
+        ]
+      },
+      "B21Veh_PedalL": {
+        "centre": [
+          -12.35,
+          -18.67,
+          17.36
+        ],
+        "boxes": [
+          [
+            -16.8,
+            -6.9,
+            -21.8,
+            -15.5,
+            15.8,
+            19
+          ]
+        ]
+      },
+      "B21Veh_PedalR": {
+        "centre": [
+          12.35,
+          7.19,
+          27.08
+        ],
+        "boxes": [
+          [
+            6.8,
+            16.8,
+            4.1,
+            10.2,
+            25.6,
+            28.6
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "WheelF": "Steering",
+      "B21Veh_PedalL": "B21Veh_Crank",
+      "B21Veh_PedalR": "B21Veh_Crank"
+    },
+    "lean": "Lean",
+    "drop": [
+      [
+        -8.4,
+        8.4,
+        -12.3,
+        -5.5,
+        -0.6,
+        19.5
+      ]
+    ]
+  },
+  "Biplane": {
+    "source": "meshes/vehicles/aircraft/biplane/biplane01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/Biplane01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/Biplane01.nif", "source": "meshes/vehicles/aircraft/biplane/biplane01.nif"},
+    "surfaces": {
+      "FlapL": {"hinge": [[-355, 69.5, 116.6], [-146, 69.5, 88.9]], "boxes": [[-415, -140, 20, 76, 74, 129]]},
+      "FlapR": {"hinge": [[135, 69.5, 64.3], [345, 69.5, 56.2]], "boxes": [[130, 405, 20, 76, 40, 72]]},
+      "Rudder": {"hinge": [[-5.5, -294.5, 83.0], [-1.0, -301, 131]], "boxes": [[-12, 6, -375, -271, 33, 182]]},
+      "ElevatorL": {"hinge": [[-176, -283, 95.7], [-13.5, -283, 81.2]], "boxes": [[-180, -12, -321, -281, 74, 98]]},
+      "ElevatorR": {"hinge": [[2.4, -283, 79.6], [165, -283, 66]], "boxes": [[0, 170, -321, -281, 60, 84]]}
+    },
+    "yaw": 0,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "Base:0",
+      "Base:1",
+      "Base:2"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 40.0,
+    "wheels": {
+      "WheelT": [
+        -11.47,
+        -288.0,
+        12.8
+      ]
+    },
+    "wheel_radius": 11.17,
+    "wheel_width": 10.0,
+    "nodes": {
+      "WheelL": {
+        "at": [
+          -103.33,
+          203.72,
+          22.58
+        ]
+      },
+      "WheelR": {
+        "at": [
+          93.22,
+          205.23,
+          20.13
+        ]
+      }
+    },
+    "boxes": {
+      "B21Veh_Propeller": {
+        "centre": [
+          1.45,
+          301.65,
+          153.95
+        ],
+        "boxes": [
+          [
+            -122,
+            124,
+            292,
+            310,
+            130,
+            179
+          ],
+          [
+            -3,
+            6,
+            278,
+            315,
+            146,
+            160
+          ]
+        ]
+      },
+      "Steering": {
+        "centre": [
+          -5.1,
+          40.47,
+          78.9
+        ],
+        "boxes": [
+          [
+            -8,
+            2,
+            38,
+            45.5,
+            78,
+            128
+          ]
+        ]
+      },
+      "B21Veh_StickFront": {
+        "centre": [
+          -3.85,
+          126.13,
+          92.05
+        ],
+        "boxes": [
+          [
+            -6.75,
+            3.25,
+            123.66,
+            131.16,
+            91.15,
+            141.15
+          ]
+        ]
+      }
+    },
+    "drop": [
+      [
+        36,
+        205,
+        140,
+        205,
+        -1,
+        99
+      ]
+    ],
+    "mirror": {
+      "plane": [
+        -3.45,
+        100.0,
+        5.0
+      ],
+      "boxes": [
+        [
+          20,
+          520,
+          0,
+          200,
+          -10,
+          300
+        ],
+        [
+          -40,
+          520,
+          40,
+          205,
+          187,
+          300
+        ]
+      ],
+      "shape_boxes": {
+        "Base:2": [],
+        "Base:3": [
+          [
+            100,
+            520,
+            0,
+            200,
+            -10,
+            300
+          ]
+        ]
+      }
+    },
+    "round": [
+      {
+        "at": [
+          -103.33,
+          203.72,
+          22.58
+        ],
+        "axis": [
+          0.9963,
+          -0.0014,
+          -0.0862
+        ],
+        "radius": 32.0,
+        "width": 31.0
+      },
+      {
+        "at": [
+          93.22,
+          205.23,
+          20.13
+        ],
+        "axis": [
+          0.9968,
+          0.0022,
+          0.0793
+        ],
+        "radius": 32.0,
+        "width": 31.0
+      }
+    ],
+    "parents": {
+      "B21Veh_StickFront": "Steering"
+    }
+  },
+  "CamperTruck": {
+    "_source": "ATX_F1_SurvivalTent_FlatbedTruck (73DFC7), the survival tent PKIN's (6F5199) truck: FO4's post-war pickup (PickUpTruck01_Postwar, under node PickUP at -47.72, 0, 65.96; rolled 2.64 degrees, left side down, which `roll` levels; its tailgate hanging open) with a tent on its bed, on a dirt mound with bushes, crates and a pallet ramp on cinderblocks, all dropped; nose on -X. Its wheels are bare rims (r 21.6; the front pair modelled steered 20 degrees), so it lends the clean pickup's whole wheels, each where its rim was, and the rims are dropped (the rear ones, which the wheels hold, by `drop_held`: levelled with the body, they would turn off their hubs); the FURN's swap gives them the post-war paint. Levelled about the root, the body would sit 3.61 right of them, so they are lent 3.61 further right and `shift` takes the whole model back. The tent stays (its canvas and the frame over it); the four legs from the bed rail to the ground go",
+    "source": "meshes/atx/setdressing/atx_tenttruck/atx_tenttruck.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/CamperTruck01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/CamperTruck01.nif"},
+    "extra": [
+      {
+        "source": "meshes/vehicles/automotive/pickuptruck01.nif",
+        "take": [
+          [
+            -161,
+            -95,
+            -92,
+            -68,
+            -1,
+            65.5
+          ],
+          [
+            -161,
+            -95,
+            68,
+            92,
+            -1,
+            65.5
+          ],
+          [
+            107.5,
+            174,
+            -92,
+            -68,
+            -1,
+            65.5
+          ],
+          [
+            107.5,
+            174,
+            68,
+            92,
+            -1,
+            65.5
+          ]
+        ],
+        "at": [
+          -47.72,
+          3.61,
+          56.21
+        ]
+      }
+    ],
+    "roll": 2.637,
+    "yaw": -90,
+    "shift": [
+      -3.61,
+      0.0
+    ],
+    "raise": -56.01,
+    "remove": [
+      "bhkNPCollisionObject",
+      "Foundation_dirt",
+      "Bush:6",
+      "Bush_1:6",
+      "Bush_2:6",
+      "Bush_3:6",
+      "Bush_4:6",
+      "PickUP:3"
+    ],
+    "hull": [
+      "PickUP_Trim:0",
+      "PickUP:0",
+      "PickUP:2",
+      "PickUP:4",
+      "PickUP:5"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 32.55,
+    "wheels": {
+      "WheelFL": [
+        -80.0,
+        175.72,
+        32.55
+      ],
+      "WheelFR": [
+        80.0,
+        175.72,
+        32.55
+      ],
+      "WheelRL": [
+        -80.0,
+        -92.98,
+        32.55
+      ],
+      "WheelRR": [
+        80.0,
+        -92.98,
+        32.55
+      ]
+    },
+    "wheel_radius": 32.6,
+    "wheel_width": 23.8,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          0.24,
+          92.4,
+          125.0
+        ],
+        "boxes": [
+          [
+            -16.9,
+            17.2,
+            79.2,
+            105.7,
+            112.9,
+            137
+          ],
+          [
+            -2.4,
+            2.7,
+            91.2,
+            107.7,
+            108.4,
+            126
+          ]
+        ],
+        "shape": "PickUP_Trim:0"
+      }
+    },
+    "lenses": {
+      "radius": 9.0,
+      "depth": 4.5,
+      "at": [
+        [
+          -61.19,
+          260.0,
+          71.97
+        ],
+        [
+          61.8,
+          260.0,
+          71.97
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -103.4,
+          -90.3,
+          -162.5,
+          -152.5,
+          87.4,
+          100
+        ],
+        "uv": [
+          0.568,
+          0.675,
+          0.848,
+          0.993
+        ]
+      },
+      {
+        "box": [
+          89.8,
+          102.9,
+          -163,
+          -152.5,
+          87,
+          99.9
+        ],
+        "uv": [
+          0.568,
+          0.675,
+          0.848,
+          0.993
+        ]
+      }
+    ],
+    "drop": [
+      [
+        -93.4,
+        -59.9,
+        150.5,
+        199.5,
+        14.1,
+        60.4
+      ],
+      [
+        59.8,
+        93.9,
+        150.5,
+        199.5,
+        5.5,
+        52.3
+      ],
+      [
+        94.2,
+        105.2,
+        -159,
+        -154,
+        -8.6,
+        112.4
+      ],
+      [
+        -104,
+        -96.6,
+        30.5,
+        36,
+        6.5,
+        116.7
+      ],
+      [
+        -105.9,
+        -99.8,
+        -159,
+        -154,
+        5,
+        116.9
+      ],
+      [
+        94.3,
+        100.5,
+        30.5,
+        36,
+        -2.1,
+        112.6
+      ],
+      [
+        92.5,
+        148.9,
+        108.5,
+        170.5,
+        5.2,
+        43.6
+      ],
+      [
+        -145.3,
+        -94,
+        60.5,
+        113.5,
+        17.2,
+        70.5
+      ],
+      [
+        -63.1,
+        59.8,
+        -295,
+        -189.5,
+        -0.2,
+        60.7
+      ]
+    ],
+    "drop_held": [
+      [
+        -89.7,
+        -69.0,
+        -115.0,
+        -71.1,
+        13.8,
+        58.5
+      ],
+      [
+        67.3,
+        88.0,
+        -115.0,
+        -71.0,
+        40.3,
+        51.2
+      ],
+      [
+        67.3,
+        88.0,
+        -115.0,
+        -71.0,
+        6.5,
+        25.0
+      ],
+      [
+        67.3,
+        88.0,
+        -85.2,
+        -71.0,
+        6.5,
+        51.2
+      ],
+      [
+        67.3,
+        88.0,
+        -115.0,
+        -100.8,
+        6.5,
+        51.2
+      ]
+    ]
+  },
+  "DirtBike": {
+    "source": "meshes/setdressing/vehicles/motorcycle/dirtbike01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/DirtBike01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/DirtBike01.nif"},
+    "yaw": 180,
+    "raise": 5.0,
+    "hull": [
+      "DirtBike01:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 20.0,
+    "wheels": {
+      "WheelF": [
+        -0.4,
+        55.14,
+        22.36
+      ],
+      "WheelR": [
+        0.83,
+        -48.66,
+        17.47
+      ]
+    },
+    "wheel_radius": 17.5,
+    "wheel_width": 12.0,
+    "wheel_sizes": {
+      "WheelF": [
+        19.0,
+        19.0
+      ]
+    },
+    "boxes": {
+      "Steering": {
+        "centre": [
+          0.0,
+          29.43,
+          73.08
+        ],
+        "boxes": [
+          [
+            -40,
+            40,
+            16,
+            31,
+            71,
+            88
+          ],
+          [
+            -13,
+            16,
+            24,
+            76,
+            15,
+            85
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "WheelF": "Steering"
+    },
+    "lean": "Lean",
+    "wheel_copies": {
+      "WheelF": "WheelR"
+    }
+  },
+  "DumpTruck": {
+    "source": "meshes/vehicles/dump_truck/dumptruck.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/DumpTruck01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/DumpTruck01.nif"},
+    "extra": [
+      {
+        "source": "meshes/vehicles/dump_truck/dumptruck_tailgate.nif",
+        "at": [
+          318.625,
+          0.0,
+          95.58148
+        ]
+      }
+    ],
+    "remove": [
+      "NiTransformController"
+    ],
+    "yaw": -90,
+    "hull": [
+      "DumpTruck:0",
+      "DumpTruck:1",
+      "DumpTruck:2",
+      "DumpTruck:3",
+      "DumpTruck:4"
+    ],
+    "hull_floor": 40.0,
+    "wheels": {
+      "WheelFL": [
+        -95.4,
+        206.0,
+        33.09
+      ],
+      "WheelFR": [
+        95.4,
+        206.0,
+        33.09
+      ],
+      "WheelML": [
+        -87.6,
+        -76.95,
+        33.09
+      ],
+      "WheelMR": [
+        87.6,
+        -76.95,
+        33.09
+      ],
+      "WheelRL": [
+        -87.6,
+        -184.38,
+        33.09
+      ],
+      "WheelRR": [
+        87.6,
+        -184.38,
+        33.09
+      ]
+    },
+    "wheel_radius": 43.1,
+    "wheel_width": 32.0,
+    "wheel_sizes": {
+      "WheelML": [
+        43.1,
+        57.2
+      ],
+      "WheelMR": [
+        43.1,
+        57.2
+      ],
+      "WheelRL": [
+        43.1,
+        57.2
+      ],
+      "WheelRR": [
+        43.1,
+        57.2
+      ]
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -49.97,
+          172.78,
+          170.16
+        ],
+        "boxes": [
+          [
+            -68,
+            -32,
+            160,
+            188,
+            156,
+            185
+          ]
+        ]
+      },
+      "B21Veh_DumpBed": {
+        "centre": [
+          0.0,
+          -261.25,
+          64.55
+        ],
+        "boxes": [
+          [
+            -125,
+            125,
+            -326,
+            80,
+            88,
+            290
+          ],
+          [
+            -125,
+            125,
+            -305,
+            70,
+            74,
+            90
+          ],
+          [
+            -62,
+            -40,
+            -274,
+            -249,
+            57,
+            90
+          ],
+          [
+            40,
+            62,
+            -274,
+            -249,
+            57,
+            90
+          ]
+        ]
+      },
+      "B21Veh_DumpBedShield": {
+        "centre": [
+          0.0,
+          84.0,
+          186.0
+        ],
+        "shape": "DumpTruck:3",
+        "boxes": [
+          [
+            -123,
+            123,
+            54,
+            114,
+            88,
+            285
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "B21Veh_DumpBedShield": "B21Veh_DumpBed"
+    },
+    "round": [
+      {
+        "at": [
+          -95.4,
+          206.0,
+          33.09
+        ],
+        "radius": 45.0,
+        "width": 37.0
+      },
+      {
+        "at": [
+          95.4,
+          206.0,
+          33.09
+        ],
+        "radius": 45.0,
+        "width": 37.0
+      },
+      {
+        "at": [
+          -87.6,
+          -76.95,
+          33.09
+        ],
+        "radius": 45.0,
+        "width": 64.0
+      },
+      {
+        "at": [
+          87.6,
+          -76.95,
+          33.09
+        ],
+        "radius": 45.0,
+        "width": 64.0
+      },
+      {
+        "at": [
+          -87.6,
+          -184.38,
+          33.09
+        ],
+        "radius": 45.0,
+        "width": 64.0
+      },
+      {
+        "at": [
+          87.6,
+          -184.38,
+          33.09
+        ],
+        "radius": 45.0,
+        "width": 64.0
+      }
+    ],
+    "lenses": {
+      "radius": 14.5,
+      "depth": 3.0,
+      "at": [
+        [
+          -86.75,
+          308.0,
+          88.4
+        ],
+        [
+          86.75,
+          308.0,
+          88.4
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -79.7,
+          -65.0,
+          -288.6,
+          -287.9,
+          72.1,
+          85.7
+        ],
+        "uv": [
+          0.742,
+          0.82,
+          0.84,
+          0.918
+        ]
+      },
+      {
+        "box": [
+          65.0,
+          79.7,
+          -288.6,
+          -287.9,
+          72.1,
+          85.7
+        ],
+        "uv": [
+          1.742,
+          1.82,
+          0.84,
+          0.918
+        ]
+      }
+    ]
+  },
+  "FlyingCar": {
+    "source": "meshes/vehicles/flying_car/vehicle_flyingcar.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/FlyingCar01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/FlyingCar01.nif", "on_land": true},
+    "yaw": -90,
+    "hull": [
+      "Vehicle_FlyingCar:0",
+      "Vehicle_FlyingCar:1"
+    ],
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          0.0,
+          43.54,
+          61.58
+        ],
+        "boxes": [
+          [
+            -17,
+            17,
+            38,
+            51,
+            44,
+            78
+          ]
+        ]
+      }
+    },
+    "nodes": {
+      "HoverWheelFL": {
+        "at": [
+          -70.0,
+          150.0,
+          25.0
+        ]
+      },
+      "HoverWheelFR": {
+        "at": [
+          70.0,
+          150.0,
+          25.0
+        ]
+      },
+      "HoverWheelRL": {
+        "at": [
+          -70.0,
+          -130.0,
+          25.0
+        ]
+      },
+      "HoverWheelRR": {
+        "at": [
+          70.0,
+          -130.0,
+          25.0
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 6.4,
+      "at": [
+        [
+          -65.69,
+          240.38,
+          38.39
+        ],
+        [
+          -52.41,
+          246.0,
+          38.39
+        ],
+        [
+          52.41,
+          246.0,
+          38.39
+        ],
+        [
+          65.69,
+          240.38,
+          38.39
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -56.2,
+          -41.9,
+          -218.3,
+          -215.7,
+          16.0,
+          30.3
+        ],
+        "uv": [
+          0.528,
+          0.607,
+          0.677,
+          0.757
+        ]
+      },
+      {
+        "box": [
+          41.9,
+          56.2,
+          -218.3,
+          -215.7,
+          16.0,
+          30.3
+        ],
+        "uv": [
+          1.528,
+          1.607,
+          0.677,
+          0.757
+        ]
+      }
+    ]
+  },
+  "GolfCart": {
+    "source": "meshes/vehicles/golf_cart/vehicle_golf_cart01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/GolfCart01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/GolfCart01.nif", "source": "meshes/vehicles/golf_cart/vehicle_golf_cart_destroyed.nif"},
+    "yaw": -90,
+    "hull": [
+      "Vehicle_Golf_Cart:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 16.0,
+    "wheels": {
+      "WheelF": [
+        0.0,
+        76.12,
+        10.29
+      ],
+      "WheelRL": [
+        -36.98,
+        -48.78,
+        10.3
+      ],
+      "WheelRR": [
+        36.98,
+        -48.78,
+        10.3
+      ]
+    },
+    "wheel_radius": 19.4,
+    "wheel_width": 20.4,
+    "wheel_sizes": {
+      "WheelF": [
+        19.4,
+        15.8
+      ]
+    },
+    "boxes": {
+      "Steering": {
+        "centre": [
+          0.0,
+          62.67,
+          58.09
+        ],
+        "boxes": [
+          [
+            -13,
+            13,
+            48,
+            96,
+            -1,
+            45
+          ],
+          [
+            -3,
+            3,
+            16,
+            66,
+            45,
+            76
+          ],
+          [
+            -11,
+            11,
+            6,
+            19,
+            70,
+            77
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "WheelF": "Steering"
+    },
+    "round": [
+      {
+        "at": [
+          0.0,
+          76.12,
+          10.29
+        ],
+        "radius": 20.0,
+        "width": 22.0
+      },
+      {
+        "at": [
+          -36.98,
+          -48.78,
+          10.3
+        ],
+        "radius": 20.0,
+        "width": 22.0
+      },
+      {
+        "at": [
+          36.98,
+          -48.78,
+          10.3
+        ],
+        "radius": 20.0,
+        "width": 22.0
+      }
+    ]
+  },
+  "HaulTruck": {
+    "source": "meshes/setdressing/industrialvehiclekit/custom/indvehicle_haultruck01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/HaulTruck01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/HaulTruck01.nif"},
+    "remove": [
+      "C_IndVehicle_HaulTruck01",
+      "ColHelper01"
+    ],
+    "yaw": 0,
+    "hull": [
+      "HaulTruck01:0",
+      "HaulTruck01:2",
+      "HaulTruck01:4",
+      "HaulTruck01:6",
+      "HaulTruck01:10",
+      "HaulTruck01:11",
+      "HaulTruck01:12"
+    ],
+    "hull_floor": 70.0,
+    "wheels": {
+      "WheelFL": [
+        -160.03,
+        160.0,
+        82.66
+      ],
+      "WheelFR": [
+        160.03,
+        160.0,
+        82.66
+      ],
+      "WheelRL": [
+        -126.33,
+        -144.0,
+        82.66
+      ],
+      "WheelRR": [
+        126.33,
+        -144.0,
+        82.66
+      ]
+    },
+    "wheel_radius": 85.6,
+    "wheel_width": 67.44,
+    "wheel_sizes": {
+      "WheelRL": [
+        85.6,
+        134.84
+      ],
+      "WheelRR": [
+        85.6,
+        134.84
+      ]
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -88.26,
+          213.13,
+          237.32
+        ],
+        "boxes": [
+          [
+            -108,
+            -68,
+            194,
+            232,
+            227,
+            248
+          ]
+        ]
+      },
+      "B21Veh_HoistL": {
+        "centre": [
+          -55.09,
+          -37.02,
+          91.56
+        ],
+        "boxes": [
+          [
+            -83,
+            -47,
+            -64,
+            -33,
+            98,
+            163
+          ]
+        ]
+      },
+      "B21Veh_HoistR": {
+        "centre": [
+          55.09,
+          -37.02,
+          91.56
+        ],
+        "boxes": [
+          [
+            47,
+            83,
+            -64,
+            -33,
+            98,
+            163
+          ]
+        ]
+      },
+      "B21Veh_HoistBarrelL": {
+        "centre": [
+          -55.09,
+          -37.02,
+          91.56
+        ],
+        "boxes": [
+          [
+            -93,
+            -47,
+            -72,
+            -32,
+            104,
+            184
+          ]
+        ]
+      },
+      "B21Veh_HoistBarrelR": {
+        "centre": [
+          55.09,
+          -37.02,
+          91.56
+        ],
+        "boxes": [
+          [
+            47,
+            93,
+            -72,
+            -32,
+            104,
+            184
+          ]
+        ]
+      },
+      "B21Veh_HaulBed": {
+        "centre": [
+          0.0,
+          -204.5,
+          202.94
+        ],
+        "boxes": [
+          [
+            -175,
+            175,
+            85,
+            275,
+            278,
+            380
+          ],
+          [
+            -175,
+            -139,
+            85,
+            130,
+            250,
+            380
+          ],
+          [
+            139,
+            175,
+            85,
+            130,
+            250,
+            380
+          ],
+          [
+            -5,
+            5,
+            85,
+            100,
+            250,
+            262
+          ],
+          [
+            -175,
+            175,
+            66,
+            85,
+            196,
+            380
+          ],
+          [
+            -175,
+            175,
+            5,
+            66,
+            140,
+            380
+          ],
+          [
+            -175,
+            175,
+            -20,
+            5,
+            142.1,
+            380
+          ],
+          [
+            -175,
+            175,
+            -45,
+            -20,
+            146.8,
+            380
+          ],
+          [
+            -175,
+            175,
+            -70,
+            -45,
+            151.5,
+            380
+          ],
+          [
+            -175,
+            175,
+            -95,
+            -70,
+            156.2,
+            380
+          ],
+          [
+            -175,
+            175,
+            -120,
+            -95,
+            160.9,
+            380
+          ],
+          [
+            -175,
+            175,
+            -145,
+            -120,
+            165.7,
+            380
+          ],
+          [
+            -175,
+            175,
+            -170,
+            -145,
+            170.4,
+            380
+          ],
+          [
+            -175,
+            175,
+            -195,
+            -170,
+            175.1,
+            380
+          ],
+          [
+            -175,
+            175,
+            -220,
+            -195,
+            179.8,
+            380
+          ],
+          [
+            -175,
+            175,
+            -245,
+            -220,
+            184.5,
+            380
+          ],
+          [
+            -175,
+            175,
+            -270,
+            -245,
+            189.2,
+            380
+          ],
+          [
+            -175,
+            175,
+            -295,
+            -270,
+            193.9,
+            380
+          ],
+          [
+            -175,
+            175,
+            -320,
+            -295,
+            198.6,
+            380
+          ],
+          [
+            -175,
+            175,
+            -345,
+            -320,
+            203.3,
+            380
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "B21Veh_HoistBarrelL": "B21Veh_HoistL",
+      "B21Veh_HoistBarrelR": "B21Veh_HoistR"
+    },
+    "lenses": {
+      "radius": 13.5,
+      "depth": 3.0,
+      "at": [
+        [
+          -82.55,
+          272.2,
+          167.65
+        ],
+        [
+          82.55,
+          272.2,
+          167.65
+        ],
+        [
+          -116.4,
+          271.0,
+          167.65
+        ],
+        [
+          116.4,
+          271.0,
+          167.65
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -32.5,
+          -7.4,
+          -189.7,
+          -189.1,
+          123.4,
+          142.1
+        ],
+        "uv": [
+          0.509,
+          0.553,
+          0.407,
+          0.484
+        ]
+      },
+      {
+        "box": [
+          7.4,
+          32.5,
+          -189.7,
+          -189.1,
+          123.4,
+          142.1
+        ],
+        "uv": [
+          0.509,
+          0.553,
+          0.407,
+          0.484
+        ]
+      }
+    ]
+  },
+  "JetBoat": {
+    "source": "meshes/vehicles/jetboat/vehicle_jetboat_weathered.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/JetBoat01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/JetBoat01.nif", "source": "meshes/vehicles/jetboat/vehicle_jetboat_destroyed.nif"},
+    "yaw": -90,
+    "remove": [
+      "BSDamageStage",
+      "BSBlastNode"
+    ],
+    "hull": [
+      "Vehicle_Jetboat_Weathered:0"
+    ],
+    "hull_after_cut": true,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -28.31,
+          -25.3,
+          56.15
+        ],
+        "boxes": [
+          [
+            -42,
+            -14.5,
+            -32,
+            -18.5,
+            43.5,
+            68.5
+          ]
+        ]
+      }
+    },
+    "nodes": {
+      "BoatWheelFL": {
+        "at": [
+          -45.0,
+          100.0,
+          25.0
+        ]
+      },
+      "BoatWheelFR": {
+        "at": [
+          45.0,
+          100.0,
+          25.0
+        ]
+      },
+      "BoatWheelRL": {
+        "at": [
+          -45.0,
+          -120.0,
+          25.0
+        ]
+      },
+      "BoatWheelRR": {
+        "at": [
+          45.0,
+          -120.0,
+          25.0
+        ]
+      }
+    }
+  },
+  "JetSki": {
+    "source": "meshes/vehicles/miniboat/vehicle_miniboat.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/JetSki01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/JetSki01.nif"},
+    "yaw": -90,
+    "raise": -7.51,
+    "hull": [
+      "Vehicle_Miniboat:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": -0.5,
+    "boxes": {
+      "Steering": {
+        "centre": [
+          0.0,
+          23.0,
+          70.79
+        ],
+        "boxes": [
+          [
+            -25,
+            25,
+            8,
+            26,
+            69.0,
+            84.5
+          ]
+        ]
+      }
+    },
+    "nodes": {
+      "BoatWheelFL": {
+        "at": [
+          -20.0,
+          60.0,
+          20.0
+        ]
+      },
+      "BoatWheelFR": {
+        "at": [
+          20.0,
+          60.0,
+          20.0
+        ]
+      },
+      "BoatWheelRL": {
+        "at": [
+          -20.0,
+          -60.0,
+          20.0
+        ]
+      },
+      "BoatWheelRR": {
+        "at": [
+          20.0,
+          -60.0,
+          20.0
+        ]
+      }
+    }
+  },
+  "SkidLoader": {
+    "source": "meshes/setdressing/industrialvehiclekit/custom/indvehicle_skidloader01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/SkidLoader01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/SkidLoader01.nif"},
+    "yaw": 0,
+    "remove": [
+      "C_IndVehicle_SkidLoader01"
+    ],
+    "hull": [
+      "SkidLoader01:0",
+      "SkidLoader01:1",
+      "SkidLoader01:2",
+      "SkidLoader01:10",
+      "SkidLoader01:12",
+      "SkidLoader01:94"
+    ],
+    "hull_after_cut": true,
+    "wheels": {
+      "WheelFL": [
+        -58.41,
+        17.62,
+        22.59
+      ],
+      "WheelFR": [
+        58.41,
+        17.62,
+        22.59
+      ],
+      "WheelRL": [
+        -58.41,
+        -52.7,
+        22.59
+      ],
+      "WheelRR": [
+        58.41,
+        -52.7,
+        22.59
+      ]
+    },
+    "wheel_radius": 23.7,
+    "wheel_width": 46.0,
+    "lenses": {
+      "radius": 6.45,
+      "at": [
+        [
+          -34.86,
+          30.2,
+          149.31
+        ],
+        [
+          34.86,
+          30.2,
+          149.31
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -24.2,
+          -5.1,
+          -110.6,
+          -107.9,
+          26.9,
+          37.8
+        ],
+        "uv": [
+          0.507,
+          0.556,
+          0.405,
+          0.484
+        ]
+      },
+      {
+        "box": [
+          5.1,
+          24.2,
+          -110.6,
+          -107.9,
+          26.9,
+          37.8
+        ],
+        "uv": [
+          0.507,
+          0.556,
+          0.405,
+          0.484
+        ]
+      }
+    ],
+    "solids": {
+      "B21Veh_LiftBucket": [
+        [-71.9, 71.9, 50.7, 121.8, -4.8, 3.3],
+        [-71.9, 71.9, 46, 54.5, 3.3, 14],
+        [-71.9, 71.9, 50.5, 59.5, 14, 23],
+        [-71.9, 71.9, 58.5, 70, 23, 34.2],
+        [-71.9, -69.4, 52, 100, 2.6, 16],
+        [69.4, 71.9, 52, 100, 2.6, 16],
+        [-71.9, -69.4, 64.5, 88, 16, 34.2],
+        [69.4, 71.9, 64.5, 88, 16, 34.2]
+      ]
+    },
+    "boxes": {
+      "B21Veh_LiftRodL": {
+        "centre": [
+          -53.45,
+          -87.69,
+          59.66
+        ],
+        "boxes": [
+          [
+            -63,
+            -44,
+            -35,
+            26,
+            55,
+            64.5
+          ]
+        ]
+      },
+      "B21Veh_LiftRodR": {
+        "centre": [
+          53.45,
+          -87.69,
+          59.66
+        ],
+        "boxes": [
+          [
+            44,
+            63,
+            -35,
+            26,
+            55,
+            64.5
+          ]
+        ]
+      },
+      "B21Veh_LiftCylinderL": {
+        "centre": [
+          -53.45,
+          -87.69,
+          59.66
+        ],
+        "boxes": [
+          [
+            -64,
+            -43,
+            -95,
+            -11,
+            54.5,
+            65
+          ]
+        ]
+      },
+      "B21Veh_LiftCylinderR": {
+        "centre": [
+          53.45,
+          -87.69,
+          59.66
+        ],
+        "boxes": [
+          [
+            43,
+            64,
+            -95,
+            -11,
+            54.5,
+            65
+          ]
+        ]
+      },
+      "B21Veh_LiftBucket": {
+        "centre": [
+          0.0,
+          51.14,
+          19.02
+        ],
+        "boxes": [
+          [
+            -75,
+            75,
+            46,
+            125,
+            0,
+            36
+          ]
+        ]
+      },
+      "B21Veh_LiftArms": {
+        "centre": [
+          0.0,
+          -85.66,
+          101.97
+        ],
+        "boxes": [
+          [
+            -65,
+            -45,
+            -94,
+            70,
+            10,
+            116
+          ],
+          [
+            45,
+            65,
+            -94,
+            70,
+            10,
+            116
+          ]
+        ]
+      },
+      "Steering": {
+        "centre": [
+          0.0,
+          19.83,
+          51.82
+        ],
+        "boxes": [
+          [
+            -31,
+            -27,
+            5,
+            28.5,
+            34,
+            84
+          ],
+          [
+            27,
+            31,
+            5,
+            28.5,
+            34,
+            84
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "B21Veh_LiftRodL": "B21Veh_LiftCylinderL",
+      "B21Veh_LiftRodR": "B21Veh_LiftCylinderR",
+      "B21Veh_LiftBucket": "B21Veh_LiftArms"
+    }
+  },
+  "Tractor": {
+    "source": "meshes/setdressing/industrialvehiclekit/custom/indvehicle_tractor01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/Tractor01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/Tractor01.nif"},
+    "yaw": 0,
+    "remove": [
+      "C_IndVehicle_Tractor01"
+    ],
+    "hull": [
+      "Tractor01:0",
+      "Tractor01:1",
+      "Tractor01:2",
+      "Tractor01:10",
+      "Tractor01:11",
+      "Tractor01:12",
+      "Tractor01:49"
+    ],
+    "hull_after_cut": true,
+    "wheels": {
+      "WheelFL": [
+        -58.59,
+        209.75,
+        35.35
+      ],
+      "WheelFR": [
+        58.59,
+        209.75,
+        35.35
+      ],
+      "WheelRL": [
+        -72.95,
+        -43.42,
+        67.07
+      ],
+      "WheelRR": [
+        72.95,
+        -43.42,
+        67.07
+      ]
+    },
+    "wheel_radius": 37.73,
+    "wheel_width": 20.81,
+    "wheel_sizes": {
+      "WheelRL": [
+        69.44,
+        38.34
+      ],
+      "WheelRR": [
+        69.44,
+        38.34
+      ]
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          0.0,
+          33.18,
+          144.21
+        ],
+        "boxes": [
+          [
+            -20,
+            20,
+            15,
+            52,
+            135,
+            153
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 3.48,
+      "at": [
+        [
+          -35.77,
+          274.26,
+          99.84
+        ],
+        [
+          35.77,
+          274.26,
+          99.84
+        ],
+        [
+          -35.77,
+          274.26,
+          110.09
+        ],
+        [
+          35.77,
+          274.26,
+          110.09
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -12.3,
+          -4.7,
+          -75.9,
+          -73.8,
+          75.4,
+          88.2
+        ],
+        "uv": [
+          0.507,
+          0.556,
+          0.405,
+          0.484
+        ]
+      },
+      {
+        "box": [
+          4.7,
+          12.3,
+          -75.9,
+          -73.8,
+          75.4,
+          88.2
+        ],
+        "uv": [
+          0.507,
+          0.556,
+          0.405,
+          0.484
+        ]
+      }
+    ]
+  },
+  "WheelLoader": {
+    "source": "meshes/setdressing/industrialvehiclekit/custom/indvehicle_trainloader01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/WheelLoader01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/WheelLoader01.nif"},
+    "remove": [
+      "C_01"
+    ],
+    "yaw": 0,
+    "hull": [
+      "BaseMesh01:0",
+      "BaseMesh01:1",
+      "BaseMesh01:2",
+      "BaseMesh01:3",
+      "BaseMesh01:4",
+      "BaseMesh01:9",
+      "BaseMesh01:10",
+      "BaseMesh01:11",
+      "BaseMesh01:12"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 70.0,
+    "wheels": {
+      "WheelFL": [
+        -96.03,
+        160.0,
+        82.66
+      ],
+      "WheelFR": [
+        96.03,
+        160.0,
+        82.66
+      ],
+      "WheelRL": [
+        -96.03,
+        -96.0,
+        82.66
+      ],
+      "WheelRR": [
+        96.03,
+        -96.0,
+        82.66
+      ]
+    },
+    "wheel_radius": 85.6,
+    "wheel_width": 67.44,
+    "solids": {
+      "B21Veh_Bucket": [
+        [-144.5, 144.5, 416.3, 559, -1.2, 7.1],
+        [-144.5, 144.5, 410, 420.5, 7.1, 24],
+        [-144.5, 144.5, 418, 429, 24, 38],
+        [-144.5, 144.5, 429, 443.5, 38, 53],
+        [-144.5, 144.5, 443.5, 462, 53, 69],
+        [-144.5, -139.2, 420, 515, 5.6, 32],
+        [139.2, 144.5, 420, 515, 5.6, 32],
+        [-144.5, -139.2, 446, 490, 32, 69],
+        [139.2, 144.5, 446, 490, 32, 69]
+      ]
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          0.0,
+          92.78,
+          238.75
+        ],
+        "boxes": [
+          [
+            -20,
+            20,
+            74,
+            112,
+            229,
+            248
+          ]
+        ]
+      },
+      "B21Veh_TiltRod": {
+        "centre": [
+          0.0,
+          169.62,
+          227.31
+        ],
+        "boxes": [
+          [
+            -7,
+            7,
+            190,
+            392,
+            130,
+            225
+          ]
+        ]
+      },
+      "B21Veh_TiltCylinder": {
+        "centre": [
+          0.0,
+          169.62,
+          227.31
+        ],
+        "boxes": [
+          [
+            -12,
+            12,
+            165,
+            362,
+            140,
+            240
+          ]
+        ]
+      },
+      "B21Veh_LiftRodL": {
+        "centre": [
+          -30.6,
+          158.56,
+          144.69
+        ],
+        "boxes": [
+          [
+            -40,
+            -22,
+            226,
+            343,
+            108,
+            142
+          ]
+        ]
+      },
+      "B21Veh_LiftRodR": {
+        "centre": [
+          30.6,
+          158.56,
+          144.69
+        ],
+        "boxes": [
+          [
+            22,
+            40,
+            226,
+            343,
+            108,
+            142
+          ]
+        ]
+      },
+      "B21Veh_LiftCylinderL": {
+        "centre": [
+          -30.6,
+          158.56,
+          144.69
+        ],
+        "boxes": [
+          [
+            -50,
+            -10,
+            148,
+            272,
+            117,
+            155
+          ]
+        ]
+      },
+      "B21Veh_LiftCylinderR": {
+        "centre": [
+          30.6,
+          158.56,
+          144.69
+        ],
+        "boxes": [
+          [
+            10,
+            50,
+            148,
+            272,
+            117,
+            155
+          ]
+        ]
+      },
+      "B21Veh_Bucket": {
+        "centre": [
+          0.0,
+          408.0,
+          18.87
+        ],
+        "boxes": [
+          [
+            -150,
+            150,
+            395,
+            600,
+            -10,
+            72
+          ]
+        ]
+      },
+      "B21Veh_LiftArms": {
+        "centre": [
+          0.0,
+          160.0,
+          192.0
+        ],
+        "boxes": [
+          [
+            -25,
+            25,
+            172,
+            440,
+            5,
+            212
+          ],
+          [
+            -29,
+            29,
+            140,
+            180,
+            172,
+            212
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "B21Veh_TiltRod": "B21Veh_TiltCylinder",
+      "B21Veh_LiftRodL": "B21Veh_LiftCylinderL",
+      "B21Veh_LiftRodR": "B21Veh_LiftCylinderR",
+      "B21Veh_Bucket": "B21Veh_LiftArms"
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -63.1,
+          -49.2,
+          -235.9,
+          -234.4,
+          263.0,
+          276.8
+        ],
+        "uv": [
+          0.507,
+          0.556,
+          0.352,
+          0.398
+        ]
+      },
+      {
+        "box": [
+          49.2,
+          63.1,
+          -235.9,
+          -234.4,
+          263.0,
+          276.8
+        ],
+        "uv": [
+          0.507,
+          0.556,
+          0.352,
+          0.398
+        ]
+      }
+    ]
+  },
+  "Tram": {
+    "_source": "IndVehicle_PersonnelCarrier01 (004EB7), the industrial kit's personnel carrier; nose on +Y, the driver on the left seat. Each axle stub runs from inside the body out through its hub, beside a strut that must not turn with the wheel: the stubs are parts of their own under their wheels' nodes",
+    "source": "meshes/setdressing/industrialvehiclekit/custom/indvehicle_personnelcarrier01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/Tram01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/Tram01.nif"},
+    "yaw": 0,
+    "remove": [
+      "C_IndVehicle_PersonnelCarrier01"
+    ],
+    "hull": [
+      "PersonnelCarrier01:0",
+      "PersonnelCarrier01:1",
+      "PersonnelCarrier01:2",
+      "PersonnelCarrier01:10",
+      "PersonnelCarrier01:12"
+    ],
+    "hull_after_cut": true,
+    "wheels": {
+      "WheelFL": [
+        -53.59,
+        96.0,
+        27.56
+      ],
+      "WheelFR": [
+        53.59,
+        96.0,
+        27.56
+      ],
+      "WheelRL": [
+        -53.59,
+        -144.0,
+        27.56
+      ],
+      "WheelRR": [
+        53.59,
+        -144.0,
+        27.56
+      ]
+    },
+    "wheel_radius": 28.53,
+    "wheel_width": 22.0,
+    "boxes": {
+      "Steering": {
+        "centre": [
+          -48.0,
+          -49.41,
+          51.82
+        ],
+        "boxes": [
+          [
+            -65,
+            -31,
+            -57,
+            -33,
+            36,
+            67
+          ]
+        ]
+      },
+      "B21Veh_AxleFL": {
+        "centre": [
+          -53.59,
+          96.0,
+          27.56
+        ],
+        "boxes": [
+          [
+            -66,
+            -26,
+            90,
+            102,
+            21,
+            34
+          ]
+        ]
+      },
+      "B21Veh_AxleFR": {
+        "centre": [
+          53.59,
+          96.0,
+          27.56
+        ],
+        "boxes": [
+          [
+            26,
+            66,
+            90,
+            102,
+            21,
+            34
+          ]
+        ]
+      },
+      "B21Veh_AxleRL": {
+        "centre": [
+          -53.59,
+          -144.0,
+          27.56
+        ],
+        "boxes": [
+          [
+            -66,
+            -27,
+            -151,
+            -137,
+            21,
+            34.5
+          ]
+        ]
+      },
+      "B21Veh_AxleRR": {
+        "centre": [
+          53.59,
+          -144.0,
+          27.56
+        ],
+        "boxes": [
+          [
+            27,
+            66,
+            -151,
+            -137,
+            21,
+            34.5
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "B21Veh_AxleFL": "WheelFL",
+      "B21Veh_AxleFR": "WheelFR",
+      "B21Veh_AxleRL": "WheelRL",
+      "B21Veh_AxleRR": "WheelRR"
+    },
+    "lenses": {
+      "radius": 3.3,
+      "at": [
+        [
+          0.0,
+          119.22,
+          60.98
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -53.7,
+          -46.0,
+          -150.7,
+          -149.8,
+          60.5,
+          68.2
+        ],
+        "uv": [
+          0.505,
+          0.557,
+          0.349,
+          0.401
+        ]
+      },
+      {
+        "box": [
+          46.0,
+          53.7,
+          -150.7,
+          -149.8,
+          60.5,
+          68.2
+        ],
+        "uv": [
+          0.505,
+          0.557,
+          0.349,
+          0.401
+        ]
+      }
+    ]
+  },
+  "ShopVac": {
+    "_source": "Pitt_ShopVac_01 (64735E), a ride-on shop vac modelled half size (seat 18 over its footrest, the wheel 17 over the cushion): doubled, its seat, footrest and steering wheel are a seated driver's. Its seat hangs 55 behind the big wheels, past the hull's centre of mass: a hidden wheel under the seat post's foot (WheelSkid) carries it",
+    "source": "meshes/setdressing/pitt/pitt_shopvac_01/pitt_shopvac_01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/ShopVac01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/ShopVac01.nif"},
+    "yaw": 0,
+    "scale": 2.0,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "GEO_PITT_ShopVac_01a:0",
+      "GEO_PITT_ShopVac_01b:0"
+    ],
+    "hull_after_cut": true,
+    "wheels": {
+      "WheelFL": [
+        -42.08,
+        77.32,
+        7.66
+      ],
+      "WheelFR": [
+        42.08,
+        77.32,
+        7.66
+      ],
+      "WheelRL": [
+        -57.53,
+        0.0,
+        16.61
+      ],
+      "WheelRR": [
+        57.53,
+        0.0,
+        16.61
+      ]
+    },
+    "wheel_radius": 16.61,
+    "wheel_width": 15.18,
+    "wheel_sizes": {
+      "WheelFL": [
+        7.68,
+        7.28
+      ],
+      "WheelFR": [
+        7.68,
+        7.28
+      ]
+    },
+    "nodes": {
+      "WheelSkid": {
+        "at": [
+          0.0,
+          -54.95,
+          8.08
+        ]
+      }
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -0.22,
+          -94.46,
+          117.34
+        ],
+        "boxes": [
+          [
+            -18,
+            18,
+            -106,
+            -82,
+            102,
+            132
+          ]
+        ]
+      }
+    }
+  },
+  "Canoe": {
+    "_source": "Canoe01 (10CE82; Canoe01STATIC 004200 is the same mesh); bow on -Y (its seat nearer an end is the stern's), origin mid-height. A double-bladed paddle, two FO76 row boat oars at 0.75 joined at their handles, lies across the gunwales ahead of the stern seat (B21_Vehicles' rider.paddle poses it)",
+    "source": "meshes/setdressing/canoe/canoe01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/Canoe01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/Canoe01.nif"},
+    "extra": [
+      {
+        "source": "meshes/vehicles/metal_row_boat/metal_row_boat_oar.nif",
+        "scale": 0.75,
+        "at": [
+          50.67,
+          79.0,
+          6.6
+        ]
+      },
+      {
+        "source": "meshes/vehicles/metal_row_boat/metal_row_boat_oar.nif",
+        "yaw": 180,
+        "scale": 0.75,
+        "at": [
+          -50.67,
+          79.0,
+          6.6
+        ]
+      }
+    ],
+    "yaw": 180,
+    "raise": 33.56,
+    "hull": [
+      "Canoe01:0"
+    ],
+    "boxes": {
+      "B21Veh_Paddle": {
+        "centre": [
+          0.0,
+          -79.0,
+          41.52
+        ],
+        "shape": "Metal_Row_Boat_Oar:2",
+        "boxes": [
+          [
+            -104,
+            104,
+            -87,
+            -71,
+            38,
+            46
+          ]
+        ]
+      }
+    },
+    "nodes": {
+      "BoatWheelFL": {
+        "at": [
+          -20.0,
+          130.0,
+          10.0
+        ]
+      },
+      "BoatWheelFR": {
+        "at": [
+          20.0,
+          130.0,
+          10.0
+        ]
+      },
+      "BoatWheelRL": {
+        "at": [
+          -20.0,
+          -130.0,
+          10.0
+        ]
+      },
+      "BoatWheelRR": {
+        "at": [
+          20.0,
+          -130.0,
+          10.0
+        ]
+      }
+    }
+  },
+  "CopCar": {
+    "source": "meshes/vehicles/cop_car/vehicle_cop_car.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/CopCar01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/CopCar01.nif", "source": "meshes/vehicles/cop_car/vehicle_cop_car_destroyed.nif"},
+    "yaw": -90,
+    "remove": [
+      "BSDamageStage",
+      "BSBlastNode"
+    ],
+    "hull": [
+      "Vehicle_Cop_Car01:0",
+      "Vehicle_Cop_Car01:1"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 23.0,
+    "round": [
+      {
+        "at": [
+          -76.17,
+          146.47,
+          23.09
+        ],
+        "radius": 30.0,
+        "width": 28.0,
+        "axis": [
+          0.9848,
+          0.1736,
+          0.0
+        ]
+      },
+      {
+        "at": [
+          76.28,
+          146.47,
+          23.09
+        ],
+        "radius": 30.0,
+        "width": 28.0
+      }
+    ],
+    "turns": {
+      "WheelFL": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "deg": 10.0
+      },
+      "WheelRL": {
+        "axis": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "deg": 10.0
+      }
+    },
+    "wheels": {
+      "WheelFL": [
+        -76.17,
+        146.47,
+        23.09
+      ],
+      "WheelFR": [
+        76.28,
+        146.47,
+        23.09
+      ],
+      "WheelRL": [
+        -77.84,
+        -189.38,
+        23.09
+      ],
+      "WheelRR": [
+        77.84,
+        -189.38,
+        23.09
+      ]
+    },
+    "wheel_radius": 30.0,
+    "wheel_width": 28.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -45.35,
+          45.31,
+          76.88
+        ],
+        "boxes": [
+          [
+            -62,
+            -29,
+            31,
+            56,
+            66,
+            91
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 7.8,
+      "facing": 0.4,
+      "at": [
+        [
+          -82.2,
+          209.05,
+          61.1
+        ],
+        [
+          82.2,
+          209.05,
+          61.1
+        ],
+        [
+          -82.3,
+          209.1,
+          41.3
+        ],
+        [
+          82.3,
+          209.1,
+          41.3
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -86.1,
+          -81.2,
+          -314.8,
+          -313.4,
+          55.5,
+          79.9
+        ],
+        "uv": [
+          0.4,
+          0.462,
+          0.145,
+          0.161
+        ]
+      },
+      {
+        "box": [
+          81.2,
+          86.1,
+          -314.8,
+          -313.4,
+          55.5,
+          79.9
+        ],
+        "uv": [
+          1.4,
+          1.462,
+          0.145,
+          0.161
+        ]
+      }
+    ],
+    "hull_ceiling": 122.0,
+    "wheel_copies": {
+      "WheelRL": "WheelFL",
+      "WheelRR": "WheelFR"
+    }
+  },
+  "Pegasus": {
+    "_source": "ATX_WorkbenchWeapons_Pegasus (6873E6), an Atomic Shop weapons workbench: a whole car (body, seats, steering wheel, wheels) skinned to a garage lift's bone and raised 47 on it, beside a bench. The cut leaves out the bench, its glass and the lift (Bench:4-6), lowers the car onto its tyres and centres it (it sits 61.6 to the side of the lift)",
+    "source": "meshes/atx/furniture/atx_workbenchtinker_pegasus/atx_workbenchtinker_pegasus.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/Pegasus01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/Pegasus01.nif"},
+    "yaw": -90,
+    "shift": [
+      -61.64,
+      0.0
+    ],
+    "raise": -47.22,
+    "remove": [
+      "Bench:4",
+      "Bench:5",
+      "Bench:6",
+      "BSValueNode",
+      "BSBehaviorGraphExtraData",
+      "bhkNPCollisionObject",
+      "Bn_Root"
+    ],
+    "hull": [
+      "Bench:0",
+      "Bench:2"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 29.58,
+    "wheels": {
+      "WheelFL": [
+        -70.01,
+        138.74,
+        29.58
+      ],
+      "WheelFR": [
+        70.02,
+        138.74,
+        29.58
+      ],
+      "WheelRL": [
+        -68.81,
+        -131.77,
+        29.58
+      ],
+      "WheelRR": [
+        68.8,
+        -131.77,
+        29.58
+      ]
+    },
+    "wheel_radius": 29.6,
+    "wheel_width": 28.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -36.3,
+          25.46,
+          74.04
+        ],
+        "boxes": [
+          [
+            -58,
+            -14,
+            13,
+            36,
+            54.8,
+            93.8
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 5.5,
+      "depth": 2.5,
+      "facing": 0.4,
+      "at": [
+        [
+          -77.9,
+          196.1,
+          59.7
+        ],
+        [
+          -64.2,
+          196.1,
+          59.7
+        ],
+        [
+          64.2,
+          196.1,
+          59.7
+        ],
+        [
+          77.9,
+          196.1,
+          59.7
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -76,
+          -62,
+          -227,
+          -222,
+          22,
+          39
+        ],
+        "uv": [
+          0.485,
+          0.545,
+          0.37,
+          0.43
+        ]
+      },
+      {
+        "box": [
+          62,
+          76,
+          -227,
+          -222,
+          22,
+          39
+        ],
+        "uv": [
+          1.485,
+          1.545,
+          0.37,
+          0.43
+        ]
+      }
+    ]
+  },
+  "FireTruck": {
+    "source": "meshes/vehicles/fire_truck/vehicle_fire_truck01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/FireTruck01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/FireTruck01.nif"},
+    "yaw": -90,
+    "hull": [
+      "Vehicle_Fire_Truck01:0",
+      "Vehicle_Fire_Truck01:1",
+      "Vehicle_Fire_Truck01:2",
+      "Vehicle_Fire_Truck01:3",
+      "Vehicle_Fire_Truck01:4",
+      "Vehicle_Fire_Truck01:5"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 62.0,
+    "wheels": {
+      "WheelFL": [
+        -97.38,
+        208.25,
+        59.0
+      ],
+      "WheelFR": [
+        97.38,
+        208.25,
+        59.0
+      ],
+      "WheelF2L": [
+        -97.38,
+        25.19,
+        59.0
+      ],
+      "WheelF2R": [
+        97.38,
+        25.19,
+        59.0
+      ],
+      "WheelML": [
+        -97.38,
+        -225.69,
+        59.0
+      ],
+      "WheelMR": [
+        97.38,
+        -225.69,
+        59.0
+      ],
+      "WheelRL": [
+        -97.38,
+        -403.62,
+        59.0
+      ],
+      "WheelRR": [
+        97.38,
+        -403.62,
+        59.0
+      ]
+    },
+    "wheel_radius": 67.0,
+    "wheel_width": 66.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -89.65,
+          357.45,
+          162.48
+        ],
+        "boxes": [
+          [
+            -107.5,
+            -72,
+            340,
+            374.5,
+            156.5,
+            168.5
+          ]
+        ]
+      },
+      "B21Veh_TurretAim": {
+        "centre": [
+          0.0,
+          398.29,
+          243.12
+        ],
+        "boxes": [
+          [
+            -6,
+            6,
+            392.5,
+            404.5,
+            242.9,
+            252.5
+          ]
+        ]
+      },
+      "C_Head": {
+        "centre": [
+          0.0,
+          398.29,
+          247.62
+        ],
+        "boxes": [
+          [
+            -23.5,
+            23.5,
+            395.5,
+            436.5,
+            242,
+            252.5
+          ],
+          [
+            -15.5,
+            15.5,
+            433,
+            579.5,
+            212.5,
+            259.5
+          ],
+          [
+            -15,
+            15,
+            370,
+            404,
+            243.5,
+            274.5
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "C_Head": "B21Veh_TurretAim"
+    },
+    "nodes": {
+      "ProjectileNode": {
+        "at": [
+          0.0,
+          581.0,
+          249.46
+        ],
+        "under": "C_Head"
+      }
+    },
+    "tilt": {
+      "C_Head": -8.53
+    },
+    "lenses": {
+      "radius": 8.3,
+      "depth": 3.0,
+      "at": [
+        [
+          -109.81,
+          396.0,
+          141.94
+        ],
+        [
+          109.81,
+          396.0,
+          141.94
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -99.7,
+          -69.9,
+          -573.3,
+          -572.7,
+          87.8,
+          100.9
+        ],
+        "uv": [
+          0.17,
+          0.28,
+          0.69,
+          0.735
+        ]
+      },
+      {
+        "box": [
+          69.9,
+          99.7,
+          -573.3,
+          -572.7,
+          87.8,
+          100.9
+        ],
+        "uv": [
+          0.17,
+          0.28,
+          0.69,
+          0.735
+        ]
+      }
+    ],
+    "round": [
+      {
+        "at": [
+          -97.38,
+          208.25,
+          59.0
+        ],
+        "radius": 68.0,
+        "width": 66.0
+      },
+      {
+        "at": [
+          97.38,
+          208.25,
+          59.0
+        ],
+        "radius": 68.0,
+        "width": 66.0
+      },
+      {
+        "at": [
+          -97.38,
+          25.19,
+          59.0
+        ],
+        "radius": 68.0,
+        "width": 66.0
+      },
+      {
+        "at": [
+          97.38,
+          25.19,
+          59.0
+        ],
+        "radius": 68.0,
+        "width": 66.0
+      },
+      {
+        "at": [
+          -97.38,
+          -225.69,
+          59.0
+        ],
+        "radius": 68.0,
+        "width": 66.0
+      },
+      {
+        "at": [
+          97.38,
+          -225.69,
+          59.0
+        ],
+        "radius": 68.0,
+        "width": 66.0
+      },
+      {
+        "at": [
+          -97.38,
+          -403.62,
+          59.0
+        ],
+        "radius": 68.0,
+        "width": 66.0
+      },
+      {
+        "at": [
+          97.38,
+          -403.62,
+          59.0
+        ],
+        "radius": 68.0,
+        "width": 66.0
+      }
+    ]
+  },
+  "Ambulance": {
+    "source": "meshes/atx/architecture/prefabs/ambulance/atx_ambulance.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/Ambulance01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/Ambulance01.nif", "source": "meshes/atx/architecture/prefabs/ambulance/atx_ambulance_destroyed.nif", "remove": ["NiTransformController"]},
+    "roll": 3.902,
+    "yaw": -90,
+    "raise": 9.72,
+    "remove": [
+      "NiControllerManager",
+      "BSBehaviorGraphExtraData",
+      "BSValueNode",
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "ATX_Ambulance_Hull:0",
+      "ATX_Ambulance_Chasis:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 27.3,
+    "round": [
+      {
+        "at": [
+          -75.21,
+          -113.4,
+          31.61
+        ],
+        "radius": 34.0,
+        "width": 24.0,
+        "axis": [
+          0.9997,
+          -0.0105,
+          -0.0236
+        ]
+      },
+      {
+        "at": [
+          77.68,
+          -113.4,
+          21.18
+        ],
+        "radius": 34.0,
+        "width": 24.0,
+        "axis": [
+          0.9952,
+          0.027,
+          -0.0941
+        ]
+      }
+    ],
+    "turns": {
+      "WheelRL": {
+        "axis": [
+          0.0,
+          -0.9136,
+          0.4067
+        ],
+        "deg": 1.48
+      },
+      "WheelFL": {
+        "axis": [
+          0.0,
+          -0.9136,
+          0.4067
+        ],
+        "deg": 1.48
+      },
+      "WheelRR": {
+        "axis": [
+          0.0,
+          -0.9612,
+          -0.2757
+        ],
+        "deg": 5.62
+      },
+      "WheelFR": {
+        "axis": [
+          0.0,
+          -0.9612,
+          -0.2757
+        ],
+        "deg": 5.62
+      }
+    },
+    "drop": [
+      [
+        -97,
+        -71,
+        103,
+        163,
+        14,
+        61
+      ],
+      [
+        66.5,
+        92,
+        115.5,
+        151.5,
+        17.5,
+        51
+      ],
+      [
+        36,
+        91.5,
+        93,
+        169.5,
+        3,
+        21
+      ]
+    ],
+    "wheels": {
+      "WheelFL": [
+        -77.5,
+        133.25,
+        26.4
+      ],
+      "WheelFR": [
+        77.5,
+        133.25,
+        26.4
+      ],
+      "WheelRL": [
+        -75.21,
+        -113.4,
+        31.61
+      ],
+      "WheelRR": [
+        77.68,
+        -113.4,
+        21.18
+      ]
+    },
+    "wheel_radius": 30.0,
+    "wheel_width": 24.0,
+    "wheel_sizes": {
+      "WheelFL": [
+        1.0,
+        1.0
+      ],
+      "WheelFR": [
+        1.0,
+        1.0
+      ]
+    },
+    "wheel_copies": {
+      "WheelFL": "WheelRL",
+      "WheelFR": "WheelRR"
+    },
+    "slides": { "WheelRL": [-1.39, 0.0, -5.21], "WheelRR": [-1.08, 0.0, 5.22] },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -35.76,
+          147.36,
+          114.44
+        ],
+        "boxes": [
+          [
+            -54,
+            -17.5,
+            130,
+            163.5,
+            104.5,
+            124.5
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 10.0,
+      "depth": 8.0,
+      "facing": 0.4,
+      "at": [
+        [
+          -69.79,
+          218.6,
+          76.08
+        ],
+        [
+          71.9,
+          217.9,
+          76.08
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -78.5,
+          -68.9,
+          -207.6,
+          -189.9,
+          74.6,
+          94.8
+        ],
+        "uv": [
+          0.765,
+          0.805,
+          0.728,
+          0.77
+        ]
+      },
+      {
+        "box": [
+          -78.5,
+          -68.9,
+          -207.6,
+          -189.9,
+          74.6,
+          94.8
+        ],
+        "uv": [
+          0.765,
+          0.805,
+          1.728,
+          1.77
+        ]
+      },
+      {
+        "box": [
+          66.4,
+          76.1,
+          -208.3,
+          -189.3,
+          74.1,
+          94.8
+        ],
+        "uv": [
+          0.765,
+          0.805,
+          1.728,
+          1.77
+        ]
+      }
+    ]
+  },
+  "ShuttleBus": {
+    "_source": "Vehicle_WhiteSpring_ShuttleBus (196D44, 17 placed; the plain white, green and school shuttles are the same body); nose on -X; round tyres, duals at the rear; the Whitespring logo is a shape of its own the plain paints hide",
+    "source": "meshes/vehicles/whitespring/vehicle_whitespring_shuttle01.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/ShuttleBus01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/ShuttleBus01.nif", "source": "meshes/vehicles/whitespring/vehicle_whitespring_shuttle_destroyed.nif", "remove": ["NiTransformController"]},
+    "yaw": -90,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "Vehicle_WhiteSpring_Shuttle01:0",
+      "Vehicle_WhiteSpring_Shuttle01:1"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 39.7,
+    "wheels": {
+      "WheelFL": [
+        -75.53,
+        250.38,
+        39.72
+      ],
+      "WheelFR": [
+        75.58,
+        250.38,
+        39.72
+      ],
+      "WheelRL": [
+        -69.41,
+        -129.16,
+        39.73
+      ],
+      "WheelRR": [
+        69.47,
+        -129.16,
+        39.73
+      ]
+    },
+    "wheel_radius": 41.0,
+    "wheel_width": 30.0,
+    "wheel_sizes": {
+      "WheelRL": [
+        41.0,
+        48.0
+      ],
+      "WheelRR": [
+        41.0,
+        48.0
+      ]
+    },
+    "balls": {
+      "SteeringWheel": {
+        "centre": [
+          -51.67,
+          149.19,
+          149.69
+        ],
+        "radius": 19.0
+      }
+    },
+    "lenses": {
+      "radius": 8.6,
+      "depth": 5.0,
+      "at": [
+        [
+          -64.3,
+          317.25,
+          82.16
+        ],
+        [
+          64.3,
+          317.25,
+          82.16
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -64.2,
+          -51.3,
+          -321.1,
+          -320.2,
+          76.3,
+          89.2
+        ],
+        "uv": [
+          0.888,
+          0.925,
+          -0.005,
+          0.034
+        ]
+      },
+      {
+        "box": [
+          51.3,
+          64.2,
+          -321.1,
+          -320.2,
+          76.3,
+          89.2
+        ],
+        "uv": [
+          1.888,
+          1.925,
+          -0.005,
+          0.034
+        ]
+      }
+    ]
+  },
+  "ClassicMotorcycle": {
+    "source": "meshes/atx/setdressing/motorcycle/atx_motorcycle.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/ClassicMotorcycle01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/ClassicMotorcycle01.nif"},
+    "yaw": -90,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "ATX_Motorcycle:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 20.0,
+    "wheels": {
+      "WheelF": [
+        0.0,
+        67.7,
+        26.84
+      ],
+      "WheelR": [
+        0.0,
+        -51.09,
+        26.84
+      ]
+    },
+    "wheel_radius": 27.0,
+    "wheel_width": 17.5,
+    "lenses": {
+      "radius": 7.9,
+      "depth": 12.0,
+      "facing": 0.5,
+      "at": [
+        [
+          0.0,
+          76.0,
+          68.7
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -5.9,
+          5.9,
+          -93.6,
+          -88.3,
+          39.2,
+          51.0
+        ],
+        "uv": [
+          0.385,
+          0.455,
+          0.735,
+          0.805
+        ]
+      },
+      {
+        "box": [
+          -25.3,
+          -13.3,
+          -60.0,
+          -53.7,
+          34.2,
+          46.2
+        ],
+        "uv": [
+          0.678,
+          0.732,
+          0.674,
+          0.728
+        ]
+      },
+      {
+        "box": [
+          13.3,
+          25.3,
+          -60.0,
+          -53.7,
+          34.2,
+          46.2
+        ],
+        "uv": [
+          0.678,
+          0.732,
+          0.674,
+          0.728
+        ]
+      }
+    ],
+    "boxes": {
+      "Steering": {
+        "centre": [
+          0.0,
+          46.1,
+          75.85
+        ],
+        "boxes": [
+          [
+            -18,
+            18,
+            33.5,
+            106,
+            7,
+            82
+          ],
+          [
+            -35,
+            35,
+            39,
+            52.5,
+            67,
+            82
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "WheelF": "Steering",
+      "B21Veh_Lens": "Steering"
+    },
+    "lean": "Lean"
+  },
+  "Houseboat": {
+    "_source": "SCORE_S21_Structure_HouseBoat_Water / _Land (7EEC08, 826DEB; the survival tent SCORE_S21_F1_SurvivalTent_Skin_Houseboat 818BFF is the same boat on a dirt mound, F1_SurvivalTent_HouseBoat.nif): bow on +Y, origin at FO76's waterline, two outboard motors whose lowest propeller blade tip is 24.62 under it. Its searchlight's beam cone, light and addon node and the generator smoke over the roof stacks are always on, so they go (the plugin lights the searchlight); so does the static's collision",
+    "source": "meshes/atx/setdressing/atx_survivaltents/atx_survivaltent_houseboat/atx_survivaltent_houseboat.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/Houseboat01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/Houseboat01.nif", "source": "meshes/atx/setdressing/atx_survivaltents/atx_survivaltent_houseboat/atx_survivaltent_houseboat_destroyed.nif"},
+    "yaw": 0,
+    "raise": 24.62,
+    "remove": [
+      "baseCollision",
+      "topCollision",
+      "AddOnNode201",
+      "Omni001",
+      "HeadLamp_Light:0",
+      "Gravity001",
+      "PCloud_Generator_Smoke-Emitter",
+      "PCloud_Generator_Smoke001-Emitter",
+      "PCloud_Generator_Smoke002-Emitter"
+    ],
+    "hull": [
+      "body:0"
+    ],
+    "hull_ceiling": 110.0,
+    "lenses": {
+      "radius": 9.0,
+      "depth": 6.0,
+      "at": [
+        [
+          0.0,
+          407.0,
+          291.12
+        ]
+      ]
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -95.79,
+          326.73,
+          140.39
+        ],
+        "shape": "props:0",
+        "boxes": [
+          [
+            -116.5,
+            -75,
+            309,
+            344.5,
+            127.5,
+            153
+          ]
+        ]
+      }
+    },
+    "_balls": "Each outboard's propeller (spinner and three blades, mesh pieces of their own) about its shaft (Y), spun by the catalog's boat.propeller_spin.",
+    "balls": {
+      "B21Veh_PropellerL": { "centre": [-88.31, -414.2, 15.1], "radius": 17.0 },
+      "B21Veh_PropellerR": { "centre": [88.31, -414.2, 15.1], "radius": 17.0 }
+    },
+    "nodes": {
+      "BoatWheelFL": {
+        "at": [
+          -150.0,
+          400.0,
+          40.0
+        ]
+      },
+      "BoatWheelFR": {
+        "at": [
+          150.0,
+          400.0,
+          40.0
+        ]
+      },
+      "BoatWheelRL": {
+        "at": [
+          -150.0,
+          -300.0,
+          40.0
+        ]
+      },
+      "BoatWheelRR": {
+        "at": [
+          150.0,
+          -300.0,
+          40.0
+        ]
+      }
+    }
+  },
+  "GNNVan": {
+    "_source": "ATX_F1_SurvivalTent_GNNVan (8B7A30), the Atomic Shop's GNN news van tent (placed once, unturned at a cell's origin: 9095F6); nose on -X. The van without the tent: its mud mound, grass, awning and poles, stair helper and doorway curtain go. Its flat tyres are made round; its rear doors, swung 110 degrees open, turn shut about the hinge line flush with the rear face, and its side door, slid back and out on its track, tilts upright and slides forward over the doorway",
+    "source": "meshes/atx/setdressing/atx_survivaltents/atx_survivaltent_gnnvan/atx_survivaltent_gnnvan.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/GNNVan01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/GNNVan01.nif"},
+    "yaw": -90,
+    "raise": -16.1,
+    "remove": [
+      "SurvivalTent_GNNVanw:7",
+      "SurvivalTent_GNNVanw:9",
+      "SurvivalTent_GNNVan_Glass:5",
+      "SurvivalTent_GNNVan_Glass:6",
+      "SurvivalTent_GNNVan_Glass:8",
+      "Stair_helper_01",
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "SurvivalTent_GNNVanw:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 28.76,
+    "round": [
+      {
+        "at": [
+          -89.63,
+          144.38,
+          28.76
+        ],
+        "radius": 33.0,
+        "width": 24.0
+      },
+      {
+        "at": [
+          89.63,
+          144.38,
+          28.76
+        ],
+        "radius": 33.0,
+        "width": 24.0
+      },
+      {
+        "at": [
+          -90.38,
+          -96.91,
+          28.76
+        ],
+        "radius": 33.0,
+        "width": 24.0
+      },
+      {
+        "at": [
+          90.0,
+          -96.91,
+          28.76
+        ],
+        "radius": 33.0,
+        "width": 24.0
+      }
+    ],
+    "drop": [
+      [
+        180,
+        200,
+        -130,
+        80,
+        0,
+        160
+      ],
+      [
+        84,
+        95,
+        32,
+        70,
+        30,
+        148
+      ]
+    ],
+    "wheels": {
+      "WheelFL": [
+        -89.63,
+        144.38,
+        28.76
+      ],
+      "WheelFR": [
+        89.63,
+        144.38,
+        28.76
+      ],
+      "WheelRL": [
+        -90.38,
+        -96.91,
+        28.76
+      ],
+      "WheelRR": [
+        90.0,
+        -96.91,
+        28.76
+      ]
+    },
+    "wheel_radius": 30.0,
+    "wheel_width": 24.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -37.17,
+          144.2,
+          107.83
+        ],
+        "boxes": [
+          [
+            -52,
+            -22,
+            133,
+            155,
+            96,
+            120
+          ]
+        ]
+      },
+      "B21Veh_DoorRL": {
+        "centre": [
+          -59.97,
+          -190.89,
+          74.93
+        ],
+        "boxes": [
+          [
+            -90,
+            -57,
+            -250,
+            -211,
+            50,
+            150
+          ],
+          [
+            -78,
+            -57,
+            -212,
+            -174,
+            50,
+            150
+          ]
+        ]
+      },
+      "B21Veh_DoorRR": {
+        "centre": [
+          59.79,
+          -190.33,
+          74.93
+        ],
+        "boxes": [
+          [
+            57,
+            90,
+            -250,
+            -211,
+            50,
+            150
+          ],
+          [
+            57,
+            75,
+            -212,
+            -174,
+            50,
+            150
+          ]
+        ]
+      },
+      "B21Veh_DoorSide": {
+        "centre": [
+          107,
+          -78.44,
+          87.4
+        ],
+        "boxes": [
+          [
+            88,
+            125,
+            -128,
+            -29,
+            18,
+            156
+          ]
+        ]
+      }
+    },
+    "turns": {
+      "B21Veh_DoorRL": {
+        "axis": [
+          1.19,
+          5.93,
+          46.53
+        ],
+        "deg": 113.5
+      },
+      "B21Veh_DoorRR": {
+        "axis": [
+          -1.2,
+          5.81,
+          46.53
+        ],
+        "deg": -109.5
+      },
+      "B21Veh_DoorSide": {
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "deg": 6.17
+      }
+    },
+    "slides": {
+      "B21Veh_DoorSide": [
+        -12.68,
+        98.44,
+        0
+      ]
+    },
+    "lenses": {
+      "radius": 10.5,
+      "depth": 6.0,
+      "at": [
+        [
+          -60,
+          226,
+          60
+        ],
+        [
+          60,
+          226,
+          60
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          74,
+          91,
+          -211,
+          -195,
+          71,
+          88
+        ],
+        "uv": [
+          0.35,
+          0.452,
+          0.794,
+          0.904
+        ]
+      },
+      {
+        "box": [
+          75,
+          89.5,
+          -205,
+          -194,
+          58,
+          71.5
+        ],
+        "uv": [
+          1.35,
+          1.452,
+          0.794,
+          0.904
+        ]
+      },
+      {
+        "box": [
+          -91,
+          -74,
+          -211,
+          -195,
+          71,
+          88
+        ],
+        "uv": [
+          1.35,
+          1.452,
+          0.794,
+          0.904
+        ]
+      },
+      {
+        "box": [
+          -89.5,
+          -75,
+          -205,
+          -194,
+          58,
+          71.5
+        ],
+        "uv": [
+          1.35,
+          1.452,
+          0.794,
+          0.904
+        ]
+      }
+    ]
+  },
+  "ArmyAPC": {
+    "_source": "ATX_APC_Army.nif, the Fallout 1st survival tent's APC (ATX_F1_APC_Army 5FAB9D, ATX_F1_APC_Army_Rust 645350 with MSWP 645351: one model); nose on -X, the tent's foundation under it, its rear ramp lowered. The ramp is turned shut (B21Veh_Ramp). Both tracks are thrown: the tread is the right side's loose shoe (plate, end connectors and guide horn) laid round each side's four road wheels (chains). The turret (dome and gun) and the nose barrel pods take the FO4 APC's guns. Its own look is a paint that swaps to copies of its materials (material_copies): a turret vehicle's paints are all swaps",
+    "source": "meshes/atx/setdressing/atx_apc/atx_apc_army.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/ArmyAPC01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/ArmyAPC01.nif"},
+    "yaw": -90,
+    "raise": -81.23,
+    "remove": [
+      "Foundation",
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "APC_Ext:0",
+      "APC_Ext:1"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 49.76,
+    "nodes": {
+      "TrackWheelL1": {
+        "at": [
+          -125.08,
+          241.98,
+          49.76
+        ]
+      },
+      "TrackWheelL2": {
+        "at": [
+          -125.08,
+          154.92,
+          49.76
+        ]
+      },
+      "TrackWheelL3": {
+        "at": [
+          -125.08,
+          68.61,
+          49.76
+        ]
+      },
+      "TrackWheelL4": {
+        "at": [
+          -125.08,
+          -20.27,
+          49.76
+        ]
+      },
+      "TrackWheelR1": {
+        "at": [
+          125.08,
+          241.98,
+          49.76
+        ]
+      },
+      "TrackWheelR2": {
+        "at": [
+          125.08,
+          154.92,
+          49.76
+        ]
+      },
+      "TrackWheelR3": {
+        "at": [
+          125.08,
+          68.61,
+          49.76
+        ]
+      },
+      "TrackWheelR4": {
+        "at": [
+          125.08,
+          -20.27,
+          49.76
+        ]
+      },
+      "ProjectileNode": {
+        "at": [
+          0.0,
+          91.4,
+          289.46
+        ],
+        "under": "C_Head"
+      },
+      "B21Veh_CannonMuzzleL": {
+        "at": [
+          -94.4,
+          370.0,
+          159.8
+        ]
+      },
+      "B21Veh_CannonMuzzleR": {
+        "at": [
+          94.4,
+          370.0,
+          159.8
+        ]
+      }
+    },
+    "wheels": {
+      "RollerL01": [
+        -125.44,
+        241.98,
+        49.76
+      ],
+      "RollerL02": [
+        -125.44,
+        154.92,
+        49.76
+      ],
+      "RollerL03": [
+        -125.44,
+        68.61,
+        49.76
+      ],
+      "RollerL04": [
+        -125.44,
+        -20.27,
+        49.76
+      ],
+      "RollerR01": [
+        125.44,
+        241.98,
+        49.76
+      ],
+      "RollerR02": [
+        125.44,
+        154.92,
+        49.76
+      ],
+      "RollerR03": [
+        125.44,
+        68.61,
+        49.76
+      ],
+      "RollerR04": [
+        125.44,
+        -20.27,
+        49.76
+      ]
+    },
+    "wheel_radius": 40.0,
+    "wheel_width": 56.3,
+    "boxes": {
+      "C_Head": {
+        "centre": [
+          0.0,
+          -10.39,
+          289.7
+        ],
+        "boxes": [
+          [
+            -20,
+            20,
+            -24,
+            92,
+            276,
+            302
+          ]
+        ]
+      },
+      "B21Veh_TurretAim": {
+        "centre": [
+          0.0,
+          -49.2,
+          264.5
+        ],
+        "boxes": [
+          [
+            -70,
+            70,
+            -120,
+            20,
+            252,
+            306
+          ]
+        ]
+      },
+      "B21Veh_Ramp": {
+        "centre": [
+          0.0,
+          -141.23,
+          40.26
+        ],
+        "boxes": [
+          [
+            -92,
+            92,
+            -316.5,
+            -134,
+            -0.5,
+            49
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "C_Head": "B21Veh_TurretAim"
+    },
+    "turns": {
+      "B21Veh_Ramp": {
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "deg": -101.3
+      }
+    },
+    "drop": [
+      [
+        100.5,
+        196,
+        -113.5,
+        288,
+        -0.5,
+        107.5
+      ],
+      [
+        99,
+        151,
+        -152,
+        -103.5,
+        3.5,
+        22.5
+      ],
+      [
+        146,
+        203,
+        -85,
+        -28,
+        0,
+        28
+      ],
+      [
+        -150.5,
+        -101,
+        -71.5,
+        392,
+        0.5,
+        98.5
+      ],
+      [
+        -151.5,
+        -100,
+        377.5,
+        425,
+        -1.5,
+        19
+      ]
+    ],
+    "chains": {
+      "ChainL": {
+        "link": [
+          99,
+          151,
+          -152,
+          -103.5,
+          3.5,
+          22.5
+        ],
+        "pulleys": [
+          [
+            241.98,
+            49.76,
+            43.76,
+            "TrackWheelL1"
+          ],
+          [
+            154.92,
+            49.76,
+            43.76,
+            "TrackWheelL2"
+          ],
+          [
+            68.61,
+            49.76,
+            43.76,
+            "TrackWheelL3"
+          ],
+          [
+            -20.27,
+            49.76,
+            43.76,
+            "TrackWheelL4"
+          ]
+        ],
+        "count": 20,
+        "hinged": true,
+        "x": -125.08
+      },
+      "ChainR": {
+        "link": [
+          99,
+          151,
+          -152,
+          -103.5,
+          3.5,
+          22.5
+        ],
+        "pulleys": [
+          [
+            241.98,
+            49.76,
+            43.76,
+            "TrackWheelR1"
+          ],
+          [
+            154.92,
+            49.76,
+            43.76,
+            "TrackWheelR2"
+          ],
+          [
+            68.61,
+            49.76,
+            43.76,
+            "TrackWheelR3"
+          ],
+          [
+            -20.27,
+            49.76,
+            43.76,
+            "TrackWheelR4"
+          ]
+        ],
+        "count": 20,
+        "hinged": true,
+        "x": 125.08
+      }
+    },
+    "lenses": {
+      "radius": 12.5,
+      "depth": 5.0,
+      "facing": 0.3,
+      "at": [
+        [
+          -137.41,
+          323.25,
+          131.13
+        ],
+        [
+          137.41,
+          323.25,
+          131.13
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          109.0,
+          119.0,
+          -178.0,
+          -174.0,
+          68.5,
+          89.0
+        ],
+        "uv": [
+          0.605,
+          0.64,
+          0.685,
+          0.75
+        ]
+      },
+      {
+        "box": [
+          -119.0,
+          -109.0,
+          -178.0,
+          -174.0,
+          68.5,
+          89.0
+        ],
+        "uv": [
+          0.605,
+          0.64,
+          0.685,
+          0.75
+        ]
+      }
+    ],
+    "material_copies": {
+      "materials/B21_Vehicles/SeventySix/Paint/ATX_APC_Army_Body.bgsm": "materials/ATX/SetDressing/ATX_APC/ATX_APC_Army_Body.bgsm",
+      "materials/B21_Vehicles/SeventySix/Paint/ATX_APC_Army_Ext.bgsm": "materials/ATX/SetDressing/ATX_APC/ATX_APC_Army_Ext.bgsm",
+      "materials/B21_Vehicles/SeventySix/Paint/ATX_APC_Army_Int.bgsm": "materials/ATX/SetDressing/ATX_APC/ATX_APC_Army_Int.bgsm"
+    }
+  },
+  "Limo": {
+    "_source": "Government_Limousine01Weathered (3C1D4E): the one limo whose doors are all shut and modelled (01 and 02 stand with doors open, 03 has none). Its flat tyres are made round. The FURN swaps it to the clean materials, which share its UVs; the weathered paint swaps to copies of the weathered ones",
+    "source": "meshes/vehicles/government_limousine/government_limousine01weathered.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/Limo01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/Limo01.nif"},
+    "yaw": -90,
+    "remove": [],
+    "hull": [
+      "Government_Limousine01Weathered:0",
+      "Government_Limousine01Weathered:1"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 26.19,
+    "round": [
+      {
+        "at": [
+          -84.38,
+          252.75,
+          26.19
+        ],
+        "radius": 32.0,
+        "width": 25.0
+      },
+      {
+        "at": [
+          84.38,
+          252.75,
+          26.19
+        ],
+        "radius": 32.0,
+        "width": 25.0
+      },
+      {
+        "at": [
+          -84.38,
+          -265.19,
+          26.19
+        ],
+        "radius": 32.0,
+        "width": 25.0
+      },
+      {
+        "at": [
+          84.38,
+          -265.19,
+          26.19
+        ],
+        "radius": 32.0,
+        "width": 25.0
+      }
+    ],
+    "wheels": {
+      "WheelFL": [
+        -84.38,
+        252.75,
+        26.19
+      ],
+      "WheelFR": [
+        84.38,
+        252.75,
+        26.19
+      ],
+      "WheelRL": [
+        -84.38,
+        -265.19,
+        26.19
+      ],
+      "WheelRR": [
+        84.38,
+        -265.19,
+        26.19
+      ]
+    },
+    "wheel_radius": 31.1,
+    "wheel_width": 24.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -43.34,
+          122.62,
+          73.82
+        ],
+        "boxes": [
+          [
+            -60,
+            -27,
+            114,
+            131,
+            59,
+            88
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 11.0,
+      "facing": 0.4,
+      "at": [
+        [
+          -83.41,
+          338.0,
+          54.7
+        ],
+        [
+          83.41,
+          338.0,
+          54.7
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -66.5,
+          -38,
+          -393.5,
+          -386,
+          31,
+          48.5
+        ],
+        "uv": [
+          0.645,
+          0.722,
+          0.6,
+          0.75
+        ]
+      },
+      {
+        "box": [
+          38,
+          66.5,
+          -393.5,
+          -386,
+          31,
+          48.5
+        ],
+        "uv": [
+          1.645,
+          1.722,
+          0.6,
+          0.75
+        ]
+      }
+    ],
+    "material_copies": {
+      "materials/B21_Vehicles/SeventySix/Paint/GovernmentLimousineBody01Weathered.BGSM": "materials/Vehicles/Government_Limousine/GovernmentLimousineBody01Weathered.BGSM",
+      "materials/B21_Vehicles/SeventySix/Paint/GovernmentLimousineInterior01Weathered.BGSM": "materials/Vehicles/Government_Limousine/GovernmentLimousineInterior01Weathered.BGSM",
+      "materials/B21_Vehicles/SeventySix/Paint/GovernmentLimousineGlass01Weathered.BGSM.BGEM": "materials/Vehicles/Government_Limousine/GovernmentLimousineGlass01Weathered.BGSM.BGEM"
+    }
+  },
+  "RaiderLimo": {
+    "_source": "WL030_Raider_Leader_Mobile (SCOL 53AE8E), the raider leader's car: the same limo, nose already +Y, with spiked rails, barbed wire, a spike pile on the boot and two carousel horses on the hood. The hull is the limo's alone",
+    "source": "meshes/scol/seventysix.esm/cm0053ae8e.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/RaiderLimo01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/RaiderLimo01.nif"},
+    "yaw": 0,
+    "remove": [
+      "0053AE8E_PhysicsMerged_L01",
+      "0053AE8E_PhysicsMerged_L02"
+    ],
+    "hull": [
+      "Merged_e7059d4800000000_0",
+      "Merged_a45861d500000000_1"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 26.19,
+    "round": [
+      {
+        "at": [
+          -84.38,
+          252.75,
+          26.19
+        ],
+        "radius": 32.0,
+        "width": 25.0
+      },
+      {
+        "at": [
+          84.38,
+          252.75,
+          26.19
+        ],
+        "radius": 32.0,
+        "width": 25.0
+      },
+      {
+        "at": [
+          -84.38,
+          -265.19,
+          26.19
+        ],
+        "radius": 32.0,
+        "width": 25.0
+      },
+      {
+        "at": [
+          84.38,
+          -265.19,
+          26.19
+        ],
+        "radius": 32.0,
+        "width": 25.0
+      }
+    ],
+    "wheels": {
+      "WheelFL": [
+        -84.38,
+        252.75,
+        26.19
+      ],
+      "WheelFR": [
+        84.38,
+        252.75,
+        26.19
+      ],
+      "WheelRL": [
+        -84.38,
+        -265.19,
+        26.19
+      ],
+      "WheelRR": [
+        84.38,
+        -265.19,
+        26.19
+      ]
+    },
+    "wheel_radius": 31.1,
+    "wheel_width": 24.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -43.34,
+          122.62,
+          73.82
+        ],
+        "boxes": [
+          [
+            -60,
+            -27,
+            114,
+            131,
+            59,
+            88
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 11.0,
+      "facing": 0.4,
+      "at": [
+        [
+          -83.41,
+          338.0,
+          54.7
+        ],
+        [
+          83.41,
+          338.0,
+          54.7
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -66.5,
+          -38,
+          -393.5,
+          -386,
+          31,
+          48.5
+        ],
+        "uv": [
+          0.645,
+          0.722,
+          0.6,
+          0.75
+        ]
+      },
+      {
+        "box": [
+          38,
+          66.5,
+          -393.5,
+          -386,
+          31,
+          48.5
+        ],
+        "uv": [
+          1.645,
+          1.722,
+          0.6,
+          0.75
+        ]
+      }
+    ]
+  },
+  "RaiderTruck": {
+    "_source": "SCORE_S23_RaiderTruck (853921), the C.A.M.P. raiderized Nuka-Cola truck: FO4's Truck01 cab, parked 6.29 degrees across its trailer, with a lookout on its roof. The cut takes it alone, squared up, in B21_Vehicles' FO4 truck's frame; the trailer is RaiderTrailer, and the mound, sails, masts and stairs go. Its flat tyres are made round, and its front ones, parked steered 11.24 degrees, straight; each wheel takes the spikes on its hub",
+    "source": "meshes/atx/architecture/prefabs/atx_raidertruck/atx_prefab_raidertruck.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/RaiderTruck01.nif",
+    "yaw": -83.71,
+    "shift": [
+      15.69,
+      -324.7
+    ],
+    "raise": 0.8,
+    "remove": [
+      "Object193:0",
+      "Object3485:0",
+      "TruckTrailer02:1 - L1_TruckTrailer02:1",
+      "TruckTrailer02:2 - L1_TruckTrailer02:2",
+      "TruckTrailer02:3 - L1_TruckTrailer02:3",
+      "Truck_Ramp003:0",
+      "cloth:0",
+      "groundDirt:0",
+      "groundRocks:0",
+      "metal beam011:0",
+      "pHelix002:0",
+      "platform001:23",
+      "platform001:24",
+      "platform002:23",
+      "platform002:24",
+      "platform:23",
+      "platform:24",
+      "polySurface014:0",
+      "polySurface2:0",
+      "rocks:0",
+      "tirepile003:0",
+      "tirepile004:0",
+      "tirepile1:0",
+      "tirepile2:0",
+      "tires2:0",
+      "tires:0",
+      "c_trailerFloor",
+      "col_cloth002",
+      "col_woodmesh",
+      "C_topPlatform"
+    ],
+    "drop": [
+      [
+        -409.2,
+        -116.9,
+        -1120.7,
+        39.6,
+        -22.1,
+        717.8
+      ],
+      [
+        -332.3,
+        458.1,
+        -1160.5,
+        -335.8,
+        -22.3,
+        760.7
+      ],
+      [
+        -232.8,
+        335.7,
+        -801.0,
+        15.3,
+        148.5,
+        765.1
+      ],
+      [
+        -141.1,
+        195.9,
+        -405.6,
+        -161.3,
+        81.5,
+        105.6
+      ],
+      [
+        -30.7,
+        321.3,
+        -477.7,
+        97.0,
+        521.2,
+        699.7
+      ],
+      [
+        204.1,
+        356.6,
+        -68.8,
+        114.7,
+        -20.3,
+        711.7
+      ],
+      [
+        -93.0,
+        93.0,
+        129.0,
+        138.0,
+        22.0,
+        31.0
+      ],
+      [
+        -93.0,
+        -73.0,
+        129.0,
+        162.0,
+        22.0,
+        39.5
+      ],
+      [
+        73.0,
+        93.0,
+        129.0,
+        162.0,
+        22.0,
+        39.5
+      ]
+    ],
+    "hull": [
+      "Truck01:5 - L1_Truck01:5",
+      "Truck01:6 - L1_Truck01:6",
+      "Truck01:7 - L1_Truck01:7"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 41.5,
+    "round": [
+      {
+        "at": [
+          -103.28,
+          157.0,
+          41.55
+        ],
+        "radius": 48.0,
+        "width": 40.0,
+        "axis": [
+          0.9808,
+          -0.1949,
+          0.0
+        ]
+      },
+      {
+        "at": [
+          103.59,
+          157.0,
+          41.55
+        ],
+        "radius": 48.0,
+        "width": 40.0,
+        "axis": [
+          0.9808,
+          -0.1949,
+          0.0
+        ]
+      },
+      {
+        "at": [
+          -87.3,
+          -172.75,
+          41.42
+        ],
+        "radius": 46.0,
+        "width": 62.0
+      },
+      {
+        "at": [
+          87.4,
+          -172.75,
+          41.42
+        ],
+        "radius": 46.0,
+        "width": 62.0
+      },
+      {
+        "at": [
+          -87.3,
+          -280.25,
+          41.42
+        ],
+        "radius": 46.0,
+        "width": 62.0
+      },
+      {
+        "at": [
+          87.4,
+          -280.25,
+          41.42
+        ],
+        "radius": 46.0,
+        "width": 62.0
+      }
+    ],
+    "wheels": {
+      "WheelFL": [
+        -103.28,
+        157.0,
+        41.55
+      ],
+      "WheelFR": [
+        103.59,
+        157.0,
+        41.55
+      ],
+      "WheelML": [
+        -87.3,
+        -172.75,
+        41.42
+      ],
+      "WheelMR": [
+        87.4,
+        -172.75,
+        41.42
+      ],
+      "WheelRL": [
+        -87.3,
+        -280.25,
+        41.42
+      ],
+      "WheelRR": [
+        87.4,
+        -280.25,
+        41.42
+      ]
+    },
+    "wheel_sizes": {
+      "WheelFL": [
+        44.8,
+        39.0
+      ],
+      "WheelFR": [
+        44.8,
+        39.0
+      ],
+      "WheelML": [
+        44.8,
+        59.0
+      ],
+      "WheelMR": [
+        44.8,
+        59.0
+      ],
+      "WheelRL": [
+        44.8,
+        59.0
+      ],
+      "WheelRR": [
+        44.8,
+        59.0
+      ]
+    },
+    "balls": {
+      "SteeringWheel": {
+        "centre": [
+          -37.0,
+          104.5,
+          196.3
+        ],
+        "radius": 18.0
+      }
+    },
+    "lenses": {
+      "radius": 16.0,
+      "depth": 8.0,
+      "at": [
+        [
+          -99.0,
+          249.5,
+          97.5
+        ],
+        [
+          99.0,
+          249.5,
+          97.5
+        ]
+      ]
+    },
+    "boxes": {
+      "B21Veh_AxleF": {
+        "centre": [
+          0.03,
+          156.81,
+          35.7
+        ],
+        "shape": "Truck01:6 - L1_Truck01:6",
+        "boxes": [
+          [
+            -93.5,
+            93.56,
+            146.5,
+            167.13,
+            22.33,
+            49.06
+          ]
+        ]
+      },
+      "B21Veh_AxleM": {
+        "centre": [
+          0.03,
+          -172.62,
+          38.61
+        ],
+        "shape": "Truck01:7 - L1_Truck01:7",
+        "boxes": [
+          [
+            -78.44,
+            78.5,
+            -197.25,
+            -148.0,
+            13.76,
+            63.47
+          ]
+        ]
+      },
+      "B21Veh_AxleR": {
+        "centre": [
+          0.03,
+          -280.62,
+          38.61
+        ],
+        "shape": "Truck01:7 - L1_Truck01:7",
+        "boxes": [
+          [
+            -78.44,
+            78.5,
+            -305.25,
+            -256.0,
+            13.76,
+            63.47
+          ]
+        ]
+      },
+      "B21Veh_LeafML": {
+        "centre": [
+          -49.12,
+          -174.44,
+          49.8
+        ],
+        "boxes": [
+          [
+            -53.34,
+            -44.91,
+            -228.75,
+            -120.13,
+            42.94,
+            56.66
+          ]
+        ]
+      },
+      "B21Veh_LeafMR": {
+        "centre": [
+          49.12,
+          -174.44,
+          49.8
+        ],
+        "boxes": [
+          [
+            44.91,
+            53.34,
+            -228.75,
+            -120.13,
+            42.94,
+            56.66
+          ]
+        ]
+      },
+      "B21Veh_LeafRL": {
+        "centre": [
+          -49.12,
+          -282.19,
+          49.8
+        ],
+        "boxes": [
+          [
+            -53.34,
+            -44.91,
+            -336.5,
+            -227.88,
+            42.94,
+            56.66
+          ]
+        ]
+      },
+      "B21Veh_LeafRR": {
+        "centre": [
+          49.12,
+          -282.19,
+          49.8
+        ],
+        "boxes": [
+          [
+            44.91,
+            53.34,
+            -336.5,
+            -227.88,
+            42.94,
+            56.66
+          ]
+        ]
+      },
+      "B21Veh_SpikesFL": {
+        "centre": [
+          -103.28,
+          157.0,
+          41.55
+        ],
+        "boxes": [
+          [
+            -150.0,
+            -92.0,
+            124.0,
+            188.0,
+            15.0,
+            68.0
+          ]
+        ]
+      },
+      "B21Veh_SpikesFR": {
+        "centre": [
+          103.59,
+          157.0,
+          41.55
+        ],
+        "boxes": [
+          [
+            92.0,
+            150.0,
+            124.0,
+            188.0,
+            15.0,
+            68.0
+          ]
+        ]
+      },
+      "B21Veh_SpikesML": {
+        "centre": [
+          -87.3,
+          -172.75,
+          41.42
+        ],
+        "boxes": [
+          [
+            -157.0,
+            -82.0,
+            -198.75,
+            -146.75,
+            15.0,
+            68.0
+          ]
+        ]
+      },
+      "B21Veh_SpikesMR": {
+        "centre": [
+          87.4,
+          -172.75,
+          41.42
+        ],
+        "boxes": [
+          [
+            82.0,
+            157.0,
+            -198.75,
+            -146.75,
+            15.0,
+            68.0
+          ]
+        ]
+      },
+      "B21Veh_SpikesRL": {
+        "centre": [
+          -87.3,
+          -280.25,
+          41.42
+        ],
+        "boxes": [
+          [
+            -157.0,
+            -82.0,
+            -306.25,
+            -254.25,
+            15.0,
+            68.0
+          ]
+        ]
+      },
+      "B21Veh_SpikesRR": {
+        "centre": [
+          87.4,
+          -280.25,
+          41.42
+        ],
+        "boxes": [
+          [
+            82.0,
+            157.0,
+            -306.25,
+            -254.25,
+            15.0,
+            68.0
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "B21Veh_LeafML": "B21Veh_AxleM",
+      "B21Veh_LeafMR": "B21Veh_AxleM",
+      "B21Veh_LeafRL": "B21Veh_AxleR",
+      "B21Veh_LeafRR": "B21Veh_AxleR",
+      "B21Veh_SpikesFL": "WheelFL",
+      "B21Veh_SpikesFR": "WheelFR",
+      "B21Veh_SpikesML": "WheelML",
+      "B21Veh_SpikesMR": "WheelMR",
+      "B21Veh_SpikesRL": "WheelRL",
+      "B21Veh_SpikesRR": "WheelRR"
+    },
+    "wheel_radius": 44.8,
+    "wheel_width": 36.0,
+    "turns": {
+      "WheelFL": {
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "deg": 11.24
+      },
+      "WheelFR": {
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "deg": 11.24
+      },
+      "B21Veh_SpikesFL": {
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "deg": 11.24
+      },
+      "B21Veh_SpikesFR": {
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "deg": 11.24
+      }
+    }
+  },
+  "RaiderTrailer": {
+    "_source": "The raider truck's trailer, from the same model: FO4's TruckTrailer02 with its raiders' deck, walls, spikes and tyres, in B21_Vehicles' FO4 trailer's frame. The sails, their masts on the ground, the mound and the rear stairs go",
+    "source": "meshes/atx/architecture/prefabs/atx_raidertruck/atx_prefab_raidertruck.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/RaiderTrailer01.nif",
+    "yaw": -90,
+    "shift": [
+      1.91,
+      -93.25
+    ],
+    "remove": [
+      "Object193:0",
+      "Object3485:0",
+      "Truck01:0",
+      "Truck01:5 - L1_Truck01:5",
+      "Truck01:6 - L1_Truck01:6",
+      "Truck01:7 - L1_Truck01:7",
+      "Truck_Ramp002:0",
+      "cloth:0",
+      "groundDirt:0",
+      "groundRocks:0",
+      "metal beam 3:0",
+      "metal beam011:0",
+      "pHelix002:0",
+      "rocks:0",
+      "skull001:42",
+      "tirepile003:0",
+      "tirepile004:0",
+      "tirepile1:0",
+      "tirepile2:0",
+      "c_trailerFloor",
+      "col_cloth002",
+      "col_woodmesh",
+      "C_topPlatform"
+    ],
+    "drop": [
+      [
+        -380.6,
+        -214.8,
+        144.2,
+        315.3,
+        -21.3,
+        710.9
+      ],
+      [
+        -361.4,
+        -230.0,
+        -854.1,
+        -689.3,
+        -22.9,
+        717.0
+      ],
+      [
+        -348.5,
+        360.5,
+        -933.8,
+        538.9,
+        361.6,
+        764.3
+      ],
+      [
+        -306.7,
+        283.9,
+        -208.9,
+        -20.2,
+        292.6,
+        684.8
+      ],
+      [
+        -285.2,
+        285.3,
+        -488.7,
+        -457.5,
+        293.1,
+        690.5
+      ],
+      [
+        -190.5,
+        321.6,
+        195.8,
+        589.1,
+        342.9,
+        524.6
+      ],
+      [
+        -165.2,
+        166.2,
+        -104.2,
+        443.8,
+        12.8,
+        86.5
+      ],
+      [
+        -98.9,
+        123.9,
+        220.5,
+        456.0,
+        49.5,
+        375.3
+      ],
+      [
+        220.3,
+        388.8,
+        135.9,
+        306.5,
+        -21.1,
+        710.9
+      ],
+      [
+        224.1,
+        362.7,
+        -863.1,
+        -713.8,
+        -23.1,
+        717.1
+      ]
+    ],
+    "hull": [
+      "TruckTrailer02:1 - L1_TruckTrailer02:1",
+      "TruckTrailer02:2 - L1_TruckTrailer02:2",
+      "TruckTrailer02:3 - L1_TruckTrailer02:3"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 60.0,
+    "round": [
+      {
+        "at": [
+          -73.25,
+          -566.5,
+          43.36
+        ],
+        "radius": 46.0,
+        "width": 62.0
+      },
+      {
+        "at": [
+          73.2,
+          -566.5,
+          43.36
+        ],
+        "radius": 46.0,
+        "width": 62.0
+      },
+      {
+        "at": [
+          -73.25,
+          -674.5,
+          43.36
+        ],
+        "radius": 46.0,
+        "width": 62.0
+      },
+      {
+        "at": [
+          73.2,
+          -674.5,
+          43.36
+        ],
+        "radius": 46.0,
+        "width": 62.0
+      }
+    ],
+    "wheels": {
+      "WheelFL": [
+        -73.25,
+        -566.5,
+        43.36
+      ],
+      "WheelFR": [
+        73.2,
+        -566.5,
+        43.36
+      ],
+      "WheelRL": [
+        -73.25,
+        -674.5,
+        43.36
+      ],
+      "WheelRR": [
+        73.2,
+        -674.5,
+        43.36
+      ]
+    },
+    "wheel_radius": 44.8,
+    "wheel_width": 62.0,
+    "boxes": {
+      "B21Veh_AxleF": {
+        "centre": [
+          -0.47,
+          -567.25,
+          40.43
+        ],
+        "boxes": [
+          [
+            -79.31,
+            78.37,
+            -591.75,
+            -542.75,
+            15.579999999999998,
+            65.28
+          ]
+        ]
+      },
+      "B21Veh_AxleR": {
+        "centre": [
+          -0.47,
+          -674.5,
+          40.42
+        ],
+        "boxes": [
+          [
+            -79.31,
+            78.37,
+            -699.25,
+            -649.75,
+            15.59,
+            65.25
+          ]
+        ]
+      }
+    }
+  }
+}

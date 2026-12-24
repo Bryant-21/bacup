@@ -1,0 +1,3 @@
+# Conversion refused: required FO76 inputs are not extracted, plus one optional input.
+{"type":"status","message":"Starting conversion"}
+{"type":"preflight_failed","required_missing":[{"label":"Fallout 76 meshes","checked_path":"E:/ex/fo76/Meshes","fix_hint":"Extract SeventySix - Meshes.ba2 from Preferences > Extraction."},{"label":"Fallout 76 materials","checked_path":"E:/ex/fo76/Materials","fix_hint":"Extract SeventySix - Materials.ba2 from Preferences > Extraction."}],"optional_missing":[{"label":"Fallout 76 music","checked_path":"E:/ex/fo76/Sound/Music","fix_hint":"Extract the music archives to convert the soundtrack."}]}

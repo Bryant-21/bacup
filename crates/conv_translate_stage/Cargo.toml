@@ -1,0 +1,27 @@
+[package]
+name = "conv_translate_stage"
+version = "0.1.0"
+edition = "2024"
+description = "The translate stage for every pair (seeding, pair hooks, driver, tail) and its whole-plugin gate."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+conv_core = { path = "../conv_core" }
+conv_translate = { path = "../conv_translate" }
+conv_rules_fo76 = { path = "../conv_rules_fo76" }
+conv_rules_skyrim = { path = "../conv_rules_skyrim" }
+conv_rules_starfield = { path = "../conv_rules_starfield" }
+conv_rules_legacy = { path = "../conv_rules_legacy" }
+regen_taps = { path = "../regen_taps" }
+rayon = "1"
+rustc-hash = "2"
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+zstd = "0.13"
+
+[dev-dependencies]
+conv_codecs = { path = "../../creation-lib-rs/crates/conv_codecs" }
+conv_rigs = { path = "../conv_rigs" }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
+conv_legacy_model = { path = "../conv_legacy_model" }

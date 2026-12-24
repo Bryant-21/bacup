@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "source_game": "oblivionremastered",
+  "materials": [
+    {
+      "package": "/Game/Art/Environment/dungeons/sewers/MIC_sewermanholecover01",
+      "prefix": "B21_ImperialCity/sewermanholecover01",
+      "recipe": "oblivion-base-nnrm-v1"
+    }
+  ],
+  "meshes": [
+    {
+      "package": "/Game/Art/Environment/dungeons/sewers/SM_sewermanholecover01",
+      "prefix": "B21_ImperialCity/sewermanholecover01",
+      "scale": [0.7, -0.7, 0.7],
+      "offset": [0.0, 0.0, 4.0151223]
+    }
+  ]
+}

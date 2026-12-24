@@ -1,0 +1,30 @@
+[package]
+name = "transport_bake"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Offline port of F4FS's in-game TransportBake (Division-style probe -> surfel transport): a library (BACUP's
+# "Bake lighting" step) and the `transport-bake` CLI.
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "transport-bake"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+serde = { workspace = true, features = ["derive"] }
+bytemuck = { version = "1", features = ["derive"] }
+havok_native = { path = "../../creation-lib-rs/crates/havok" }
+lodgen_native = { path = "../../creation-lib-rs/crates/lodgen", features = ["archive-assets"] }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
+pollster = "1.0"
+previs_native = { path = "../../creation-lib-rs/crates/previs" }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp", default-features = false }
+rayon = "1"
+serde_json = { workspace = true }
+glam = "0.34"
+rustc-hash = "2"
+wgpu = "30"

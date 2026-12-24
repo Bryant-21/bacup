@@ -1,0 +1,2 @@
+# Only optional inputs missing: the dialog still lists them.
+{"type":"preflight_failed","required_missing":[],"optional_missing":[{"label":"Fallout 76 music","checked_path":"E:/ex/fo76/Sound/Music","fix_hint":"Extract the music archives to convert the soundtrack."},{"label":"Fallout 76 video","checked_path":"E:/ex/fo76/Video","fix_hint":"Extract the video archives to convert cutscenes."}]}

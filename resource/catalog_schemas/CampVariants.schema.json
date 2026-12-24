@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://modbox21.local/catalog_schemas/CampVariants.schema.json",
+  "title": "CAMP recipe variant groups",
+  "allOf": [{"$ref": "envelope.schema.json"}],
+  "required": ["recipes"],
+  "properties": {
+    "version": {"const": 1},
+    "recipes": {
+      "type": "object",
+      "description": "Recipe to its original source recipe; the original also maps to itself.",
+      "x-key": "map",
+      "x-form-type": ["COBJ"],
+      "propertyNames": {"$ref": "envelope.schema.json#/$defs/formKey"},
+      "additionalProperties": {
+        "oneOf": [
+          {"$ref": "envelope.schema.json#/$defs/formKey", "x-form-type": ["COBJ"]},
+          {"$ref": "envelope.schema.json#/$defs/removeMarker"}
+        ]
+      }
+    }
+  }
+}

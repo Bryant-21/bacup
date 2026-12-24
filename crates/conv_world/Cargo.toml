@@ -1,0 +1,25 @@
+[package]
+name = "conv_world"
+version = "0.1.0"
+edition = "2024"
+description = "Record-track world stages (vendor dialogue, sky regions, encounter zones, placed-child repair, ...) as conv_core rule sets."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+conv_codecs = { path = "../../creation-lib-rs/crates/conv_codecs" }
+conv_core = { path = "../conv_core" }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+conv_translate = { path = "../conv_translate" }
+conv_rules_fo76 = { path = "../conv_rules_fo76" }
+conv_rules_starfield = { path = "../conv_rules_starfield" }
+bytes = "1.7"
+serde_json = { workspace = true }
+serde = { workspace = true }
+rustc-hash = "2"
+rayon = "1"
+smallvec = { version = "1", features = ["const_generics"] }
+indexmap = "2"
+
+[dev-dependencies]
+tempfile = { workspace = true }

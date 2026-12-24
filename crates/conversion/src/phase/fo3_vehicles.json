@@ -1,0 +1,182 @@
+{
+  "Bus": {
+    "_source": "Bus01 (014E79), the City Liner; nose on -Y. Its six wheels (Bus01:2, r 22.9: too small for the skirts' 8 of clearance, and the four steering ones modelled turned) are dropped for the junk truck tyre (tire04, r 33) and autowheel01 on the same hubs; raised onto them. The windows show a hollow shell, so no steering wheel, seats or first person",
+    "source": "meshes/vehicles/bus01.nif",
+    "output": "meshes/B21_Vehicles/Fallout3/Bus01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/Fallout3/Wrecks/Bus01.nif", "source": "meshes/vehicles/bushulk01.nif"},
+    "extra": [
+      {
+        "source": "meshes/clutter/junk/tire04.nif",
+        "roll": 90,
+        "yaw": 90,
+        "scale": 0.5814,
+        "at": [
+          82.0,
+          -287.0,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/tire04.nif",
+        "roll": 90,
+        "yaw": 90,
+        "scale": 0.5814,
+        "at": [
+          -82.0,
+          -287.0,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/tire04.nif",
+        "roll": 90,
+        "yaw": 90,
+        "scale": 0.5814,
+        "at": [
+          82.0,
+          -190.15,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/tire04.nif",
+        "roll": 90,
+        "yaw": 90,
+        "scale": 0.5814,
+        "at": [
+          -82.0,
+          -190.15,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/tire04.nif",
+        "roll": 90,
+        "yaw": 90,
+        "scale": 0.5814,
+        "at": [
+          82.0,
+          320.87,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/tire04.nif",
+        "roll": 90,
+        "yaw": 90,
+        "scale": 0.5814,
+        "at": [
+          -82.0,
+          320.87,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/autowheel01.nif",
+        "yaw": 0,
+        "scale": 0.6649,
+        "at": [
+          74.2,
+          -287.0,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/autowheel01.nif",
+        "yaw": 180,
+        "scale": 0.6649,
+        "at": [
+          -74.2,
+          -287.0,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/autowheel01.nif",
+        "yaw": 0,
+        "scale": 0.6649,
+        "at": [
+          74.2,
+          -190.15,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/autowheel01.nif",
+        "yaw": 180,
+        "scale": 0.6649,
+        "at": [
+          -74.2,
+          -190.15,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/autowheel01.nif",
+        "yaw": 0,
+        "scale": 0.6649,
+        "at": [
+          74.2,
+          320.87,
+          14.96
+        ]
+      },
+      {
+        "source": "meshes/clutter/junk/autowheel01.nif",
+        "yaw": 180,
+        "scale": 0.6649,
+        "at": [
+          -74.2,
+          320.87,
+          14.96
+        ]
+      }
+    ],
+    "yaw": 180,
+    "raise": 18.04,
+    "remove": [
+      "Bus01:2",
+      "BSDamageStage",
+      "BSBlastNode"
+    ],
+    "hull": [
+      "Bus01:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 28.5,
+    "wheels": {
+      "WheelFL": [
+        -82.0,
+        287.0,
+        33.0
+      ],
+      "WheelFR": [
+        82.0,
+        287.0,
+        33.0
+      ],
+      "WheelML": [
+        -82.0,
+        190.15,
+        33.0
+      ],
+      "WheelMR": [
+        82.0,
+        190.15,
+        33.0
+      ],
+      "WheelRL": [
+        -82.0,
+        -320.87,
+        33.0
+      ],
+      "WheelRR": [
+        82.0,
+        -320.87,
+        33.0
+      ]
+    },
+    "wheel_radius": 34.0,
+    "wheel_width": 32.0
+  }
+}

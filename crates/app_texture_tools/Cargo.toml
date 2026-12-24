@@ -1,0 +1,16 @@
+[package]
+name = "app_texture_tools"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+materials_native = { path = "../../creation-lib-rs/crates/materials" }
+material_upgrade_native = { path = "../../creation-lib-rs/crates/material_upgrade", features = ["game-data"] }
+mk_core = { path = "../../creation-lib-rs/crates/mk_core" }
+serde_json = { version = "1.0.145", features = ["preserve_order", "float_roundtrip"] }
+tool_window = { path = "../../creation-lib-rs/crates/tool_window" }
+ui_kit = { path = "../../creation-lib-rs/crates/ui_kit" }
+
+[dev-dependencies]
+tempfile = { workspace = true }

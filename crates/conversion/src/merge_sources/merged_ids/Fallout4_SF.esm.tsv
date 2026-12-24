@@ -1,0 +1,2 @@
+# BACUP merged-source FormID registry (conversion::merge_sources::merged_ids). Append-only: never edit, reorder or remove a line.
+# block output id<TAB>merged plugin<TAB>source plugin:block start, or alias<TAB>old key<TAB>new key when a source plugin is renamed.

@@ -1,0 +1,31 @@
+scn SynthBeetleScript
+
+; Beetle that bursts when it dies scorched or is shot down to a sliver of health, and counts itself in a cull quest.
+
+short bBlasted
+short bScorched
+
+Begin OnHitWith SynthFireSources
+	If GetHealthPercentage <= .5
+		Set bScorched to 1
+	EndIf
+	If bBlasted == 0 && GetDead == 0 && GetHealthPercentage <= .1
+		PlaceAtMe SynthBeetleBlast
+		Set bBlasted to 1
+	EndIf
+End
+
+Begin OnDeath
+	Set VFreeformNellis.iAntCount to VFreeformNellis.iAntCount + 1
+	If VFreeformNellis.iAntCount == 15 && GetObjectiveCompleted VNellisInfestation 20 == 0
+		SetObjectiveCompleted VNellisInfestation 20 1
+		If GetObjectiveCompleted VNellisInfestation 15 == 1
+			Set VFreeformNellis.iInfestation to 1
+			SetObjectiveDisplayed VNellisInfestation 45 1
+		EndIf
+	EndIf
+	If bBlasted == 0 && bScorched == 1
+		PlaceAtMe SynthBeetleBlast
+		Set bBlasted to 1
+	EndIf
+End

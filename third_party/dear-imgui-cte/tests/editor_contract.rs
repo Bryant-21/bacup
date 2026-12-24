@@ -1,0 +1,794 @@
+use dear_imgui_cte::{
+    CteUiExt, Language, Palette, PaletteColor, Position, SearchOptions, Selection, SquiggleKind,
+    SquiggleStyle, TextEditor, VisualPosition,
+};
+use dear_imgui_rs::{ChildFlags, Condition, Context, DrawCmd, MouseButton, WindowFlags};
+
+fn render_context() -> Context {
+    let mut context = Context::create();
+    context.io_mut().set_display_size([640.0, 480.0]);
+    context.io_mut().set_delta_time(1.0 / 60.0);
+    context
+        .font_atlas()
+        .try_claim_legacy_renderer()
+        .expect("headless CTE tests require the legacy font-atlas capability")
+        .build();
+    context
+}
+
+fn render_editor_host(
+    context: &mut Context,
+    editor: &mut TextEditor,
+    initial_position: Option<[f32; 2]>,
+) -> ([f32; 2], [f32; 2]) {
+    let ui = context.frame();
+    let window = ui
+        .window("CTE interaction host")
+        .size([420.0, 240.0], Condition::Always)
+        .flags(WindowFlags::NO_SAVED_SETTINGS);
+    let window = if let Some(position) = initial_position {
+        window.position(position, Condition::Always)
+    } else {
+        window
+    };
+
+    let snapshot = window
+        .build(|| {
+            let window_position = ui.window_pos();
+            let editor_origin = ui.cursor_screen_pos();
+            ui.text_editor(editor, "Source")
+                .build()
+                .expect("editor render should succeed");
+            (window_position, editor_origin)
+        })
+        .expect("host window should be visible");
+    drop(context.render_legacy());
+    snapshot
+}
+
+#[test]
+fn editors_keep_configuration_and_document_state_independent() {
+    let context = Context::create();
+    let mut first = TextEditor::create(&context);
+    let mut second = TextEditor::create(&context);
+
+    first.set_text("alpha beta\nsecond line\nthird").unwrap();
+    second.set_text("independent").unwrap();
+    first.set_language(Some(Language::Cpp));
+    second.set_language(Some(Language::Python));
+    first.set_tab_size(2).unwrap();
+    second.set_tab_size(8).unwrap();
+    first.set_word_wrap_enabled(true);
+    second.set_word_wrap_enabled(false);
+
+    let mut first_palette = Palette::dark();
+    first_palette.set(PaletteColor::Keyword, 0x1122_3344);
+    first_palette.set(PaletteColor::CurrentLineHighlight, 0x5566_7788);
+    first_palette.set(PaletteColor::CurrentLineHighlightBorder, 0x99aa_bbcc);
+    first.set_palette(&first_palette).unwrap();
+    second.set_palette(&Palette::light()).unwrap();
+
+    assert_eq!(first.text().unwrap(), "alpha beta\nsecond line\nthird");
+    assert_eq!(second.text().unwrap(), "independent");
+    assert_eq!(first.language(), Some(Language::Cpp));
+    assert_eq!(second.language(), Some(Language::Python));
+    assert_eq!(first.language_name().unwrap(), "C++");
+    assert_eq!(second.language_name().unwrap(), "Python");
+    assert_eq!(first.tab_size(), 2);
+    assert_eq!(second.tab_size(), 8);
+    assert!(first.is_word_wrap_enabled());
+    assert!(!second.is_word_wrap_enabled());
+    assert_eq!(first.palette().get(PaletteColor::Keyword), 0x1122_3344);
+    assert_eq!(
+        first.palette().get(PaletteColor::CurrentLineHighlight),
+        0x5566_7788
+    );
+    assert_eq!(
+        first
+            .palette()
+            .get(PaletteColor::CurrentLineHighlightBorder),
+        0x99aa_bbcc
+    );
+    assert_ne!(first.palette(), second.palette());
+}
+
+#[test]
+fn upstream_configuration_defaults_remain_representable() {
+    let context = Context::create();
+    let mut editor = TextEditor::create(&context);
+
+    assert_eq!(editor.minimap_columns(), 0);
+    editor.set_minimap_columns(48);
+    assert_eq!(editor.minimap_columns(), 48);
+    editor.set_minimap_columns(0);
+    assert_eq!(editor.minimap_columns(), 0);
+    editor.set_tab_size(255).unwrap();
+    assert_eq!(editor.tab_size(), 255);
+
+    assert!(editor.is_find_replace_enabled());
+    assert!(editor.shows_current_line_highlight());
+    editor.set_find_replace_enabled(false);
+    editor.set_show_current_line_highlight(false);
+    assert!(!editor.is_find_replace_enabled());
+    assert!(!editor.shows_current_line_highlight());
+    assert!(editor.set_tab_size(256).is_err());
+    assert!(editor.set_tab_size(usize::MAX).is_err());
+    assert_eq!(editor.tab_size(), 255);
+
+    assert_eq!(
+        SearchOptions::default(),
+        SearchOptions {
+            case_sensitive: true,
+            whole_word: false,
+        }
+    );
+}
+
+#[test]
+fn default_occurrence_search_preserves_upstream_case_sensitivity() {
+    let context = Context::create();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("Beta beta").unwrap();
+
+    editor
+        .select_first_occurrence("beta", SearchOptions::default())
+        .unwrap();
+
+    assert_eq!(
+        editor.main_cursor_selection(),
+        Selection::new(Position::new(0, 5), Position::new(0, 9))
+    );
+}
+
+#[test]
+fn editing_navigation_diagnostics_and_undo_are_safe() {
+    let context = Context::create();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("alpha beta\nsecond line\nthird").unwrap();
+
+    let alpha = Selection::new(Position::new(0, 0), Position::new(0, 5));
+    assert_eq!(editor.section_text(alpha).unwrap(), "alpha");
+    editor.select_region(alpha).unwrap();
+    assert_eq!(editor.main_cursor_selection(), alpha);
+    editor.replace_section(alpha, "omega").unwrap();
+    assert_eq!(editor.line_text(0).unwrap(), "omega beta");
+    assert!(editor.can_undo());
+    editor.undo();
+    assert_eq!(editor.line_text(0).unwrap(), "alpha beta");
+    assert!(editor.can_redo());
+    editor.redo();
+
+    editor
+        .select_first_occurrence("beta", SearchOptions::default())
+        .unwrap();
+    assert!(editor.current_cursor_has_selection());
+    editor.add_marker(1, 1, 2, "line", "text").unwrap();
+    assert!(editor.has_markers());
+    editor
+        .add_squiggle(
+            Selection::new(Position::new(1, 0), Position::new(1, 6)),
+            SquiggleKind::new(7),
+            0xFF00_00FF,
+            "diagnostic",
+            SquiggleStyle::Wave,
+        )
+        .unwrap();
+    assert!(editor.has_squiggles());
+    editor.clear_squiggles_of_kind(SquiggleKind::new(7));
+    editor.clear_markers();
+    assert!(!editor.has_markers());
+
+    editor.select_line(1).unwrap();
+    editor.indent_lines();
+    editor.deindent_lines();
+    editor.toggle_comments();
+    editor.toggle_comments();
+    editor.scroll_to_line(2, Default::default()).unwrap();
+    editor.set_cursor(Position::new(2, 5)).unwrap();
+    assert_eq!(editor.current_cursor_position(), Position::new(2, 5));
+}
+
+#[test]
+fn whole_word_occurrences_do_not_select_identifier_substrings() {
+    let context = Context::create();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("cat cats cat").unwrap();
+    let first = Selection::new(Position::new(0, 0), Position::new(0, 3));
+
+    editor.select_region(first).unwrap();
+    editor.add_next_occurrence_with_whole_word(true);
+    assert_eq!(editor.cursor_count(), 2);
+    assert_eq!(
+        editor.cursor_selection(1).unwrap(),
+        Selection::new(Position::new(0, 9), Position::new(0, 12))
+    );
+
+    editor.select_region(first).unwrap();
+    editor.select_all_occurrences_with_whole_word(true);
+    assert_eq!(editor.cursor_count(), 2);
+
+    editor.select_region(first).unwrap();
+    editor.select_all_occurrences();
+    assert_eq!(editor.cursor_count(), 3);
+}
+
+#[test]
+fn whole_word_boundaries_leave_punctuation_and_whitespace_in_place() {
+    let context = Context::create();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("abc  !!def").unwrap();
+    let whitespace = Position::new(0, 4);
+    assert_eq!(editor.word_start(whitespace).unwrap(), Position::new(0, 3));
+    assert_eq!(editor.word_end(whitespace).unwrap(), Position::new(0, 5));
+    assert_eq!(
+        editor.word_start_with_whole_word(whitespace, true).unwrap(),
+        whitespace
+    );
+    assert_eq!(
+        editor.word_end_with_whole_word(whitespace, true).unwrap(),
+        whitespace
+    );
+    let punctuation = Position::new(0, 6);
+    assert_eq!(editor.word_start(punctuation).unwrap(), Position::new(0, 5));
+    assert_eq!(editor.word_end(punctuation).unwrap(), Position::new(0, 7));
+    assert_eq!(
+        editor
+            .word_start_with_whole_word(punctuation, true)
+            .unwrap(),
+        punctuation
+    );
+    assert_eq!(
+        editor.word_end_with_whole_word(punctuation, true).unwrap(),
+        punctuation
+    );
+}
+
+#[test]
+fn two_editors_render_across_multiple_frames() {
+    let mut context = render_context();
+    let mut first = TextEditor::create(&context);
+    let mut second = TextEditor::create(&context);
+    first.set_text("first").unwrap();
+    second.set_text("second").unwrap();
+
+    for _ in 0..2 {
+        let ui = context.frame();
+        assert!(
+            ui.text_editor(&mut first, "First")
+                .size([300.0, 160.0])
+                .build()
+                .is_ok()
+        );
+        assert!(
+            ui.text_editor(&mut second, "Second")
+                .size([300.0, 160.0])
+                .build()
+                .is_ok()
+        );
+        drop(context.render_legacy());
+    }
+
+    assert_eq!(first.text().unwrap(), "first");
+    assert_eq!(second.text().unwrap(), "second");
+    assert!(first.line_height().is_some_and(|value| value > 0.0));
+    assert!(first.glyph_width().is_some_and(|value| value > 0.0));
+}
+
+#[test]
+fn current_line_highlight_tracks_the_visible_text_area_when_moved_and_scrolled() {
+    const HIGHLIGHT: u32 = 0xff63_21a9;
+
+    fn render_highlight(
+        context: &mut Context,
+        editor: &mut TextEditor,
+        host_x: f32,
+    ) -> ([f32; 4], [f32; 4], [f32; 2], f32) {
+        let ui = context.frame();
+        let (text_origin, right_edge) = ui
+            .window("Highlight host")
+            .position([host_x, 40.0], Condition::Always)
+            .size([420.0, 240.0], Condition::Always)
+            .flags(WindowFlags::NO_SAVED_SETTINGS)
+            .build(|| {
+                ui.text_editor(editor, "Source")
+                    .size([380.0, 180.0])
+                    .build()
+                    .unwrap();
+                (
+                    editor
+                        .document_to_screen(ui, Position::default())
+                        .unwrap()
+                        .unwrap(),
+                    ui.item_rect_max()[0],
+                )
+            })
+            .expect("the editor host should be visible");
+
+        let frame = context.render_legacy();
+        let mut highlight = None;
+        for list in frame.draw_lists() {
+            for command in list.commands() {
+                let DrawCmd::Elements { count, cmd_params } = command else {
+                    continue;
+                };
+                let positions: Vec<_> = list.idx_buffer()
+                    [cmd_params.idx_offset..cmd_params.idx_offset + count]
+                    .iter()
+                    .map(|&index| &list.vtx_buffer()[cmd_params.vtx_offset + usize::from(index)])
+                    .filter(|vertex| vertex.col == HIGHLIGHT)
+                    .map(|vertex| vertex.pos)
+                    .collect();
+                if positions.is_empty() {
+                    continue;
+                }
+                assert!(
+                    highlight.is_none(),
+                    "one current line should emit one highlight"
+                );
+                assert_eq!(
+                    positions.len(),
+                    6,
+                    "the highlight should be one filled quad"
+                );
+                let bounds = positions.iter().fold(
+                    [
+                        f32::INFINITY,
+                        f32::INFINITY,
+                        f32::NEG_INFINITY,
+                        f32::NEG_INFINITY,
+                    ],
+                    |[left, top, right, bottom], &[x, y]| {
+                        [left.min(x), top.min(y), right.max(x), bottom.max(y)]
+                    },
+                );
+                highlight = Some((bounds, cmd_params.clip_rect));
+            }
+        }
+        let (bounds, clip) = highlight.expect("the default current-line highlight must be drawn");
+        (bounds, clip, text_origin, right_edge)
+    }
+
+    let mut context = render_context();
+    context.io_mut().set_display_size([1600.0, 600.0]);
+    let mut editor = TextEditor::create(&context);
+    editor.set_text(&"long_line ".repeat(40)).unwrap();
+    editor.set_show_minimap(false);
+    editor.set_word_wrap_enabled(false);
+    assert!(editor.shows_current_line_highlight());
+    assert!(!editor.any_cursor_has_selection());
+    let mut palette = Palette::dark();
+    palette.set(PaletteColor::CurrentLineHighlight, HIGHLIGHT);
+    palette.set(PaletteColor::CurrentLineHighlightBorder, 0);
+    editor.set_palette(&palette).unwrap();
+
+    render_highlight(&mut context, &mut editor, 20.0);
+    let (initial, _, initial_origin, initial_right) =
+        render_highlight(&mut context, &mut editor, 20.0);
+    assert!((initial[0] - initial_origin[0]).abs() < 0.01);
+    assert!((initial[2] - initial_right).abs() < 0.01);
+
+    let (moved, moved_clip, moved_origin, moved_right) =
+        render_highlight(&mut context, &mut editor, 800.0);
+    assert!((moved[0] - initial[0] - 780.0).abs() < 0.01);
+    assert!((moved[2] - initial[2] - 780.0).abs() < 0.01);
+    assert!((moved[0] - moved_origin[0]).abs() < 0.01);
+    assert!((moved[2] - moved_right).abs() < 0.01);
+    assert!(moved[0] >= moved_clip[0] && moved[2] <= moved_clip[2]);
+
+    editor.set_cursor(Position::new(0, 200)).unwrap();
+    render_highlight(&mut context, &mut editor, 800.0);
+    let (scrolled, scrolled_clip, scrolled_origin, _) =
+        render_highlight(&mut context, &mut editor, 800.0);
+    assert!(
+        editor.first_visible_column() > 0,
+        "the fixture must scroll horizontally"
+    );
+    assert!(scrolled_origin[0] < moved_origin[0] - editor.glyph_width().unwrap());
+    assert_eq!(
+        scrolled, moved,
+        "the background must stay fixed as text scrolls"
+    );
+    assert_eq!(scrolled_clip, moved_clip);
+    assert!(!editor.any_cursor_has_selection());
+}
+
+#[test]
+fn screen_coordinates_require_a_visible_render_in_the_current_frame() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("alpha\nbeta").unwrap();
+
+    for frame in 0..3 {
+        let ui = context.frame();
+        assert_eq!(
+            editor.document_to_screen(ui, Position::default()).unwrap(),
+            None
+        );
+        ui.window("Coordinate host")
+            .position([20.0, 20.0], Condition::Always)
+            .size([420.0, 240.0], Condition::Always)
+            .flags(WindowFlags::NO_SAVED_SETTINGS)
+            .build(|| {
+                ui.text_editor(&mut editor, "Source")
+                    .size([380.0, 180.0])
+                    .build()
+                    .unwrap();
+                let origin = editor
+                    .document_to_screen(ui, Position::default())
+                    .unwrap()
+                    .expect("visible render should initialize screen coordinates");
+                let adjacent = editor
+                    .document_to_screen(ui, Position::new(0, 1))
+                    .unwrap()
+                    .unwrap();
+                let next_line = editor
+                    .document_to_screen(ui, Position::new(1, 0))
+                    .unwrap()
+                    .unwrap();
+                assert!(origin.iter().all(|coordinate| coordinate.is_finite()));
+                assert!((adjacent[0] - origin[0] - editor.glyph_width().unwrap()).abs() < 0.001);
+                assert!((next_line[1] - origin[1] - editor.line_height().unwrap()).abs() < 0.001);
+
+                if frame == 1 {
+                    editor.set_text("changed\ntext").unwrap();
+                    assert_eq!(
+                        editor.document_to_screen(ui, Position::default()).unwrap(),
+                        None
+                    );
+                } else if frame == 2 {
+                    editor.set_word_wrap_enabled(true);
+                    assert_eq!(
+                        editor.document_to_screen(ui, Position::default()).unwrap(),
+                        None
+                    );
+                }
+            });
+        drop(context.render_legacy());
+    }
+}
+
+#[test]
+fn decorator_width_changes_invalidate_screen_coordinates_until_rendered() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("alpha").unwrap();
+    let mut original_x = 0.0;
+    let mut decorated_x = 0.0;
+
+    for frame in 0..5 {
+        let ui = context.frame();
+        ui.window("Decorator coordinate host")
+            .position([20.0, 20.0], Condition::Always)
+            .size([420.0, 240.0], Condition::Always)
+            .flags(WindowFlags::NO_SAVED_SETTINGS)
+            .build(|| {
+                ui.text_editor(&mut editor, "Source")
+                    .size([380.0, 180.0])
+                    .build()
+                    .unwrap();
+                let x = editor
+                    .document_to_screen(ui, Position::default())
+                    .unwrap()
+                    .unwrap()[0];
+                match frame {
+                    0 => {
+                        original_x = x;
+                        editor.set_line_decorator(3, |_, _| {}).unwrap();
+                    }
+                    1 => {
+                        assert!(x > original_x);
+                        decorated_x = x;
+                        editor.set_line_decorator(5, |_, _| {}).unwrap();
+                    }
+                    2 => {
+                        assert!(x > decorated_x);
+                        editor.clear_line_decorator().unwrap();
+                    }
+                    3 => {
+                        assert!((x - original_x).abs() < 0.001);
+                        editor.set_line_decorator(4, |_, _| {}).unwrap();
+                    }
+                    4 => {
+                        assert!(x > original_x);
+                        editor.clear_callbacks().unwrap();
+                    }
+                    _ => unreachable!(),
+                }
+                assert_eq!(
+                    editor.document_to_screen(ui, Position::default()).unwrap(),
+                    None
+                );
+            });
+        drop(context.render_legacy());
+    }
+}
+
+#[test]
+fn layout_dependent_mouse_queries_are_safe_before_visible_layout() {
+    let context = Context::create();
+    let editor = TextEditor::create(&context);
+    let mouse_position = [8.0, 8.0];
+
+    assert_eq!(editor.line_height(), None);
+    assert_eq!(editor.glyph_width(), None);
+    assert!(!editor.is_mouse_over_glyph(mouse_position).unwrap());
+    assert!(!editor.is_mouse_over_text_area(mouse_position).unwrap());
+    assert_eq!(
+        editor.position_at_mouse(mouse_position).unwrap(),
+        Position::default()
+    );
+    assert_eq!(editor.word_at_mouse(mouse_position).unwrap(), "");
+}
+
+#[test]
+fn layout_dependent_mouse_queries_are_invalidated_after_document_changes() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    let text = (0..100)
+        .map(|line| format!("line {line} with enough text"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    editor.set_text(&text).unwrap();
+
+    let (_, editor_origin) = render_editor_host(&mut context, &mut editor, Some([80.0, 80.0]));
+    let mouse_position = [editor_origin[0] + 12.0, editor_origin[1] + 12.0];
+    assert!(editor.line_height().is_some_and(|value| value > 0.0));
+    assert!(editor.glyph_width().is_some_and(|value| value > 0.0));
+
+    editor.set_text("short").unwrap();
+
+    assert_eq!(editor.line_height(), None);
+    assert_eq!(editor.glyph_width(), None);
+    assert_eq!(editor.first_visible_row(), 0);
+    assert_eq!(editor.last_visible_row(), 0);
+    assert_eq!(editor.first_visible_column(), 0);
+    assert_eq!(editor.last_visible_column(), 0);
+    assert!(!editor.is_mouse_over_glyph(mouse_position).unwrap());
+    assert!(!editor.is_mouse_over_text_area(mouse_position).unwrap());
+    assert_eq!(
+        editor.position_at_mouse(mouse_position).unwrap(),
+        Position::default()
+    );
+    assert_eq!(editor.word_at_mouse(mouse_position).unwrap(), "");
+    assert_eq!(
+        editor.document_to_visual(Position::default()).unwrap(),
+        VisualPosition::default()
+    );
+    assert_eq!(
+        editor.visual_to_document(VisualPosition::new(99, 0)),
+        Position::default()
+    );
+    assert!(!editor.is_position_visible(Position::default()).unwrap());
+    assert!(!editor.is_visual_position_over_glyph(VisualPosition::new(99, 0)));
+
+    render_editor_host(&mut context, &mut editor, None);
+    assert!(editor.line_height().is_some_and(|value| value > 0.0));
+    assert!(editor.glyph_width().is_some_and(|value| value > 0.0));
+}
+
+#[test]
+fn drag_selection_stays_in_the_editor_instead_of_moving_its_host_window() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    editor
+        .set_text("alpha beta gamma delta epsilon zeta eta theta")
+        .unwrap();
+
+    let (initial_window_position, editor_origin) =
+        render_editor_host(&mut context, &mut editor, Some([80.0, 80.0]));
+
+    let mut drag_points = None;
+    'rows: for y_offset in (2..40).step_by(2) {
+        let mut start = None;
+        for x_offset in (2..320).step_by(2) {
+            let mouse_position = [
+                editor_origin[0] + x_offset as f32,
+                editor_origin[1] + y_offset as f32,
+            ];
+            if !editor.is_mouse_over_glyph(mouse_position).unwrap() {
+                continue;
+            }
+
+            let position = editor.position_at_mouse(mouse_position).unwrap();
+            if position.line != 0 || position.column < 2 {
+                continue;
+            }
+
+            let (start_position, start_mouse) = *start.get_or_insert((position, mouse_position));
+            if position.column >= start_position.column + 5 {
+                drag_points = Some((start_mouse, mouse_position));
+                break 'rows;
+            }
+        }
+    }
+    let (press_position, drag_position) =
+        drag_points.expect("the rendered first line should expose draggable glyphs");
+
+    context.io_mut().add_mouse_pos_event(press_position);
+    let (hovered_window_position, _) = render_editor_host(&mut context, &mut editor, None);
+
+    context
+        .io_mut()
+        .add_mouse_button_event(MouseButton::Left, true);
+    let (pressed_window_position, _) = render_editor_host(&mut context, &mut editor, None);
+
+    context.io_mut().add_mouse_pos_event(drag_position);
+    let (dragged_window_position, _) = render_editor_host(&mut context, &mut editor, None);
+
+    context
+        .io_mut()
+        .add_mouse_button_event(MouseButton::Left, false);
+    let (released_window_position, _) = render_editor_host(&mut context, &mut editor, None);
+
+    assert_eq!(hovered_window_position, initial_window_position);
+    assert_eq!(pressed_window_position, initial_window_position);
+    assert_eq!(dragged_window_position, initial_window_position);
+    assert_eq!(released_window_position, initial_window_position);
+    assert!(editor.current_cursor_has_selection());
+    assert!(!editor.main_cursor_selection().is_empty());
+}
+
+#[test]
+fn render_builder_rejects_invalid_values_before_native_rendering() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    let ui = context.frame();
+
+    assert!(matches!(
+        ui.text_editor(&mut editor, "bad\0title").build(),
+        Err(dear_imgui_cte::CteError::InteriorNul { .. })
+    ));
+    assert!(matches!(
+        ui.text_editor(&mut editor, "bad size")
+            .size([f32::NAN, 10.0])
+            .build(),
+        Err(dear_imgui_cte::CteError::NonFinite { .. })
+    ));
+    assert!(matches!(
+        ui.text_editor(&mut editor, "bad flags")
+            .child_flags(ChildFlags::from_bits_retain(u32::MAX))
+            .build(),
+        Err(dear_imgui_cte::CteError::InvalidValue { .. })
+    ));
+
+    drop(context.render_legacy());
+}
+
+#[test]
+fn wide_glyph_columns_keep_cursor_mapping_and_tabs_consistent() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    let source = "a\u{4e2d}b\t\u{65e5}\u{672c}\u{8a9e}\n\u{d55c}\u{ae00}\u{ff21}\nASCII";
+    editor.set_text(source).unwrap();
+    editor.set_tab_size(4).unwrap();
+    for wrap in [false, true] {
+        editor.set_word_wrap_enabled(wrap);
+        for _ in 0..2 {
+            render_editor_host(&mut context, &mut editor, Some([0.0, 0.0]));
+        }
+        for (line, columns) in [
+            (0, &[0, 1, 3, 4, 8, 10, 12, 14][..]),
+            (1, &[0, 2, 4, 6][..]),
+            (2, &[0, 1, 2, 3, 4, 5][..]),
+        ] {
+            for (index, &column) in columns.iter().enumerate() {
+                let document = Position::new(line, index);
+                let visual = VisualPosition::new(line, column);
+                assert_eq!(editor.document_to_visual(document).unwrap(), visual);
+                assert_eq!(editor.visual_to_document(visual), document);
+            }
+        }
+        assert_eq!(
+            editor.visual_to_document(VisualPosition::new(0, 2)),
+            Position::new(0, 1)
+        );
+        assert_eq!(editor.text().unwrap(), source);
+    }
+
+    editor.set_text(&"\u{4e2d}".repeat(120)).unwrap();
+    for _ in 0..2 {
+        render_editor_host(&mut context, &mut editor, Some([0.0, 0.0]));
+    }
+    assert!(
+        editor
+            .document_to_visual(Position::new(0, 120))
+            .unwrap()
+            .row
+            > 0
+    );
+    for index in 0..=120 {
+        let document = Position::new(0, index);
+        let visual = editor.document_to_visual(document).unwrap();
+        assert_eq!(visual.column % 2, 0);
+        assert_eq!(editor.visual_to_document(visual), document);
+    }
+}
+
+#[test]
+fn maximum_tab_width_preserves_visual_column_mapping() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    editor.set_text("a\tb").unwrap();
+    editor.set_word_wrap_enabled(false);
+    editor.set_tab_size(255).unwrap();
+    assert!(editor.set_tab_size(256).is_err());
+    for _ in 0..2 {
+        render_editor_host(&mut context, &mut editor, Some([0.0, 0.0]));
+    }
+    for (index, column) in [(0, 0), (1, 1), (2, 255), (3, 256)] {
+        let position = Position::new(0, index);
+        let visual = VisualPosition::new(0, column);
+        assert_eq!(editor.document_to_visual(position).unwrap(), visual);
+        assert_eq!(editor.visual_to_document(visual), position);
+    }
+}
+
+#[test]
+fn unicode_width_queries_cover_fullwidth_ranges_and_table_edges() {
+    for (codepoint, width) in [
+        (0x10ff, 1),
+        (0x1100, 2),
+        (0x115f, 2),
+        (0x1160, 1),
+        (0x2fff, 2),
+        (0x3000, 2),
+        (0x303e, 2),
+        (0x303f, 1),
+        (0xfe6b, 2),
+        (0xfe6c, 1),
+        (0xff00, 1),
+        (0xff01, 2),
+        (0xff21, 2),
+        (0xff60, 2),
+        (0xff61, 1),
+        (0xffdf, 1),
+        (0xffe0, 2),
+        (0xffe6, 2),
+        (0xffe7, 1),
+        (0xffff, 1),
+        (0x10000, 1),
+        (0x16fdf, 1),
+        (0x16fe0, 2),
+        (0x16fe4, 2),
+        (0x16fe5, 1),
+        (0x2fffd, 2),
+        (0x2fffe, 1),
+        (0x30000, 2),
+        (0x3fffd, 2),
+        (0x3fffe, 1),
+        (0x10ffff, 1),
+    ] {
+        assert_eq!(
+            unsafe { dear_imgui_cte_sys::CodePoint_getGlyphWidth(codepoint) },
+            width,
+            "unexpected grid width for U+{codepoint:04X}"
+        );
+    }
+}
+
+#[test]
+fn fullwidth_range_endpoints_reserve_two_columns_in_the_editor() {
+    let mut context = render_context();
+    let mut editor = TextEditor::create(&context);
+    let text = "\u{ff01}\u{ff60}\u{ffe0}\u{ffe6}";
+    editor.set_text(text).unwrap();
+    for wrap in [false, true] {
+        editor.set_word_wrap_enabled(wrap);
+        for _ in 0..2 {
+            render_editor_host(&mut context, &mut editor, Some([0.0, 0.0]));
+        }
+        for index in 0..=4 {
+            let document = Position::new(0, index);
+            let visual = VisualPosition::new(0, index * 2);
+            assert_eq!(editor.document_to_visual(document).unwrap(), visual);
+            assert_eq!(editor.visual_to_document(visual), document);
+            if index < 4 {
+                assert_eq!(
+                    editor.visual_to_document(VisualPosition::new(0, index * 2 + 1)),
+                    document
+                );
+            }
+        }
+        assert_eq!(editor.text().unwrap(), text);
+    }
+}

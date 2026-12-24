@@ -1,0 +1,37 @@
+scn SynthTinkerScript
+
+; Creature quest shape: a ghosted bot that the player can repair into a companion.
+
+int Ghosted
+int RepairedState
+int Button
+int TalkedToPlayer
+
+Begin OnLoad
+	If Ghosted == 0
+		SetGhost 1
+		Set Ghosted to 1
+	EndIf
+End
+
+Begin OnActivate
+	If RepairedState == 0
+		If player.GetAV Repair >= 50
+			ShowMessage SynthTinkerBrokenMsg
+		Else
+			ShowMessage SynthTinkerNoSkillMsg
+		EndIf
+	Else
+		Activate
+	EndIf
+End
+
+Begin GameMode
+	Set Button to GetButtonPressed
+	If Button == 1
+		ShowMessage SynthTinkerFixedMsg
+		SynthTinkerREF.Resurrect 1
+		SynthTinkerREF.SetAV Health 400
+		Set RepairedState to 1
+	EndIf
+End

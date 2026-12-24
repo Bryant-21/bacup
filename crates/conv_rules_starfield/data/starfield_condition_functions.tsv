@@ -1,0 +1,613 @@
+# Starfield condition functions with their parameter types, from xEdit refs/xedit/Core/wbDefinitionsSF1.pas
+# (wbConditionFunctions; the CTDA function id is Index). Columns: id<TAB>name<TAB>param 1 type<TAB>param 2 type.
+0	GetWantBlocking		
+1	GetDistance	ptReference	
+5	GetLocked		
+6	GetPos	ptAxis	
+8	GetAngle	ptAxis	
+10	GetStartingPos	ptAxis	
+11	GetStartingAngle	ptAxis	
+12	GetSecondsPassed		
+14	GetValue	ptActorValue	
+18	GetCurrentTime		
+24	GetScale		
+25	IsMoving		
+26	IsTurning		
+27	GetLineOfSight	ptReference	ptInteger
+32	GetInSameCell	ptReference	
+35	GetDisabled		
+36	MenuPaused		
+38	GetCameraShipSize		
+39	GetDisease		
+41	GetClothingValue		
+42	SameFaction	ptActor	
+43	SameRace	ptActor	
+44	SameSex	ptActor	
+45	GetDetected	ptActor	
+46	GetDead		
+47	GetItemCount	ptInventoryObject	
+48	GetGold		
+49	GetSleeping		
+50	GetTalkedToPC		
+56	GetQuestRunning	ptQuest	
+58	GetStage	ptQuest	
+59	GetStageDone	ptQuest	ptQuestStage
+60	GetFactionRankDifference	ptFaction	ptActor
+61	GetAlarmed		
+62	IsRaining		
+63	GetAttacked		
+64	GetIsCreature		
+65	GetLockLevel		
+66	GetShouldAttack	ptActor	
+67	GetInCell	ptCell	
+68	GetIsClass	ptClass	
+69	GetIsRace	ptRace	
+70	GetIsSex	ptSex	
+71	GetInFaction	ptFaction	
+72	GetIsID	ptInventoryObject	
+73	GetFactionRank	ptFaction	
+74	GetGlobalValue	ptGlobal	
+75	IsSnowing		
+77	GetRandomPercent		
+79	WouldBeStealing	ptReference	
+80	GetLevel		
+81	IsRotating		
+84	GetDeadCount	ptActorBase	
+91	GetIsAlerted		
+98	GetPlayerControlsDisabled	ptInteger	ptInteger
+99	GetHeadingAngle	ptReference	
+101	IsWeaponMagicOut		
+102	IsTorchOut		
+103	IsShieldOut		
+106	IsFacingUp		
+107	GetKnockedState		
+108	GetWeaponAnimType		
+109	IsWeaponSkillType	ptActorValue	
+110	GetDistanceFromCelestialBody	ptPlanet	ptInteger
+111	IsWaiting		
+112	IsIdlePlaying		
+116	IsIntimidatedbyPlayer		
+117	IsPlayerInRegion	ptRegion	
+118	GetActorAggroRadiusViolated		
+122	GetCrime	ptActor	ptCrimeType
+123	IsGreetingPlayer		
+125	IsGuard		
+128	GetStaminaPercentage		
+129	HasBeenRead		
+130	GetDying		
+131	GetSceneActionPercent	ptScene	ptInteger
+132	WouldRefuseCommand	ptReference	
+133	SameFactionAsPC		
+134	SameRaceAsPC		
+135	SameSexAsPC		
+136	GetIsReference	ptReference	
+141	IsTalking		
+142	GetComponentCount	ptInventoryObject	
+143	GetCurrentAIProcedure		
+144	GetTrespassWarningLevel		
+145	IsTrespassing		
+146	IsInMyOwnedCell		
+147	GetWindSpeed		
+148	GetCurrentWeatherPercent		
+149	GetIsCurrentWeather	ptWeather	
+150	IsContinuingPackagePCNear		
+152	GetIsCrimeFaction	ptFaction	
+153	CanHaveFlames		
+154	HasFlames		
+157	GetOpenState		
+159	GetSitting		
+161	GetIsCurrentPackage	ptPackage	
+162	IsCurrentFurnitureRef	ptReference	
+163	IsCurrentFurnitureObj	ptFurniture	
+170	GetDayOfWeek		
+172	GetTalkedToPCParam	ptActor	
+175	IsPCSleeping		
+176	IsPCAMurderer		
+180	HasSameEditorLocationAsRef	ptReference	ptKeyword
+181	HasSameEditorLocationAsRefAlias	ptAlias	ptKeyword
+182	GetEquipped	ptInventoryObject	
+185	IsSwimming		
+190	GetAmountSoldStolen		
+192	GetIgnoreCrime		
+193	GetPCExpelled	ptFaction	
+195	GetPCFactionMurder	ptFaction	
+197	GetPCEnemyofFaction	ptFaction	
+199	GetPCFactionAttack	ptFaction	
+203	GetDestroyed		
+214	HasMagicEffect	ptMagicEffect	
+215	GetDefaultOpen		
+223	IsSpellTarget	ptEffectItem	
+224	GetVATSMode		
+225	GetPersuasionNumber		
+226	GetVampireFeed		
+227	GetCannibal		
+228	GetIsClassDefault	ptClass	
+229	GetClassDefaultMatch		
+230	GetInCellParam	ptCell	ptReference
+231	GetPlayerDialogueInput		
+235	GetVatsTargetHeight		
+237	GetIsGhost		
+242	GetUnconscious		
+244	GetRestrained		
+246	GetIsUsedItem	ptInventoryObject	
+247	GetIsUsedItemType	ptFormType	
+248	IsScenePlaying	ptScene	
+249	IsInDialogueWithPlayer		
+250	GetLocationExplored	ptLocation	
+254	GetIsPlayableRace		
+255	GetOffersServicesNow		
+258	HasAssociationType	ptActor	ptAssociationType
+259	HasFamilyRelationship	ptActor	
+261	HasParentRelationship	ptActor	
+262	IsWarningAbout	ptFormList	
+263	IsWeaponOut		
+264	HasSpell	ptEffectItem	
+265	IsTimePassing		
+266	IsPleasant		
+267	IsCloudy		
+274	IsSmallBump		
+276	AnimAction_EffectHasKeyword	ptKeyword	
+277	GetBaseValue	ptActorValue	
+278	IsOwner	ptOwner	
+280	IsCellOwner	ptCell	ptOwner
+282	IsHorseStolen		
+285	IsLeftUp		
+286	IsSneaking		
+287	IsRunning		
+288	GetFriendHit		
+289	IsInCombat	ptInteger	
+300	IsInInterior		
+304	IsWaterObject		
+305	GetPlayerAction		
+306	IsActorUsingATorch		
+309	IsXBox		
+310	GetInWorldspace	ptWorldSpace	
+312	GetPCMiscStat	ptMiscStat	
+313	GetPairedAnimation		
+314	IsActorAVictim		
+315	GetTotalPersuasionNumber		
+318	GetIdleDoneOnce		
+320	GetNoRumors		
+323	GetCombatState		
+325	GetWithinPackageLocation	ptPackdata	
+327	IsRidingMount		
+329	IsFleeing		
+332	IsInDangerousWater		
+338	GetIgnoreFriendlyHits		
+339	IsPlayersLastRiddenMount		
+353	IsActor		
+354	IsEssential		
+358	IsPlayerMovingIntoNewSpace		
+359	GetIsCurrentLocation	ptLocation	
+360	GetIsCurrentLocationAlias	ptAlias	
+361	GetTimeDead		
+362	HasLinkedRef	ptKeyword	
+365	IsChild		
+366	GetStolenItemValueNoCrime	ptFaction	
+367	GetLastPlayerAction		
+368	IsPlayerActionActive	ptInteger	
+370	IsTalkingActivatorActor	ptActor	
+372	IsInList	ptFormList	
+373	GetStolenItemValue	ptFaction	
+375	GetCrimeGoldViolent	ptFactionNull	
+376	GetCrimeGoldNonviolent	ptFactionNull	
+378	IsOwnedBy	ptActor	
+380	GetCommandDistance		
+381	GetCommandLocationDistance		
+390	GetHitLocation		
+391	IsPC1stPerson		
+396	GetCauseofDeath	ptDamageCauseType	
+398	IsWeaponInList	ptFormList	
+402	IsBribedbyPlayer		
+403	GetRelationshipRank	ptActor	
+406	GetStrongestEnemyHasKeyword	ptKeyword	
+407	GetVATSValue	ptInteger	ptInteger
+408	IsKiller	ptActor	
+409	IsPlayerInShipTargetingMode		
+410	GetFactionCombatReaction	ptFaction	ptFaction
+411	IsShipTargetInShipTargetingMode		
+414	Exists	ptReference	
+415	GetGroupMemberCount		
+416	GetGroupTargetCount		
+426	GetIsVoiceType	ptVoiceType	
+427	GetPlantedExplosive		
+429	IsScenePackageRunning		
+430	GetHealthPercentage		
+431	GetActiveBoostDuration		
+432	GetIsObjectType	ptFormType	
+434	PlayerVisualDetection		
+435	PlayerAudioDetection		
+437	GetIsCreatureType	ptInteger	
+438	HasKey	ptReference	
+439	IsFurnitureEntryType	ptFurnitureEntry	
+444	GetInCurrentLocationFormList	ptFormList	
+445	GetInZone	ptLocation	
+446	GetVelocity	ptAxis	
+447	GetGraphVariableFloat	ptString	
+448	HasPerk	ptPerk	
+449	GetFactionRelation	ptActor	
+450	IsLastIdlePlayed	ptIdleForm	
+453	GetPlayerTeammate		
+454	GetPlayerTeammateCount		
+458	GetActorCrimePlayerEnemy		
+459	GetCrimeGold	ptFactionNull	
+463	IsPlayerGrabbedRef	ptReference	
+465	GetKeywordItemCount	ptKeyword	
+470	GetDestructionStage		
+473	GetIsAlignment	ptAlignment	
+476	IsProtected		
+477	GetThreatRatio	ptActor	
+479	GetIsUsedItemEquipType	ptEquipType	
+483	GetPlayerActivated		
+485	GetFullyEnabledActorsInHigh		
+487	IsCarryable		
+488	GetConcussed		
+490	GetBiomeScanPercent		
+491	GetMapMarkerVisible		
+493	PlayerKnows	ptInventoryObject	
+494	GetPermanentValue	ptActorValue	
+495	EPMagic_EffectIsDetrimental		
+497	CanPayCrimeGold	ptFaction	
+499	GetDaysInJail		
+500	EPAlchemyGetMakingPoison		
+501	EPAlchemyEffectHasKeyword	ptKeyword	
+503	GetAllowWorldInteractions		
+507	GetPerkRank	ptPerk	
+508	GetLastHitCritical		
+511	LastCrippledCondition	ptActorValue	
+512	HasSharedPowerGrid	ptReference	
+513	IsCombatTarget	ptActor	
+515	GetVATSRightAreaFree	ptReference	
+516	GetVATSLeftAreaFree	ptReference	
+517	GetVATSBackAreaFree	ptReference	
+518	GetVATSFrontAreaFree	ptReference	
+519	GetIsLockBroken		
+521	IsWindowsPC		
+522	GetVATSRightTargetVisible	ptReference	
+523	GetVATSLeftTargetVisible	ptReference	
+524	GetVATSBackTargetVisible	ptReference	
+525	GetVATSFrontTargetVisible	ptReference	
+528	IsInCriticalStage	ptCriticalStage	
+530	GetXPForNextLevel		
+533	GetInfamy	ptFactionNull	
+534	GetInfamyViolent	ptFactionNull	
+535	GetInfamyNonViolent	ptFactionNull	
+536	GetTypeCommandPerforming		
+543	GetQuestCompleted	ptQuest	
+544	GetSpeechChallengeSuccessScene		
+547	IsGoreDisabled		
+550	IsSceneActionComplete	ptScene	ptInteger
+554	GetActorsInHigh		
+555	HasLoaded3D		
+560	HasKeyword	ptKeyword	
+561	HasRefType	ptLocationRefType	
+562	LocationHasKeyword	ptKeyword	
+563	LocationHasRefType	ptLocationRefType	
+565	GetIsEditorLocation	ptLocation	
+566	GetIsAliasRef	ptAlias	
+567	GetIsEditorLocationAlias	ptAlias	
+568	IsSprinting		
+569	IsBlocking		
+570	HasEquippedSpell	ptCastingSource	
+571	GetCurrentCastingType	ptCastingSource	
+572	GetCurrentDeliveryType	ptCastingSource	
+574	GetAttackState		
+576	GetEventData	ptEvent	ptEventData
+577	IsCloserToAThanB	ptReference	ptReference
+578	LevelMinusPCLevel		
+580	IsBleedingOut		
+584	GetRelativeAngle	ptReference	ptAxis
+589	GetMovementDirection		
+590	IsInScene		
+591	GetRefTypeDeadCount	ptLocation	ptLocationRefType
+592	GetRefTypeAliveCount	ptLocation	ptLocationRefType
+594	GetIsFlying		
+595	IsCurrentSpell	ptEffectItem	ptCastingSource
+596	SpellHasKeyword	ptCastingSource	ptKeyword
+597	GetEquippedItemType	ptCastingSource	
+598	GetLocationAliasExplored	ptAlias	
+600	GetLocationAliasRefTypeDeadCount	ptAlias	ptLocationRefType
+601	GetLocationAliasRefTypeAliveCount	ptAlias	ptLocationRefType
+602	IsWardState	ptWardState	
+603	IsInSameCurrentLocationAsRef	ptReference	ptKeyword
+604	IsInSameCurrentLocationAsAlias	ptAlias	ptKeyword
+605	LocationAliasIsLocation	ptAlias	ptLocation
+606	GetKeywordDataForLocation	ptLocation	ptKeyword
+608	GetKeywordDataForAlias	ptAlias	ptKeyword
+610	LocationAliasHasKeyword	ptAlias	ptKeyword
+611	IsNullPackageData	ptPackdata	
+612	GetNumericPackageData	ptPackdata	
+613	IsPlayerRadioOn		
+614	GetPlayerRadioFrequency		
+615	GetHighestRelationshipRank		
+616	GetLowestRelationshipRank		
+617	HasAssociationTypeAny	ptAssociationType	
+618	HasFamilyRelationshipAny		
+619	GetPathingTargetOffset	ptAxis	
+620	GetPathingTargetAngleOffset	ptAxis	
+621	GetPathingTargetSpeed		
+622	GetPathingTargetSpeedAngle	ptAxis	
+623	GetMovementSpeed		
+624	GetInContainer	ptReference	
+625	IsLocationLoaded	ptLocation	
+626	IsLocationAliasLoaded	ptAlias	
+627	IsDualCasting		
+629	GetVMQuestVariable	ptQuest	ptString
+630	GetCombatAudioDetection		
+631	GetCombatVisualDetection		
+632	IsCasting		
+633	GetFlyingState		
+635	IsInFavorState		
+636	HasTwoHandedWeaponEquipped		
+637	IsFurnitureExitType	ptFurnitureEntry	
+638	IsInFriendStatewithPlayer		
+639	GetWithinDistance	ptReference	ptFloat
+640	GetValuePercent	ptActorValue	
+641	IsUnique		
+642	GetLastBumpDirection		
+644	GetInfoChallangeSuccess		
+645	GetIsInjured		
+646	GetIsCrashLandRequest		
+647	GetIsHastyLandRequest		
+650	IsLinkedTo	ptReference	ptKeyword
+651	GetKeywordDataForCurrentLocation	ptKeyword	
+652	GetInSharedCrimeFaction	ptReference	
+654	GetBribeSuccess		
+655	GetIntimidateSuccess		
+656	GetArrestedState		
+657	GetArrestingActor		
+659	HasVMScript	ptString	
+660	GetVMScriptVariable	ptString	ptString
+661	GetWorkshopResourceDamage	ptActorValue	
+664	HasValidRumorTopic	ptQuest	
+672	IsAttacking		
+673	IsPowerAttacking		
+674	IsLastHostileActor		
+675	GetGraphVariableInt	ptString	
+676	GetDockerOrientation		
+678	ShouldAttackKill	ptActor	
+680	GetActivationHeight		
+681	SSLPI_ReplacePayloadHasKeyword	ptKeyword	
+682	WornHasKeyword	ptKeyword	
+683	GetPathingCurrentSpeed		
+684	GetPathingCurrentSpeedAngle	ptAxis	
+691	GetWorkshopObjectCount	ptInventoryObject	
+693	EPMagic_SpellHasKeyword	ptKeyword	
+694	GetNoBleedoutRecovery		
+696	EPMagic_SpellHasSkill	ptActorValue	
+697	IsAttackType	ptKeyword	
+698	IsAllowedToFly		
+699	HasMagicEffectOrSpellKeyword	ptKeyword	
+700	IsCommandedActor		
+701	IsStaggered		
+702	IsRecoiling		
+703	HasScopeWeaponEquipped		
+704	IsPathing		
+705	GetShouldHelp	ptActor	
+706	HasBoundWeaponEquipped	ptCastingSource	
+707	GetCombatTargetHasKeyword	ptKeyword	
+709	GetCombatGroupMemberCount		
+710	IsIgnoringCombat		
+711	GetLightLevel		
+713	SpellHasCastingPerk	ptPerk	
+714	IsBeingRidden		
+715	IsUndead		
+716	GetRealHoursPassed		
+718	IsUnlockedDoor		
+719	IsHostileToActor	ptActor	
+720	GetTargetHeight	ptReference	
+721	IsPoison		
+722	WornApparelHasKeywordCount	ptKeyword	
+723	GetItemHealthPercent		
+724	EffectWasDualCast		
+725	GetKnockStateEnum		
+726	DoesNotExist		
+728	GetSpeechChallengeSuccessGame		
+729	GetActorStance		
+730	SpeechScenarioHasKeyword	ptKeyword	
+734	CanProduceForWorkshop		
+735	CanFlyHere		
+736	EPIsDamageType	ptDamageType	
+737	IsCurrentSpeechChallengeObject	ptSpeechChallenge	
+738	GetActorGunState		
+739	GetVoiceLineLength		
+741	ObjectTemplateItem_HasKeyword	ptKeyword	
+742	ObjectTemplateItem_HasUniqueKeyword	ptKeyword	
+743	ObjectTemplateItem_GetLevel		
+744	MovementIdleMatches	ptInteger	ptInteger
+745	GetActionData		
+746	GetActionDataShort	ptInteger	
+747	GetActionDataByte	ptInteger	
+748	GetActionDataFlag	ptInteger	
+749	ModdedItemHasKeyword	ptKeyword	
+750	GetAngryWithPlayer		
+751	IsCameraUnderWater		
+753	IsActorRefOwner	ptActor	
+754	HasActorRefOwner	ptActor	
+756	GetLoadedAmmoCount		
+757	IsTimeSpanSunrise		
+758	IsTimeSpanMorning		
+759	IsTimeSpanAfternoon		
+760	IsTimeSpanEvening		
+761	IsTimeSpanSunset		
+762	IsTimeSpanNight		
+763	IsTimeSpanMidnight		
+764	IsTimeSpanAnyDay		
+765	IsTimeSpanAnyNight		
+766	CurrentFurnitureHasKeyword	ptKeyword	
+767	GetWeaponEquipIndex		
+769	IsOverEncumbered		
+770	IsPackageRequestingBlockedIdles		
+771	GetActionDataInt		
+772	GetVATSRightMinusLeftAreaFree	ptReference	
+773	GetInIronSights	ptReference	
+774	GetActorStaggerDirection		
+775	GetActorStaggerMagnitude		
+776	WornCoversBipedSlot	ptInteger	
+777	GetInventoryValue		
+778	IsPlayerInConversation		
+779	IsInDialogueCamera		
+780	IsMyDialogueTargetPlayer		
+781	IsMyDialogueTargetActor		
+782	GetMyDialogueTargetDistance		
+783	IsSeatOccupied	ptKeyword	
+784	IsPlayerRiding		
+785	IsTryingEventCamera		
+786	UseLeftSideCamera		
+787	GetNoteType		
+788	LocationHasPlayerOwnedWorkshop		
+789	IsStartingAction		
+790	IsMidAction		
+791	IsWeaponChargeAttack		
+792	IsInWorkshopMode		
+793	IsWeaponChargingHoldAttack		
+794	IsEncounterAbovePlayerLevel		
+795	IsMeleeAttacking		
+796	GetVATSQueuedTargetsUnique		
+797	GetCurrentLocationExplored		
+798	IsPowered		
+799	GetTransmitterDistance		
+800	GetCameraPlaybackTime		
+801	IsInWater		
+802	GetWithinActivateDistance	ptReference	
+803	IsUnderWater		
+804	IsInSameSpace	ptReference	
+805	LocationAllowsReset		
+806	GetVATSBackRightAreaFree	ptReference	
+807	GetVATSBackLeftAreaFree	ptReference	
+808	GetVATSBackRightTargetVisible	ptReference	
+809	GetVATSBackLeftTargetVisible	ptReference	
+810	GetVATSTargetLimbVisible	ptReference	
+811	IsPlayerListening	ptFloat	
+812	GetPathingRequestedQuickTurn		
+813	EPIsCalculatingBaseDamage		
+814	GetReanimating		
+815	GetCombatDialogueDataInt		
+816	IsDocked		
+817	IsDockedWith	ptReference	
+818	GetLastDialogueCameraHasKeyword	ptKeyword	
+819	GetActionDataForm	ptForm	
+820	IsInSpace		
+822	GetSpaceship	ptReference	
+823	ShipContainsRef	ptReference	
+824	IsInSpaceship		
+825	ShipHasActorInPilotSeat		
+826	ActorPackageHasRandomConversationsFlagOn		
+827	GetActorInShipPilotSeat	ptReference	
+828	IsSpaceship		
+829	GetInAcousticSpace	ptAcousticSpace	
+830	CurrentShipLanded		
+831	IsDockedAsChild		
+832	PlayerHailResponse		
+833	IsHerdLeader	ptActor	
+834	HasHerdLeader	ptActor	
+836	GetPlayerHomeSpaceShip		
+837	IsTrueForConditionForm	ptConditionForm	
+838	GetNumElementsInRefCollection	ptAlias	
+839	GetCurrentWeatherHasKeyword	ptKeyword	
+840	IsSnappedTo	ptReference	ptSnapTemplate
+841	HasKeywordOnNode	ptKeyword	
+842	HasKeywordOnStacked	ptKeyword	
+843	HasVisualDetection	ptActor	
+844	HasSoundDetection	ptActor	
+845	IsSuppressed		
+846	IsSpaceshipEngineDestroyed		
+847	IsLanded		
+848	IsSpaceshipShieldsDestroyed		
+849	IsSpaceshipGravDriveDestroyed		
+850	GetNumberOfSpaceshipWeaponsDestroyed		
+851	GetIsCurrentLocationExact	ptLocation	
+852	GetIsEditorLocationExact	ptLocation	
+853	IsInThreatBackdown		
+854	IsInsidePrimitive	ptKeyword	
+855	GetCameraActorCount		
+856	GetIsCurrentLocationAliasExact	ptAlias	
+857	IsJailInSystem		
+858	BodyHasKeyword	ptKeyword	
+859	BiomeHasKeyword	ptKeyword	
+860	SystemHasKeyword	ptKeyword	
+861	GetDistanceFromLocationWithKeyword	ptKeyword	
+862	GetPlanetVisited		
+863	IsLocalDay		
+864	SpeechChallengePreviousSceneHasKeyword	ptKeyword	
+865	GetBiomeMaskValue	ptBiomeMask	ptBiomeMask
+866	BodyIsType	ptKeyword	
+867	BodyIsAtmosphereType	ptKeyword	
+868	BodyIsTemperatureType	ptKeyword	
+869	GetBodyTemperature		
+870	GetBodyPressure		
+871	GetBodyGravity		
+872	GetBodySurveyPercent		
+873	IsPlayerLoitering		
+874	IsResearchComplete	ptResearchProject	
+875	BodyIsPlanetTraitKnown	ptKeyword	
+876	HasPerkCategory	ptPerkCategory	
+877	HasPerkSkillGroup	ptPerkSkillGroupComparison	ptPerkSkillGroup
+878	CountAquiredPerkRanksByType	ptPerkCategory	ptPerkSkillGroupComparison
+879	IsScanned		
+880	IsScannableKeywordRevealed	ptKeyword	
+881	IsMyVictim	ptActor	ptInteger
+882	GetResourceScarcity		
+883	CheckContrabandStatus	ptInteger	
+886	IsPlayerSpaceFarTravelling		
+887	IsPlayerSpaceFarTravelDeparture		
+888	IsPlayerSpaceFarTravelArrival		
+889	BiomeHasWeather	ptWeather	
+891	GetSystemSurveyPercent		
+892	SystemBodyHasKeyword	ptKeyword	
+894	GetShipGroupThreatRatio	ptReference	
+895	IsOnGrazingTerrain		
+896	GetDistanceGalacticParsec	ptReference	
+897	GetDistanceGalacticMegaMeter	ptReference	
+898	GetShipToShipGroupThreatRatio	ptReference	
+899	GetGroupMembersInRadiusCount	ptGlobal	
+900	GetShipPiracyValue	ptReference	
+901	GetDistanceFromCelestialBodyAliasParsecs	ptAlias	
+902	GetDistanceFromCelestialBodyAliasMegaMeters	ptAlias	
+904	IsInsidePrimitiveTopAndBottom	ptKeyword	
+905	GetPlayerBountyCrimeFaction	ptFaction	
+906	GetIsFloating		
+907	LocationOrParentHasKeyword	ptKeyword	
+908	IsCelestialBodyScanned		
+912	IsActorReactionInCooldown	ptReactionType	
+916	BiomeSupportsCreature	ptActorBase	
+919	EPMagic_SpellHasMagicEffect	ptMagicEffect	
+921	IsFacingActor	ptReference	
+922	IsSameVoiceType	ptReference	
+923	GetValueCurrentLocation	ptActorValue	
+924	IsBoostPackActive		
+925	GetTimeSinceLastBoostPackEnded		
+926	EPGetLastCombatHitCritical		
+927	EPGetLastCombatHitKill		
+928	EPGetLastCombatHitGunBash		
+929	EPIsLastCombatHitLimbInCategory	ptLimbCategory	
+930	IsEditorLocationInsidePrimitive	ptKeyword	
+931	GetIsPronoun	ptPronoun	
+932	GetDistanceGalacticLightYears	ptReference	
+933	GetDistanceFromCelestialBodyAliasLightyears	ptAlias	
+934	IsOnPlayerHomeSpaceShip		
+935	EPMagic_EffectHasKeyword	ptKeyword	
+936	EPMagic_SpellIs	ptEffectItem	
+937	IsPlayerSteadyingWeapon		
+938	ResourceVeinHasKeyword	ptKeyword	
+939	GetLastCombatHitActorConsecutiveHits		
+940	GetCurrentAndLastWeatherHaveKeyword	ptKeyword	
+941	IsPCEquippedWeaponNthAttack	ptInteger	
+942	GetWaterDepth		
+943	AreHostileActorsNear		
+944	GetPlayerGravityScale		
+945	IsInSameGroup	ptActor	
+946	IsBoostPackHovering		
+947	GetUsedWeightCapacityConditionFunction		
+949	BodyHasResource	ptResource	ptInteger
+950	GetPCIsReloading		
+951	ActorExposedToSky		
+954	GetQuestStarting	ptQuest	
+955	BodyHasResourceWithKeyword	ptKeyword	ptInteger
+957	GetShipReactorClass		
+958	ShipReactorHasClassKeyword	ptKeyword	
+960	EPIsResistanceActorValue	ptActorValue	
+961	GetGamePlayOptionCurrentValue	ptGamePlayOption	
+965	IsInVehicle		
+966	AreVehiclesUnlocked		
+967	IsLevelGreaterThanGameplayOption	ptGamePlayOption	

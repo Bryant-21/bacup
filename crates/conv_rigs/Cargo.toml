@@ -1,0 +1,30 @@
+[package]
+name = "conv_rigs"
+version = "0.1.0"
+edition = "2024"
+description = "Source-rig creature contracts: capability-driven FO4 Havok behavior scaffolds, executable recipes and the creature record projection (moved out of conversion_native)."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+conv_core = { path = "../conv_core" }
+conv_legacy_model  = { path = "../conv_legacy_model" }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+havok_native       = { path = "../../creation-lib-rs/crates/havok" }
+materials_native   = { path = "../../creation-lib-rs/crates/materials" }
+nif_core_native    = { path = "../../creation-lib-rs/crates/nif_core" }
+blake3             = "1"
+hex                = "0.4"
+rayon              = "1"
+roxmltree          = { workspace = true }
+rustc-hash         = "2"
+serde              = { workspace = true, features = ["derive", "rc"] }
+serde_json         = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+smallvec           = { version = "1", features = ["const_generics"] }
+tempfile           = { workspace = true }
+thiserror          = { workspace = true }
+
+[dev-dependencies]
+conversion_native = { path = "../conversion" }
+
+[features]
+test-support = []

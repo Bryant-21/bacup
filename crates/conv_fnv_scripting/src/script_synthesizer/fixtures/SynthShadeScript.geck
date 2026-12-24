@@ -1,0 +1,23 @@
+scn SynthShadeScript
+
+short bPrimed
+short bRevealed
+
+Begin OnLoad
+	If bPrimed == 0
+		AddSpell SynthCloakSpell
+		Set bPrimed to 1
+	EndIf
+End
+
+Begin OnHit
+	If bRevealed == 0
+		RemoveSpell SynthCloakSpell
+		Set bRevealed to 1
+	EndIf
+End
+
+Begin OnCombatEnd
+	AddSpell SynthCloakSpell
+	Set bRevealed to 0
+End

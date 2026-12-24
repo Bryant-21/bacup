@@ -1,0 +1,24 @@
+[package]
+name = "steam_depot"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+futures = "0.3"
+protobuf = "=3.5.1"
+qrcode = { version = "0.14", default-features = false }
+reqwest = "0.13"
+sha1 = "0.10"
+steam_cdn = { path = "../steam_cdn" }
+steam-vent = "0.5"
+steam-vent-proto-steam = "0.5.2"
+thiserror.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "fs", "io-util", "time", "macros"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tempfile.workspace = true

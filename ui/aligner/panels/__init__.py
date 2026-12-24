@@ -1,1 +1,0 @@
-"""Scope Aligner UI panels."""

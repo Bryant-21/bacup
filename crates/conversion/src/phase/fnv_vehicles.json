@@ -1,0 +1,729 @@
+{
+  "Motorcycle": {
+    "_source": "Motorcycle01 (077B40); nose on -X; its own collision (on the Motorbike node, not the root) goes with its damage and blast nodes. Its tyres (radius 26.6) are modelled only below the fenders, and its front end (fork, fender, bars, wheel) is parked turned 25.3 degrees about a steering axis raked 38.8: the rear tyre gets its lower half twice, the front shows it, and the front end is turned back. Its saddle is twisted 27.2 degrees to the right and rolled 5.6: set straight about its post (the angles that make it symmetric). Lamps: the headlamp's flat glass disc in its housing on the front end (found where the turn puts it, so it rides the fork); the orange tail lens low on the rear fender (the grey stepped dome above it has no glass)",
+    "source": "meshes/vehicles/motorcycle01.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/Motorcycle01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/Motorcycle01.nif", "source": "meshes/vehicles/wreckage/motorcycle01hulkbodystatic.nif"},
+    "yaw": -90,
+    "remove": ["bhkNPCollisionObject", "BSDamageStage", "BSBlastNode"],
+    "hull": ["Motorbike:21"],
+    "hull_after_cut": true,
+    "hull_floor": 26.8,
+    "wheels": { "WheelF": [5.0, 66.69, 26.8], "WheelR": [4.84, -46.2, 26.8] },
+    "wheel_radius": 26.6,
+    "wheel_width": 20.0,
+    "wheel_sizes": { "WheelF": [31.5, 38.0] },
+    "wheel_copies": { "WheelF": "WheelR" },
+    "round": [{ "at": [4.84, -46.2, 26.8], "radius": 30.0, "width": 24.0 }],
+    "boxes": { "Steering": { "centre": [5.0, 42.63, 71.35], "boxes": [[-40, 40, 29, 105, -2, 90]] },
+               "Saddle": { "centre": [5.0, -14.84, 44.0], "boxes": [[-10, 18, -35.5, 3.5, 42, 66]] } },
+    "turns": { "Steering": { "axis": [0.0, -0.6266, 0.7793], "deg": 25.3 }, "Saddle": { "axis": [0.0, -0.209, 0.9779], "deg": 27.71 } },
+    "parents": { "WheelF": "Steering", "B21Veh_Lens": "Steering" },
+    "lean": "Lean",
+    "lenses": { "radius": 5.5, "at": [[5.33, 70.68, 68.79]] },
+    "brake_lenses": [{ "box": [-2.3, 12.7, -88.9, -85.9, 26.1, 34.1], "uv": [0.3, 0.36, 0.915, 0.945] }]
+  },
+  "Sedan": {
+    "_source": "Car03 (017790), the rusted hulk FNV places (the clean car03_clean is Fallout 3's, not in FNV's archives); nose on -X; the clean car's body 82.59 lower, so raised 73.51 to stand where it did. Its wheels are bare rims (r 15, no tyres), so each hub gets FNV's junk tyre (tire03, the clean car's tyre at 1.128x: r 31.9, 19.6 wide) stood upright and autowheel01 (the clean car's hub at 0.595x) facing out. Its seats are gone; the clean car's were FNV's diner booth (dinerbooth04, without its floor plate), turned a quarter, so the front pair stand where they did (cushion 65.45) and two side by side stand in for the rear bench (the clean car's is one stretched). No dash or steering wheel, so it lends the golf cart's, 1.35x. No lenses: its head and tail lamps are painted on the flat faces of the fender pods (the headlamp shares one face with the grille slats under it)",
+    "source": "meshes/vehicles/car03.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/Sedan01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/Sedan01.nif", "source": "meshes/vehicles/wreckage/car03hulkbodystatic.nif"},
+    "extra": [
+      { "source": "meshes/vehicles/nv_golfcart_01.nif", "take": [[-28, -3.5, -26, -9.5, 72.5, 93.5]], "yaw": 90, "scale": 1.35, "at": [-124.37, -24.24, -99.91] },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 1.1283, "at": [-180.25, -77.24, -41.58] },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 1.1283, "at": [-180.25, 77.24, -41.58] },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 1.1283, "at": [148.86, -77.24, -41.58] },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 1.1283, "at": [148.86, 77.24, -41.58] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": -90, "scale": 0.595, "at": [-180.25, -68.67, -41.58] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": 90, "scale": 0.595, "at": [-180.25, 68.67, -41.58] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": -90, "scale": 0.595, "at": [148.86, -68.67, -41.58] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": 90, "scale": 0.595, "at": [148.86, 68.67, -41.58] },
+      { "source": "meshes/furniture/dinerbooth04.nif", "yaw": 90, "at": [-62.27, -54.16, -5.52] },
+      { "source": "meshes/furniture/dinerbooth04.nif", "yaw": 90, "at": [-62.27, 36.31, -5.52] },
+      { "source": "meshes/furniture/dinerbooth04.nif", "yaw": 90, "at": [40.19, -40.9, -5.52] },
+      { "source": "meshes/furniture/dinerbooth04.nif", "yaw": 90, "at": [40.19, 23.5, -5.52] }
+    ],
+    "yaw": -90,
+    "raise": 73.51,
+    "remove": ["BSDamageStage", "BSBlastNode", "DinerBooth04:1"],
+    "hull": ["Car03:0", "Car03:1"],
+    "hull_after_cut": true,
+    "hull_floor": 31.93,
+    "wheels": {
+      "WheelFL": [-77.24, 180.25, 31.93], "WheelFR": [77.24, 180.25, 31.93],
+      "WheelRL": [-77.24, -148.86, 31.93], "WheelRR": [77.24, -148.86, 31.93]
+    },
+    "wheel_radius": 31.93,
+    "wheel_width": 19.6,
+    "boxes": { "SteeringWheel": { "centre": [-45.45, 100.0, 85.42], "boxes": [[-65, -25, 85, 120, 65, 105]], "shape": "NV_GolfCart_01:0" } }
+  },
+  "Truck": {
+    "_source": "Truck01 (0B7E7B), the semi cab; nose on -X; hollow cab, so it lends the golf cart's steering wheel, 1.5x. Its wheels are bare steel rings (r 22.4, nothing inside) under arches 68 over the hubs, so each gets FNV's junk truck tyre (tire04, 0.846x: r 48, 37.8 wide, its bore the rings' size) stood upright round the ring and autowheel01 (0.967x) in the bore, facing out; it stands 25.6 under the origin. Lenses: the headlamps' 12-sided reflector discs (no glass), tilted outward, not the octagonal housings round them. No tail lamp glass: the rear-facing lamps are the cab roof's and two painted on the flat panel at the frame's end",
+    "source": "meshes/vehicles/truck01.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/Truck01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/Truck01.nif", "source": "meshes/vehicles/truckhulk01.nif"},
+    "extra": [
+      { "source": "meshes/vehicles/nv_golfcart_01.nif", "take": [[-28, -3.5, -26, -9.5, 72.5, 93.5]], "yaw": 90, "scale": 1.5, "at": [-147.08, -21.44, 57.16] },
+      { "source": "meshes/clutter/junk/tire04.nif", "roll": 90, "scale": 0.8457, "at": [-163.31, -97.69, 20.57] },
+      { "source": "meshes/clutter/junk/tire04.nif", "roll": 90, "scale": 0.8457, "at": [-163.31, 97.69, 20.57] },
+      { "source": "meshes/clutter/junk/tire04.nif", "roll": 90, "scale": 0.8457, "at": [139.8, -83.38, 20.37] },
+      { "source": "meshes/clutter/junk/tire04.nif", "roll": 90, "scale": 0.8457, "at": [139.8, 83.38, 20.37] },
+      { "source": "meshes/clutter/junk/tire04.nif", "roll": 90, "scale": 0.8457, "at": [248.38, -83.38, 20.37] },
+      { "source": "meshes/clutter/junk/tire04.nif", "roll": 90, "scale": 0.8457, "at": [248.38, 83.38, 20.37] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": -90, "scale": 0.9672, "at": [-163.31, -86.34, 20.57] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": 90, "scale": 0.9672, "at": [-163.31, 86.34, 20.57] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": -90, "scale": 0.9672, "at": [139.8, -72.03, 20.37] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": 90, "scale": 0.9672, "at": [139.8, 72.03, 20.37] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": -90, "scale": 0.9672, "at": [248.38, -72.03, 20.37] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": 90, "scale": 0.9672, "at": [248.38, 72.03, 20.37] }
+    ],
+    "yaw": -90,
+    "raise": 1.8,
+    "remove": ["BSDamageStage", "BSBlastNode"],
+    "hull": ["Truck01:0", "Truck01:1", "Truck01:2"],
+    "hull_after_cut": true,
+    "hull_floor": 22.17,
+    "lenses": { "radius": 12.0, "at": [[-97.21, 269.0, 82.05], [97.21, 269.0, 82.05]] },
+    "wheels": {
+      "WheelFL": [-97.69, 163.31, 22.37], "WheelFR": [97.69, 163.31, 22.37],
+      "WheelML": [-83.38, -139.8, 22.17], "WheelMR": [83.38, -139.8, 22.17],
+      "WheelRL": [-83.38, -248.38, 22.17], "WheelRR": [83.38, -248.38, 22.17]
+    },
+    "wheel_radius": 48.5,
+    "wheel_width": 38,
+    "boxes": { "SteeringWheel": { "centre": [-45.0, 120.0, 183.2], "boxes": [[-70, -20, 100, 145, 156.4, 206.4]], "shape": "NV_GolfCart_01:0" } }
+  },
+  "FireTruck": {
+    "_source": "NVFireTruckStatic (14EB51); nose on -X; tyres flat at the bottom and sunk 22.75, so they are made round and it is raised 31; its front pair is modelled steered 24 degrees, so it goes and the front wheels are copies of the rear; hollow cab: the golf cart's steering wheel, 1.5x. Lenses: the semi's headlamp reflector discs (the same front end, 29.2 higher), behind their cage bars, which stay. No brake lenses: each tail lamp is a square plate (two triangles) with the lamp and its bolts painted on, so it would light whole. Its tyres and rims are the army truck's (the same meshes) at 1.1x about the rear hubs (r 55.3), round its own, which they hide: lent from the other truck, as a copy of its own rim would bear the name of the shape that also holds the frame, and the cut drops every shape of a name it empties. The rear arches leave 5 over tyres of r 50.3, so every wheel also slides down 8, and it stands 13.1 under the origin",
+    "source": "meshes/vehicles/nv_firetruck.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/FireTruck01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/FireTruck01.nif"},
+    "extra": [
+      { "source": "meshes/vehicles/nv_golfcart_01.nif", "take": [[-28, -3.5, -26, -9.5, 72.5, 93.5]], "yaw": 90, "scale": 1.5, "at": [-147.08, -21.44, 57.16] },
+      { "source": "meshes/vehicles/truckarmy02static.nif", "take": [[197.45, 299.45, -109.9, -64.9, -31.73, 70.27]], "scale": 1.1, "at": [-24.845, 8.788, -1.927] },
+      { "source": "meshes/vehicles/truckarmy02static.nif", "take": [[197.45, 299.45, 64.9, 109.9, -31.73, 70.27]], "scale": 1.1, "at": [-24.845, -8.788, -1.927] }
+    ],
+    "yaw": -90,
+    "raise": 31.0,
+    "remove": ["front_tires", "BSDamageStage", "BSBlastNode"],
+    "hull": ["NV_FireTruck:0", "NV_FireTruck:2"],
+    "hull_after_cut": true,
+    "hull_floor": 42.27,
+    "lenses": { "radius": 12.0, "at": [[-97.21, 269.0, 111.24], [97.21, 269.0, 111.24]] },
+    "wheels": {
+      "WheelFL": [-87.88, 163.31, 50.27], "WheelFR": [87.88, 163.31, 50.27],
+      "WheelRL": [-87.88, -248.45, 50.27], "WheelRR": [87.88, -248.45, 50.27]
+    },
+    "slides": { "WheelFL": [0.0, 0.0, -8.0], "WheelFR": [0.0, 0.0, -8.0], "WheelRL": [0.0, 0.0, -8.0], "WheelRR": [0.0, 0.0, -8.0] },
+    "wheel_radius": 55.32,
+    "wheel_width": 51.6,
+    "wheel_copies": { "WheelFL": "WheelRL", "WheelFR": "WheelRR" },
+    "round": [
+      { "at": [-87.88, -248.45, 50.27], "radius": 57.2, "width": 59.4 },
+      { "at": [87.88, -248.45, 50.27], "radius": 57.2, "width": 59.4 }
+    ],
+    "boxes": { "SteeringWheel": { "centre": [-45.0, 120.0, 212.4], "boxes": [[-70, -20, 100, 145, 186.4, 236.4]], "shape": "NV_GolfCart_01:0" } }
+  },
+  "GolfCart": {
+    "_source": "NVGolfCart01 (10658B), the only whole one (02's nose is broken off, 03 is the rear half); nose on +Y; round tyres; the front wheel steers inside its fork guard. Lenses: the two oblong headlamps' glass (not their stepped bezels); no tail lamps",
+    "source": "meshes/vehicles/nv_golfcart_01.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/GolfCart01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/GolfCart01.nif"},
+    "yaw": 0,
+    "hull": ["NV_GolfCart_01:0"],
+    "hull_after_cut": true,
+    "hull_floor": 14.06,
+    "lenses": { "radius": 7.5, "at": [[-21.3, 112.4, 48.8], [21.3, 112.4, 48.8]] },
+    "wheels": { "WheelF": [0.0, 87.98, 14.06], "WheelRL": [-37.72, -68.24, 14.06], "WheelRR": [37.72, -68.24, 14.06] },
+    "wheel_radius": 14.4,
+    "wheel_width": 22.56,
+    "boxes": { "SteeringWheel": { "centre": [-15.71, -18.05, 82.83], "boxes": [[-28, -3.5, -26, 26, 51, 93.5]] } }
+  },
+  "Bomber": {
+    "_source": "B29Final (1067F5)'s b29_hanger.nif, the restored B-29 (cell 0DDCE9 holds the sunken one); nose on -Y. Twin nose tyres, twin main tyres on each leg; the main legs fold forward into the nacelles, the nose leg back; the open main gear doors hide with the gear up. Four 4-blade propellers turn about Y. The bombs drop from BombBayF and BombBayR, below the belly (104.6) so they leave the hull",
+    "source": "meshes/vehicles/b29/b29_hanger.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/Bomber01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/Bomber01.nif", "source": "meshes/vehicles/b29/b29_damagestatic.nif"},
+    "surfaces": {
+      "FlapL": {
+        "hinge": [[-1060, -180, 296.5], [-140, -180, 238.75]],
+        "boxes": [[-1060, -140, -345, -170, 120, 310]],
+        "cut": true,
+        "shapes": ["NV_B29Hanger05:0", "NV_B29Hanger06:0"]
+      },
+      "FlapR": {
+        "hinge": [[140, -180, 238.75], [1060, -180, 296.5]],
+        "boxes": [[140, 1060, -345, -170, 120, 310]],
+        "cut": true,
+        "shapes": ["NV_B29Hanger05:0", "NV_B29Hanger06:0"]
+      },
+      "Rudder": {
+        "hinge": [[0, -1354, 404], [0, -1354, 672]],
+        "boxes": [[-35, 35, -1600, -1300, 404, 672]],
+        "cut": true,
+        "shapes": ["NV_B29Hanger03:0"]
+      },
+      "AileronL": {"hinge": [[-1681, -212, 317.5], [-1066.5, -212, 271]], "boxes": [[-1681, -1066.5, -300, -205, 245, 340]], "cut": true, "shapes": ["NV_B29Hanger05:0"]},
+      "AileronR": {"hinge": [[1066.5, -212, 271], [1681, -212, 317.5]], "boxes": [[1066.5, 1681, -300, -205, 245, 340]], "cut": true, "shapes": ["NV_B29Hanger05:0"]},
+      "ElevatorL": {"hinge": [[-459, -1349, 308.25], [-83, -1337.5, 308.25]], "boxes": [[-459, -83, -1480, -1330, 280, 335]], "cut": true, "shapes": ["NV_B29Hanger10:0"]},
+      "ElevatorR": {"hinge": [[83, -1337.5, 308.25], [459, -1349, 308.25]], "boxes": [[83, 459, -1480, -1330, 280, 335]], "cut": true, "shapes": ["NV_B29Hanger10:0"]}
+    },
+    "covers": {
+      "WellDoorL": {
+        "shape": "NV_B29Hanger06:0",
+        "skin": [-440, 185],
+        "patches": [
+          [
+            [[-410.75, 50.97, 149.38], [-394, 50.97, 135.62], [-372.25, 50.97, 128.88]],
+            [[-408.75, 6.22, 149.62], [-391.19, 6.2, 137.98], [-370.35, 6.2, 131.51]],
+            [[-405.5, -38.16, 150.25], [-388.4, -38.19, 140.31], [-368.47, -38.19, 134.13]],
+            [[-398.5, -108.25, 156], [-384, -108.25, 144], [-365.5, -108.25, 138.25]]
+          ],
+          [
+            [[-372.25, 50.97, 128.88], [-349.75, 50.97, 127.19], [-327.25, 50.97, 128.88]],
+            [[-370.35, 6.2, 131.51], [-349.75, 6.2, 129.88], [-329.15, 6.2, 131.51]],
+            [[-368.47, -38.19, 134.13], [-349.75, -38.19, 132.54], [-331.03, -38.19, 134.13]],
+            [[-365.5, -108.25, 138.25], [-349.75, -108.25, 136.75], [-334, -108.25, 138.25]],
+            [[-365.5, -171, 148.12], [-349.75, -171, 146], [-334, -171, 148.12]]
+          ],
+          [
+            [[-327.25, 50.97, 128.88], [-305.5, 50.97, 135.62], [-288.75, 50.97, 149.38]],
+            [[-329.15, 6.2, 131.51], [-308.31, 6.2, 137.98], [-290.75, 6.22, 149.62]],
+            [[-331.03, -38.19, 134.13], [-311.1, -38.19, 140.31], [-294.25, -38.16, 150.25]],
+            [[-334, -108.25, 138.25], [-315.5, -108.25, 144], [-301, -108.25, 156]]
+          ]
+        ]
+      },
+      "WellDoorR": {
+        "shape": "NV_B29Hanger06:0",
+        "skin": [440, 185],
+        "patches": [
+          [
+            [[410.75, 50.97, 149.38], [394, 50.97, 135.62], [372.25, 50.97, 128.88]],
+            [[408.75, 6.22, 149.62], [391.19, 6.2, 137.98], [370.35, 6.2, 131.51]],
+            [[405.5, -38.16, 150.25], [388.4, -38.19, 140.31], [368.47, -38.19, 134.13]],
+            [[398.5, -108.25, 156], [384, -108.25, 144], [365.5, -108.25, 138.25]]
+          ],
+          [
+            [[372.25, 50.97, 128.88], [349.75, 50.97, 127.19], [327.25, 50.97, 128.88]],
+            [[370.35, 6.2, 131.51], [349.75, 6.2, 129.88], [329.15, 6.2, 131.51]],
+            [[368.47, -38.19, 134.13], [349.75, -38.19, 132.54], [331.03, -38.19, 134.13]],
+            [[365.5, -108.25, 138.25], [349.75, -108.25, 136.75], [334, -108.25, 138.25]],
+            [[365.5, -171, 148.12], [349.75, -171, 146], [334, -171, 148.12]]
+          ],
+          [
+            [[327.25, 50.97, 128.88], [305.5, 50.97, 135.62], [288.75, 50.97, 149.38]],
+            [[329.15, 6.2, 131.51], [308.31, 6.2, 137.98], [290.75, 6.22, 149.62]],
+            [[331.03, -38.19, 134.13], [311.1, -38.19, 140.31], [294.25, -38.16, 150.25]],
+            [[334, -108.25, 138.25], [315.5, -108.25, 144], [301, -108.25, 156]]
+          ]
+        ]
+      },
+      "WellDoorNose": {
+        "shape": "NV_B29Hanger:0",
+        "skin": [0, -420],
+        "patches": [
+          [
+            [
+              [-25, 757.5, 129.25],
+              [-19.89, 757.5, 127.69],
+              [0, 757.5, 125.75],
+              [19.89, 757.5, 127.69],
+              [25, 757.5, 129.25]
+            ],
+            [
+              [-28.67, 723.5, 122.38],
+              [-14.335, 723.5, 119.54],
+              [0, 723.5, 118.59],
+              [14.335, 723.5, 119.54],
+              [28.67, 723.5, 122.38]
+            ],
+            [
+              [-33.34, 679.5, 117.56],
+              [-16.67, 679.5, 113.72],
+              [0, 679.5, 112.44],
+              [16.67, 679.5, 113.72],
+              [33.34, 679.5, 117.56]
+            ],
+            [
+              [-38.66, 630, 115.38],
+              [-19.33, 630, 110.22],
+              [0, 630, 108.5],
+              [19.33, 630, 110.22],
+              [38.66, 630, 115.38]
+            ],
+            [
+              [-44.59, 574.5, 116.44],
+              [-22.295, 574.5, 109.57],
+              [0, 574.5, 107.28],
+              [22.295, 574.5, 109.57],
+              [44.59, 574.5, 116.44]
+            ],
+            [
+              [-47.06, 551.5, 117.44],
+              [-23.5, 551.5, 109.75],
+              [0, 551.5, 107.25],
+              [23.5, 551.5, 109.75],
+              [47.06, 551.5, 117.44]
+            ]
+          ]
+        ]
+      }
+    },
+    "yaw": 180,
+    "hull": ["NV_B29Hanger:0", "NV_B29Hanger00:0", "NV_B29Hanger05:0"],
+    "hull_after_cut": true,
+    "wheels": { "WheelN": [0.0, 760.5, 35.61], "WheelL": [-349.81, -93.53, 58.59], "WheelR": [349.81, -93.53, 58.59] },
+    "wheel_radius": 58.6,
+    "wheel_width": 128.5,
+    "wheel_sizes": { "WheelN": [35.6, 70.5] },
+    "boxes": {
+      "GearDoors": { "centre": [0.0, 0.0, 0.0], "boxes": [
+        [-440, -390, -115, 55, 85, 152], [-308, -262, -115, 55, 85, 152], [262, 308, -115, 55, 85, 152], [390, 440, -115, 55, 85, 152],
+        [-64, -12, 545, 766, 63, 118], [12, 64, 545, 766, 63, 118]
+      ] },
+      "GearL": { "centre": [-349.75, -139.4, 155.7], "boxes": [[-440, -258, -175, 56, -2, 202]] },
+      "GearR": { "centre": [349.75, -139.4, 155.7], "boxes": [[258, 440, -175, 56, -2, 202]] },
+      "GearN": { "centre": [0.0, 733.5, 159.7], "boxes": [[-40, 40, 685, 800, -2, 170]] },
+      "PropL1": { "centre": [-789.75, 303.25, 263.94], "boxes": [[-945, -632, 270, 335, 108, 420]] },
+      "PropL2": { "centre": [-349.88, 356.25, 239.94], "boxes": [[-505, -195, 324, 388, 85, 395]] },
+      "PropR2": { "centre": [349.88, 356.25, 239.94], "boxes": [[195, 505, 324, 388, 85, 395]] },
+      "PropR1": { "centre": [789.75, 303.25, 263.94], "boxes": [[632, 945, 270, 335, 108, 420]] }
+    },
+    "parents": { "WheelL": "GearL", "WheelR": "GearR", "WheelN": "GearN" },
+    "nodes": { "BombBayF": { "at": [0.0, 250.0, 85.0] }, "BombBayR": { "at": [0.0, -400.0, 85.0] } }
+  },
+  "Jet": {
+    "_source": "dlc04fighterjet (0F2043); nose on +Y, raised 128.75 so its nose wheel stands on the origin. Its main tyres are modelled 15.4 above the ground, so it sits 3.5 degrees nose down. The main legs (with the outboard panels) fold inward about Y, the nose leg forward; the belly and nose gear doors hide with the gear up. WingL and WingR, the outer wings without their ailerons, fold up on the Airship's docks as FighterJet.nif's do",
+    "source": "meshes/dlc04/vehicles/dlc04fighterjet.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/Jet01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/Jet01.nif"},
+    "surfaces": {
+      "FlapL": {
+        "hinge": [[-405.25, -64.62, 102.69], [-70, -83.6, 81.9]],
+        "boxes": [[-407, -60, -137, -62, 68, 109]],
+        "turn": -20
+      },
+      "FlapR": {
+        "hinge": [[70, -83.6, 81.9], [405.25, -64.62, 102.69]],
+        "boxes": [[60, 407, -137, -62, 68, 109]],
+        "turn": -20
+      },
+      "Rudder": {
+        "hinge": [[-0.1, -405, 158], [-0.1, -405, 280]],
+        "boxes": [[-12, 12, -450, -400, 158, 280]],
+        "cut": true
+      },
+      "AileronL": {"hinge": [[-405.3, -64, 105], [-232, -73.8, 94.5]], "boxes": [[-405.3, -232, -140, -55, 78, 125]], "cut": true, "of": "FlapL"},
+      "AileronR": {"hinge": [[232, -73.8, 94.5], [405.3, -64, 105]], "boxes": [[232, 405.3, -140, -55, 78, 125]], "cut": true, "of": "FlapR"},
+      "ElevatorL": {"hinge": [[-160.9, -386.6, 149.3], [-20.6, -385, 145.4]], "boxes": [[-162, -20, -410, -383, 141, 154]]},
+      "ElevatorR": {"hinge": [[20.6, -385, 145.4], [160.9, -386.6, 149.3]], "boxes": [[20, 162, -410, -383, 141, 154]]},
+      "WingL": {"hinge": [[-470, 100, 107], [-232, 100, 107]], "boxes": [[-470, -232, -220, 100, 20, 160]], "cut": true, "shapes": ["DLC04FighterJet:0"]},
+      "WingR": {"hinge": [[232, 100, 107], [470, 100, 107]], "boxes": [[232, 470, -220, 100, 20, 160]], "cut": true, "shapes": ["DLC04FighterJet:0"]}
+    },
+    "yaw": 0,
+    "raise": 128.75,
+    "hull": ["DLC04FighterJet:0"],
+    "hull_after_cut": true,
+    "wheels": { "WheelN": [-0.39, 220.75, 22.41], "WheelL": [-108.69, -31.73, 39.44], "WheelR": [108.69, -31.73, 39.44] },
+    "wheel_radius": 24.0,
+    "wheel_width": 13.3,
+    "wheel_sizes": { "WheelN": [22.4, 12.2] },
+    "boxes": {
+      "GearDoors": { "centre": [0.0, 0.0, 0.0], "boxes": [
+        [-10, 10, -56, 18, 30, 70.5], [-32, 32, 21, 76, 44, 72],
+        [-24.5, -16, 127.5, 236, 56, 80.5], [16, 24.5, 127.5, 236, 56, 80.5]
+      ] },
+      "GearL": { "centre": [-112.9, -33.2, 79.0], "boxes": [[-142, -99, -62, 18, 27, 86]] },
+      "GearR": { "centre": [112.9, -33.2, 79.0], "boxes": [[99, 142, -62, 18, 27, 86]] },
+      "GearN": { "centre": [0.0, 215.6, 87.6], "boxes": [[-16, 16, 205, 236, 15, 90]] }
+    },
+    "parents": { "WheelL": "GearL", "WheelR": "GearR", "WheelN": "GearN" }
+  },
+  "Vertibird": {
+    "_source": "VertibirdGround01, the landed vertibird (130C72's BF1Anim01.nif is the same airframe posed along a fly-past path, 11,700 units from its root among drawn path lines); nose on -Y. Four wheels: FNV's own gear (VertibirdMQ05PPLanding's LGfront, LGleft and LGback chains are these pieces, vertex for vertex), each link a part under the root by its pieces' bounds, so the catalog's rotor.gear folds it up as FNV's clip does. The rotors' axes lean 62 degrees up from ahead; each rotor turns under its nacelle, which tilts about X through the wing's end (the catalog's hover_deg 28, cruise_deg -62) and takes its wing along, as BF1Anim01's LeftWing/RightWing turn with their props. Its damage stages, blast nodes and the wings' own collision go",
+    "source": "meshes/vehicles/vertibirdground01.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/Vertibird01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/Vertibird01.nif"},
+    "yaw": 180,
+    "remove": ["bhkNPCollisionObject", "BSDamageStage", "BSBlastNode"],
+    "hull": ["VertibirdGround01:0", "VertibirdGround01:1"],
+    "hull_after_cut": true,
+    "hull_floor": 22.1,
+    "wheels": {
+      "WheelN": [1.08, 370.75, 22.11], "WheelL": [-174.0, 143.72, 22.48],
+      "WheelR": [174.0, 143.72, 22.48], "WheelT": [-3.88, -182.56, 22.11]
+    },
+    "wheel_radius": 24.0,
+    "wheel_width": 33.5,
+    "boxes": {
+      "RotorL": { "centre": [-366.6, 227.4, 416.0], "boxes": [[-630, -100, -5, 470, 292, 552]] },
+      "RotorR": { "centre": [366.6, 227.4, 416.0], "boxes": [[100, 630, -5, 470, 292, 552]] },
+      "NacelleL": { "centre": [-367.12, 144.0, 258.0], "boxes": [[-412, -322, 74, 246, 156, 408], [-335, -140, 100, 185, 190, 320]] },
+      "NacelleR": { "centre": [367.12, 144.0, 258.0], "boxes": [[322, 412, 74, 246, 156, 408], [140, 335, 100, 185, 190, 320]] },
+      "GearN1": {"centre": [-0.1, 222.2, 161.1], "boxes": [[-6.7, -1.8, 208.4, 221.7, 86.8, 124.5], [1.6, 6.4, 208.4, 221.7, 86.8, 124.5]]},
+      "GearT5": {"centre": [-19.2, -153.9, 45.9], "boxes": [[-24.1, -13.1, -209.7, -155.0, 47.3, 58.9], [-22.7, -16.2, -191.9, -173.4, 18.1, 55.1]]},
+      "GearL1": {"centre": [-59.1, 143.5, 229.1], "boxes": [[-125.2, -79.9, 137.1, 142.0, 195.3, 222.5], [-125.2, -79.9, 145.3, 150.2, 195.3, 222.5]]},
+      "GearR1": {"centre": [59.1, 143.5, 229.1], "boxes": [[79.9, 125.2, 145.3, 150.2, 195.3, 222.5], [79.9, 125.2, 137.1, 142.0, 195.3, 222.5]]},
+      "GearL4": {"centre": [-173.5, 157.9, 59.3], "boxes": [[-192.8, -186.3, 139.3, 174.7, 17.5, 53.9], [-198.1, -183.1, 165.4, 181.6, 46.7, 63.2], [-198.8, -164.7, 169.7, 177.1, 50.0, 64.1], [-180.4, -165.4, 165.4, 181.7, 51.0, 67.6], [-177.8, -170.2, 146.8, 168.8, 55.1, 63.1]]},
+      "GearR4": {"centre": [173.5, 157.9, 59.3], "boxes": [[186.3, 192.8, 139.3, 174.7, 17.5, 53.9], [183.1, 198.1, 165.4, 181.6, 46.7, 63.2], [164.7, 198.8, 169.7, 177.1, 50.0, 64.1], [165.4, 180.4, 165.4, 181.7, 51.0, 67.6], [170.2, 177.8, 146.8, 168.8, 55.1, 63.1]]},
+      "GearT1": {"centre": [-0.5, 12.2, 119.8], "boxes": [[-18.1, -12.8, 4.9, 19.4, 35.0, 47.6], [11.7, 17.0, 4.9, 19.4, 35.0, 47.6], [-18.9, 17.9, 8.9, 15.3, 38.5, 44.1], [-14.1, 13.2, 8.7, 15.4, 37.1, 123.8], [-5.3, 4.6, 5.1, 19.6, 117.3, 129.9], [-10.9, 10.2, 9.1, 15.5, 120.8, 126.4]]},
+      "GearL2": {"centre": [-122.5, 143.4, 199.5], "boxes": [[-136.8, -118.7, 145.3, 150.2, 126.2, 200.1], [-136.8, -118.7, 137.1, 142.0, 126.2, 200.1], [-130.4, -115.9, 136.7, 142.2, 193.7, 206.3], [-130.4, -115.9, 145.1, 150.6, 193.7, 206.3], [-126.4, -120.0, 135.3, 151.2, 197.2, 202.8], [-137.7, -126.4, 122.9, 163.0, 143.0, 189.8]]},
+      "GearR2": {"centre": [122.5, 143.4, 199.5], "boxes": [[118.7, 136.8, 145.3, 150.2, 126.2, 200.1], [118.7, 136.8, 137.1, 142.0, 126.2, 200.1], [115.9, 130.4, 136.7, 142.2, 193.7, 206.3], [115.9, 130.4, 145.1, 150.6, 193.7, 206.3], [120.0, 126.4, 135.3, 151.2, 197.2, 202.8], [126.4, 137.7, 122.9, 163.0, 143.0, 189.8]]},
+      "GearN4": {"centre": [-1.6, 346.2, 45.2], "boxes": [[-16.7, 27.9, 344.8, 393.5, 46.6, 60.7], [17.1, 23.6, 364.3, 377.5, 19.2, 55.2], [-10.1, 9.1, 338.8, 353.2, 38.7, 51.4], [-11.0, 10.3, 342.8, 349.2, 42.2, 47.9], [-6.0, 5.3, 355.6, 359.0, 47.2, 50.4], [-5.6, -0.2, 353.3, 361.2, 45.3, 52.1], [-0.7, 4.7, 353.3, 361.2, 45.3, 52.1]]},
+      "GearT4": {"centre": [-19.2, -104.5, 95.7], "boxes": [[-26.3, -12.2, -173.9, -154.0, 48.0, 67.5], [-22.4, -15.9, -171.8, -148.0, 39.6, 65.9], [-26.3, -12.2, -165.2, -145.2, 37.7, 57.2], [-23.4, -16.0, -138.2, -104.9, 57.8, 82.2], [-23.4, -16.0, -135.8, -105.1, 81.6, 110.1], [-23.3, -15.7, -154.3, -112.6, 48.2, 76.4], [-23.3, -15.7, -162.7, -125.3, 57.5, 91.9]]},
+      "GearT2": {"centre": [-0.1, 10.9, 38.2], "boxes": [[-15.3, 15.1, -19.5, 24.5, 23.0, 65.9]]},
+      "GearN3": {"centre": [-0.5, 271.8, 36.3], "boxes": [[-8.0, -1.5, 274.1, 343.0, 33.0, 48.6], [0.1, 6.6, 274.1, 343.0, 33.0, 48.6], [-21.8, 18.5, 269.3, 340.0, 23.6, 53.7]]},
+      "GearN2": {"centre": [-0.7, 212.2, 87.2], "boxes": [[-19.2, 17.7, 209.2, 215.6, 84.5, 90.5], [-18.3, -13.1, 205.3, 219.6, 80.6, 94.4], [-10.3, 8.9, 205.3, 219.6, 80.6, 94.4], [11.5, 16.7, 205.3, 219.6, 80.6, 94.4], [-11.1, 9.9, 268.8, 275.2, 33.2, 39.2], [-5.5, 4.3, 264.8, 279.2, 29.3, 43.1], [-14.3, 13.0, 207.3, 274.5, 33.8, 92.6], [-30.9, 29.5, 212.6, 283.5, 44.1, 95.4]]},
+      "GearL3": {"centre": [-132.6, 143.8, 126.4], "boxes": [[-135.8, -130.1, 125.4, 162.3, 123.2, 129.7], [-139.3, -126.6, 156.2, 161.5, 119.2, 133.7], [-139.3, -126.6, 134.2, 153.5, 119.2, 133.7], [-139.3, -126.6, 126.4, 131.6, 119.2, 133.7], [-176.7, -170.9, 133.2, 154.2, 56.1, 62.5], [-180.2, -167.4, 138.8, 148.6, 52.0, 66.5], [-208.1, -133.9, 107.9, 178.0, 64.5, 149.2], [-176.4, -127.9, 130.2, 157.5, 57.3, 131.6]]},
+      "GearR3": {"centre": [132.6, 143.8, 126.4], "boxes": [[130.1, 135.8, 125.4, 162.3, 123.2, 129.7], [126.6, 139.3, 156.2, 161.5, 119.2, 133.7], [126.6, 139.3, 134.2, 153.5, 119.2, 133.7], [126.6, 139.3, 126.4, 131.6, 119.2, 133.7], [170.9, 176.7, 133.2, 154.2, 56.1, 62.5], [167.4, 180.2, 138.8, 148.6, 52.0, 66.5], [133.9, 208.1, 107.9, 178.0, 64.5, 149.2], [127.9, 176.4, 130.2, 157.5, 57.3, 131.6]]},
+      "GearT3": {"centre": [-0.6, -22.5, 57.6], "boxes": [[-15.3, 15.1, -72.7, -1.7, 35.6, 93.1], [-25.5, -12.9, -74.6, -57.6, 63.2, 78.0], [-26.4, 13.0, -69.1, -62.7, 67.7, 73.2], [-22.4, -15.9, -108.1, -100.7, 71.5, 116.9], [-26.3, -12.2, -112.4, -96.1, 72.5, 84.6], [-26.4, 13.0, -59.5, -53.0, 86.1, 91.7], [-26.3, -12.2, -112.4, -96.1, 103.4, 115.4], [-25.5, -12.9, -64.8, -47.8, 81.6, 96.4], [-38.5, 38.5, -110.8, 33.5, 45.3, 131.5], [-23.5, -15.9, -103.1, -69.7, 67.2, 83.5], [-24.9, -14.4, -105.3, -55.5, 85.0, 115.7]]}
+    },
+    "parents": { "RotorL": "NacelleL", "RotorR": "NacelleR", "WheelN": "GearN4", "WheelL": "GearL4", "WheelR": "GearR4", "WheelT": "GearT5" },
+    "nodes": { "Gun": { "at": [-73.75, 470.0, 94.2] } }
+  },
+  "Pickup": {
+    "_source": "NVTruck (0CE9A6), the rusted pickup (NVDLC02ParkRangerTruck 60BF17 is the same mesh, repainted); nose on -X, its tyres 49.5 under its origin, so it is raised onto them. One fused shape; its wheels are bare steel rims (thin discs, r 20.8), so each hub gets FNV's junk tyre (tire03, 1.131x: r 32, 19.7 wide, the size of Fallout 4's own pickup's) stood upright and autowheel01 (0.596x) facing out, round the rims, which they hide; the arches leave only 3.6 over tyres of r 26.5, so every wheel also slides down 4.9, and it stands 16.1 under the origin. Hollow cab with no doors or seat: the golf cart's steering wheel, 1.35x as in the sedan, 71.2 over the cab floor. Lamps: each headlamp is a 12-sided glass in a sloped ring, one lens texture over both (the ovals under them are parking lamps, left dark); each tail lamp an oval glass in a sloped ring on the rear fenders",
+    "source": "meshes/vehicles/nv_truck.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/Pickup01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/Pickup01.nif"},
+    "extra": [
+      { "source": "meshes/vehicles/nv_golfcart_01.nif", "take": [[-28, -3.5, -26, -9.5, 72.5, 93.5]], "yaw": 90, "scale": 1.35, "at": [-102.37, -16.79, -41.12] },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 1.1307, "at": [-178.23, -81.32, -28.71] },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 1.1307, "at": [-178.23, 81.84, -28.71] },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 1.1307, "at": [90.28, -81.32, -28.71] },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 1.1307, "at": [90.28, 81.84, -28.71] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": -90, "scale": 0.5963, "at": [-178.23, -72.73, -28.71] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": 90, "scale": 0.5963, "at": [-178.23, 73.25, -28.71] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": -90, "scale": 0.5963, "at": [90.28, -72.73, -28.71] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": 90, "scale": 0.5963, "at": [90.28, 73.25, -28.71] }
+    ],
+    "yaw": -90,
+    "raise": 49.5,
+    "hull": ["Truck07:0"],
+    "hull_after_cut": true,
+    "hull_floor": 15.9,
+    "lenses": { "radius": 9.5, "at": [[-75.88, 252.75, 73.56], [76.41, 252.75, 73.56]] },
+    "brake_lenses": [
+      { "box": [-81.0, -66.0, -139.5, -136.8, 55.2, 77.5], "uv": [0.46, 0.5, 0.68, 0.725] },
+      { "box": [65.0, 80.0, -139.5, -136.8, 55.2, 77.5], "uv": [0.46, 0.5, 0.68, 0.725] }
+    ],
+    "wheels": {
+      "WheelFL": [-81.32, 178.23, 20.8], "WheelFR": [81.84, 178.23, 20.8],
+      "WheelRL": [-81.32, -90.28, 20.8], "WheelRR": [81.84, -90.28, 20.8]
+    },
+    "slides": { "WheelFL": [0.0, 0.0, -4.9], "WheelFR": [0.0, 0.0, -4.9], "WheelRL": [0.0, 0.0, -4.9], "WheelRR": [0.0, 0.0, -4.9] },
+    "wheel_radius": 32.6,
+    "wheel_width": 21,
+    "boxes": { "SteeringWheel": { "centre": [-38.0, 78.0, 120.2], "boxes": [[-63, -13, 58, 103, 93.4, 143.4]], "shape": "NV_GolfCart_01:0" } }
+  },
+  "ArmyTruck": {
+    "_source": "truckarmy02Static (17221B; NVDLC04TruckArmy02StaticLightOn 80CF2D is the same truck with its lamps lit), the canvas-frame army truck: the fire truck's cab and front end (the same vertices) on a tandem; nose on -X. Its tyres are flat at the bottom and sunk 22.75, so the rear pair are made round and it is raised 31; the front pair (Object08) are modelled steered and the middle left one leans, so those three show the rear pair's mesh. Hollow cab: the golf cart's steering wheel, 1.5x, where the fire truck has it. Lenses: the fire truck's headlamps; no brake lenses (its tail lamps, at the bed's corners, are painted square plates like the fire truck's). Its tyres and rims are the fire truck's (the same meshes) at 1.1x about the rear hubs (r 55.3), round its own, which they hide: lent from the other truck, as a copy of its own rim would bear the name of the shape that also holds the frame, and the cut drops every shape of a name it empties. Two such tyres are 1.6 wider than the tandem's axles are apart, so the middle pair slides 4 forward. It stands 5.1 under the origin",
+    "source": "meshes/vehicles/truckarmy02static.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/ArmyTruck01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/ArmyTruck01.nif"},
+    "extra": [
+      { "source": "meshes/vehicles/nv_golfcart_01.nif", "take": [[-28, -3.5, -26, -9.5, 72.5, 93.5]], "yaw": 90, "scale": 1.5, "at": [-147.08, -21.44, 57.16] },
+      { "source": "meshes/vehicles/nv_firetruck.nif", "take": [[197.45, 299.45, -109.9, -64.9, -31.73, 70.27]], "scale": 1.1, "at": [-24.845, 8.788, -1.927] },
+      { "source": "meshes/vehicles/nv_firetruck.nif", "take": [[197.45, 299.45, 64.9, 109.9, -31.73, 70.27]], "scale": 1.1, "at": [-24.845, -8.788, -1.927] }
+    ],
+    "yaw": -90,
+    "raise": 31.0,
+    "remove": ["Object08", "BSDamageStage", "BSBlastNode"],
+    "hull": ["TruckArmy01:0"],
+    "hull_after_cut": true,
+    "hull_floor": 50.27,
+    "lenses": { "radius": 12.0, "at": [[-97.21, 269.0, 111.24], [97.21, 269.0, 111.24]] },
+    "wheels": {
+      "WheelFL": [-87.88, 163.31, 50.27], "WheelFR": [87.88, 163.31, 50.27],
+      "WheelML": [-87.88, -139.4, 50.27], "WheelMR": [87.88, -139.4, 50.27],
+      "WheelRL": [-87.88, -248.45, 50.27], "WheelRR": [87.88, -248.45, 50.27]
+    },
+    "slides": { "WheelML": [0.0, 4.0, 0.0], "WheelMR": [0.0, 4.0, 0.0] },
+    "wheel_radius": 55.32,
+    "wheel_width": 51.6,
+    "wheel_copies": { "WheelFL": "WheelRL", "WheelFR": "WheelRR", "WheelML": "WheelRL", "WheelMR": "WheelRR" },
+    "round": [
+      { "at": [-87.88, -248.45, 50.27], "radius": 57.2, "width": 59.4 },
+      { "at": [87.88, -248.45, 50.27], "radius": 57.2, "width": 59.4 }
+    ],
+    "boxes": { "SteeringWheel": { "centre": [-45.0, 120.0, 212.4], "boxes": [[-70, -20, 100, 145, 186.4, 236.4]], "shape": "NV_GolfCart_01:0" } }
+  },
+  "Flatbed": {
+    "_source": "TruckFlatbed (14128B; NVDLC04TruckFlatbed 80DC73 is the same mesh), the army truck with a flat bed: the same cab, tandem, repairs and lamps (ArmyTruck). Its tyres and rims are the fire truck's (the same meshes) at 1.1x about the rear hubs (r 55.3), round its own, which they hide: lent from the other truck, as a copy of its own rim would bear the name of the shape that also holds the frame, and the cut drops every shape of a name it empties. Two such tyres are 1.6 wider than the tandem's axles are apart, so the middle pair slides 4 forward. It stands 5.1 under the origin",
+    "source": "meshes/vehicles/truckflatbed.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/Flatbed01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/Flatbed01.nif"},
+    "extra": [
+      { "source": "meshes/vehicles/nv_golfcart_01.nif", "take": [[-28, -3.5, -26, -9.5, 72.5, 93.5]], "yaw": 90, "scale": 1.5, "at": [-147.08, -21.44, 57.16] },
+      { "source": "meshes/vehicles/nv_firetruck.nif", "take": [[197.45, 299.45, -109.9, -64.9, -31.73, 70.27]], "scale": 1.1, "at": [-24.845, 8.788, -1.927] },
+      { "source": "meshes/vehicles/nv_firetruck.nif", "take": [[197.45, 299.45, 64.9, 109.9, -31.73, 70.27]], "scale": 1.1, "at": [-24.845, -8.788, -1.927] }
+    ],
+    "yaw": -90,
+    "raise": 31.0,
+    "remove": ["Object08", "BSDamageStage", "BSBlastNode"],
+    "hull": ["TruckFlatbed:0"],
+    "hull_after_cut": true,
+    "hull_floor": 50.27,
+    "lenses": { "radius": 12.0, "at": [[-97.21, 269.0, 111.24], [97.21, 269.0, 111.24]] },
+    "wheels": {
+      "WheelFL": [-87.88, 163.31, 50.27], "WheelFR": [87.88, 163.31, 50.27],
+      "WheelML": [-87.88, -139.4, 50.27], "WheelMR": [87.88, -139.4, 50.27],
+      "WheelRL": [-87.88, -248.45, 50.27], "WheelRR": [87.88, -248.45, 50.27]
+    },
+    "slides": { "WheelML": [0.0, 4.0, 0.0], "WheelMR": [0.0, 4.0, 0.0] },
+    "wheel_radius": 55.32,
+    "wheel_width": 51.6,
+    "wheel_copies": { "WheelFL": "WheelRL", "WheelFR": "WheelRR", "WheelML": "WheelRL", "WheelMR": "WheelRR" },
+    "round": [
+      { "at": [-87.88, -248.45, 50.27], "radius": 57.2, "width": 59.4 },
+      { "at": [87.88, -248.45, 50.27], "radius": 57.2, "width": 59.4 }
+    ],
+    "boxes": { "SteeringWheel": { "centre": [-45.0, 120.0, 212.4], "boxes": [[-70, -20, 100, 145, 186.4, 236.4]], "shape": "NV_GolfCart_01:0" } }
+  },
+  "FrontLoader": {
+    "_source": "Frontloader01 (0E73B7), the wheel loader; nose (the bucket) on -Y, origin on the ground, upright, its own steering wheel on a raked column over the centre seat. Its wheels are bare steel rims (r 29.7, 32 wide), so each gets FNV's junk truck tyre (tire04, 0.766x: r 43.5, 34.3 wide) stood upright round it, which hides its flanges. The bucket lies on the ground and cannot go lower, so the loader may not stand higher on them: each wheel slides up as much as it grew, 13.84 (the front arches leave 2.7 over the tyres), and out 5, clear of the lift cylinders when steered 22 degrees. The ground shadows under its tyres (an effect-shader shape at 0.5) go. It steers its front wheels, not about the frame's middle joint. The lift: the arms (with their cross tube, bellcrank and bucket links) hinge on the frame's pins at (0, 39.28, 118.34); the bucket at the arms' end bosses (0, 194.25, 30.1). Each cylinder's node is its base eye; its rod takes the visible rod, the eye and the segment hidden in the barrel (so a rod pushed out 46 units at full lift is still in the barrel), the barrel keeps its end caps and grease nipple. Lenses: the front face of each lamp box, the pair on the fender stalks (tilted up) and the pair set into the cab roof's front edge (red-tinted glass in the texture), not their bezels; the stalk lamps' lower lip, 2.5 behind the glass, is left by `depth`. No brake lenses: the eight round tail lamps are painted two to a flat face of their housings",
+    "source": "meshes/vehicles/frontloader/frontloader01.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/FrontLoader01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/FrontLoader01.nif"},
+    "extra": [
+      { "source": "meshes/clutter/junk/tire04.nif", "roll": 90, "yaw": 90, "scale": 0.7664, "at": [75.91, -92.32, 29.66] },
+      { "source": "meshes/clutter/junk/tire04.nif", "roll": 90, "yaw": 90, "scale": 0.7664, "at": [-75.91, -92.32, 29.66] },
+      { "source": "meshes/clutter/junk/tire04.nif", "roll": 90, "yaw": 90, "scale": 0.7664, "at": [75.91, 113.57, 29.66] },
+      { "source": "meshes/clutter/junk/tire04.nif", "roll": 90, "yaw": 90, "scale": 0.7664, "at": [-75.91, 113.57, 29.66] }
+    ],
+    "yaw": 180,
+    "drop": [[-125, 125, -160, 310, 0, 1]],
+    "hull": ["Frontload01:0", "Frontload01:1"],
+    "hull_after_cut": true,
+    "hull_floor": 43.5,
+    "lenses": { "radius": 8.0, "depth": 2.0, "facing": 0.6, "at": [[-70.78, 48.62, 113.16], [70.78, 48.62, 113.16], [-23.62, 20.3, 207.69], [23.62, 20.3, 207.69]] },
+    "wheels": {
+      "WheelFL": [-75.91, 92.32, 29.66], "WheelFR": [75.91, 92.32, 29.66],
+      "WheelRL": [-75.91, -113.57, 29.66], "WheelRR": [75.91, -113.57, 29.66]
+    },
+    "slides": { "WheelFL": [-5.0, 0.0, 13.84], "WheelFR": [5.0, 0.0, 13.84], "WheelRL": [-5.0, 0.0, 13.84], "WheelRR": [5.0, 0.0, 13.84] },
+    "wheel_radius": 44.0,
+    "wheel_width": 36,
+    "solids": {
+      "B21Veh_Bucket": [
+        [-105.8, 105.8, 212, 289.5, -2, 6.1],
+        [-105.8, 105.8, 199.3, 207.5, 6.1, 47],
+        [-105.8, 105.8, 203.5, 213, 47, 89],
+        [-105.8, 105.8, 213, 231, 89, 99],
+        [-105.8, 105.8, 231, 250, 101, 109.4],
+        [-105.8, -100.5, 203.5, 266, 1.6, 38],
+        [100.5, 105.8, 203.5, 266, 1.6, 38],
+        [-105.8, -100.5, 208, 247, 38, 99],
+        [100.5, 105.8, 208, 247, 38, 99]
+      ]
+    },
+    "boxes": {
+      "SteeringWheel": { "centre": [0.0, -17.62, 157.13], "boxes": [[-17, 17, -33, -2, 147, 167]] },
+      "B21Veh_TiltRod": { "centre": [0.0, 46.44, 112.22], "boxes": [[-3.6, 3.6, 48.5, 82.2, 110.2, 129.7], [-3.6, 3.6, 90.9, 124.5, 127.5, 147.1]] },
+      "B21Veh_TiltCylinder": { "centre": [0.0, 46.44, 112.22], "boxes": [[-7, 7, 40, 108, 106, 141]] },
+      "B21Veh_LiftRodL": { "centre": [-45.08, 47.2, 46.14], "boxes": [[-48.65, -41.5, 48.5, 80.7, 45, 68.6], [-48.65, -41.5, 71.2, 103.3, 58.8, 82.4], [-49, -40.6, 93.4, 102.9, 72, 82.4]] },
+      "B21Veh_LiftRodR": { "centre": [45.08, 47.2, 46.14], "boxes": [[41.5, 48.65, 48.5, 80.7, 45, 68.6], [41.5, 48.65, 71.2, 103.3, 58.8, 82.4], [40.6, 49, 93.4, 102.9, 72, 82.4]] },
+      "B21Veh_LiftCylinderL": { "centre": [-45.08, 47.2, 46.14], "boxes": [[-52, -38, 41, 101, 40, 81]] },
+      "B21Veh_LiftCylinderR": { "centre": [45.08, 47.2, 46.14], "boxes": [[38, 52, 41, 101, 40, 81]] },
+      "B21Veh_Bucket": { "centre": [0.0, 194.25, 30.1], "boxes": [[-107, 107, 195, 291, -1, 113], [-28, 28, 177, 220, 3, 80]] },
+      "B21Veh_LiftArms": {
+        "centre": [0.0, 39.28, 118.34],
+        "boxes": [[-46, -30, 29, 207, 16, 129], [30, 46, 29, 207, 16, 129], [-50, -39.5, 96.5, 113.5, 74.5, 88], [39.5, 50, 96.5, 113.5, 74.5, 88],
+                  [-34, 34, 92, 155, 80, 117], [-13, 13, 119, 206, 29, 153]]
+      }
+    },
+    "parents": {
+      "B21Veh_TiltRod": "B21Veh_TiltCylinder",
+      "B21Veh_LiftRodL": "B21Veh_LiftCylinderL",
+      "B21Veh_LiftRodR": "B21Veh_LiftCylinderR",
+      "B21Veh_Bucket": "B21Veh_LiftArms"
+    }
+  },
+  "Rowboat": {
+    "_source": "Boat03c (04527D): the open rowboat, bow on -Y, origin mid-height (Boat03a-e are one mesh: a and b all the steel blue, c, d and e with the planking and thwarts in cream, red and blue, so c has the swap the paints need). FNV has no oars: each is Lonesome Road's shovel at 1.6x, out over the gunwale, its blade square to the stroke (B21_Vehicles' rider.oars turns them)",
+    "source": "meshes/vehicles/boat03c.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/Rowboat01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/Rowboat01.nif"},
+    "extra": [
+      { "source": "meshes/dlc04/weapons/2handmelee/dlc04shovel.nif", "yaw": 90, "scale": 1.6, "at": [-64.8, 4.0, 23.3] },
+      { "source": "meshes/dlc04/weapons/2handmelee/dlc04shovel.nif", "yaw": -90, "scale": 1.6, "at": [64.8, 4.0, 23.3] }
+    ],
+    "yaw": 180,
+    "raise": 27.2,
+    "hull": ["Boat03c:3"],
+    "boxes": {
+      "B21Veh_OarL": { "centre": [-58.5, -4.0, 50.5], "shape": "Shovel:0", "boxes": [[-172, -5, -12, 4, 34, 67]] },
+      "B21Veh_OarR": { "centre": [58.5, -4.0, 50.5], "shape": "Shovel:0", "boxes": [[5, 172, -12, 4, 34, 67]] }
+    },
+    "nodes": {
+      "BoatWheelFL": { "at": [-30.0, 80.0, 15.0] },
+      "BoatWheelFR": { "at": [30.0, 80.0, 15.0] },
+      "BoatWheelRL": { "at": [-30.0, -90.0, 15.0] },
+      "BoatWheelRR": { "at": [30.0, -90.0, 15.0] }
+    }
+  },
+  "CabinCruiser": {
+    "_source": "Boat02c (045365): the cabin cruiser, bow on -Y, raised 107.1 onto its rudder's foot (Boat02a-e are one mesh: a and b all the steel blue, c and d a stripe along the sheer, e a blue deck over a cream hull). Its console has lost its wheel, so the fishing boat's (boat01a: wheel, shaft and plate) goes on the bulkhead over it, and the diner stool at 1.35x is the helm seat",
+    "source": "meshes/vehicles/boat02c.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/CabinCruiser01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/CabinCruiser01.nif"},
+    "extra": [
+      { "source": "meshes/vehicles/boat01a.nif", "take": [[-19, 19, 54, 79, 230, 284]], "at": [68.0, -214.5, -232.44] },
+      { "source": "meshes/furniture/dinerstool01.nif", "take": [[-16, 16, -16, 16, -25, 25]], "scale": 1.352, "at": [68.0, -108.0, -14.6] }
+    ],
+    "yaw": 180,
+    "raise": 107.1,
+    "remove": ["StairsCollision"],
+    "hull": ["Boat02c:3"],
+    "hull_ceiling": 160.0,
+    "boxes": { "SteeringWheel": { "centre": [-68.0, 137.0, 140.0], "boxes": [[-86.5, -49.5, 135.4, 142.4, 121.5, 158.2]] } },
+    "nodes": {
+      "BoatWheelFL": { "at": [-90.0, 200.0, 60.0] },
+      "BoatWheelFR": { "at": [90.0, 200.0, 60.0] },
+      "BoatWheelRL": { "at": [-90.0, -200.0, 60.0] },
+      "BoatWheelRR": { "at": [90.0, -200.0, 60.0] }
+    }
+  },
+  "FishingBoat": {
+    "_source": "Boat01a (0452F7): the steel fishing boat, bow on -Y, raised 257 onto its rudder's foot (Boat01a, b and d are one mesh: a a red hull, b all the steel blue, d a cream hull). The shadow painted round its wheelhouse (an effect-shader shape) goes. Its own helm wheel on the wheelhouse's front; the diner stool at 1.57x is the helm seat",
+    "source": "meshes/vehicles/boat01a.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/FishingBoat01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/FishingBoat01.nif"},
+    "extra": [{ "source": "meshes/furniture/dinerstool01.nif", "take": [[-16, 16, -16, 16, -25, 25]], "scale": 1.571, "at": [0.0, 107.0, 200.4] }],
+    "yaw": 180,
+    "raise": 257.0,
+    "remove": ["Boat01a:4"],
+    "hull": ["Boat01a:2"],
+    "boxes": { "SteeringWheel": { "centre": [0.0, -77.5, 522.34], "boxes": [[-18.5, 18.5, -79, -72, 504, 541]] } },
+    "_balls": "The propeller (hub and three blades, mesh pieces of their own) about the shaft's line (Y), spun by the catalog's boat.propeller_spin.",
+    "balls": { "B21Veh_Propeller": { "centre": [0.0, -650.0, 66.25], "radius": 85.0 } },
+    "nodes": {
+      "BoatWheelFL": { "at": [-220.0, 450.0, 120.0] },
+      "BoatWheelFR": { "at": [220.0, 450.0, 120.0] },
+      "BoatWheelRL": { "at": [-220.0, -450.0, 120.0] },
+      "BoatWheelRR": { "at": [220.0, -450.0, 120.0] }
+    }
+  },
+  "PropPlane": {
+    "_source": "NVSmallPropPlane01 (0EDDC1): a whole channel-wing twin on its gear, nose on -Y, its tyres 21.1 under its origin, without propellers. Each gets the B-29's (b29_partprop, 0.26x) behind its pod, pushing, where a channel wing has it, the hub sunk into the pod's tail; the B-29's ground shadow goes. The main legs stand 90 further aft than FNV has them, behind the hull's centre of mass (y -18), or it would sit on its tail; they fold forward into the channels' outer walls, the nose leg back between its doors, which hide with it",
+    "source": "meshes/vehicles/nvsmallpropplane01.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/PropPlane01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/PropPlane01.nif"},
+    "extra": [
+      { "source": "meshes/vehicles/b29/b29_partprop.nif", "roll": 90, "scale": 0.26, "at": [-106.0, 136.0, 95.34] },
+      { "source": "meshes/vehicles/b29/b29_partprop.nif", "roll": 90, "scale": 0.26, "at": [106.0, 136.0, 95.34] }
+    ],
+    "surfaces": {
+      "FlapL": { "hinge": [[-365, 39.5, 119], [-255, 8, 114.4]], "boxes": [[-365, -255, -30, 45, 100, 130]], "cut": true, "shapes": ["NVSmallPropPlane01:0"] },
+      "FlapR": { "hinge": [[255, 8, 114.4], [365, 39.5, 119]], "boxes": [[255, 365, -30, 45, 100, 130]], "cut": true, "shapes": ["NVSmallPropPlane01:0"] },
+      "AileronL": { "hinge": [[-500, 72, 123], [-370, 36, 119.2]], "boxes": [[-500, -370, 5, 80, 110, 130]], "cut": true, "shapes": ["NVSmallPropPlane01:0"] },
+      "AileronR": { "hinge": [[370, 36, 119.2], [500, 72, 123]], "boxes": [[370, 500, 5, 80, 110, 130]], "cut": true, "shapes": ["NVSmallPropPlane01:0"] },
+      "ElevatorL": { "hinge": [[-123.5, -334, 212], [-9, -336, 210.7]], "boxes": [[-123.5, -9, -360, -330, 200, 222]], "cut": true, "shapes": ["NVSmallPropPlane01:0"] },
+      "ElevatorR": { "hinge": [[9.5, -336, 210.7], [124, -334, 212]], "boxes": [[9.5, 124, -360, -330, 200, 222]], "cut": true, "shapes": ["NVSmallPropPlane01:0"] },
+      "Rudder": { "hinge": [[0.2, -303, 125], [0.2, -338, 203]], "boxes": [[-20, 20, -385, -290, 125, 203]], "cut": true, "shapes": ["NVSmallPropPlane01:0"] }
+    },
+    "yaw": 180,
+    "raise": 21.1,
+    "remove": ["B29_PartProp01:0"],
+    "hull": ["NVSmallPropPlane01:0"],
+    "hull_after_cut": true,
+    "wheels": { "WheelN": [1.79, 264.38, 21.33], "WheelL": [-152.19, 29.35, 20.96], "WheelR": [150.38, 29.35, 20.96] },
+    "wheel_radius": 21.0,
+    "wheel_width": 13.4,
+    "boxes": {
+      "GearDoors": { "centre": [0.0, 0.0, 0.0], "boxes": [[-18, 18, 175, 283, 75.5, 99.5]] },
+      "GearL": { "centre": [-151.9, 19.0, 91.0], "boxes": [[-170.5, -129, 8, 51, -1, 92]] },
+      "GearR": { "centre": [150.1, 19.0, 91.0], "boxes": [[127, 169, 8, 51, -1, 92]] },
+      "GearN": { "centre": [0.0, 248.0, 97.0], "boxes": [[-7, 19, 235, 286, 0, 98.5]] },
+      "PropL": { "centre": [-106.0, -132.67, 116.44], "shape": "B29_PartProp:0", "boxes": [[-165, -47, -138, -115, 57, 176]] },
+      "PropR": { "centre": [106.0, -132.67, 116.44], "shape": "B29_PartProp:0", "boxes": [[47, 165, -138, -115, 57, 176]] }
+    },
+    "slides": { "GearL": [0.0, -90.0, 0.0], "GearR": [0.0, -90.0, 0.0], "WheelL": [0.0, -90.0, 0.0], "WheelR": [0.0, -90.0, 0.0] },
+    "parents": { "WheelL": "GearL", "WheelR": "GearR", "WheelN": "GearN" }
+  },
+  "PatrolCar": {
+    "_source": "NVNHPPatrolCar (152AFE; NVNHPPatrolCarAltC 174E01 and NVCHPPatrolCar 148A47 are the same car, another badge on its door), a wreck leaning 7 degrees, which `roll` levels; nose on -Y, 1.3 off its middle. Four bare brake discs, its one whole wheel (r 26.7, 18 wide) lying flat under the rear left fender: that wheel is stood up on its hub and shown at all four, its hubcap out (right: turned the other way). Its own steering wheel; no seats, so the sedan's diner booths at 0.8x on its floor. The right door is gone. Lenses: the headlamps' domed glass. Brake lenses: the octagons in the tail fins' lamp cups",
+    "source": "meshes/vehicles/nv_nhp-patrol-car.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/PatrolCar01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/PatrolCar01.nif"},
+    "extra": [
+      { "source": "meshes/furniture/dinerbooth04.nif", "yaw": 180, "scale": 0.8, "at": [35.7, -13.9, 47.9] },
+      { "source": "meshes/furniture/dinerbooth04.nif", "yaw": 180, "scale": 0.8, "at": [-24.3, -13.9, 47.9] },
+      { "source": "meshes/furniture/dinerbooth04.nif", "yaw": 180, "scale": 0.8, "at": [30.7, 45, 47.9] },
+      { "source": "meshes/furniture/dinerbooth04.nif", "yaw": 180, "scale": 0.8, "at": [-19.3, 45, 47.9] }
+    ],
+    "roll": -7,
+    "yaw": 180,
+    "shift": [-1.3, 0],
+    "raise": 11.8,
+    "remove": ["DinerBooth04:1"],
+    "lenses": { "radius": 9, "depth": 1.4, "facing": 0.6, "at": [[-57.5, 173.4, 64.75], [57.5, 173.4, 64.75]] },
+    "brake_lenses": [
+      { "box": [-79.5, -71.5, -177.5, -175.1, 72.5, 79], "uv": [-10, 10, 0.7, 0.78] },
+      { "box": [-79.5, -71.5, -175.9, -173.5, 60.8, 67.3], "uv": [-10, 10, 0.7, 0.78] },
+      { "box": [71.5, 79.5, -177.5, -175.1, 72.5, 79], "uv": [-10, 10, 0.7, 0.78] },
+      { "box": [71.5, 79.5, -175.9, -173.5, 60.8, 67.3], "uv": [-10, 10, 0.7, 0.78] }
+    ],
+    "drop": [[-68, -60, -105, -73, 10, 43]],
+    "hull": ["NV_NHP-Patrol-Car:1", "NV_NHP-Patrol-Car:2"],
+    "hull_after_cut": true,
+    "hull_floor": 26.7,
+    "wheels": { "WheelFL": [-64, 111.2, 26.7], "WheelFR": [64, 111.2, 26.7], "WheelRR": [66, -89.1, 26.7] },
+    "wheel_radius": 26.7,
+    "wheel_width": 18,
+    "wheel_copies": { "WheelFL": "WheelRL", "WheelFR": "WheelRL", "WheelRR": "WheelRL" },
+    "turns": {
+      "WheelFL": { "axis": [0, 1, 0], "deg": 85.41 },
+      "WheelRL": { "axis": [0, 1, 0], "deg": 85.41 },
+      "WheelFR": { "axis": [0, 1, 0], "deg": -94.59 },
+      "WheelRR": { "axis": [0, 1, 0], "deg": -94.59 }
+    },
+    "slides": { "WheelRL": [4.36, -0.03, 7.01] },
+    "boxes": {
+      "WheelRL": { "centre": [-70.36, -89.07, 19.69], "boxes": [[-97.5, -43.5, -116, -62, 9, 30]], "shape": "NV_NHP-Patrol-Car:2" },
+      "SteeringWheel": { "centre": [-30.31, 44.48, 84.9], "boxes": [[-49, -11.5, 37, 51.8, 67.5, 102]], "shape": "NV_NHP-Patrol-Car:1" }
+    }
+  },
+  "RocketCar": {
+    "_source": "Car10 (022893; Car10HulkBodyStatic 025FDC is its burnt shell), a rear-engined three-wheeler: nose (grille, headlamps) on -X, the pointed end is its tail. Its front tyres are flat (drawn only below the pods, splayed at the bottom) and its rear one a stub in the belly, so each gets FNV's junk tyre (tire03: r 22 and 18) and autowheel01, and it stands 8 higher so its belly clears the ground. The canopy is knocked loose (rolled 10 degrees, 3.4 to the side and 7 up), so it is set back on its sill. No steering wheel: the golf cart's, 1.2x. Lenses: the headlamps' flat glass. Brake lenses: the red domes of the tail pods",
+    "source": "meshes/vehicles/car10.nif",
+    "output": "meshes/B21_Vehicles/FalloutNV/RocketCar01.nif",
+    "wreck": {"output": "meshes/B21_Vehicles/FalloutNV/Wrecks/RocketCar01.nif", "source": "meshes/vehicles/wreckage/car10hulkbodystatic.nif"},
+    "extra": [
+      {
+        "source": "meshes/vehicles/nv_golfcart_01.nif",
+        "take": [[-28, -3.5, -26, -9.5, 72.5, 93.5]],
+        "yaw": 90,
+        "scale": 1.2,
+        "at": [-101.66, 18.85, -41.4]
+      },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 0.7774, "at": [-66, -51.4, 14] },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 0.7774, "at": [-66, 51.4, 14] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": -90, "scale": 0.41, "at": [-66, -45.5, 14] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": 90, "scale": 0.41, "at": [-66, 45.5, 14] },
+      { "source": "meshes/clutter/junk/tire03.nif", "roll": 90, "scale": 0.636, "at": [47, 0, 10] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": -90, "scale": 0.3354, "at": [47, 4.83, 10] },
+      { "source": "meshes/clutter/junk/autowheel01.nif", "yaw": 90, "scale": 0.3354, "at": [47, -4.83, 10] }
+    ],
+    "yaw": -90,
+    "raise": 8,
+    "remove": ["bhkNPCollisionObject", "BSDamageStage", "BSBlastNode"],
+    "lenses": { "radius": 7.6, "depth": 3, "facing": 0.85, "at": [[-52.4, 115.4, 37.5], [52.4, 115.4, 37.5]] },
+    "brake_lenses": [{"box": [-31.5, -23.8, -79, -74.6, 24.9, 32.8], "uv": [0, 1, 0, 1]}, {"box": [23.8, 31.5, -79, -74.6, 24.9, 32.8], "uv": [0, 1, 0, 1]}],
+    "drop": [[-14, 14, -55, -39, 9, 18], [-62.5, -39, 43, 89, 7, 30], [39, 62.5, 43, 89, 7, 30]],
+    "hull": ["Car10:0"],
+    "hull_after_cut": true,
+    "hull_floor": 22,
+    "wheels": { "WheelFL": [-51.4, 66, 22], "WheelFR": [51.4, 66, 22], "WheelR": [0, -47, 18] },
+    "wheel_radius": 22,
+    "wheel_width": 13.4,
+    "wheel_sizes": { "WheelR": [18, 19] },
+    "slides": { "Canopy": [-3.44, 0, -7] },
+    "boxes": {
+      "SteeringWheel": { "centre": [0, 80, 66], "boxes": [[-20, 20, 62, 98, 44, 88]], "shape": "NV_GolfCart_01:0" },
+      "Canopy": { "centre": [-3.75, 43.5, 85.7], "boxes": [[-47, 40, -16, 103, 61, 111]] }
+    },
+    "turns": { "Canopy": {"axis": [0, 1, 0], "deg": -10} }
+  }
+}

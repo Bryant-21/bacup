@@ -1,0 +1,21 @@
+scn SynthVendingScript
+
+short choice
+
+Begin OnActivate
+	If IsActionRef player == 1
+		ShowMessage SynthVendMsg
+	EndIf
+End
+
+Begin MenuMode 1001
+	Set choice to GetButtonPressed
+	If choice == 1
+		player.AddItem SynthTonicA 3
+		SetDestroyed 1
+	ElseIf choice == 2
+		player.AddItem SynthTonicB 1
+		player.AddItem SynthTonicC 1
+		SetDestroyed 1
+	EndIf
+End

@@ -1,0 +1,110 @@
+;;; FO4 proper nouns and coinages missing from CMUdict, CMUdict format (stress digits optional).
+;;; Picked by frequency in the vanilla Fallout4.esm + DLC transcripts (examples/oov.rs).
+synth S IH N TH
+synths S IH N TH S
+nuka N UW K AH
+danse D AE N S
+chems K EH M Z
+overboss OW V ER B AO S
+cito S IY T OW
+dima D IY M AH
+goodneighbor G UH D N EY B ER
+codsworth K AA D Z W ER TH
+prydwen P R IH D W EH N
+mirelurk M AY R L ER K
+mirelurks M AY R L ER K S
+mechanist M EH K AH N IH S T
+mechanists M EH K AH N IH S T S
+feral F EH R AH L
+ferals F EH R AH L Z
+deathclaw D EH TH K L AO
+deathclaws D EH TH K L AO Z
+kasumi K AH S UW M IY
+holotape HH OW L OW T EY P
+holotapes HH OW L OW T EY P S
+woah W OW
+agh AA
+aggh AA
+gah G AA
+confessor K AH N F EH S ER
+hmph HH M F
+rads R AE D Z
+victoriam V IH K T AO R IY AH M
+cap'n K AE P N
+haylen HH EY L AH N
+marowski M AH R AW S K IY
+vertibird V ER T IH B ER D
+vertibirds V ER T IH B ER D Z
+srb EH S AA R B IY
+cait K EY T
+dez D EH Z
+dogmeat D AO G M IY T
+hostiles HH AA S T AY L Z
+atomics AH T AA M IH K S
+condensers K AH N D EH N S ER Z
+haha HH AA HH AA
+hq EY CH K Y UW
+coursers K AO R S ER Z
+courser K AO R S ER
+nisha N IY SH AH
+tektus T EH K T AH S
+x6 EH K S S IH K S
+ol OW L
+maccready M AH K R IY D IY
+shite SH AY T
+stims S T IH M Z
+stimpak S T IH M P AE K
+stimpaks S T IH M P AE K S
+friggin F R IH G IH N
+oof UW F
+libertalia L IH B ER T EY L IY AH
+swatter S W AA T ER
+neurodynes N UH R OW D AY N Z
+bradberton B R AE D B ER T AH N
+binet B IH N EY
+sinjin S IH N JH IH N
+publick P AH B L IH K
+z1 Z IY W AH N
+desdemona D EH Z D AH M OW N AH
+fev EH F IY V IY
+meds M EH D Z
+strongroom S T R AO NG R UW M
+minigun M IH N IY G AH N
+scavver S K AE V ER
+scavvers S K AE V ER Z
+radaway R AE D AH W EY
+aww AO
+kiddin K IH D IH N
+deezer D IY Z ER
+mutfruit M AH T F R UW T
+teagan T IY G AH N
+pickman P IH K M AH N
+taphouse T AE P HH AW S
+scuse S K Y UW Z
+wellingham W EH L IH NG HH AE M
+julianna JH UW L IY AA N AH
+hubology HH AH B AA L AH JH IY
+robco R OW B K OW
+shipbreaker SH IH P B R EY K ER
+yefim Y EH F IH M
+mentats M EH N T AE T S
+harbormen HH AA R B ER M EH N
+robobrain R OW B OW B R EY N
+rei R EY
+gavil G AE V IH L
+tarberries T AA R B EH R IY Z
+zao Z AW
+mmm M
+pfft P F T
+damnit D AE M IH T
+ironworks AY ER N W ER K S
+teleporter T EH L AH P AO R T ER
+h2 EY CH T UW
+whatcha W AH CH AH
+radroach R AE D R OW CH
+radroaches R AE D R OW CH IH Z
+bloatfly B L OW T F L AY
+bloatflies B L OW T F L AY Z
+supermutant S UW P ER M Y UW T AH N T
+minutemen M IH N AH T M EH N
+diamond D AY M AH N D

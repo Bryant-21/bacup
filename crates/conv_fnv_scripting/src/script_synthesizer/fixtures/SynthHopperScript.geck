@@ -1,0 +1,34 @@
+scn SynthHopperScript
+
+ref Host
+int bLootGiven
+int bLeftHandled
+int bRightHandled
+
+Begin OnHit
+	Set Host to GetSelf
+
+	If Host.IsLimbGone 3 == 1 && bLeftHandled == 0
+		If Host.GetItemCount SynthClaw >= 1
+			Host.RemoveItem SynthClaw 1
+			Set bLeftHandled to 1
+		EndIf
+	EndIf
+
+	If Host.IsLimbGone 5 == 1 && bRightHandled == 0
+		If Host.GetItemCount SynthClaw >= 1
+			Host.RemoveItem SynthClaw 1
+			Set bRightHandled to 1
+		EndIf
+	EndIf
+
+	If Host.GetAV Health <= 0 && bLootGiven == 0
+		If Host.IsLimbGone 5 == 0
+			AddItem SynthClaw 1
+		EndIf
+		If Host.IsLimbGone 3 == 0
+			AddItem SynthClaw 1
+		EndIf
+		Set bLootGiven to 1
+	EndIf
+End

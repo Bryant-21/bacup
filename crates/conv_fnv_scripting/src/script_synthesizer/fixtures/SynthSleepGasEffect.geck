@@ -1,0 +1,8 @@
+scn SynthSleepGasEffect
+
+ref victim
+
+Begin ScriptEffectStart
+	Set victim to GetSelf
+	victim.DamageAV Fatigue 7500
+End

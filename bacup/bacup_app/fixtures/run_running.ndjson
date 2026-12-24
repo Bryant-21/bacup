@@ -1,0 +1,10 @@
+# Tales run, mid-way: Convert NIFs running.
+{"type":"status","message":"Starting conversion"}
+{"type":"phase_start","data":{"phase":0,"phase_name":"Prepare Conversion","total_items":4,"completed_items":0,"current_item":"Verifying game installations","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"phase_complete","data":{"phase":0,"phase_name":"Prepare Conversion","total_items":4,"completed_items":4,"current_item":"","status":"completed","error":null,"elapsed_seconds":3.2}}
+{"type":"phase_start","data":{"phase":2,"phase_name":"Translate Records","total_items":120,"completed_items":0,"current_item":"","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"log","level":"INFO","message":"Translating WEAP records"}
+{"type":"log","level":"WARN","message":"Skipped 2 records with missing masters"}
+{"type":"phase_complete","data":{"phase":2,"phase_name":"Translate Records","total_items":120,"completed_items":120,"current_item":"","status":"completed","error":null,"elapsed_seconds":12.5}}
+{"type":"phase_start","data":{"phase":3,"phase_name":"Convert NIFs","total_items":2000,"completed_items":0,"current_item":"","status":"running","error":null,"elapsed_seconds":null}}
+{"type":"item_progress","data":{"phase":3,"phase_name":"Convert NIFs","total_items":2000,"completed_items":640,"current_item":"meshes\\landscape\\rocks\\rock_01.nif","status":"running","error":null,"elapsed_seconds":null}}

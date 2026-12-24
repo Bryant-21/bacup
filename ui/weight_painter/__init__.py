@@ -1,1 +1,0 @@
-from .weight_painter_app import WeightPainterApp

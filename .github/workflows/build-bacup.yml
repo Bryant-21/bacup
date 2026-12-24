@@ -8,25 +8,30 @@ jobs:
   test:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: astral-sh/setup-uv@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # dear-imgui-rs `freetype` finds FreeType through vcpkg; the static triplet matches +crt-static.
+      - name: Cache vcpkg FreeType
+        uses: actions/cache@v4
         with:
-          workspaces: |
-            py_creation_lib -> py_creation_lib/target
-            bacup/py_bacup_lib -> bacup/py_bacup_lib/target
-      - run: uv sync
-      # known deadlock under investigation; runs in the private repo only
-      - run: uv run pytest --deselect app/tests/test_esp_roundtrip_parity.py
+          path: C:/vcpkg/installed
+          key: vcpkg-freetype-x64-windows-static-v1
+      - name: Install FreeType
+        shell: pwsh
+        run: |
+          vcpkg install "freetype[core]:x64-windows-static"
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build
+        run: cargo build --locked --workspace --all-targets
+      # renderer needs a GPU adapter, which windows-latest runners lack. Tests that need game files or
+      # recorded goldens skip: MK_PARITY_DIR and *_EXTRACTED_DIR are never set here.
+      - name: Test
+        run: cargo test --locked --workspace --exclude renderer --no-fail-fast
   gate:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
@@ -51,33 +56,38 @@ jobs:
     needs: gate
     if: needs.gate.outputs.should_release == 'true'
     runs-on: windows-latest
+    timeout-minutes: 120
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: astral-sh/setup-uv@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # dear-imgui-rs `freetype` finds FreeType through vcpkg; the static triplet matches +crt-static.
+      - name: Cache vcpkg FreeType
+        uses: actions/cache@v4
         with:
-          workspaces: |
-            py_creation_lib -> py_creation_lib/target
-            bacup/py_bacup_lib -> bacup/py_bacup_lib/target
-      - run: uv sync
-      - name: Build BACUP exe
+          path: C:/vcpkg/installed
+          key: vcpkg-freetype-x64-windows-static-v1
+      - name: Install FreeType
         shell: pwsh
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File bacup/build_bacup.ps1
+        run: |
+          vcpkg install "freetype[core]:x64-windows-static"
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build and stage BACUP.exe + bacup-regen.exe
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File devtools/ship/ship_bacup.ps1 -Build -NoMods -Regen -Out dist/BACUP
+      - name: Check release layout
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File devtools/ship/check_bacup_layout.ps1 -Dir dist/BACUP -Public -NoRun
       - name: Zip
         shell: pwsh
         run: |
-          if (-not (Test-Path dist/BACUP.exe)) { throw "dist/BACUP.exe not found (onefile build output)" }
-          Compress-Archive -Path dist/BACUP.exe, dist/mods -DestinationPath "BACUP-${{ needs.gate.outputs.version }}-win64.zip"
+          Copy-Item LICENSE dist/BACUP/
+          Compress-Archive -Path dist/BACUP -DestinationPath "BACUP-${{ needs.gate.outputs.version }}-win64.zip"
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ needs.gate.outputs.version }}" --target ${{ github.sha }} "BACUP-${{ needs.gate.outputs.version }}-win64.zip" --title "v${{ needs.gate.outputs.version }}" --generate-notes
+        run: gh release create "v${{ needs.gate.outputs.version }}" --target ${{ github.sha }} "BACUP-${{ needs.gate.outputs.version }}-win64.zip" --title "v${{ needs.gate.outputs.version }}" --generate-notes ${{ contains(needs.gate.outputs.version, '-') && '--prerelease' || '' }}

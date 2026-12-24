@@ -1,0 +1,13 @@
+scn SynthStrongboxScript
+
+short opened
+
+Begin OnOpen
+	If opened == 0
+		RemoveNote SynthStrongboxNote
+		Set SynthStoryline.OpenedBox to 1
+		Set opened to 1
+		SynthTerminalAREF.Disable
+		SynthTerminalBREF.Enable
+	EndIf
+End

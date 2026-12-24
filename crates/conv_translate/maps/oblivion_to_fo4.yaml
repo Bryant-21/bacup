@@ -1,0 +1,59 @@
+# SKIL become generated AVIFs (oblivion/progression.rs); birthsigns live in the progression catalog.
+# IDLE, ANIO: only the creature plan's admitted idles and the anim objects its human ones hold pass (rebuilt to FO4
+# shape by lower_admitted_idle).
+# EYES/HAIR: FO4 has no such records (eyes and hair are RACE/NPC_ head parts), and nothing converted names them:
+# NPC_ keeps only EDID/FULL/CNTO/SPLO on FO4's HumanRace (actors.rs) and source RACEs are not converted.
+skip_records: [SKIL, BSGN, IDLE, ANIO, EYES, HAIR]
+
+IDLE:
+  fields:
+    EDID: EDID
+    CTDA: CTDA
+    CTDT: CTDA
+    DNAM: DNAM
+    ENAM: ENAM
+    ANAM: ANAM
+    DATA: DATA
+
+record_routes:
+  compatible: [TES4, GLOB]
+  target_projection: [REGN, CLMT, ANIO]
+  pair_hook: [WTHR, WATR, WRLD, CELL, LAND, REFR, STAT, TREE, DOOR, ACTI, CONT, FURN, LIGH, MISC, KEYM, BOOK, FLOR, SOUN, SNDR, WEAP, AMMO, ARMO, CLOT, NPC_, ACHR, CREA, ACRE, FACT, CSTY, PACK, LVLC, LVLN, LVLI, SPEL, ENCH, ALCH, INGR, SGST, SLGM, APPA, LVSP, CLAS, LTEX, GRAS, EFSH]
+  blocked: [PGRD, NAVM, NAVI]
+
+SCPT:
+  delegate: fnv_legacy_scripting
+
+CLOT:
+  target_record_type: ARMO
+
+# Soul gems, apparatus and sigil stones: their data is in the Imperial City magic catalog.
+SGST:
+  target_record_type: MISC
+
+SLGM:
+  target_record_type: MISC
+
+APPA:
+  target_record_type: MISC
+
+QUST:
+  delegate: fnv_legacy_scripting
+
+DIAL:
+  delegate: fnv_legacy_scripting
+
+INFO:
+  delegate: fnv_legacy_scripting
+
+STAT:
+  drop: [MODB, MODT]
+
+TREE:
+  drop: [MODB, MODT, ICON, SNAM, CNAM, BNAM]
+
+LAND:
+  drop: [VTEX]
+
+WRLD:
+  drop: [OFST]

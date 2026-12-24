@@ -1,0 +1,12 @@
+# Copied into every regen crate by apply.sh (edit this one). A regen can run with the source game's archives
+# mounted at its extracted-tree path (--source-archives), where only source_vfs sees the files.
+disallowed-methods = [
+    { path = "std::fs::read", reason = "use source_vfs::read: the path may be an archived source file" },
+    { path = "std::fs::read_to_string", reason = "use source_vfs::read_to_string: the path may be an archived source file" },
+    { path = "std::fs::copy", reason = "use source_vfs::copy: the source may be an archived file" },
+    { path = "std::fs::File::open", reason = "use source_vfs::open (or source_vfs::materialize before a memory map)" },
+    { path = "std::path::Path::exists", reason = "use source_vfs::exists: archived source files have no real path" },
+    { path = "std::path::Path::try_exists", reason = "use source_vfs::exists: archived source files have no real path" },
+    { path = "std::path::Path::is_file", reason = "use source_vfs::is_file: archived source files have no real path" },
+    { path = "std::path::Path::is_dir", reason = "use source_vfs::is_dir: archived source folders have no real path" },
+]

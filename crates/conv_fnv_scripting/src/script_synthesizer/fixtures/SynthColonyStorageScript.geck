@@ -1,0 +1,15 @@
+scn SynthColonyStorageScript
+
+; Quest storage: only variables, read and written by the creature scripts.
+
+ref rProbe
+int iGateOpened
+int iPlayerRank	; 1 greeted, 2 trusted, 3 reached the gate
+
+int iInfestation	; 1 = beetles cleared
+int iAntCount	; number of dead beetles
+int iPowerSwitches	; 3 = power on
+
+int iTaughtGuns
+int iTaughtRepair
+int iTaughtScience

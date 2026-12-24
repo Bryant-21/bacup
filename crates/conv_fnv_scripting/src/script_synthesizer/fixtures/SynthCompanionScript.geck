@@ -1,0 +1,53 @@
+scn SynthCompanionScript
+
+; Creature quest shape: a broken bot companion with a mourning timer.
+
+int RepairedState	; 0 broken, 1 repaired
+int Following		; 0 idle, 1 follows the player, 2 leads someone away
+int InMourning
+float Timer
+int Button
+int ScreenNumber
+int HatesPlayer
+
+Begin OnActivate
+	If RepairedState == 0
+		If player.GetAV Science >= 50
+			ShowMessage SynthCompanionBrokenMsg
+		Else
+			ShowMessage SynthCompanionNoSkillMsg
+		EndIf
+	ElseIf GetDead
+		Activate
+	ElseIf Following < 2 && HatesPlayer == 0
+		StartConversation player SynthCompanionGreeting
+	ElseIf Following == 2 && HatesPlayer == 0
+		SynthCompanionREF.SayTo player SynthCompanionGreeting
+	EndIf
+End
+
+Begin GameMode
+	Set Button to GetButtonPressed
+	If Button == 0
+		If ScreenNumber == 1
+			SynthCompanionREF.Resurrect 0
+			SynthCompanionREF.MoveTo SynthCompanionMarker
+			Set SynthCompanionREF.RepairedState to 1
+		EndIf
+		Set ScreenNumber to 0
+	ElseIf Button == 1
+		Set ScreenNumber to 1
+		ShowMessage SynthCompanionFixMsg
+	EndIf
+	If InMourning == 0
+		If SynthSiblingREF.GetDead == 1 && GetDistance SynthSiblingREF <= 200
+			Set InMourning to 1
+		EndIf
+	Else
+		Set Timer to Timer + GetSecondsPassed
+		If Timer > 10.0
+			SynthCompanionREF.Say SynthMourningLine
+			Set Timer to 0.0
+		EndIf
+	EndIf
+End

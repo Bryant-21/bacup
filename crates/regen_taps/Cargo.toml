@@ -1,0 +1,18 @@
+[package]
+name = "regen_taps"
+version = "0.1.0"
+edition = "2024"
+description = "Opt-in raw-record stage taps for the regen record track, the tap reader and differ, and the old/new bridge interface."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+blake3 = "1"
+flate2 = "1.1.9"
+memmap2 = "0.9"
+rayon = "1"
+regen_core = { path = "../../creation-lib-rs/crates/regen_core" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -1,0 +1,2 @@
+Int Function LogicalAnd(Int arg1, Int arg2) Native Global
+Int Function LogicalOr(Int arg1, Int arg2) Native Global

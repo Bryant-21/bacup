@@ -1,0 +1,178 @@
+# Tales from Appalachia settings. Edit in game from the pause menu: TALES CONFIG.
+# Booleans are true/false. Key bindings are "<Windows virtual-key code>,0"; "0,0" is unbound.
+# Settings marked "restart" take effect the next time Fallout 4 starts.
+[General]
+# trace|debug|info|warn|error|off (restart)
+sLogLevel = "info"
+
+[LeveledLists]
+# Log every Fallout 76 leveled-list roll (list, subject, passing entries, pick). Diagnosis only (restart).
+bTrace = false
+
+[Debug]
+# Log every quest start and stop with the references its aliases hold. Diagnosis only (restart).
+bQuestTrace = false
+
+[HUD]
+bQuestBanner = true
+bQuestStartBanner = true
+bLocationBanner = true
+
+[Menus]
+# hud|fo76|fo4|fnv|skyrim|starfield. hud uses Fusion HUD's style.
+sStyle = "hud"
+# Fusion HUD's condition bar draws the equipped weapon's own icon instead of none.
+bDynamicWeaponIcons = true
+# Main-menu music/video and loading art come from the BACUP conversion when it has them.
+# random, or a track id such as mus_special_steeldawn_maintheme (the FO76 Music/Special file name).
+sMenuMusic = "mus_maintheme"
+bPhotoLoadingScreens = false
+bFO76LoadingScreens = true
+fMenuMusicVolume = 1.0
+bMuteMenuMusic = false
+iMenuMusicFadeMs = 1500
+
+[Vendors]
+# Applied to new vendor stock on the next refresh. Chances are percentages, 0-100.
+bSpecialtyVendorsOnly = true
+fLegendaryWeaponChance = 8.0
+fLegendaryModChance = 7.5
+fScrapToStashChance = 2.0
+# Game hours Grahm, the travelling merchant, stays at each stop (0.25-72).
+fMerchantStopHours = 1.0
+# Minerva and Grahm on Fusion Map's full-screen map while they are out trading.
+bTravelingVendorsOnMap = false
+
+[Legendary]
+# Enemy and item legendary settings moved to B21_Legendary.toml (MOD SETTINGS > Legendary).
+# Chance (0-100) that a legendary effect replaced or removed at a workbench returns as its item, by star.
+iReturnChance1 = 100
+iReturnChance2 = 25
+iReturnChance3 = 25
+iReturnChance4 = 25
+iReturnChance5 = 25
+
+[LegendaryPerks]
+# Charge one Perk Coin to unequip a legendary perk card. Off makes unequipping free (next menu open).
+bUnequipCost = false
+
+[Scrip]
+# Scrip paid per legendary item, by star (restart).
+iWeapon1 = 5
+iWeapon2 = 15
+iWeapon3 = 40
+iWeapon4 = 52
+iWeapon5 = 58
+iArmor1 = 3
+iArmor2 = 9
+iArmor3 = 24
+iArmor4 = 31
+iArmor5 = 34
+iPowerArmor1 = 10
+iPowerArmor2 = 20
+iPowerArmor3 = 45
+iPowerArmor4 = 57
+iPowerArmor5 = 63
+
+[World]
+# Off stops new Infestations; active sites still finish and restore.
+bInfestations = true
+iMaxInfestations = 2
+fInfestationHours = 12.0
+# Nuke-code officers: if Nuke_Codes will not start or a slot stays empty for this many one-minute checks,
+# Tales starts it and places the officers at random Appalachia edge markers. 0 = at the first check.
+bNukeOfficerFallback = true
+iNukeOfficerFallbackChecks = 3
+# Needs BACUP's player_ghoul.json catalog.
+bPlayableGhoul = true
+# Experimental FO76 VATS without slow motion: tap VATS to lock on, hold for VANS. Guns and bows.
+bRealtimeVATS = false
+# Fallout 76 vertibots while in Appalachia: the launch-card patrol (restarts this many minutes after one ends),
+# hostile vertibot patrols and random government air drops (minutes between chances, chance in %).
+bLaunchCardPatrol = true
+fLaunchCardPatrolMinutes = 10.0
+bVertibotPatrols = true
+fVertibotPatrolMinutes = 20.0
+iVertibotPatrolChance = 50
+bRandomAirDrops = true
+fRandomAirDropMinutes = 45.0
+iRandomAirDropChance = 40
+# Fallout 76 roaming encounters near you in Appalachia (wandering bosses, hordes, swarms): a chance every
+# fRoamingPulseSeconds, one at a time, never indoors, in combat or during a public event.
+bRoamingEncounters = true
+fRoamingPulseSeconds = 600.0
+iRoamingChance = 33
+iRoamingMinLevel = 5
+bRoamingHordes = true
+bRoamingSwarms = true
+bRoamingBosses = true
+fRoamingSpawnDistance = 3000.0
+fRoamingAbandonDistance = 12000.0
+iRoamingSwarmWavesMin = 2
+iRoamingSwarmWavesMax = 4
+
+[Gameplay]
+# Fallout 76 hunger/thirst outside Survival: eating and drinking give buffs, empty needs cost nothing.
+bSustenance = true
+# Fallout 76 diseases outside Survival (food, water, toxic air, traps, beds, Diseased creatures); needs BACUP's Diseases.json.
+bDiseases = true
+# Multiplies every disease chance.
+fDiseaseChanceMult = 1.0
+# Some creatures are Diseased and can infect you when they hit you.
+bDiseasedCreatures = true
+# Messages and sounds when you catch a disease and recover.
+bDiseaseMessages = true
+# "You are suffering from..." reminders every 45 or 90 seconds (the symptoms apply either way).
+bDiseaseSymptomMessages = true
+# Toxic air, dirty water and dirty bed warnings, and the HUD disease icon while at risk.
+bDiseaseRiskWarnings = true
+# Remaining time per disease on the Pip-Boy Effects tab.
+bDiseasePipboyTimers = true
+
+[Raids]
+# Gleaming Depths starts from the Fissure Site marker on the full screen map; solo-scaled.
+bEnabled = true
+# Dying inside a raid encounter returns you to its checkpoint and resets the encounter.
+bWipeRecovery = true
+fXPScale = 0.25
+fGuardianHealthMult = 0.25
+fGuardianShieldDamageMult = 1.0
+fCircuitHealthMult = 0.35
+fDrillHealthMult = 1.0
+fSquadHealthMult = 0.10
+fGeneratorHealthMult = 1.0
+fTerrorHealthMult = 0.10
+bCapStalkerDamage = true
+fStalkerDamageCap = 0.6
+# Drill and Squad Epsilon solo pacing; 0 keeps the Fallout 76 value.
+iDrillFuelNeeded = 8
+iDrillMaxRegular = 6
+iDrillMaxSuicider = 2
+fDrillWaveTime = 20.0
+iSquadMaxEyebots = 2
+fSquadEyebotInterval = 30.0
+
+[Companions]
+# Nearby travelling companions earn XP, level bonuses and stronger shared cards. Progress survives switching off.
+bCompanionProgression = false
+# Share of player XP earned by each eligible companion: 0-100 percent. 50 = half; 0 pauses XP.
+iCompanionXPPercent = 50
+
+[CompanionCards]
+# The shared perk card a companion lends: ObjectID:Plugin of the companion's NPC = a card name, a card FormKey
+# (25A6B0:SeventySix.esm), none, or random. Lines here override the built-in table and are read when a save
+# loads; bad lines are logged.
+"079249:Fallout4.esm" = "Chem Fiend"
+
+[Controls]
+# Tales keys are set on Fusion's Keybindings page (and Tales' Controls page) and saved in FusionUI.toml. The old
+# sWaterKey, sPhotoModeKey, sEmoteKey and iEmoteGamepad move there on the first start of 3.0.0.
+# Optional engine user events (e.g. a mapped gameplay action) that open Photo Mode / the emote wheel.
+sPhotoModeEvent = ""
+sEmoteEvent = ""
+
+[PhotoMode]
+bEnabled = true
+bFreezeTime = true
+# Blank uses Fallout 4's screenshot folder; relative paths start there.
+sPhotoDirectory = ""

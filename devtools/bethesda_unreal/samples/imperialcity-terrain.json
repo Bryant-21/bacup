@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "source_game": "oblivionremastered",
+  "target_plugin": "B21_ImperialCity.esm",
+  "materials": [],
+  "meshes": [],
+  "terrain": [
+    {
+      "worldspace": "Tamriel",
+      "packages": ["/Game/Maps/World/L_Tamriel/_Generated_/4RH2MMLVWRCPC19CRT2D1Q0TL"],
+      "cells": [[14, -4]],
+      "unreal_to_target": [
+        [0.6999125109361329, 0, 0, 0],
+        [0, -0.6999125109361329, 0, 0],
+        [0, 0, 0.6999125109361329, 0]
+      ]
+    }
+  ]
+}

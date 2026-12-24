@@ -1,0 +1,22 @@
+scn SynthBladeScript
+
+; Grants a spell while the blade is wielded; selling it takes the spell back.
+
+short granted
+
+Begin OnSell Player
+	Player.RemoveSpell SynthBladeSpell
+	Set granted to 0
+End
+
+Begin GameMode
+	If Player.GetEquipped SynthBladeWeap == 1
+		If granted == 0
+			Player.AddSpell SynthBladeSpell
+			Set granted to 1
+		EndIf
+	ElseIf granted == 1
+		Player.RemoveSpell SynthBladeSpell
+		Set granted to 0
+	EndIf
+End

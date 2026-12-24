@@ -1,0 +1,32 @@
+scn SynthRollerAuraScript
+
+short bDead
+float fPulseClock
+ref rRoller
+
+Begin OnHit
+	Set rRoller to this
+	Kill rRoller 0
+	rRoller.Disable
+End
+
+Begin OnStartCombat
+	Set rRoller to this
+	Kill rRoller 0
+	rRoller.Disable
+End
+
+Begin OnDeath
+	Set bDead to 1
+	Disable
+End
+
+Begin GameMode
+	If bDead == 0
+		Set fPulseClock to fPulseClock + GetSecondsPassed
+		If fPulseClock >= 2.5
+			PlaceAtMe SynthBurst
+			Set fPulseClock to 0
+		EndIf
+	EndIf
+End

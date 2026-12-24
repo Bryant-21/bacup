@@ -1,0 +1,26 @@
+scn SynthLiftDoorScript
+
+short bOnce
+
+Begin OnActivate
+	If (IsActionRef SynthGuestREF) && (Player.GetInCell 2eSynthSuite)
+		Set SynthLiftQuest.bLiftLocked to 1
+		Set SynthAmbushREF.bRunTimer to 1
+		Set SynthAmbushREF.fTimer to 5
+		Set bOnce to 1
+		Activate
+	ElseIf (SynthLiftQuest.bLiftLocked == 0)
+		If (IsActionRef Player)
+			DisablePlayerControls
+			EnablePlayerControls
+		EndIf
+		Activate
+		If GetObjectiveDisplayed SynthLiftQuest 30
+			SetObjectiveCompleted SynthLiftQuest 30 1
+			SetObjectiveDisplayed SynthLiftQuest 40 1
+		EndIf
+		Set SynthLiftQuest.bIntercomTaunt to 1
+	Else
+		ShowMessage SynthLiftLockedMsg
+	EndIf
+End

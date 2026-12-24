@@ -1,0 +1,1373 @@
+{
+ "sign": {
+  "energy_kj": 4,
+  "blast": 40,
+  "gunfire": 60,
+  "melee": 35,
+  "mass": [
+   8,
+   40
+  ],
+  "density": 400,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "1A8552:Fallout4.esm"
+ },
+ "sign_plate": {
+  "energy_kj": 1.5,
+  "blast": 30,
+  "gunfire": 40,
+  "melee": 25,
+  "mass": [
+   3,
+   25
+  ],
+  "density": 300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": true,
+  "material": "metal",
+  "sound": "1A8552:Fallout4.esm"
+ },
+ "sign_pole": {
+  "energy_kj": 10,
+  "blast": 60,
+  "gunfire": 480,
+  "melee": 290,
+  "mass": [
+   10,
+   45
+  ],
+  "density": 150,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "1A8552:Fallout4.esm"
+ },
+ "sign_pole_large": {
+  "energy_kj": 40,
+  "blast": 120,
+  "gunfire": 960,
+  "melee": 575,
+  "mass": [
+   250,
+   700
+  ],
+  "density": 250,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "000F04:B21_DestructibleWorld.esp",
+  "topples": true,
+  "lands": [
+   "000F04:B21_DestructibleWorld.esp",
+   "000F03:B21_DestructibleWorld.esp"
+  ]
+ },
+ "billboard": {
+  "energy_kj": 25,
+  "blast": 100,
+  "gunfire": 800,
+  "melee": 480,
+  "mass": [
+   40,
+   200
+  ],
+  "density": 120,
+  "pieces": "parts",
+  "max_pieces": 4,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "fence_chainlink": {
+  "energy_kj": 8,
+  "blast": 60,
+  "gunfire": 480,
+  "melee": 290,
+  "mass": [
+   6,
+   35
+  ],
+  "density": 40,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "fence_chainlink_post": {
+  "energy_kj": 10,
+  "blast": 70,
+  "gunfire": 560,
+  "melee": 335,
+  "mass": [
+   4,
+   20
+  ],
+  "density": 120,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "1A8552:Fallout4.esm"
+ },
+ "fence_picket": {
+  "energy_kj": 1,
+  "blast": 20,
+  "gunfire": 60,
+  "melee": 20,
+  "mass": [
+   0.5,
+   4
+  ],
+  "density": 500,
+  "pieces": "parts",
+  "max_pieces": 8,
+  "attach": false,
+  "material": "wood",
+  "sound": "0F8C86:Fallout4.esm"
+ },
+ "fence_wood": {
+  "energy_kj": 2.5,
+  "blast": 25,
+  "gunfire": 120,
+  "melee": 40,
+  "mass": [
+   1,
+   8
+  ],
+  "density": 500,
+  "pieces": "parts",
+  "max_pieces": 8,
+  "attach": false,
+  "material": "wood",
+  "sound": "0F8C86:Fallout4.esm"
+ },
+ "fence_iron": {
+  "energy_kj": 12,
+  "blast": 90,
+  "gunfire": 720,
+  "melee": 430,
+  "mass": [
+   8,
+   40
+  ],
+  "density": 300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "fence_iron_post": {
+  "energy_kj": 15,
+  "blast": 100,
+  "gunfire": 800,
+  "melee": 480,
+  "mass": [
+   8,
+   30
+  ],
+  "density": 300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "fence_industrial": {
+  "energy_kj": 15,
+  "blast": 110,
+  "gunfire": 880,
+  "melee": 530,
+  "mass": [
+   20,
+   80
+  ],
+  "density": 60,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "stanchion_post": {
+  "energy_kj": 8,
+  "blast": 50,
+  "gunfire": 400,
+  "melee": 240,
+  "mass": [
+   4,
+   15
+  ],
+  "density": 300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "1A8552:Fallout4.esm"
+ },
+ "stanchion_bar": {
+  "energy_kj": 1,
+  "blast": 30,
+  "gunfire": 240,
+  "melee": 145,
+  "mass": [
+   2,
+   8
+  ],
+  "density": 200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": true,
+  "material": "metal",
+  "sound": "1A8552:Fallout4.esm"
+ },
+ "guardrail": {
+  "energy_kj": 35,
+  "blast": 140,
+  "gunfire": 1120,
+  "melee": 670,
+  "mass": [
+   30,
+   120
+  ],
+  "density": 120,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "mailbox": {
+  "energy_kj": 3,
+  "blast": 40,
+  "gunfire": 320,
+  "melee": 190,
+  "mass": [
+   3,
+   12
+  ],
+  "density": 300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "streetlamp": {
+  "energy_kj": 40,
+  "blast": 90,
+  "gunfire": 720,
+  "melee": 430,
+  "mass": [
+   150,
+   400
+  ],
+  "density": 300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "000F04:B21_DestructibleWorld.esp",
+  "topples": true,
+  "lands": [
+   "000F04:B21_DestructibleWorld.esp",
+   "000F03:B21_DestructibleWorld.esp"
+  ]
+ },
+ "lamppost_small": {
+  "energy_kj": 25,
+  "blast": 70,
+  "gunfire": 560,
+  "melee": 335,
+  "mass": [
+   60,
+   200
+  ],
+  "density": 300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "000F04:B21_DestructibleWorld.esp",
+  "topples": true,
+  "lands": [
+   "000F04:B21_DestructibleWorld.esp"
+  ]
+ },
+ "lamp_arm": {
+  "energy_kj": 8,
+  "blast": 50,
+  "gunfire": 400,
+  "melee": 240,
+  "mass": [
+   8,
+   40
+  ],
+  "density": 150,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": true,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "lamp_base": {
+  "energy_kj": 50,
+  "blast": 140,
+  "gunfire": 1120,
+  "melee": 670,
+  "mass": [
+   100,
+   300
+  ],
+  "density": 1500,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "traffic_pole": {
+  "energy_kj": 60,
+  "blast": 110,
+  "gunfire": 880,
+  "melee": 530,
+  "mass": [
+   150,
+   400
+  ],
+  "density": 250,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "000F04:B21_DestructibleWorld.esp",
+  "topples": true,
+  "lands": [
+   "000F04:B21_DestructibleWorld.esp",
+   "000F03:B21_DestructibleWorld.esp"
+  ]
+ },
+ "traffic_arm": {
+  "energy_kj": 10,
+  "blast": 60,
+  "gunfire": 480,
+  "melee": 290,
+  "mass": [
+   10,
+   50
+  ],
+  "density": 120,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": true,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "traffic_signal": {
+  "energy_kj": 6,
+  "blast": 50,
+  "gunfire": 400,
+  "melee": 240,
+  "mass": [
+   8,
+   35
+  ],
+  "density": 150,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": true,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "utility_box": {
+  "energy_kj": 6,
+  "blast": 60,
+  "gunfire": 480,
+  "melee": 290,
+  "mass": [
+   5,
+   25
+  ],
+  "density": 250,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": true,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "parking_meter": {
+  "energy_kj": 8,
+  "blast": 60,
+  "gunfire": 480,
+  "melee": 290,
+  "mass": [
+   8,
+   25
+  ],
+  "density": 300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "bollard": {
+  "energy_kj": 40,
+  "blast": 160,
+  "gunfire": 1280,
+  "melee": 770,
+  "mass": [
+   60,
+   200
+  ],
+  "density": 1200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "hydrant": {
+  "energy_kj": 30,
+  "blast": 160,
+  "gunfire": 1280,
+  "melee": 770,
+  "mass": [
+   60,
+   130
+  ],
+  "density": 5000,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "jersey_barrier": {
+  "energy_kj": 70,
+  "blast": 200,
+  "gunfire": 2400,
+  "melee": 1200,
+  "mass": [
+   300,
+   900
+  ],
+  "density": 2200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "stone",
+  "sound": "248702:Fallout4.esm"
+ },
+ "barrier_light": {
+  "energy_kj": 6,
+  "blast": 40,
+  "gunfire": 50,
+  "melee": 30,
+  "mass": [
+   4,
+   20
+  ],
+  "density": 200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "sandbag_single": {
+  "energy_kj": 3,
+  "blast": 50,
+  "gunfire": 150,
+  "melee": 90,
+  "mass": [
+   8,
+   20
+  ],
+  "density": 1400,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "cloth",
+  "sound": "0480FB:Fallout4.esm"
+ },
+ "sandbags": {
+  "energy_kj": 25,
+  "blast": 60,
+  "gunfire": 500,
+  "melee": 300,
+  "mass": [
+   8,
+   22
+  ],
+  "density": 1400,
+  "pieces": "bags",
+  "max_pieces": 16,
+  "attach": false,
+  "material": "cloth",
+  "sound": "0480FB:Fallout4.esm"
+ },
+ "utility_pole": {
+  "energy_kj": 20,
+  "blast": 250,
+  "gunfire": 1000,
+  "melee": 350,
+  "mass": [
+   600,
+   1400
+  ],
+  "density": 800,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "wood",
+  "sound": "000F01:B21_DestructibleWorld.esp",
+  "topples": true,
+  "lands": [
+   "000F02:B21_DestructibleWorld.esp",
+   "000F03:B21_DestructibleWorld.esp"
+  ]
+ },
+ "wood_pole": {
+  "energy_kj": 15,
+  "blast": 200,
+  "gunfire": 800,
+  "melee": 280,
+  "mass": [
+   150,
+   500
+  ],
+  "density": 800,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "wood",
+  "sound": "000F01:B21_DestructibleWorld.esp",
+  "topples": true,
+  "lands": [
+   "000F02:B21_DestructibleWorld.esp"
+  ]
+ },
+ "wood_post": {
+  "energy_kj": 5,
+  "blast": 80,
+  "gunfire": 100,
+  "melee": 35,
+  "mass": [
+   5,
+   30
+  ],
+  "density": 500,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "wood",
+  "sound": "03F3E5:Fallout4.esm"
+ },
+ "flagpole": {
+  "energy_kj": 20,
+  "blast": 70,
+  "gunfire": 560,
+  "melee": 335,
+  "mass": [
+   20,
+   90
+  ],
+  "density": 250,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "000F04:B21_DestructibleWorld.esp",
+  "topples": true,
+  "lands": [
+   "000F04:B21_DestructibleWorld.esp"
+  ]
+ },
+ "pole_small": {
+  "energy_kj": 8,
+  "blast": 60,
+  "gunfire": 480,
+  "melee": 290,
+  "mass": [
+   6,
+   30
+  ],
+  "density": 200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "bench": {
+  "energy_kj": 10,
+  "blast": 80,
+  "gunfire": 320,
+  "melee": 110,
+  "mass": [
+   10,
+   40
+  ],
+  "density": 500,
+  "pieces": "parts",
+  "max_pieces": 5,
+  "attach": false,
+  "material": "wood",
+  "sound": "03F3E5:Fallout4.esm"
+ },
+ "bench_stone": {
+  "energy_kj": 60,
+  "blast": 170,
+  "gunfire": 2040,
+  "melee": 1020,
+  "mass": [
+   150,
+   400
+  ],
+  "density": 2300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "stone",
+  "sound": "03EA95:Fallout4.esm"
+ },
+ "bus_stop": {
+  "energy_kj": 30,
+  "blast": 110,
+  "gunfire": 880,
+  "melee": 530,
+  "mass": [
+   40,
+   200
+  ],
+  "density": 200,
+  "pieces": "parts",
+  "max_pieces": 6,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "phonebooth": {
+  "energy_kj": 35,
+  "blast": 100,
+  "gunfire": 800,
+  "melee": 480,
+  "mass": [
+   50,
+   150
+  ],
+  "density": 250,
+  "pieces": "parts",
+  "max_pieces": 4,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "dumpster": {
+  "energy_kj": 30,
+  "blast": 120,
+  "gunfire": 960,
+  "melee": 575,
+  "mass": [
+   80,
+   250
+  ],
+  "density": 120,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "1A8550:Fallout4.esm"
+ },
+ "trashcan": {
+  "energy_kj": 6,
+  "blast": 50,
+  "gunfire": 400,
+  "melee": 240,
+  "mass": [
+   5,
+   18
+  ],
+  "density": 150,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "1D2777:Fallout4.esm"
+ },
+ "gravestone": {
+  "energy_kj": 20,
+  "blast": 140,
+  "gunfire": 1680,
+  "melee": 840,
+  "mass": [
+   100,
+   350
+  ],
+  "density": 2400,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "stone",
+  "sound": "03EA95:Fallout4.esm"
+ },
+ "picnic_table": {
+  "energy_kj": 10,
+  "blast": 70,
+  "gunfire": 250,
+  "melee": 90,
+  "mass": [
+   20,
+   60
+  ],
+  "density": 500,
+  "pieces": "parts",
+  "max_pieces": 6,
+  "attach": false,
+  "material": "wood",
+  "sound": "03F3E5:Fallout4.esm"
+ },
+ "playground": {
+  "energy_kj": 25,
+  "blast": 90,
+  "gunfire": 720,
+  "melee": 430,
+  "mass": [
+   20,
+   100
+  ],
+  "density": 100,
+  "pieces": "parts",
+  "max_pieces": 6,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "patio": {
+  "energy_kj": 5,
+  "blast": 40,
+  "gunfire": 320,
+  "melee": 190,
+  "mass": [
+   3,
+   15
+  ],
+  "density": 120,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "grill": {
+  "energy_kj": 8,
+  "blast": 60,
+  "gunfire": 480,
+  "melee": 290,
+  "mass": [
+   10,
+   30
+  ],
+  "density": 200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "hoop": {
+  "energy_kj": 30,
+  "blast": 90,
+  "gunfire": 720,
+  "melee": 430,
+  "mass": [
+   30,
+   120
+  ],
+  "density": 100,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "doghouse": {
+  "energy_kj": 8,
+  "blast": 50,
+  "gunfire": 150,
+  "melee": 50,
+  "mass": [
+   10,
+   40
+  ],
+  "density": 500,
+  "pieces": "parts",
+  "max_pieces": 6,
+  "attach": false,
+  "material": "wood",
+  "sound": "03F3E5:Fallout4.esm"
+ },
+ "barricade_wood": {
+  "energy_kj": 20,
+  "blast": 80,
+  "gunfire": 250,
+  "melee": 90,
+  "mass": [
+   20,
+   80
+  ],
+  "density": 400,
+  "pieces": "parts",
+  "max_pieces": 8,
+  "attach": false,
+  "material": "wood",
+  "sound": "0F8C86:Fallout4.esm"
+ },
+ "barricade_arm": {
+  "energy_kj": 10,
+  "blast": 60,
+  "gunfire": 80,
+  "melee": 50,
+  "mass": [
+   10,
+   40
+  ],
+  "density": 200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "junk_wall": {
+  "energy_kj": 40,
+  "blast": 130,
+  "gunfire": 520,
+  "melee": 180,
+  "mass": [
+   40,
+   200
+  ],
+  "density": 300,
+  "pieces": "parts",
+  "max_pieces": 10,
+  "attach": false,
+  "material": "wood",
+  "sound": "0F8C86:Fallout4.esm"
+ },
+ "railing_wood": {
+  "energy_kj": 3,
+  "blast": 30,
+  "gunfire": 100,
+  "melee": 35,
+  "mass": [
+   2,
+   10
+  ],
+  "density": 500,
+  "pieces": "parts",
+  "max_pieces": 6,
+  "attach": false,
+  "material": "wood",
+  "sound": "0F8C86:Fallout4.esm"
+ },
+ "railing_metal": {
+  "energy_kj": 10,
+  "blast": 70,
+  "gunfire": 560,
+  "melee": 335,
+  "mass": [
+   8,
+   30
+  ],
+  "density": 250,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "pallet": {
+  "energy_kj": 3,
+  "blast": 30,
+  "gunfire": 100,
+  "melee": 35,
+  "mass": [
+   8,
+   25
+  ],
+  "density": 450,
+  "pieces": "parts",
+  "max_pieces": 5,
+  "attach": false,
+  "material": "wood",
+  "sound": "0F8C86:Fallout4.esm"
+ },
+ "crate_wood": {
+  "energy_kj": 6,
+  "blast": 40,
+  "gunfire": 120,
+  "melee": 40,
+  "mass": [
+   6,
+   30
+  ],
+  "density": 450,
+  "pieces": "parts",
+  "max_pieces": 6,
+  "attach": false,
+  "material": "wood",
+  "sound": "0F8C86:Fallout4.esm"
+ },
+ "crate_large": {
+  "energy_kj": 15,
+  "blast": 90,
+  "gunfire": 250,
+  "melee": 90,
+  "mass": [
+   30,
+   120
+  ],
+  "density": 350,
+  "pieces": "parts",
+  "max_pieces": 8,
+  "attach": false,
+  "material": "wood",
+  "sound": "03F3E5:Fallout4.esm"
+ },
+ "tire_pile": {
+  "energy_kj": 15,
+  "blast": 80,
+  "gunfire": 640,
+  "melee": 510,
+  "mass": [
+   8,
+   25
+  ],
+  "density": 500,
+  "pieces": "parts",
+  "max_pieces": 8,
+  "attach": false,
+  "material": "rubber",
+  "sound": "1D3312:Fallout4.esm"
+ },
+ "construction_light": {
+  "energy_kj": 10,
+  "blast": 60,
+  "gunfire": 80,
+  "melee": 50,
+  "mass": [
+   8,
+   30
+  ],
+  "density": 200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "hedge": {
+  "energy_kj": 6,
+  "blast": 50,
+  "gunfire": 150,
+  "melee": 75,
+  "mass": [
+   5,
+   30
+  ],
+  "density": 80,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "plant",
+  "sound": "03F381:Fallout4.esm",
+  "flattens": true
+ },
+ "vine_hanging": {
+  "energy_kj": 0.3,
+  "blast": 25,
+  "gunfire": 75,
+  "melee": 40,
+  "mass": [
+   0.5,
+   3
+  ],
+  "density": 60,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": true,
+  "material": "plant",
+  "sound": "03F381:Fallout4.esm"
+ },
+ "yard_ornament": {
+  "energy_kj": 3,
+  "blast": 30,
+  "gunfire": 60,
+  "melee": 30,
+  "mass": [
+   1,
+   4
+  ],
+  "density": 300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "plastic",
+  "sound": "1EC1CD:Fallout4.esm"
+ },
+ "loot_box": {
+  "energy_kj": 2,
+  "blast": 40,
+  "gunfire": 120,
+  "melee": 70,
+  "mass": [
+   2,
+   15
+  ],
+  "density": 300,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF5:Fallout4.esm"
+ },
+ "loot_bag": {
+  "energy_kj": 1,
+  "blast": 40,
+  "gunfire": 80,
+  "melee": 50,
+  "mass": [
+   2,
+   10
+  ],
+  "density": 150,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "cloth",
+  "sound": "0480FB:Fallout4.esm"
+ },
+ "loot_trunk": {
+  "energy_kj": 5,
+  "blast": 80,
+  "gunfire": 320,
+  "melee": 110,
+  "mass": [
+   12,
+   40
+  ],
+  "density": 250,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "rewards": true,
+  "attach": false,
+  "material": "wood",
+  "sound": "03F3E5:Fallout4.esm"
+ },
+ "loot_cabinet": {
+  "energy_kj": 10,
+  "blast": 80,
+  "gunfire": 640,
+  "melee": 385,
+  "mass": [
+   25,
+   90
+  ],
+  "density": 180,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "loot_machine": {
+  "energy_kj": 25,
+  "blast": 110,
+  "gunfire": 880,
+  "melee": 530,
+  "mass": [
+   80,
+   200
+  ],
+  "density": 250,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "05CEF9:Fallout4.esm"
+ },
+ "loot_furniture": {
+  "energy_kj": 6,
+  "blast": 60,
+  "gunfire": 250,
+  "melee": 90,
+  "mass": [
+   15,
+   60
+  ],
+  "density": 150,
+  "pieces": "parts",
+  "max_pieces": 7,
+  "attach": false,
+  "material": "wood",
+  "sound": "0F8C86:Fallout4.esm"
+ },
+ "sapling": {
+  "energy_kj": 3,
+  "blast": 60,
+  "gunfire": 40,
+  "melee": 25,
+  "mass": [
+   4,
+   40
+  ],
+  "density": 60,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "plant",
+  "sound": "03F381:Fallout4.esm",
+  "tree": true,
+  "flattens": true
+ },
+ "tree_small": {
+  "energy_kj": 12,
+  "least_mass": 2400,
+  "blast": 250,
+  "gunfire": 300,
+  "melee": 100,
+  "mass": [
+   60,
+   400
+  ],
+  "density": 700,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "wood",
+  "sound": "000F01:B21_DestructibleWorld.esp",
+  "topples": true,
+  "tree": true,
+  "lands": [
+   "000F02:B21_DestructibleWorld.esp"
+  ]
+ },
+ "stump": {
+  "energy_kj": 15,
+  "least_mass": 5500,
+  "blast": 400,
+  "gunfire": 800,
+  "melee": 250,
+  "mass": [
+   60,
+   900
+  ],
+  "density": 700,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "wood",
+  "sound": "000F01:B21_DestructibleWorld.esp",
+  "tree": true
+ },
+ "tree": {
+  "energy_kj": 15,
+  "least_mass": 5500,
+  "blast": 400,
+  "gunfire": 800,
+  "melee": 250,
+  "mass": [
+   300,
+   2500
+  ],
+  "density": 700,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "wood",
+  "sound": "000F01:B21_DestructibleWorld.esp",
+  "topples": true,
+  "tree": true,
+  "lands": [
+   "000F02:B21_DestructibleWorld.esp",
+   "000F03:B21_DestructibleWorld.esp"
+  ]
+ },
+ "tree_large": {
+  "energy_kj": 40,
+  "least_mass": 11000,
+  "blast": 700,
+  "gunfire": 2000,
+  "melee": 600,
+  "mass": [
+   1500,
+   6000
+  ],
+  "density": 700,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "wood",
+  "sound": "000F01:B21_DestructibleWorld.esp",
+  "topples": true,
+  "tree": true,
+  "lands": [
+   "000F02:B21_DestructibleWorld.esp",
+   "000F03:B21_DestructibleWorld.esp"
+  ]
+ },
+ "barrel": {
+  "energy_kj": 8,
+  "blast": 60,
+  "gunfire": 400,
+  "melee": 240,
+  "mass": [
+   15,
+   60
+  ],
+  "density": 200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "1D2777:Fallout4.esm"
+ },
+ "bush": {
+  "energy_kj": 2,
+  "blast": 40,
+  "gunfire": 40,
+  "melee": 25,
+  "mass": [
+   3,
+   25
+  ],
+  "density": 60,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "plant",
+  "sound": "03F381:Fallout4.esm",
+  "flattens": true
+ },
+ "chair": {
+  "energy_kj": 4,
+  "blast": 40,
+  "gunfire": 160,
+  "melee": 60,
+  "mass": [
+   4,
+   15
+  ],
+  "density": 500,
+  "pieces": "parts",
+  "max_pieces": 4,
+  "attach": false,
+  "material": "wood",
+  "sound": "03F3E5:Fallout4.esm"
+ },
+ "hay_bale": {
+  "energy_kj": 4,
+  "blast": 40,
+  "gunfire": 100,
+  "melee": 60,
+  "mass": [
+   15,
+   40
+  ],
+  "density": 150,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "plant",
+  "sound": "03F381:Fallout4.esm"
+ },
+ "cinder_block": {
+  "energy_kj": 2,
+  "blast": 40,
+  "gunfire": 200,
+  "melee": 120,
+  "mass": [
+   8,
+   40
+  ],
+  "density": 1800,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "stone",
+  "sound": "03EA95:Fallout4.esm"
+ },
+ "cart": {
+  "energy_kj": 5,
+  "blast": 50,
+  "gunfire": 300,
+  "melee": 150,
+  "mass": [
+   10,
+   60
+  ],
+  "density": 200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "metal",
+  "sound": "1D2777:Fallout4.esm"
+ },
+ "cone": {
+  "energy_kj": 1,
+  "blast": 20,
+  "gunfire": 30,
+  "melee": 15,
+  "mass": [
+   1,
+   4
+  ],
+  "density": 150,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "plastic",
+  "sound": "1EC1CD:Fallout4.esm"
+ },
+ "concrete_small": {
+  "energy_kj": 25,
+  "blast": 100,
+  "gunfire": 800,
+  "melee": 480,
+  "mass": [
+   40,
+   250
+  ],
+  "density": 2200,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "stone",
+  "sound": "03EA95:Fallout4.esm"
+ },
+ "trough": {
+  "energy_kj": 6,
+  "blast": 50,
+  "gunfire": 200,
+  "melee": 80,
+  "mass": [
+   15,
+   60
+  ],
+  "density": 400,
+  "pieces": "whole",
+  "max_pieces": 1,
+  "attach": false,
+  "material": "wood",
+  "sound": "03F3E5:Fallout4.esm"
+ }
+}

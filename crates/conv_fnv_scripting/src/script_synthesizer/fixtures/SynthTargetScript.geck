@@ -1,0 +1,14 @@
+scn SynthTargetScript
+
+; Counts hits on a practice dummy and moves the tutorial along.
+
+Begin OnHitWith
+	PlayGroup Forward 1
+	If GetQuestRunning SynthRange == 1
+		Set SynthRange.shots to SynthRange.shots + 1
+		SetStage SynthTutorial 62
+		If SynthRange.shots >= 3
+			SetStage SynthRange 55
+		EndIf
+	EndIf
+End

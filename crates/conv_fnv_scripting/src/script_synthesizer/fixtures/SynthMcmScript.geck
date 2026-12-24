@@ -1,0 +1,117 @@
+SCN SynthMcmScript
+; Settings menu for the Synth mod.
+
+ref menuList
+int modIndex
+int option
+int newValue
+int mouseOver
+int debugMode
+
+Begin GameMode
+	If GetGameLoaded || GetGameRestarted
+		If IsModLoaded "The Mod Configuration Menu.esp"
+			Set modIndex to GetModIndex "The Mod Configuration Menu.esp"
+			Set menuList to BuildRef modIndex 2790
+			ListAddForm menuList SynthMenuItem
+		EndIf
+	EndIf
+End
+
+Begin MenuMode 1013
+	If GetMCMFloat 0 0 "_ActiveMod" == GetSelfModIndex
+		Set option to GetMCMFloat 0 0 "_ActiveOption"
+		Set newValue to GetMCMFloat 0 0 "_Value"
+
+		If GetMCMFloat 0 0 "_Reset"
+			SetMCMFloat 0 0 "_Reset" 0
+			SetMCMFloat 1 0 "_columns" 1
+
+			SetMCMFloat 1 1 "_enable" 1
+			SetMCMString 1 1 "_title" "Gameplay | Visuals"
+			SetMCMFloat 1 1 "_type" 0
+
+			SetMCMFloat 1 2 "_enable" 1
+			SetMCMString 1 2 "_title" "Blur"
+			SetMCMFloat 1 2 "_value" SynthBlurSetting
+			SetMCMFloat 1 2 "_type" 5
+
+			SetMCMFloat 1 3 "_enable" 1
+			SetMCMString 1 3 "_title" "Storms"
+			SetMCMFloat 1 3 "_value" SynthStormSetting
+			SetMCMFloat 1 3 "_type" 5
+
+			SetMCMFloat 1 4 "_enable" 1
+			SetMCMString 1 4 "_title" "Extra Crowds"
+			SetMCMFloat 1 4 "_value" SynthCrowds.bMoreCrowds
+			SetMCMFloat 1 4 "_type" 5
+
+			SetMCMFloat 1 5 "_enable" 1
+			SetMCMString 1 5 "_title" "RETIRED OPTION"
+			SetMCMFloat 1 5 "_value" SynthRetiredSetting
+			SetMCMFloat 1 5 "_type" 5
+
+			SetMCMFloat 1 6 "_enable" 1
+			SetMCMString 1 6 "_title" "Mute Harbor Music"
+			SetMCMFloat 1 6 "_value" SynthHarborMute
+			SetMCMFloat 1 6 "_type" 5
+
+			SetMCMFloat 1 7 "_enable" 1
+			SetMCMString 1 7 "_title" "Debug Settings"
+			SetMCMFloat 1 7 "_type" 0
+
+			SetMCMFloat 1 8 "_enable" 1
+			SetMCMString 1 8 "_title" "Debug Mode"
+			SetMCMFloat 1 8 "_value" debugMode
+			SetMCMFloat 1 8 "_type" 5
+		ElseIf GetMCMFloat 0 0 "_Default"
+			SetMCMFloat 0 0 "_Default" 0
+			SetMCMFloat 0 0 "_Reset" 1
+		ElseIf GetMCMFloat 0 0 "_NewValue"
+			SetMCMFloat 0 0 "_NewValue" 0
+			SetMCMFloat 0 0 "_Reset" 1
+			If option == 2
+				Set SynthBlurSetting to newValue
+				Call SynthApplyBlurFUNCTION SynthBlurSetting
+				SetINIFloat "Visuals:Blur" newValue Synth
+			ElseIf option == 3
+				Set SynthStormSetting to newValue
+			ElseIf option == 4
+				Set SynthCrowds.bMoreCrowds to newValue
+			ElseIf option == 5
+				; retired: kept for old saves
+				; Set SynthRetiredSetting to newValue
+			ElseIf option == 6
+				Set SynthHarborMute to newValue
+			ElseIf option == 8
+				Set debugMode to newValue
+				SetIniFloat "Debug:DebugMode" newValue Synth
+				SetDebugMode newValue
+			EndIf
+		EndIf
+
+		If mouseOver != GetUIFloat "StartMenu/MCM/*:1/_optionID"
+			Set mouseOver to GetUIFloat "StartMenu/MCM/*:1/_optionID"
+			If mouseOver
+				SetUIFloat "StartMenu/MCM/*:9/visible" 1
+				If mouseOver == 2
+					SetUIString "StartMenu/MCM/*:9/string" "Turns the blur effect on or off"
+				ElseIf mouseOver == 3
+					SetUIString "StartMenu/MCM/*:9/string" "Turns storms on or off"
+				ElseIf mouseOver == 4
+					SetUIString "StartMenu/MCM/*:9/string" "Adds extra crowds in busy areas. Off by default for speed."
+				ElseIf mouseOver == 5
+					SetUIString "StartMenu/MCM/*:9/string" "RETIRED OPTION"
+				ElseIf mouseOver == 6
+					SetUIString "StartMenu/MCM/*:9/string" "Mutes the harbor music"
+				ElseIf mouseOver == 8
+					SetUIString "StartMenu/MCM/*:9/string" "Prints verbose messages to the console"
+				Else
+					SetUIFloat "StartMenu/MCM/*:9/visible" 0
+				EndIf
+			Else
+				SetUIFloat "StartMenu/MCM/*:9/visible" 0
+			EndIf
+		EndIf
+	EndIf
+End

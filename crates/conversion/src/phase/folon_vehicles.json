@@ -1,0 +1,5108 @@
+{
+  "Micro": {
+    "_source": "Folon_VehiclesMicro_CLEAN (31C2D0), the clean Wessex Micro; nose on -X. Right-hand drive: its own steering wheel (one 1290-triangle piece with its column, as London's other small cars') is on the right. Its four tyres are whole and round (radius 22.7), its headlamps' reflectors glow",
+    "source": "meshes/dlclondon/vehicles/folmicro_clean.nif",
+    "output": "meshes/B21_Vehicles/London/Micro01.nif",
+    "yaw": -90,
+    "hull": [
+      "BodyEXTA.002:0",
+      "BodyEXTB.002:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 22.55,
+    "wheels": {
+      "WheelFL": [
+        -61.45,
+        110.44,
+        22.55
+      ],
+      "WheelFR": [
+        61.45,
+        110.44,
+        22.55
+      ],
+      "WheelRL": [
+        -61.45,
+        -86.81,
+        22.55
+      ],
+      "WheelRR": [
+        61.45,
+        -86.81,
+        22.55
+      ]
+    },
+    "wheel_radius": 22.7,
+    "wheel_width": 14.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          28.45,
+          41.96,
+          79.54
+        ],
+        "boxes": [
+          [
+            10,
+            46,
+            29,
+            58,
+            65,
+            94
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 9.5,
+      "facing": 0.4,
+      "at": [
+        [
+          -48.84,
+          152.5,
+          57.56
+        ],
+        [
+          48.84,
+          152.5,
+          57.56
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Micro01.nif",
+      "source": "meshes/dlclondon/vehicles/folmicro_hulk.nif"
+    }
+  },
+  "MicroVan": {
+    "source": "meshes/dlclondon/vehicles/folmicrovan_clean.nif",
+    "output": "meshes/B21_Vehicles/London/MicroVan01.nif",
+    "yaw": -90,
+    "hull": [
+      "MicroVanA_complete:0",
+      "MicroVanB_complete:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 22.33,
+    "wheels": {
+      "WheelFL": [
+        -61.45,
+        110.44,
+        22.33
+      ],
+      "WheelFR": [
+        61.45,
+        110.44,
+        22.33
+      ],
+      "WheelRL": [
+        -61.45,
+        -97.56,
+        22.33
+      ],
+      "WheelRR": [
+        61.45,
+        -97.56,
+        22.33
+      ]
+    },
+    "wheel_radius": 22.7,
+    "wheel_width": 14.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          28.45,
+          41.96,
+          79.09
+        ],
+        "boxes": [
+          [
+            10,
+            46,
+            29,
+            58,
+            65,
+            94
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 9.5,
+      "facing": 0.4,
+      "at": [
+        [
+          -48.84,
+          152.5,
+          57.56
+        ],
+        [
+          48.84,
+          152.5,
+          57.56
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/MicroVan01.nif",
+      "source": "meshes/dlclondon/vehicles/folmicrovan_hulk.nif"
+    }
+  },
+  "Ambassador": {
+    "source": "meshes/dlclondon/vehicles/folambassador_clean.nif",
+    "output": "meshes/B21_Vehicles/London/Ambassador01.nif",
+    "yaw": -90,
+    "hull": [
+      "AmbassadorCompleteA:0",
+      "AmbassadorCompleteB:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 31.79,
+    "wheels": {
+      "WheelFL": [
+        -61.61,
+        145.19,
+        31.79
+      ],
+      "WheelFR": [
+        61.61,
+        145.19,
+        31.79
+      ],
+      "WheelRL": [
+        -63.47,
+        -118.06,
+        31.79
+      ],
+      "WheelRR": [
+        63.47,
+        -118.06,
+        31.79
+      ]
+    },
+    "wheel_radius": 32.05,
+    "wheel_width": 18.1,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          32.23,
+          30.04,
+          83.56
+        ],
+        "boxes": [
+          [
+            15,
+            49.5,
+            25,
+            38.5,
+            66,
+            100.5
+          ],
+          [
+            30.5,
+            34,
+            79,
+            81,
+            70,
+            74
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 8.0,
+      "depth": 4.5,
+      "facing": 0.4,
+      "at": [
+        [
+          -34.0,
+          197.4,
+          68.45
+        ],
+        [
+          34.0,
+          197.4,
+          68.45
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Ambassador01.nif",
+      "source": "meshes/dlclondon/vehicles/folambassador_hulk.nif"
+    }
+  },
+  "Barracuda": {
+    "source": "meshes/dlclondon/vehicles/folbarracuda_clean.nif",
+    "output": "meshes/B21_Vehicles/London/Barracuda01.nif",
+    "yaw": -90,
+    "hull": [
+      "FOLBarBodyEXTA_complete:0",
+      "FOLBarBodyEXTB_complete:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 31.37,
+    "wheels": {
+      "WheelFL": [
+        -74.75,
+        124.78,
+        31.37
+      ],
+      "WheelFR": [
+        74.75,
+        124.78,
+        31.37
+      ],
+      "WheelRL": [
+        -82.47,
+        -124.31,
+        31.37
+      ],
+      "WheelRR": [
+        82.47,
+        -124.31,
+        31.37
+      ]
+    },
+    "wheel_radius": 32.45,
+    "wheel_width": 18.3,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          0.0,
+          47.57,
+          67.98
+        ],
+        "boxes": [
+          [
+            -17.5,
+            17.5,
+            40,
+            66.5,
+            52,
+            84
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 6.0,
+      "depth": 4.5,
+      "facing": 0.4,
+      "at": [
+        [
+          -81.66,
+          206.5,
+          39.34
+        ],
+        [
+          81.66,
+          206.5,
+          39.34
+        ],
+        [
+          -85.5,
+          210.4,
+          58.88
+        ],
+        [
+          85.5,
+          210.4,
+          58.88
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Barracuda01.nif",
+      "source": "meshes/dlclondon/vehicles/folbarracuda_hulk.nif"
+    }
+  },
+  "Excelsior": {
+    "source": "meshes/dlclondon/vehicles/folexcelsior_clean.nif",
+    "output": "meshes/B21_Vehicles/London/Excelsior01.nif",
+    "yaw": -90,
+    "hull": [
+      "ExcelsiorA_Complete.001:0",
+      "ExcelsiorB_Complete.001:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 31.39,
+    "wheels": {
+      "WheelFL": [
+        -64.4,
+        148.97,
+        31.39
+      ],
+      "WheelFR": [
+        64.4,
+        148.97,
+        31.39
+      ],
+      "WheelRL": [
+        -73.75,
+        -90.69,
+        31.39
+      ],
+      "WheelRR": [
+        73.75,
+        -90.69,
+        31.39
+      ]
+    },
+    "wheel_radius": 32.4,
+    "wheel_width": 18.3,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          39.23,
+          26.79,
+          70.55
+        ],
+        "boxes": [
+          [
+            19.5,
+            59,
+            21.5,
+            36,
+            51.5,
+            89.8
+          ],
+          [
+            37.5,
+            41,
+            48.5,
+            50,
+            63.5,
+            67
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 8.5,
+      "depth": 5.5,
+      "facing": 0.4,
+      "at": [
+        [
+          -59.02,
+          191.4,
+          64.69
+        ],
+        [
+          59.02,
+          191.4,
+          64.69
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Excelsior01.nif",
+      "source": "meshes/dlclondon/vehicles/folexcelsior_hulk.nif"
+    }
+  },
+  "Limo": {
+    "source": "meshes/dlclondon/vehicles/limo.nif",
+    "output": "meshes/B21_Vehicles/London/Limo01.nif",
+    "yaw": 90,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "FOLON_Limo_Metal_Exterior:0",
+      "FOLON_Limo_Limo_Body:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 31.45,
+    "wheels": {
+      "WheelFL": [
+        -65.98,
+        181.81,
+        31.45
+      ],
+      "WheelFR": [
+        65.98,
+        181.81,
+        31.45
+      ],
+      "WheelRL": [
+        -65.98,
+        -175.44,
+        31.45
+      ],
+      "WheelRR": [
+        65.98,
+        -175.44,
+        31.45
+      ]
+    },
+    "wheel_radius": 32.05,
+    "wheel_width": 14.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          28.78,
+          74.4,
+          88.59
+        ],
+        "boxes": [
+          [
+            8,
+            50,
+            64.5,
+            80.5,
+            69.5,
+            108
+          ],
+          [
+            8,
+            50,
+            80,
+            84,
+            95,
+            108
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 5.5,
+      "depth": 10.0,
+      "facing": 0.4,
+      "at": [
+        [
+          -58.58,
+          229.5,
+          64.56
+        ],
+        [
+          58.58,
+          229.5,
+          64.56
+        ],
+        [
+          -58.58,
+          229.5,
+          47.64
+        ],
+        [
+          58.58,
+          229.5,
+          47.64
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Limo01.nif"
+    }
+  },
+  "Cutlass": {
+    "source": "meshes/dlclondon/vehicles/cutlass/folcutlass_clean.nif",
+    "output": "meshes/B21_Vehicles/London/Cutlass01.nif",
+    "yaw": -90,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "CutlassPaintA:0",
+      "CutlassB+Wheel:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 31.12,
+    "wheels": {
+      "WheelFL": [
+        -86.12,
+        174.62,
+        31.12
+      ],
+      "WheelFR": [
+        86.12,
+        174.62,
+        31.12
+      ],
+      "WheelRL": [
+        -86.12,
+        -127.9,
+        31.12
+      ],
+      "WheelRR": [
+        86.12,
+        -127.9,
+        31.12
+      ]
+    },
+    "wheel_radius": 31.0,
+    "wheel_width": 16.8,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          39.8,
+          55.0,
+          73.5
+        ],
+        "boxes": [
+          [
+            15,
+            65,
+            49,
+            69,
+            48,
+            99
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 8.0,
+      "depth": 1.5,
+      "facing": 0.4,
+      "at": [
+        [
+          -12.16,
+          256.0,
+          64.55
+        ],
+        [
+          12.16,
+          256.0,
+          64.55
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -89,
+          -77,
+          -249,
+          -222,
+          46,
+          82
+        ],
+        "uv": [
+          0.3,
+          0.4,
+          0.4,
+          0.43
+        ]
+      },
+      {
+        "box": [
+          77,
+          89,
+          -249,
+          -222,
+          46,
+          82
+        ],
+        "uv": [
+          0.3,
+          0.4,
+          0.4,
+          0.43
+        ]
+      },
+      {
+        "box": [
+          -46,
+          -24,
+          -243,
+          -220,
+          70,
+          95
+        ],
+        "uv": [
+          0.1,
+          0.78,
+          0.92,
+          0.99
+        ]
+      },
+      {
+        "box": [
+          24,
+          46,
+          -243,
+          -220,
+          70,
+          95
+        ],
+        "uv": [
+          0.1,
+          0.78,
+          0.92,
+          0.99
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Cutlass01.nif",
+      "source": "meshes/dlclondon/vehicles/cutlass/folcutlassexplhulk.nif"
+    }
+  },
+  "CutlassHardtop": {
+    "source": "meshes/dlclondon/vehicles/cutlass/folcutlass_cleanrf.nif",
+    "output": "meshes/B21_Vehicles/London/CutlassHardtop01.nif",
+    "yaw": -90,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "CutlassPaintA:0",
+      "CutlassB+Wheel:0",
+      "CutlassC+D:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 31.12,
+    "wheels": {
+      "WheelFL": [
+        -86.12,
+        174.62,
+        31.12
+      ],
+      "WheelFR": [
+        86.12,
+        174.62,
+        31.12
+      ],
+      "WheelRL": [
+        -86.12,
+        -127.9,
+        31.12
+      ],
+      "WheelRR": [
+        86.12,
+        -127.9,
+        31.12
+      ]
+    },
+    "wheel_radius": 31.0,
+    "wheel_width": 16.8,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          39.8,
+          55.0,
+          73.5
+        ],
+        "boxes": [
+          [
+            15,
+            65,
+            49,
+            69,
+            48,
+            99
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 8.0,
+      "depth": 1.5,
+      "facing": 0.4,
+      "at": [
+        [
+          -12.16,
+          256.0,
+          64.55
+        ],
+        [
+          12.16,
+          256.0,
+          64.55
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -89,
+          -77,
+          -249,
+          -222,
+          46,
+          82
+        ],
+        "uv": [
+          0.3,
+          0.4,
+          0.4,
+          0.43
+        ]
+      },
+      {
+        "box": [
+          77,
+          89,
+          -249,
+          -222,
+          46,
+          82
+        ],
+        "uv": [
+          0.3,
+          0.4,
+          0.4,
+          0.43
+        ]
+      },
+      {
+        "box": [
+          -46,
+          -24,
+          -243,
+          -220,
+          70,
+          95
+        ],
+        "uv": [
+          0.1,
+          0.78,
+          0.92,
+          0.99
+        ]
+      },
+      {
+        "box": [
+          24,
+          46,
+          -243,
+          -220,
+          70,
+          95
+        ],
+        "uv": [
+          0.1,
+          0.78,
+          0.92,
+          0.99
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/CutlassHardtop01.nif"
+    }
+  },
+  "P90": {
+    "source": "meshes/dlclondon/vehicles/folp90/folp90_clean.nif",
+    "output": "meshes/B21_Vehicles/London/P9001.nif",
+    "yaw": -90,
+    "hull": [
+      "BodyEXTShellA_low.005:0",
+      "CutlassChassisa_low.003:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 25.92,
+    "wheels": {
+      "WheelFL": [
+        -62.94,
+        118.72,
+        25.92
+      ],
+      "WheelFR": [
+        62.94,
+        118.72,
+        25.92
+      ],
+      "WheelRL": [
+        -62.94,
+        -120.59,
+        25.92
+      ],
+      "WheelRR": [
+        62.94,
+        -120.59,
+        25.92
+      ]
+    },
+    "wheel_radius": 27.0,
+    "wheel_width": 19.2,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          33.25,
+          28.3,
+          71.88
+        ],
+        "boxes": [
+          [
+            14,
+            52,
+            22,
+            49,
+            53,
+            90
+          ]
+        ],
+        "shape": "BodyEXTShellA_low.005:0"
+      }
+    },
+    "lenses": {
+      "radius": 6.5,
+      "depth": 7.0,
+      "facing": 0.2,
+      "at": [
+        [
+          -53.14,
+          173.8,
+          54.36
+        ],
+        [
+          53.14,
+          173.8,
+          54.36
+        ],
+        [
+          -25.41,
+          169.5,
+          56.61
+        ],
+        [
+          25.41,
+          169.5,
+          56.61
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -66.5,
+          -54.4,
+          -222,
+          -214,
+          42,
+          54.2
+        ],
+        "uv": [
+          1.0,
+          1.91,
+          0.02,
+          0.79
+        ]
+      },
+      {
+        "box": [
+          54.4,
+          66.5,
+          -222,
+          -214,
+          42,
+          54.2
+        ],
+        "uv": [
+          1.0,
+          1.91,
+          0.02,
+          0.79
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/P9001.nif",
+      "source": "meshes/dlclondon/vehicles/folp90/folp90_hulk.nif",
+      "shift": [
+        0.0,
+        38.4
+      ]
+    }
+  },
+  "P90Police": {
+    "source": "meshes/dlclondon/vehicles/folp90/folp90_police_clean.nif",
+    "output": "meshes/B21_Vehicles/London/P90Police01.nif",
+    "yaw": -90,
+    "hull": [
+      "BodyEXTShellA_low.005:0",
+      "CutlassChassisa_low.003:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 25.92,
+    "wheels": {
+      "WheelFL": [
+        -62.94,
+        118.72,
+        25.92
+      ],
+      "WheelFR": [
+        62.94,
+        118.72,
+        25.92
+      ],
+      "WheelRL": [
+        -62.94,
+        -120.59,
+        25.92
+      ],
+      "WheelRR": [
+        62.94,
+        -120.59,
+        25.92
+      ]
+    },
+    "wheel_radius": 27.0,
+    "wheel_width": 19.2,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          33.25,
+          28.3,
+          71.88
+        ],
+        "boxes": [
+          [
+            14,
+            52,
+            22,
+            49,
+            53,
+            90
+          ]
+        ],
+        "shape": "BodyEXTShellA_low.005:0"
+      }
+    },
+    "lenses": {
+      "radius": 6.5,
+      "depth": 7.0,
+      "facing": 0.2,
+      "at": [
+        [
+          -53.14,
+          173.8,
+          54.36
+        ],
+        [
+          53.14,
+          173.8,
+          54.36
+        ],
+        [
+          -25.41,
+          169.5,
+          56.61
+        ],
+        [
+          25.41,
+          169.5,
+          56.61
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -66.5,
+          -54.4,
+          -222,
+          -214,
+          42,
+          54.2
+        ],
+        "uv": [
+          1.0,
+          1.91,
+          0.02,
+          0.79
+        ]
+      },
+      {
+        "box": [
+          54.4,
+          66.5,
+          -222,
+          -214,
+          42,
+          54.2
+        ],
+        "uv": [
+          1.0,
+          1.91,
+          0.02,
+          0.79
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/P90Police01.nif"
+    }
+  },
+  "Hooper": {
+    "source": "meshes/dlclondon/vehicles/folhooper_static01.nif",
+    "output": "meshes/B21_Vehicles/London/Hooper01.nif",
+    "yaw": 90,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "BodyEXTA:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 26.61,
+    "wheels": {
+      "WheelFL": [
+        -54.19,
+        90.12,
+        26.61
+      ],
+      "WheelFR": [
+        54.19,
+        90.12,
+        26.61
+      ],
+      "WheelRL": [
+        -54.19,
+        -93.13,
+        26.61
+      ],
+      "WheelRR": [
+        54.19,
+        -93.13,
+        26.61
+      ]
+    },
+    "wheel_radius": 26.7,
+    "wheel_width": 17.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          0.0,
+          -16.44,
+          64.33
+        ],
+        "boxes": [
+          [
+            -21.5,
+            21.5,
+            -26.0,
+            -13.0,
+            44.0,
+            56.0
+          ],
+          [
+            -21.5,
+            21.5,
+            -26.0,
+            -7.5,
+            56.0,
+            85.0
+          ]
+        ],
+        "shape": "BodyEXTB:0"
+      }
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Hooper01.nif"
+    }
+  },
+  "Dorchester": {
+    "source": "meshes/dlclondon/vehicles/dorchester.nif",
+    "output": "meshes/B21_Vehicles/London/Dorchester01.nif",
+    "yaw": 180,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "AEC_Dorchester:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 51.32,
+    "hull_ceiling": 250.0,
+    "wheels": {
+      "WheelFL": [
+        -83.34,
+        161.22,
+        51.32
+      ],
+      "WheelFR": [
+        83.34,
+        161.22,
+        51.32
+      ],
+      "WheelRL": [
+        -83.34,
+        -150.56,
+        51.32
+      ],
+      "WheelRR": [
+        83.34,
+        -150.56,
+        51.32
+      ]
+    },
+    "wheel_radius": 51.2,
+    "wheel_width": 45.0,
+    "lenses": {
+      "radius": 9.0,
+      "depth": 6.0,
+      "facing": 0.4,
+      "at": [
+        [
+          -88.47,
+          205.4,
+          118.69
+        ],
+        [
+          88.47,
+          205.4,
+          118.69
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Dorchester01.nif"
+    }
+  },
+  "Taxi": {
+    "source": "meshes/dlclondon/vehicles/foltaxi/foltaxi_clean.nif",
+    "output": "meshes/B21_Vehicles/London/Taxi01.nif",
+    "yaw": -90,
+    "hull": [
+      "BodyEXTShellA:0",
+      "BodyEXTB:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 28.14,
+    "wheels": {
+      "WheelFL": [
+        -60.15,
+        126.0,
+        28.14
+      ],
+      "WheelFR": [
+        60.15,
+        126.0,
+        28.14
+      ],
+      "WheelRL": [
+        -60.15,
+        -96.34,
+        28.14
+      ],
+      "WheelRR": [
+        60.15,
+        -96.34,
+        28.14
+      ]
+    },
+    "wheel_radius": 28.55,
+    "wheel_width": 18.7,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          29.42,
+          61.88,
+          79.15
+        ],
+        "boxes": [
+          [
+            8,
+            51,
+            57,
+            67.5,
+            58,
+            101
+          ],
+          [
+            27,
+            32,
+            57,
+            84,
+            73,
+            80
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 7.9,
+      "facing": 0.4,
+      "depth": 5.0,
+      "at": [
+        [
+          -51.9,
+          174.0,
+          66.7
+        ],
+        [
+          51.9,
+          174.0,
+          66.7
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Taxi01.nif"
+    }
+  },
+  "Loyalist": {
+    "source": "meshes/dlclondon/vehicles/loyalist/loyalistclean.nif",
+    "output": "meshes/B21_Vehicles/London/Loyalist01.nif",
+    "yaw": 180,
+    "hull": [
+      "FolLoyalistA:0",
+      "FolLoyalistC:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 31.89,
+    "wheels": {
+      "WheelFL": [
+        -57.1,
+        126.5,
+        31.89
+      ],
+      "WheelFR": [
+        57.1,
+        126.5,
+        31.89
+      ],
+      "WheelRL": [
+        -57.1,
+        -105.72,
+        31.89
+      ],
+      "WheelRR": [
+        57.1,
+        -105.72,
+        31.89
+      ]
+    },
+    "wheel_radius": 35.0,
+    "wheel_width": 17.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          33.64,
+          48.25,
+          99.47
+        ],
+        "boxes": [
+          [
+            11,
+            56,
+            35,
+            53.5,
+            80,
+            118
+          ],
+          [
+            11,
+            56,
+            35,
+            62,
+            103.5,
+            118
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 8.5,
+      "facing": 0.4,
+      "depth": 3.5,
+      "at": [
+        [
+          -10.1,
+          154.0,
+          73.2
+        ],
+        [
+          10.1,
+          154.0,
+          73.2
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Loyalist01.nif",
+      "source": "meshes/dlclondon/vehicles/loyalist/loyalist_hulk.nif",
+      "yaw": -90
+    }
+  },
+  "LoyalistCiv": {
+    "source": "meshes/dlclondon/vehicles/loyalist/loyalistcivcomplete.nif",
+    "output": "meshes/B21_Vehicles/London/LoyalistCiv01.nif",
+    "yaw": -90,
+    "remove": [
+      "bhkNPCollisionObject",
+      "BSDamageStage",
+      "BSBlastNode"
+    ],
+    "hull": [
+      "BodyExteriorA:0",
+      "Chassis:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 34.64,
+    "wheels": {
+      "WheelFL": [
+        -57.1,
+        126.3,
+        34.64
+      ],
+      "WheelFR": [
+        57.1,
+        126.3,
+        34.64
+      ],
+      "WheelRL": [
+        -57.12,
+        -105.71,
+        34.64
+      ],
+      "WheelRR": [
+        57.12,
+        -105.71,
+        34.64
+      ]
+    },
+    "wheel_radius": 35.1,
+    "wheel_width": 22.0,
+    "wheel_copies": {
+      "WheelFL": "WheelRL",
+      "WheelFR": "WheelRR"
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          33.64,
+          48.25,
+          102.21
+        ],
+        "boxes": [
+          [
+            11,
+            56,
+            35,
+            53.5,
+            83,
+            121
+          ],
+          [
+            11,
+            56,
+            35,
+            62,
+            106.2,
+            121
+          ]
+        ]
+      },
+      "B21Veh_DoorL": {
+        "centre": [
+          -63.8,
+          64.94,
+          86.34
+        ],
+        "boxes": [
+          [
+            -87.5,
+            -58.5,
+            -19.5,
+            66,
+            48,
+            145
+          ]
+        ]
+      },
+      "B21Veh_DoorR": {
+        "centre": [
+          63.8,
+          64.94,
+          86.34
+        ],
+        "boxes": [
+          [
+            58.5,
+            87.5,
+            -19.5,
+            66,
+            48,
+            145
+          ]
+        ]
+      }
+    },
+    "turns": {
+      "B21Veh_DoorL": {
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "deg": 14.97
+      },
+      "B21Veh_DoorR": {
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "deg": -14.97
+      }
+    },
+    "lenses": {
+      "radius": 10.0,
+      "facing": 0.4,
+      "depth": 4.0,
+      "at": [
+        [
+          -48.12,
+          164.0,
+          72.1
+        ],
+        [
+          48.12,
+          164.0,
+          72.1
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/LoyalistCiv01.nif",
+      "source": "meshes/dlclondon/vehicles/loyalist/loyalistciv_hulk.nif"
+    }
+  },
+  "SuffolkVan": {
+    "source": "meshes/dlclondon/vehicles/folsuffolkvan_clean.nif",
+    "output": "meshes/B21_Vehicles/London/SuffolkVan01.nif",
+    "yaw": -90,
+    "hull": [
+      "SuffolkVanABodyEXTA:0",
+      "SuffolkVanAEXTB:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 28.24,
+    "wheels": {
+      "WheelFL": [
+        -55.62,
+        91.3,
+        28.24
+      ],
+      "WheelFR": [
+        55.62,
+        91.3,
+        28.24
+      ],
+      "WheelRL": [
+        -55.62,
+        -89.05,
+        28.24
+      ],
+      "WheelRR": [
+        55.62,
+        -89.05,
+        28.24
+      ]
+    },
+    "wheel_radius": 28.0,
+    "wheel_width": 18.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          38.46,
+          116.23,
+          105.42
+        ],
+        "boxes": [
+          [
+            20,
+            57,
+            101,
+            132,
+            85,
+            116
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 7.2,
+      "facing": 0.4,
+      "depth": 3.5,
+      "at": [
+        [
+          -43.08,
+          160.0,
+          77.34
+        ],
+        [
+          43.08,
+          160.0,
+          77.34
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/SuffolkVan01.nif",
+      "source": "meshes/dlclondon/vehicles/folsuffolkvan_hulk.nif"
+    }
+  },
+  "PoliceVan": {
+    "source": "meshes/dlclondon/vehicles/folsuffolkvan_policeclean.nif",
+    "output": "meshes/B21_Vehicles/London/PoliceVan01.nif",
+    "yaw": -90,
+    "hull": [
+      "SuffolkVanABodyEXTA:0",
+      "SuffolkVanAEXTB:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 28.24,
+    "wheels": {
+      "WheelFL": [
+        -55.62,
+        91.3,
+        28.24
+      ],
+      "WheelFR": [
+        55.62,
+        91.3,
+        28.24
+      ],
+      "WheelRL": [
+        -55.62,
+        -89.05,
+        28.24
+      ],
+      "WheelRR": [
+        55.62,
+        -89.05,
+        28.24
+      ]
+    },
+    "wheel_radius": 28.0,
+    "wheel_width": 18.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          38.46,
+          116.23,
+          105.42
+        ],
+        "boxes": [
+          [
+            20,
+            57,
+            101,
+            132,
+            85,
+            116
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 7.2,
+      "facing": 0.4,
+      "depth": 3.5,
+      "at": [
+        [
+          -43.08,
+          160.0,
+          77.34
+        ],
+        [
+          43.08,
+          160.0,
+          77.34
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/PoliceVan01.nif"
+    }
+  },
+  "Ambulance": {
+    "source": "meshes/dlclondon/vehicles/folsuffolkboxvanambulance_clean.nif",
+    "output": "meshes/B21_Vehicles/London/Ambulance01.nif",
+    "yaw": 180,
+    "hull": [
+      "BoxVanAAmbulance.002:0",
+      "BoxVanB.002:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 28.24,
+    "wheels": {
+      "WheelFL": [
+        -55.62,
+        91.3,
+        28.24
+      ],
+      "WheelFR": [
+        55.62,
+        91.3,
+        28.24
+      ],
+      "WheelRL": [
+        -55.62,
+        -109.04,
+        28.24
+      ],
+      "WheelRR": [
+        55.62,
+        -109.04,
+        28.24
+      ]
+    },
+    "wheel_radius": 28.05,
+    "wheel_width": 18.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          38.47,
+          116.21,
+          105.44
+        ],
+        "boxes": [
+          [
+            20,
+            57,
+            100,
+            132,
+            84,
+            117
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 7.3,
+      "facing": 0.4,
+      "at": [
+        [
+          -46.58,
+          168.75,
+          77.34
+        ],
+        [
+          46.58,
+          168.75,
+          77.34
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -69.5,
+          -59,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.613,
+          0.633,
+          0.57,
+          0.595
+        ]
+      },
+      {
+        "box": [
+          -69.5,
+          -59,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.613,
+          0.633,
+          0.531,
+          0.557
+        ]
+      },
+      {
+        "box": [
+          -69.5,
+          -59,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.06,
+          0.095,
+          0.12,
+          0.185
+        ]
+      },
+      {
+        "box": [
+          59,
+          69.5,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.613,
+          0.633,
+          0.57,
+          0.595
+        ]
+      },
+      {
+        "box": [
+          59,
+          69.5,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.613,
+          0.633,
+          0.531,
+          0.557
+        ]
+      },
+      {
+        "box": [
+          59,
+          69.5,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.06,
+          0.095,
+          0.12,
+          0.185
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Ambulance01.nif"
+    }
+  },
+  "IceCreamVan": {
+    "source": "meshes/dlclondon/vehicles/folsuffolkboxvanaicecream_static01.nif",
+    "output": "meshes/B21_Vehicles/London/IceCreamVan01.nif",
+    "extra": [
+      {
+        "source": "meshes/dlclondon/vehicles/folsuffolkboxvanambulance_clean.nif",
+        "at": [
+          0,
+          0,
+          -3.2
+        ]
+      }
+    ],
+    "remove": [
+      "SuffolkVanAWheels.004:0",
+      "BoxVanBLenses.002:0",
+      "BoxVanB.002:0",
+      "BodyEXTGlass.002:0",
+      "BoxVanCAmbulance.002:0",
+      "BoxVanAAmbulance.002:0"
+    ],
+    "yaw": 180,
+    "raise": 3.2,
+    "hull": [
+      "BoxVanAAmbulance.001:0",
+      "BoxVanB.001:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 28.24,
+    "wheels": {
+      "WheelFL": [
+        -55.62,
+        91.3,
+        28.24
+      ],
+      "WheelFR": [
+        55.62,
+        91.3,
+        28.24
+      ],
+      "WheelRL": [
+        -55.62,
+        -109.04,
+        28.24
+      ],
+      "WheelRR": [
+        55.62,
+        -109.04,
+        28.24
+      ]
+    },
+    "wheel_radius": 28.05,
+    "wheel_width": 18.0,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          38.47,
+          116.21,
+          105.44
+        ],
+        "boxes": [
+          [
+            20,
+            57,
+            100,
+            132,
+            84,
+            117
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 7.3,
+      "facing": 0.4,
+      "at": [
+        [
+          -46.58,
+          168.75,
+          77.34
+        ],
+        [
+          46.58,
+          168.75,
+          77.34
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -69.5,
+          -59,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.613,
+          0.633,
+          0.57,
+          0.595
+        ]
+      },
+      {
+        "box": [
+          -69.5,
+          -59,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.613,
+          0.633,
+          0.531,
+          0.557
+        ]
+      },
+      {
+        "box": [
+          -69.5,
+          -59,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.06,
+          0.095,
+          0.12,
+          0.185
+        ]
+      },
+      {
+        "box": [
+          59,
+          69.5,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.613,
+          0.633,
+          0.57,
+          0.595
+        ]
+      },
+      {
+        "box": [
+          59,
+          69.5,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.613,
+          0.633,
+          0.531,
+          0.557
+        ]
+      },
+      {
+        "box": [
+          59,
+          69.5,
+          -203,
+          -199,
+          58.5,
+          83
+        ],
+        "uv": [
+          0.06,
+          0.095,
+          0.12,
+          0.185
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/IceCreamVan01.nif"
+    }
+  },
+  "COEVan": {
+    "source": "meshes/dlclondon/vehicles/britishvan/folvan_clean.nif",
+    "output": "meshes/B21_Vehicles/London/COEVan01.nif",
+    "yaw": -90,
+    "hull": [
+      "COEVan_EXTBody.003:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 25.41,
+    "wheels": {
+      "WheelFL": [
+        -67.2,
+        106.69,
+        25.41
+      ],
+      "WheelFR": [
+        66.89,
+        105.59,
+        25.41
+      ],
+      "WheelRL": [
+        -67.14,
+        -130.91,
+        25.41
+      ],
+      "WheelRR": [
+        67.14,
+        -130.91,
+        25.41
+      ]
+    },
+    "wheel_radius": 24.75,
+    "wheel_width": 19.9,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          32.47,
+          47.26,
+          104.8
+        ],
+        "boxes": [
+          [
+            14,
+            51,
+            33,
+            62,
+            91,
+            118
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 8.5,
+      "facing": 0.4,
+      "at": [
+        [
+          -54.55,
+          135.5,
+          76.9
+        ],
+        [
+          54.55,
+          135.5,
+          76.9
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -56,
+          -39,
+          -181,
+          -174,
+          49,
+          73
+        ],
+        "uv": [
+          0.19,
+          0.24,
+          0.258,
+          0.308
+        ]
+      },
+      {
+        "box": [
+          39,
+          56,
+          -181,
+          -174,
+          49,
+          73
+        ],
+        "uv": [
+          0.19,
+          0.24,
+          0.258,
+          0.308
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/COEVan01.nif",
+      "source": "meshes/dlclondon/vehicles/britishvan/folvan_hulk.nif"
+    }
+  },
+  "MilkFloat": {
+    "source": "meshes/dlclondon/vehicles/folon_mauricemilkfloat.nif",
+    "output": "meshes/B21_Vehicles/London/MilkFloat01.nif",
+    "yaw": 90,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "FOLON_MauriceMilkFloatBody:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 14.3,
+    "wheels": {
+      "WheelFL": [
+        -7.0,
+        75.5,
+        15.0
+      ],
+      "WheelFR": [
+        7.0,
+        75.5,
+        15.0
+      ],
+      "WheelRL": [
+        -39.94,
+        -80.55,
+        14.2
+      ],
+      "WheelRR": [
+        40.15,
+        -79.36,
+        14.3
+      ]
+    },
+    "wheel_radius": 15.0,
+    "wheel_width": 13.6,
+    "wheel_copies": {
+      "WheelFL": "WheelRL",
+      "WheelFR": "WheelRR"
+    },
+    "turns": {
+      "WheelFL": {
+        "axis": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "deg": 4.98
+      },
+      "WheelRL": {
+        "axis": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "deg": 4.98
+      }
+    },
+    "drop": [
+      [
+        -12,
+        12,
+        58,
+        93,
+        -2,
+        32
+      ]
+    ],
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          24.51,
+          79.34,
+          84.0
+        ],
+        "boxes": [
+          [
+            11,
+            38,
+            72,
+            87,
+            72,
+            96
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 2.8,
+      "facing": 0.4,
+      "at": [
+        [
+          -41.16,
+          110.2,
+          45.34
+        ],
+        [
+          41.28,
+          110.2,
+          45.34
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -48.5,
+          -44,
+          -157.5,
+          -155.5,
+          64.5,
+          68.5
+        ],
+        "uv": [
+          0.564,
+          0.576,
+          0.689,
+          0.701
+        ]
+      },
+      {
+        "box": [
+          44,
+          48.5,
+          -157.5,
+          -155.5,
+          64.5,
+          68.5
+        ],
+        "uv": [
+          0.564,
+          0.576,
+          0.689,
+          0.701
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/MilkFloat01.nif"
+    }
+  },
+  "Floater": {
+    "source": "meshes/dlclondon/vehicles/folon_mauricefloater.nif",
+    "output": "meshes/B21_Vehicles/London/Floater01.nif",
+    "yaw": -90,
+    "raise": 91.62,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "FOLON_MauriceFloaterBody:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 28.07,
+    "wheels": {
+      "WheelFL": [
+        -65.77,
+        108.17,
+        28.07
+      ],
+      "WheelFR": [
+        65.77,
+        108.17,
+        28.07
+      ],
+      "WheelRL": [
+        -65.77,
+        -91.72,
+        28.07
+      ],
+      "WheelRR": [
+        65.77,
+        -91.36,
+        28.07
+      ]
+    },
+    "wheel_radius": 28.07,
+    "wheel_width": 21.5,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          38.46,
+          130.7,
+          104.1
+        ],
+        "boxes": [
+          [
+            21,
+            56,
+            120,
+            141,
+            89,
+            120
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 4.5,
+      "depth": 1.2,
+      "facing": 0.4,
+      "at": [
+        [
+          -62.8,
+          178.0,
+          71.03
+        ],
+        [
+          62.8,
+          178.0,
+          71.03
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -74,
+          -67,
+          -184.5,
+          -182.5,
+          82,
+          89
+        ],
+        "uv": [
+          0.564,
+          0.576,
+          0.689,
+          0.701
+        ]
+      },
+      {
+        "box": [
+          67,
+          74,
+          -184.5,
+          -182.5,
+          82,
+          89
+        ],
+        "uv": [
+          0.564,
+          0.576,
+          0.689,
+          0.701
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Floater01.nif"
+    }
+  },
+  "Forklift": {
+    "source": "meshes/dlclondon/vehicles/folforklift.nif",
+    "output": "meshes/B21_Vehicles/London/Forklift01.nif",
+    "roll": 3.0,
+    "yaw": -90,
+    "shift": [
+      -3.68,
+      0.0
+    ],
+    "raise": 6.56,
+    "hull": [
+      "FOLForkLiftA:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 28.14,
+    "wheels": {
+      "WheelFL": [
+        -47.62,
+        76.42,
+        30.5
+      ],
+      "WheelFR": [
+        42.52,
+        76.42,
+        25.78
+      ],
+      "WheelRL": [
+        -49.63,
+        -84.86,
+        30.61
+      ],
+      "WheelRR": [
+        44.54,
+        -84.86,
+        25.67
+      ]
+    },
+    "wheel_radius": 28.14,
+    "wheel_width": 37.0,
+    "wheel_sizes": {
+      "WheelRL": [
+        28.14,
+        31.4
+      ],
+      "WheelRR": [
+        28.14,
+        31.4
+      ]
+    },
+    "round": [
+      {
+        "at": [
+          -38.87,
+          76.42,
+          30.04
+        ],
+        "radius": 34,
+        "width": 20.5,
+        "axis": [
+          0.9986,
+          0.0,
+          -0.0523
+        ]
+      },
+      {
+        "at": [
+          -56.37,
+          76.42,
+          30.96
+        ],
+        "radius": 34,
+        "width": 20.5,
+        "axis": [
+          0.9986,
+          0.0,
+          -0.0523
+        ]
+      },
+      {
+        "at": [
+          33.77,
+          76.42,
+          26.24
+        ],
+        "radius": 34,
+        "width": 20.5,
+        "axis": [
+          0.9986,
+          0.0,
+          -0.0523
+        ]
+      },
+      {
+        "at": [
+          51.27,
+          76.42,
+          25.32
+        ],
+        "radius": 34,
+        "width": 20.5,
+        "axis": [
+          0.9986,
+          0.0,
+          -0.0523
+        ]
+      },
+      {
+        "at": [
+          -49.63,
+          -84.86,
+          30.61
+        ],
+        "radius": 34,
+        "width": 32.0,
+        "axis": [
+          0.9646,
+          0.2588,
+          -0.0506
+        ]
+      },
+      {
+        "at": [
+          44.54,
+          -84.86,
+          25.67
+        ],
+        "radius": 34,
+        "width": 32.0,
+        "axis": [
+          0.9646,
+          0.2588,
+          -0.0506
+        ]
+      }
+    ],
+    "turns": {
+      "WheelFL": {
+        "axis": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "deg": 3.0
+      },
+      "WheelFR": {
+        "axis": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "deg": 3.0
+      },
+      "WheelRL": {
+        "axis": [
+          -0.0257,
+          -0.195,
+          -0.9805
+        ],
+        "deg": 15.295
+      },
+      "WheelRR": {
+        "axis": [
+          -0.0257,
+          -0.195,
+          -0.9805
+        ],
+        "deg": 15.295
+      }
+    },
+    "slides": {
+      "WheelFL": [
+        2.49,
+        0.0,
+        -2.36
+      ],
+      "WheelFR": [
+        2.61,
+        0.0,
+        2.36
+      ],
+      "WheelRL": [
+        2.48,
+        0.0,
+        -2.47
+      ],
+      "WheelRR": [
+        2.61,
+        0.0,
+        2.47
+      ]
+    },
+    "solids": {
+      "B21Veh_LiftCarriage": [
+        [-50.9, 44.3, 104.7, 116.4, 29.6, 90.4],
+        [-42.2, -27.9, 112.4, 198, 32.3, 39.1],
+        [21.0, 35.3, 112.9, 198.4, 32.7, 38.2]
+      ]
+    },
+    "boxes": {
+      "B21Veh_LiftCarriage": {
+        "centre": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "boxes": [
+          [
+            -51.9,
+            45.3,
+            104.5,
+            199.0,
+            28.6,
+            91.4
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 6.5,
+      "depth": 3.0,
+      "facing": 0.4,
+      "at": [
+        [
+          -40.92,
+          25.5,
+          165.3
+        ],
+        [
+          40.73,
+          25.0,
+          166.02
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Forklift01.nif"
+    }
+  },
+  "Bus": {
+    "source": "meshes/dlclondon/vehicles/folbuscompleteclean.nif",
+    "output": "meshes/B21_Vehicles/London/Bus01.nif",
+    "yaw": 180,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "BodyA_complete:0",
+      "BodyB_complete:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 46.46,
+    "wheels": {
+      "WheelFL": [
+        -89.66,
+        289.44,
+        46.46
+      ],
+      "WheelFR": [
+        89.66,
+        289.44,
+        46.46
+      ],
+      "WheelRL": [
+        -84.8,
+        -168.0,
+        46.46
+      ],
+      "WheelRR": [
+        84.8,
+        -168.0,
+        46.46
+      ]
+    },
+    "wheel_radius": 46.6,
+    "wheel_width": 30.5,
+    "wheel_sizes": {
+      "WheelRL": [
+        43.4,
+        57.5
+      ],
+      "WheelRR": [
+        43.4,
+        57.5
+      ]
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          0.0,
+          240.42,
+          131.88
+        ],
+        "boxes": [
+          [
+            -25,
+            25,
+            220.5,
+            259.5,
+            115.5,
+            148.5
+          ]
+        ],
+        "shape": "BodyB_complete:0"
+      }
+    },
+    "lenses": {
+      "radius": 8.0,
+      "depth": 3.0,
+      "facing": 0.4,
+      "at": [
+        [
+          -94.6,
+          370.0,
+          73.5
+        ],
+        [
+          94.6,
+          370.0,
+          73.5
+        ],
+        [
+          -74.7,
+          370.0,
+          95.4
+        ],
+        [
+          74.7,
+          370.0,
+          95.4
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          57.0,
+          76.0,
+          -364.0,
+          -358.0,
+          69.0,
+          88.0
+        ],
+        "uv": [
+          0.0,
+          1.0,
+          0.0,
+          1.0
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Bus01.nif",
+      "source": "meshes/dlclondon/vehicles/folbuscompletechulk.nif"
+    }
+  },
+  "Leviathan": {
+    "source": "meshes/dlclondon/vehicles/leviathan/foltruck_clean.nif",
+    "output": "meshes/B21_Vehicles/London/Leviathan01.nif",
+    "yaw": -90,
+    "raise": 2.5,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "FolTruckCompleteA:0",
+      "FolTruckCompleteB:0",
+      "FolTruckCompleteC:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 43.2,
+    "wheels": {
+      "WheelFL": [
+        -106.2,
+        181.8,
+        43.2
+      ],
+      "WheelFR": [
+        106.2,
+        181.8,
+        43.2
+      ],
+      "WheelML": [
+        -91.75,
+        -174.3,
+        43.2
+      ],
+      "WheelMR": [
+        91.75,
+        -174.3,
+        43.2
+      ],
+      "WheelRL": [
+        -91.75,
+        -281.2,
+        43.2
+      ],
+      "WheelRR": [
+        91.75,
+        -281.2,
+        43.2
+      ]
+    },
+    "wheel_radius": 43.3,
+    "wheel_width": 28.5,
+    "wheel_sizes": {
+      "WheelML": [
+        43.3,
+        57.5
+      ],
+      "WheelMR": [
+        43.3,
+        57.5
+      ],
+      "WheelRL": [
+        43.3,
+        57.5
+      ],
+      "WheelRR": [
+        43.3,
+        57.5
+      ]
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          0.0,
+          214.95,
+          162.14
+        ],
+        "boxes": [
+          [
+            -17.0,
+            17.0,
+            207.0,
+            263.0,
+            140.0,
+            178.0
+          ]
+        ],
+        "shape": "FolTruckCompleteC:0"
+      }
+    },
+    "lenses": {
+      "radius": 11.0,
+      "depth": 9.0,
+      "facing": 0.4,
+      "at": [
+        [
+          -101.9,
+          241.0,
+          96.8
+        ],
+        [
+          101.9,
+          241.0,
+          96.8
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Leviathan01.nif",
+      "source": "meshes/dlclondon/vehicles/leviathan/foltruck_hulk01.nif"
+    }
+  },
+  "Bedford": {
+    "source": "meshes/dlclondon/vehicles/folon_bedford.nif",
+    "output": "meshes/B21_Vehicles/London/Bedford01.nif",
+    "yaw": -90,
+    "raise": 1.6,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "BedfordCab:0",
+      "BedfordTrailer:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 47.4,
+    "wheels": {
+      "WheelFL": [
+        -93.9,
+        222.1,
+        47.4
+      ],
+      "WheelFR": [
+        93.9,
+        222.1,
+        47.4
+      ],
+      "WheelRL": [
+        -81.9,
+        -137.2,
+        47.4
+      ],
+      "WheelRR": [
+        81.9,
+        -137.2,
+        47.4
+      ]
+    },
+    "wheel_radius": 47.6,
+    "wheel_width": 25.5,
+    "wheel_sizes": {
+      "WheelRL": [
+        47.6,
+        46.0
+      ],
+      "WheelRR": [
+        47.6,
+        46.0
+      ]
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -59.11,
+          281.79,
+          157.68
+        ],
+        "boxes": [
+          [
+            -79.5,
+            -39.0,
+            263.5,
+            300.0,
+            148.0,
+            167.5
+          ]
+        ],
+        "shape": "BedfordCab:0"
+      }
+    },
+    "lenses": {
+      "radius": 7.8,
+      "depth": 3.0,
+      "facing": 0.4,
+      "at": [
+        [
+          -78.5,
+          342.0,
+          82.8
+        ],
+        [
+          78.5,
+          342.0,
+          82.8
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -95.5,
+          -81.5,
+          -307.5,
+          -303.0,
+          70.0,
+          84.0
+        ],
+        "uv": [
+          0.49,
+          0.52,
+          0.7,
+          0.75
+        ]
+      },
+      {
+        "box": [
+          81.5,
+          95.5,
+          -307.5,
+          -303.0,
+          70.0,
+          84.0
+        ],
+        "uv": [
+          0.26,
+          0.3,
+          0.5,
+          0.54
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Bedford01.nif",
+      "source": "meshes/dlclondon/vehicles/folon_bedforddestroyed.nif"
+    }
+  },
+  "TankTruck": {
+    "source": "meshes/dlclondon/vehicles/fallouttanktruck/tanktruck.nif",
+    "output": "meshes/B21_Vehicles/London/TankTruck01.nif",
+    "yaw": -90,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "Cab",
+      "TankFrame"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 49.6,
+    "wheels": {
+      "WheelFL": [
+        -117.6,
+        241.4,
+        49.6
+      ],
+      "WheelFR": [
+        117.6,
+        241.4,
+        49.6
+      ],
+      "WheelML": [
+        -97.15,
+        0.0,
+        49.6
+      ],
+      "WheelMR": [
+        97.15,
+        0.0,
+        49.6
+      ],
+      "WheelRL": [
+        -97.15,
+        -198.3,
+        49.6
+      ],
+      "WheelRR": [
+        97.15,
+        -198.3,
+        49.6
+      ]
+    },
+    "wheel_radius": 49.7,
+    "wheel_width": 38.5,
+    "wheel_sizes": {
+      "WheelML": [
+        49.7,
+        72.5
+      ],
+      "WheelMR": [
+        49.7,
+        72.5
+      ],
+      "WheelRL": [
+        49.7,
+        72.5
+      ],
+      "WheelRR": [
+        49.7,
+        72.5
+      ]
+    },
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -42.54,
+          139.28,
+          179.75
+        ],
+        "boxes": [
+          [
+            -64.0,
+            -21.0,
+            126.0,
+            162.0,
+            161.0,
+            198.0
+          ]
+        ],
+        "shape": "Cab"
+      }
+    },
+    "lenses": {
+      "radius": 14.5,
+      "depth": 3.0,
+      "facing": 0.5,
+      "at": [
+        [
+          -105.5,
+          318.5,
+          137.1
+        ],
+        [
+          105.5,
+          318.5,
+          137.1
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -120.0,
+          -89.0,
+          -260.0,
+          -255.0,
+          143.0,
+          175.0
+        ],
+        "uv": [
+          0.27,
+          0.34,
+          0.11,
+          0.18
+        ]
+      },
+      {
+        "box": [
+          89.0,
+          120.0,
+          -260.0,
+          -255.0,
+          143.0,
+          175.0
+        ],
+        "uv": [
+          0.27,
+          0.34,
+          0.11,
+          0.18
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/TankTruck01.nif",
+      "source": "meshes/dlclondon/vehicles/fallouttanktruck/tanktruckwreck.nif",
+      "shift": [
+        0.0,
+        62.9
+      ]
+    }
+  },
+  "FireEngine": {
+    "source": "meshes/dlclondon/vehicles/firetruck/firetruck01.nif",
+    "output": "meshes/B21_Vehicles/London/FireEngine01.nif",
+    "yaw": 0,
+    "raise": -1.8,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "Cabin:0",
+      "MidSection:0",
+      "TopRear:0",
+      "FrameRear:0",
+      "Undercarriage:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 61.55,
+    "wheels": {
+      "WheelFL": [
+        -88.6,
+        288.0,
+        61.55
+      ],
+      "WheelFR": [
+        88.6,
+        288.0,
+        61.55
+      ],
+      "WheelF2L": [
+        -88.6,
+        118.2,
+        61.55
+      ],
+      "WheelF2R": [
+        88.6,
+        118.2,
+        61.55
+      ],
+      "WheelML": [
+        -88.6,
+        -117.0,
+        61.55
+      ],
+      "WheelMR": [
+        88.6,
+        -117.0,
+        61.55
+      ],
+      "WheelRL": [
+        -88.6,
+        -298.55,
+        61.55
+      ],
+      "WheelRR": [
+        88.6,
+        -298.55,
+        61.55
+      ]
+    },
+    "wheel_radius": 61.7,
+    "wheel_width": 52.5,
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -85.72,
+          437.2,
+          152.11
+        ],
+        "boxes": [
+          [
+            -101.5,
+            -70.0,
+            422.5,
+            452.0,
+            143.8,
+            157.5
+          ]
+        ],
+        "shape": "CabinInterior:0"
+      }
+    },
+    "lenses": {
+      "radius": 7.8,
+      "depth": 3.0,
+      "facing": 0.4,
+      "at": [
+        [
+          -91.8,
+          475.0,
+          124.8
+        ],
+        [
+          91.8,
+          475.0,
+          124.8
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -76.5,
+          -65.0,
+          -456.0,
+          -453.0,
+          80.5,
+          93.5
+        ],
+        "uv": [
+          0.0,
+          1.0,
+          0.0,
+          1.0
+        ]
+      },
+      {
+        "box": [
+          65.0,
+          76.5,
+          -456.0,
+          -453.0,
+          80.5,
+          93.5
+        ],
+        "uv": [
+          0.0,
+          1.0,
+          0.0,
+          1.0
+        ]
+      }
+    ],
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/FireEngine01.nif"
+    }
+  },
+  "BoudiccaA": {
+    "source": "meshes/dlclondon/vehicles/folboudiccaaclean.nif",
+    "output": "meshes/B21_Vehicles/London/BoudiccaA01.nif",
+    "yaw": 180,
+    "hull": [
+      "BoudiccaB:0",
+      "BoudiccaA:0",
+      "BoudiccaC:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 27.04,
+    "wheels": {
+      "WheelF": [
+        0.0,
+        70.62,
+        27.04
+      ],
+      "WheelR": [
+        0.0,
+        -68.72,
+        27.04
+      ]
+    },
+    "wheel_radius": 26.85,
+    "wheel_width": 12.7,
+    "wheel_sizes": {
+      "WheelF": [
+        26.85,
+        12.4
+      ]
+    },
+    "boxes": {
+      "Steering": {
+        "centre": [
+          0.0,
+          26.2,
+          80.0
+        ],
+        "boxes": [
+          [
+            -25,
+            25,
+            20,
+            100,
+            -1,
+            60
+          ],
+          [
+            -25,
+            25,
+            20,
+            44.4,
+            60,
+            77.4
+          ],
+          [
+            -50,
+            50,
+            -7,
+            31,
+            77.3,
+            110
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "WheelF": "Steering"
+    },
+    "lean": "Lean",
+    "lenses": {
+      "radius": 4.5,
+      "facing": 0.4,
+      "at": [
+        [
+          0.0,
+          47.5,
+          77.56
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/BoudiccaA01.nif"
+    }
+  },
+  "BoudiccaASidecar": {
+    "source": "meshes/dlclondon/vehicles/folboudiccaasidecarclean.nif",
+    "output": "meshes/B21_Vehicles/London/BoudiccaASidecar01.nif",
+    "yaw": 180,
+    "hull": [
+      "BoudiccaB:0",
+      "BoudiccaA:0",
+      "BoudiccaC:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 22.86,
+    "wheels": {
+      "WheelF": [
+        0.0,
+        70.61,
+        27.04
+      ],
+      "WheelR": [
+        0.0,
+        -68.72,
+        27.04
+      ],
+      "WheelS": [
+        -90.4,
+        -58.27,
+        22.86
+      ]
+    },
+    "wheel_radius": 26.85,
+    "wheel_width": 12.7,
+    "wheel_sizes": {
+      "WheelF": [
+        26.85,
+        12.9
+      ],
+      "WheelS": [
+        22.68,
+        8.0
+      ]
+    },
+    "boxes": {
+      "Steering": {
+        "centre": [
+          0.0,
+          26.2,
+          80.0
+        ],
+        "boxes": [
+          [
+            -25,
+            25,
+            20,
+            100,
+            -1,
+            60
+          ],
+          [
+            -25,
+            25,
+            20,
+            44.4,
+            60,
+            77.4
+          ],
+          [
+            -50,
+            50,
+            -7,
+            31,
+            77.3,
+            110
+          ]
+        ]
+      }
+    },
+    "turns": {
+      "Steering": {
+        "axis": [
+          0.0,
+          -0.6422,
+          0.7665
+        ],
+        "deg": -6.93
+      },
+      "WheelF": {
+        "axis": [
+          0.0,
+          -0.6422,
+          0.7665
+        ],
+        "deg": -6.93
+      }
+    },
+    "parents": {
+      "WheelF": "Steering"
+    },
+    "lenses": {
+      "radius": 4.5,
+      "facing": 0.4,
+      "at": [
+        [
+          0.0,
+          47.5,
+          77.56
+        ],
+        [
+          -54.06,
+          35.6,
+          35.8
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/BoudiccaASidecar01.nif"
+    }
+  },
+  "BoudiccaB": {
+    "source": "meshes/dlclondon/vehicles/folboudiccabclean.nif",
+    "output": "meshes/B21_Vehicles/London/BoudiccaB01.nif",
+    "yaw": 180,
+    "hull": [
+      "BoudiccaB:0",
+      "BoudiccaA:0"
+    ],
+    "hull_after_cut": true,
+    "nodes": {
+      "HoverF": {
+        "at": [
+          0.0,
+          66.0,
+          10.0
+        ]
+      },
+      "HoverR": {
+        "at": [
+          0.0,
+          -80.0,
+          10.0
+        ]
+      }
+    },
+    "boxes": {
+      "Steering": {
+        "centre": [
+          0.0,
+          26.2,
+          80.0
+        ],
+        "boxes": [
+          [
+            -50,
+            50,
+            -7,
+            31,
+            73.5,
+            110
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 4.5,
+      "facing": 0.4,
+      "at": [
+        [
+          0.0,
+          47.5,
+          77.56
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/BoudiccaB01.nif"
+    }
+  },
+  "BoudiccaBSidecar": {
+    "source": "meshes/dlclondon/vehicles/folboudiccabsidecarclean.nif",
+    "output": "meshes/B21_Vehicles/London/BoudiccaBSidecar01.nif",
+    "yaw": 180,
+    "hull": [
+      "BodyEXTFrame_Assembled.010:0",
+      "BoudiccaA:0"
+    ],
+    "hull_after_cut": true,
+    "nodes": {
+      "HoverF": {
+        "at": [
+          0.0,
+          66.0,
+          10.0
+        ]
+      },
+      "HoverR": {
+        "at": [
+          0.0,
+          -80.0,
+          10.0
+        ]
+      },
+      "HoverS": {
+        "at": [
+          -89.0,
+          -58.0,
+          10.0
+        ]
+      }
+    },
+    "boxes": {
+      "Steering": {
+        "centre": [
+          0.0,
+          26.2,
+          80.0
+        ],
+        "boxes": [
+          [
+            -50,
+            50,
+            -7,
+            31,
+            73.5,
+            110
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 4.5,
+      "facing": 0.4,
+      "at": [
+        [
+          0.0,
+          47.5,
+          77.56
+        ],
+        [
+          -54.06,
+          35.6,
+          35.8
+        ]
+      ]
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/BoudiccaBSidecar01.nif"
+    }
+  },
+  "Tank": {
+    "source": "meshes/dlclondon/vehicles/fol_tank01.nif",
+    "output": "meshes/B21_Vehicles/London/Tank01.nif",
+    "yaw": 90,
+    "hull": [
+      "FOL_Tank:0"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 30.0,
+    "nodes": {
+      "TrackWheelL1": {
+        "at": [
+          -98.72,
+          150.0,
+          30.0
+        ]
+      },
+      "TrackWheelL2": {
+        "at": [
+          -98.72,
+          95.0,
+          30.0
+        ]
+      },
+      "TrackWheelL3": {
+        "at": [
+          -98.72,
+          40.0,
+          30.0
+        ]
+      },
+      "TrackWheelL4": {
+        "at": [
+          -98.72,
+          -15.0,
+          30.0
+        ]
+      },
+      "TrackWheelL5": {
+        "at": [
+          -98.72,
+          -70.0,
+          30.0
+        ]
+      },
+      "TrackWheelL6": {
+        "at": [
+          -98.72,
+          -125.0,
+          30.0
+        ]
+      },
+      "TrackWheelL7": {
+        "at": [
+          -98.72,
+          -180.0,
+          30.0
+        ]
+      },
+      "TrackWheelL8": {
+        "at": [
+          -98.72,
+          -235.0,
+          30.0
+        ]
+      },
+      "TrackWheelR1": {
+        "at": [
+          98.72,
+          150.0,
+          30.0
+        ]
+      },
+      "TrackWheelR2": {
+        "at": [
+          98.72,
+          95.0,
+          30.0
+        ]
+      },
+      "TrackWheelR3": {
+        "at": [
+          98.72,
+          40.0,
+          30.0
+        ]
+      },
+      "TrackWheelR4": {
+        "at": [
+          98.72,
+          -15.0,
+          30.0
+        ]
+      },
+      "TrackWheelR5": {
+        "at": [
+          98.72,
+          -70.0,
+          30.0
+        ]
+      },
+      "TrackWheelR6": {
+        "at": [
+          98.72,
+          -125.0,
+          30.0
+        ]
+      },
+      "TrackWheelR7": {
+        "at": [
+          98.72,
+          -180.0,
+          30.0
+        ]
+      },
+      "TrackWheelR8": {
+        "at": [
+          98.72,
+          -235.0,
+          30.0
+        ]
+      },
+      "B21Veh_Muzzle": {
+        "at": [
+          0.0,
+          362.5,
+          198.3
+        ],
+        "under": "B21Veh_Barrel"
+      },
+      "ProjectileNode": {
+        "at": [
+          0.0,
+          362.5,
+          198.3
+        ],
+        "under": "C_Head"
+      }
+    },
+    "wheels": {
+      "RollerL01": [
+        -99.12,
+        187.02,
+        95.93
+      ],
+      "RollerL02": [
+        -99.12,
+        164.21,
+        32.61
+      ],
+      "RollerL03": [
+        -99.12,
+        95.6,
+        26.03
+      ],
+      "RollerL04": [
+        -99.12,
+        -13.84,
+        28.78
+      ],
+      "RollerL05": [
+        -99.12,
+        -136.98,
+        28.89
+      ],
+      "RollerL06": [
+        -99.12,
+        -219.81,
+        32.61
+      ],
+      "RollerR01": [
+        99.12,
+        187.02,
+        95.93
+      ],
+      "RollerR02": [
+        99.12,
+        164.21,
+        32.61
+      ],
+      "RollerR03": [
+        99.12,
+        95.6,
+        26.03
+      ],
+      "RollerR04": [
+        99.12,
+        -13.84,
+        28.78
+      ],
+      "RollerR05": [
+        99.12,
+        -136.98,
+        28.89
+      ],
+      "RollerR06": [
+        99.12,
+        -219.81,
+        32.61
+      ]
+    },
+    "wheel_radius": 21.0,
+    "wheel_width": 41.5,
+    "boxes": {
+      "B21Veh_TurretAim": {
+        "centre": [
+          0.0,
+          36.6,
+          160.0
+        ],
+        "boxes": [
+          [
+            -100,
+            100,
+            -40,
+            117,
+            159,
+            240
+          ]
+        ]
+      },
+      "C_Head": {
+        "centre": [
+          0.0,
+          108.0,
+          198.3
+        ],
+        "boxes": [
+          [
+            -27,
+            27,
+            100,
+            125,
+            179,
+            220
+          ]
+        ]
+      },
+      "B21Veh_Barrel": {
+        "centre": [
+          0.0,
+          124.0,
+          198.3
+        ],
+        "boxes": [
+          [
+            -12,
+            12,
+            110,
+            363,
+            187,
+            210
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "B21Veh_Barrel": "C_Head",
+      "C_Head": "B21Veh_TurretAim"
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Tank01.nif"
+    }
+  },
+  "Spitfire": {
+    "_source": "Folon_VehiclesSpitfire (09D9C5), London's only Spitfire (spitfire/folon_spitfire.nif), modelled in flight: nose on +Y, a tail wheel and no main gear. The main gear is the Shooting Star's (shootingstar/fighterjet2.nif: leg, leg door, axle, rims and tyre) at 1.1x, the jet's left gear on the Spitfire's right and its right on the left, so each wheel stands outboard of its leg (the narrow track, 153); the legs hang from the wing roots ahead of the radiators and fold outward. The jet's tyres hang under a node with collision that a lent model's bake keeps, so each tyre is its own extra, taken in that node's frame and placed by the node's offset. Raised 128.5 so the main tyres stand on the origin: the tail wheel is 94 higher, so it sits 10.5 degrees nose-up on the ground and flies level. The split flaps hang 40 degrees down and the rudder is posed 17.5 degrees right (about a hinge in the fin's plane, 18 ahead of its nose): both are turned back. The elevators are one piece across the tail. The four blades turn about the spinner's axis; the spinner is welded to the cowling and stays",
+    "source": "meshes/dlclondon/vehicles/spitfire/folon_spitfire.nif",
+    "output": "meshes/B21_Vehicles/London/Spitfire01.nif",
+    "extra": [
+      {
+        "source": "meshes/dlclondon/vehicles/shootingstar/fighterjet2.nif",
+        "yaw": 180,
+        "scale": 1.1,
+        "at": [
+          190.25,
+          127.65,
+          -126.75
+        ],
+        "take": [
+          [
+            117.5,
+            133.5,
+            -1,
+            24,
+            14,
+            85.2
+          ],
+          [
+            117.5,
+            124,
+            -16,
+            60,
+            14,
+            60
+          ],
+          [
+            110,
+            120,
+            8,
+            21,
+            18,
+            56
+          ],
+          [
+            93.5,
+            113.5,
+            -2,
+            31,
+            8,
+            40
+          ],
+          [
+            93.0402,
+            114.0402,
+            -13.1537,
+            41.8463,
+            -3.1792,
+            51.8208
+          ]
+        ]
+      },
+      {
+        "source": "meshes/dlclondon/vehicles/shootingstar/fighterjet2.nif",
+        "yaw": 180,
+        "scale": 1.1,
+        "at": [
+          -190.25,
+          127.65,
+          -126.75
+        ],
+        "take": [
+          [
+            -133.5,
+            -117.5,
+            -1,
+            24,
+            14,
+            85.2
+          ],
+          [
+            -124,
+            -117.5,
+            -16,
+            60,
+            14,
+            60
+          ],
+          [
+            -120,
+            -110,
+            8,
+            21,
+            18,
+            56
+          ],
+          [
+            -113.5,
+            -93.5,
+            -2,
+            31,
+            8,
+            40
+          ],
+          [
+            -113.9598,
+            -92.9598,
+            -13.1537,
+            41.8463,
+            -3.1792,
+            51.8208
+          ]
+        ]
+      }
+    ],
+    "yaw": 0,
+    "raise": 128.5,
+    "hull": [
+      "FOLON_Spitfire:0"
+    ],
+    "hull_after_cut": true,
+    "wheels": {
+      "WheelL": [
+        -76.55,
+        111.87,
+        28.14
+      ],
+      "WheelR": [
+        76.46,
+        111.87,
+        28.14
+      ],
+      "WheelT": [
+        1.94,
+        -397.0,
+        103.84
+      ]
+    },
+    "wheel_radius": 28.16,
+    "wheel_width": 18.9,
+    "wheel_sizes": {
+      "WheelT": [
+        9.7,
+        5.2
+      ]
+    },
+    "boxes": {
+      "GearL": {
+        "centre": [
+          -50.0,
+          115.0,
+          92.5
+        ],
+        "boxes": [
+          [
+            -70,
+            -43,
+            60,
+            147,
+            15,
+            97
+          ]
+        ]
+      },
+      "GearR": {
+        "centre": [
+          50.0,
+          115.0,
+          92.5
+        ],
+        "boxes": [
+          [
+            43,
+            70,
+            60,
+            147,
+            15,
+            97
+          ]
+        ]
+      },
+      "Propeller": {
+        "centre": [
+          -2.8,
+          318.5,
+          168.3
+        ],
+        "boxes": [
+          [
+            -116,
+            104,
+            305,
+            332,
+            58,
+            278
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "WheelL": "GearL",
+      "WheelR": "GearR"
+    },
+    "surfaces": {
+      "AileronL": {
+        "hinge": [
+          [
+            -425.0,
+            62.3,
+            136.0
+          ],
+          [
+            -246.0,
+            26.5,
+            112.0
+          ]
+        ],
+        "boxes": [
+          [
+            -428,
+            -245,
+            -10,
+            64,
+            109,
+            139
+          ]
+        ],
+        "shapes": [
+          "FOLON_Spitfire:0"
+        ]
+      },
+      "AileronR": {
+        "hinge": [
+          [
+            244.5,
+            31.0,
+            108.7
+          ],
+          [
+            423.5,
+            68.0,
+            129.8
+          ]
+        ],
+        "boxes": [
+          [
+            244,
+            426,
+            -6,
+            70,
+            105,
+            132
+          ]
+        ],
+        "shapes": [
+          "FOLON_Spitfire:0"
+        ]
+      },
+      "FlapL": {
+        "hinge": [
+          [
+            -243.5,
+            13.1,
+            112.4
+          ],
+          [
+            -71.1,
+            -4.5,
+            90.4
+          ]
+        ],
+        "boxes": [
+          [
+            -246,
+            -69,
+            -24,
+            15,
+            72,
+            115
+          ]
+        ],
+        "shapes": [
+          "FOLON_Spitfire:0"
+        ],
+        "turn": -40
+      },
+      "FlapR": {
+        "hinge": [
+          [
+            69.2,
+            -3.6,
+            89.3
+          ],
+          [
+            241.8,
+            16.5,
+            108.5
+          ]
+        ],
+        "boxes": [
+          [
+            67,
+            245,
+            -23,
+            18,
+            71,
+            111
+          ]
+        ],
+        "shapes": [
+          "FOLON_Spitfire:0"
+        ],
+        "turn": -40
+      },
+      "Elevator": {
+        "hinge": [
+          [
+            -131.0,
+            -394.5,
+            169.0
+          ],
+          [
+            136.0,
+            -394.5,
+            169.0
+          ]
+        ],
+        "boxes": [
+          [
+            -139,
+            144,
+            -439,
+            -374,
+            162,
+            175
+          ]
+        ],
+        "shapes": [
+          "FOLON_Spitfire:0"
+        ]
+      },
+      "Rudder": {
+        "hinge": [
+          [
+            2.7,
+            -390.3,
+            123.5
+          ],
+          [
+            2.7,
+            -389.8,
+            266.5
+          ]
+        ],
+        "boxes": [
+          [
+            -4,
+            25,
+            -457,
+            -385,
+            121,
+            268
+          ]
+        ],
+        "shapes": [
+          "FOLON_Spitfire:0"
+        ],
+        "turn": -17.5
+      }
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Spitfire01.nif"
+    }
+  },
+  "Bomber": {
+    "_source": "Folon_VehiclesSupersonicBomberBomberAir2 (06D084), London's supersonic bomber in flight (supersonicbomber/bomberair1.nif): a delta with drooped wingtips, its gear up and none modelled. London's records name gear-down twins (bomberground1/2.nif, STATs 06D086/06D087, and bomberair2.nif), but its archives ship none of those meshes. Nose on -Y, turned to +Y, raised 45. The main gear is the Shooting Star's (shootingstar/fighterjet2.nif) at 2.25x under the engine nacelles at y -500, behind the chassis hull's centre of mass (y -384, the delta's), which leaves 11 % of the weight on the nose wheel; they fold inward, and the jet's tyres hang under a node with collision that a lent model's bake keeps, so each is its own extra, taken in that node's frame and placed by its offset. The nose gear is the civilian plane's tail-wheel fork (fol_civiplane.nif) at 1.8x, folding back. Every tyre is 57.6 in radius and stands 45 under the drooped wingtips. The source's collision objects go (`remove`), as the Shooting Star's. The outboard elevons and the central fin's rudder are sliced from the one body shape. The bombs fall from BombBayF and BombBayR, under the belly pod",
+    "source": "meshes/dlclondon/vehicles/supersonicbomber/bomberair1.nif",
+    "output": "meshes/B21_Vehicles/London/Bomber01.nif",
+    "extra": [
+      {
+        "source": "meshes/dlclondon/vehicles/shootingstar/fighterjet2.nif",
+        "scale": 2.25,
+        "at": [
+          105.875,
+          474.125,
+          -41.36
+        ],
+        "take": [
+          [
+            117.5,
+            133.5,
+            -1,
+            24,
+            14,
+            85.2
+          ],
+          [
+            117.5,
+            124,
+            -16,
+            60,
+            14,
+            60
+          ],
+          [
+            110,
+            120,
+            8,
+            21,
+            18,
+            56
+          ],
+          [
+            93.5,
+            113.5,
+            -2,
+            31,
+            8,
+            40
+          ],
+          [
+            93.0402,
+            114.0402,
+            -13.1537,
+            41.8463,
+            -3.1792,
+            51.8208
+          ]
+        ]
+      },
+      {
+        "source": "meshes/dlclondon/vehicles/shootingstar/fighterjet2.nif",
+        "scale": 2.25,
+        "at": [
+          -105.875,
+          474.125,
+          -41.36
+        ],
+        "take": [
+          [
+            -133.5,
+            -117.5,
+            -1,
+            24,
+            14,
+            85.2
+          ],
+          [
+            -124,
+            -117.5,
+            -16,
+            60,
+            14,
+            60
+          ],
+          [
+            -120,
+            -110,
+            8,
+            21,
+            18,
+            56
+          ],
+          [
+            -113.5,
+            -93.5,
+            -2,
+            31,
+            8,
+            40
+          ],
+          [
+            -113.9598,
+            -92.9598,
+            -13.1537,
+            41.8463,
+            -3.1792,
+            51.8208
+          ]
+        ]
+      },
+      {
+        "source": "meshes/dlclondon/vehicles/fol_civiplane.nif",
+        "scale": 1.8,
+        "at": [
+          0.0,
+          452.5,
+          -45.0
+        ],
+        "take": [
+          [
+            -13,
+            13,
+            -663,
+            -578,
+            -1,
+            97
+          ]
+        ]
+      }
+    ],
+    "yaw": 180,
+    "raise": 45,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "body"
+    ],
+    "hull_after_cut": true,
+    "wheels": {
+      "WheelN": [
+        0.0,
+        650.0,
+        57.6
+      ],
+      "WheelL": [
+        -338.63,
+        -506.4,
+        57.62
+      ],
+      "WheelR": [
+        338.45,
+        -506.4,
+        57.62
+      ]
+    },
+    "wheel_radius": 57.62,
+    "wheel_width": 38.7,
+    "wheel_sizes": {
+      "WheelN": [
+        57.6,
+        36.0
+      ]
+    },
+    "boxes": {
+      "GearL": {
+        "centre": [
+          -392.75,
+          -500.0,
+          189.3
+        ],
+        "boxes": [
+          [
+            -406,
+            -353,
+            -609,
+            -438,
+            35,
+            196
+          ]
+        ]
+      },
+      "GearR": {
+        "centre": [
+          392.75,
+          -500.0,
+          189.3
+        ],
+        "boxes": [
+          [
+            353,
+            406,
+            -609,
+            -438,
+            35,
+            196
+          ]
+        ]
+      },
+      "GearN": {
+        "centre": [
+          0.0,
+          701.3,
+          172.8
+        ],
+        "boxes": [
+          [
+            -23,
+            23,
+            590,
+            740,
+            0,
+            175
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "WheelL": "GearL",
+      "WheelR": "GearR",
+      "WheelN": "GearN"
+    },
+    "nodes": {
+      "BombBayF": {
+        "at": [
+          0.0,
+          600.0,
+          35.0
+        ]
+      },
+      "BombBayR": {
+        "at": [
+          0.0,
+          0.0,
+          35.0
+        ]
+      }
+    },
+    "surfaces": {
+      "ElevonL": {
+        "hinge": [
+          [
+            -640.0,
+            -797.0,
+            255.0
+          ],
+          [
+            -474.0,
+            -771.0,
+            255.0
+          ]
+        ],
+        "boxes": [
+          [
+            -640,
+            -474,
+            -885,
+            -760,
+            240,
+            270
+          ]
+        ],
+        "cut": true,
+        "shapes": [
+          "body"
+        ]
+      },
+      "ElevonR": {
+        "hinge": [
+          [
+            474.0,
+            -771.0,
+            255.0
+          ],
+          [
+            640.0,
+            -797.0,
+            255.0
+          ]
+        ],
+        "boxes": [
+          [
+            474,
+            640,
+            -885,
+            -760,
+            240,
+            270
+          ]
+        ],
+        "cut": true,
+        "shapes": [
+          "body"
+        ]
+      },
+      "Rudder": {
+        "hinge": [
+          [
+            0.0,
+            -800.0,
+            385.0
+          ],
+          [
+            0.0,
+            -870.0,
+            521.0
+          ]
+        ],
+        "boxes": [
+          [
+            -14,
+            14,
+            -912,
+            -790,
+            381,
+            527
+          ]
+        ],
+        "cut": true,
+        "shapes": [
+          "body"
+        ]
+      }
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/Bomber01.nif"
+    }
+  },
+  "CiviPlane": {
+    "_source": "Folon_VehiclesCiviPlane (192C9B), London's gull-winged civilian taildragger (fol_civiplane.nif); nose on +Y, its tyres on the origin, so neither turned nor raised. Fixed gear: the main wheels and the tail wheel (one model, the FO4 vertibird's wheel: radius 32) turn in their forks. The two-blade propeller and its spinner are pieces of their own. The ailerons, flaps, elevators (on a tailplane with 16 degrees of dihedral) and the twin rudders (canted outward) are whole pieces; their hinge brackets go with them",
+    "source": "meshes/dlclondon/vehicles/fol_civiplane.nif",
+    "output": "meshes/B21_Vehicles/London/CiviPlane01.nif",
+    "yaw": 0,
+    "hull": [
+      "FOL_CiviplaneBody:0"
+    ],
+    "hull_after_cut": true,
+    "wheels": {
+      "WheelL": [
+        -196.5,
+        36.87,
+        32.0
+      ],
+      "WheelR": [
+        196.5,
+        36.87,
+        32.0
+      ],
+      "WheelT": [
+        0.0,
+        -612.5,
+        32.0
+      ]
+    },
+    "wheel_radius": 32.0,
+    "wheel_width": 20.0,
+    "boxes": {
+      "Propeller": {
+        "centre": [
+          0.0,
+          279.4,
+          279.4
+        ],
+        "boxes": [
+          [
+            -125,
+            125,
+            255,
+            302,
+            155,
+            405
+          ]
+        ]
+      }
+    },
+    "surfaces": {
+      "AileronL": {
+        "hinge": [
+          [
+            -636.0,
+            -181.0,
+            377.5
+          ],
+          [
+            -499.0,
+            -156.3,
+            388.0
+          ]
+        ],
+        "boxes": [
+          [
+            -640,
+            -495,
+            -203,
+            -154,
+            365,
+            393
+          ]
+        ],
+        "shapes": [
+          "FOL_CiviplaneBody:0"
+        ]
+      },
+      "AileronR": {
+        "hinge": [
+          [
+            499.0,
+            -156.3,
+            388.0
+          ],
+          [
+            636.0,
+            -181.0,
+            377.5
+          ]
+        ],
+        "boxes": [
+          [
+            495,
+            640,
+            -203,
+            -154,
+            365,
+            393
+          ]
+        ],
+        "shapes": [
+          "FOL_CiviplaneBody:0"
+        ]
+      },
+      "FlapL": {
+        "hinge": [
+          [
+            -497.0,
+            -155.5,
+            389.0
+          ],
+          [
+            -339.0,
+            -120.0,
+            401.5
+          ]
+        ],
+        "boxes": [
+          [
+            -500,
+            -336,
+            -179,
+            -118,
+            377,
+            405
+          ]
+        ],
+        "shapes": [
+          "FOL_CiviplaneBody:0"
+        ]
+      },
+      "FlapR": {
+        "hinge": [
+          [
+            339.0,
+            -120.0,
+            401.5
+          ],
+          [
+            497.0,
+            -155.5,
+            389.0
+          ]
+        ],
+        "boxes": [
+          [
+            336,
+            500,
+            -179,
+            -118,
+            377,
+            405
+          ]
+        ],
+        "shapes": [
+          "FOL_CiviplaneBody:0"
+        ]
+      },
+      "ElevatorL": {
+        "hinge": [
+          [
+            -202.0,
+            -717.0,
+            159.0
+          ],
+          [
+            -46.0,
+            -734.0,
+            115.5
+          ]
+        ],
+        "boxes": [
+          [
+            -205,
+            -44,
+            -758,
+            -714,
+            103,
+            163
+          ]
+        ],
+        "shapes": [
+          "FOL_CiviplaneBody:0"
+        ]
+      },
+      "ElevatorR": {
+        "hinge": [
+          [
+            46.0,
+            -734.0,
+            115.5
+          ],
+          [
+            202.0,
+            -717.0,
+            159.0
+          ]
+        ],
+        "boxes": [
+          [
+            44,
+            205,
+            -758,
+            -714,
+            103,
+            163
+          ]
+        ],
+        "shapes": [
+          "FOL_CiviplaneBody:0"
+        ]
+      },
+      "RudderL": {
+        "hinge": [
+          [
+            -22.5,
+            -692.0,
+            148.0
+          ],
+          [
+            -61.0,
+            -727.0,
+            262.0
+          ]
+        ],
+        "boxes": [
+          [
+            -72,
+            -16,
+            -801,
+            -689,
+            135,
+            274
+          ]
+        ],
+        "shapes": [
+          "FOL_CiviplaneBody:0"
+        ]
+      },
+      "RudderR": {
+        "hinge": [
+          [
+            22.5,
+            -692.0,
+            148.0
+          ],
+          [
+            61.0,
+            -727.0,
+            262.0
+          ]
+        ],
+        "boxes": [
+          [
+            16,
+            72,
+            -801,
+            -689,
+            135,
+            274
+          ]
+        ],
+        "shapes": [
+          "FOL_CiviplaneBody:0"
+        ]
+      }
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/CiviPlane01.nif"
+    }
+  },
+  "ShootingStar": {
+    "_source": "Folon_VehicleFighterjet3 (0A11FF), the Shooting Star on its gear (shootingstar/fighterjet2.nif; fighterjet1 is the same jet with its gear up, in another frame); nose on -Y, turned to +Y, raised 2.5 so its nose tyre stands on the origin. Its tyres and fuselage hang under translated nodes that carry collision, which the bake skips and the turn then leaves unturned, so the source's collision objects go (`remove`). Its flaps, ailerons, elevators and rudder are shapes of their own (Jet09/15, Jet13/10, Jet16/19, Jet17/18); the split flaps hang 22 degrees down and are turned back under the fixed upper skin (Jet11). The main legs, with their leg doors, fold inward about Y, the nose leg forward; the belly and nose gear doors hide with the gear up. The chassis hull, fitted to the whole airframe, puts the centre of mass at y -97, behind the main wheels, where a tricycle sits on its tail; fitted below z 160 (`hull_ceiling`: no fin or canopy) it is at y -50.7, and the main legs and wheels slide 65 aft (`slides`, y -79.35), which leaves 9 % of the weight on the nose wheel. The slid legs stand under the flaps, so the flaps are only turned back to rest and the catalog never lowers them",
+    "source": "meshes/dlclondon/vehicles/shootingstar/fighterjet2.nif",
+    "output": "meshes/B21_Vehicles/London/ShootingStar01.nif",
+    "yaw": 180,
+    "raise": 2.5,
+    "remove": [
+      "bhkNPCollisionObject"
+    ],
+    "hull": [
+      "Jet33:0"
+    ],
+    "hull_after_cut": true,
+    "hull_ceiling": 160,
+    "wheels": {
+      "WheelN": [
+        0.0,
+        244.15,
+        20.51
+      ],
+      "WheelL": [
+        -103.41,
+        -14.35,
+        26.49
+      ],
+      "WheelR": [
+        103.41,
+        -14.35,
+        26.49
+      ]
+    },
+    "wheel_radius": 25.6,
+    "wheel_width": 17.2,
+    "wheel_sizes": {
+      "WheelN": [
+        20.5,
+        13.8
+      ]
+    },
+    "boxes": {
+      "GearL": {
+        "centre": [
+          -127.5,
+          -11.5,
+          85.0
+        ],
+        "boxes": [
+          [
+            -136,
+            -108,
+            -62,
+            18,
+            12,
+            90
+          ]
+        ]
+      },
+      "GearR": {
+        "centre": [
+          127.5,
+          -11.5,
+          85.0
+        ],
+        "boxes": [
+          [
+            108,
+            136,
+            -62,
+            18,
+            12,
+            90
+          ]
+        ]
+      },
+      "GearN": {
+        "centre": [
+          0.0,
+          241.5,
+          88.5
+        ],
+        "boxes": [
+          [
+            -12,
+            15,
+            205,
+            259,
+            14,
+            92
+          ]
+        ]
+      },
+      "GearDoors": {
+        "centre": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "boxes": [
+          [
+            -19,
+            19,
+            -20,
+            52,
+            27,
+            65
+          ],
+          [
+            -17,
+            17,
+            151,
+            257,
+            55,
+            80
+          ]
+        ]
+      }
+    },
+    "parents": {
+      "WheelL": "GearL",
+      "WheelR": "GearR",
+      "WheelN": "GearN"
+    },
+    "slides": {
+      "GearL": [
+        0.0,
+        -65.0,
+        0.0
+      ],
+      "GearR": [
+        0.0,
+        -65.0,
+        0.0
+      ],
+      "WheelL": [
+        0.0,
+        -65.0,
+        0.0
+      ],
+      "WheelR": [
+        0.0,
+        -65.0,
+        0.0
+      ]
+    },
+    "surfaces": {
+      "FlapL": {
+        "hinge": [
+          [
+            -238.1,
+            -54.0,
+            88.0
+          ],
+          [
+            -50.8,
+            -64.0,
+            71.5
+          ]
+        ],
+        "boxes": [
+          [
+            -241,
+            -48,
+            -123,
+            -50,
+            45,
+            92
+          ]
+        ],
+        "shapes": [
+          "Jet09",
+          "Jet15"
+        ],
+        "turn": -22
+      },
+      "FlapR": {
+        "hinge": [
+          [
+            50.8,
+            -64.0,
+            71.5
+          ],
+          [
+            238.1,
+            -54.0,
+            88.0
+          ]
+        ],
+        "boxes": [
+          [
+            48,
+            241,
+            -123,
+            -50,
+            45,
+            92
+          ]
+        ],
+        "shapes": [
+          "Jet09",
+          "Jet15"
+        ],
+        "turn": -22
+      },
+      "AileronL": {
+        "hinge": [
+          [
+            -412.3,
+            -43.5,
+            102.5
+          ],
+          [
+            -238.3,
+            -53.5,
+            91.5
+          ]
+        ],
+        "boxes": [
+          [
+            -414,
+            -236,
+            -92,
+            -41,
+            80,
+            106
+          ]
+        ],
+        "shapes": [
+          "Jet13",
+          "Jet10"
+        ]
+      },
+      "AileronR": {
+        "hinge": [
+          [
+            238.3,
+            -53.5,
+            91.5
+          ],
+          [
+            412.3,
+            -43.5,
+            102.5
+          ]
+        ],
+        "boxes": [
+          [
+            236,
+            414,
+            -92,
+            -41,
+            80,
+            106
+          ]
+        ],
+        "shapes": [
+          "Jet13",
+          "Jet10"
+        ]
+      },
+      "ElevatorL": {
+        "hinge": [
+          [
+            -161.7,
+            -339.4,
+            125.0
+          ],
+          [
+            -17.7,
+            -339.4,
+            125.0
+          ]
+        ],
+        "boxes": [
+          [
+            -163,
+            -16,
+            -381,
+            -338,
+            119,
+            129
+          ]
+        ],
+        "shapes": [
+          "Jet16",
+          "Jet19"
+        ]
+      },
+      "ElevatorR": {
+        "hinge": [
+          [
+            17.7,
+            -339.4,
+            125.0
+          ],
+          [
+            161.7,
+            -339.4,
+            125.0
+          ]
+        ],
+        "boxes": [
+          [
+            16,
+            163,
+            -381,
+            -338,
+            119,
+            129
+          ]
+        ],
+        "shapes": [
+          "Jet16",
+          "Jet19"
+        ]
+      },
+      "Rudder": {
+        "hinge": [
+          [
+            0.0,
+            -367.1,
+            128.7
+          ],
+          [
+            0.0,
+            -366.3,
+            246.7
+          ]
+        ],
+        "boxes": [
+          [
+            -6,
+            6,
+            -403,
+            -365,
+            126,
+            248
+          ]
+        ],
+        "shapes": [
+          "Jet17",
+          "Jet18"
+        ]
+      }
+    },
+    "wreck": {
+      "output": "meshes/B21_Vehicles/London/Wrecks/ShootingStar01.nif"
+    }
+  }
+}

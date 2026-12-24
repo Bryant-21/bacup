@@ -1,0 +1,81 @@
+[package]
+name = "conversion_native"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "conversion_native"
+crate-type = ["rlib"]
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+base64 = "0.22"
+glam = "0.34"
+audio_native         = { path = "../../creation-lib-rs/crates/audio" }
+ck_native            = { path = "../../creation-lib-rs/crates/ck" }
+lipgen               = { path = "../lipgen" }
+esp_authoring_core   = { path = "../../creation-lib-rs/crates/esp" }
+conv_rules_fo76      = { path = "../conv_rules_fo76" }
+regen_taps           = { path = "../regen_taps" }
+conv_core            = { path = "../conv_core" }
+conv_codecs          = { path = "../../creation-lib-rs/crates/conv_codecs" }
+conv_translate       = { path = "../conv_translate" }
+conv_translate_stage = { path = "../conv_translate_stage" }
+conv_rules_legacy    = { path = "../conv_rules_legacy" }
+conv_rules_skyrim    = { path = "../conv_rules_skyrim" }
+conv_rules_starfield = { path = "../conv_rules_starfield" }
+conv_world           = { path = "../conv_world" }
+conv_legacy_model    = { path = "../conv_legacy_model" }
+conv_quest_runtime   = { path = "../conv_quest_runtime" }
+conv_fnv_scripting   = { path = "../conv_fnv_scripting" }
+conv_rigs            = { path = "../conv_rigs" }
+conv_anims           = { path = "../conv_anims" }
+item_icons           = { path = "../item_icons" }
+havok_native         = { path = "../../creation-lib-rs/crates/havok" }
+bsarchive_native     = { path = "../../creation-lib-rs/crates/bsarchive" }
+mk_core              = { path = "../../creation-lib-rs/crates/mk_core" }
+regen_core           = { path = "../../creation-lib-rs/crates/regen_core" }
+fnv_script_native    = { path = "../../creation-lib-rs/crates/fnv_script" }
+nif_core_native      = { path = "../../creation-lib-rs/crates/nif_core" }
+materials_native     = { path = "../../creation-lib-rs/crates/materials" }
+material_upgrade_native = { path = "../../creation-lib-rs/crates/material_upgrade", default-features = false }
+terrain_native       = { path = "../../creation-lib-rs/crates/terrain" }
+directxtex_native    = { path = "../../creation-lib-rs/crates/directxtex" }
+papyrus_core         = { path = "../../creation-lib-rs/crates/papyrus_core" }
+aho-corasick         = "1"
+bitflags             = "2"
+blake3               = "1"
+bytes                = "1.7"
+crossbeam-channel    = "0.5"
+encoding_rs          = "0.8"
+flate2               = "1.1.9"
+hex                  = "0.4"
+ignore               = { workspace = true }
+indexmap             = "2"
+lasso                = { version = "0.7", features = ["multi-threaded"] }
+memmap2              = "0.9"
+memory-stats         = "1"
+meshopt              = "0.6.2"
+rayon                = "1"
+regex                = "1"
+rustc-hash           = "2"
+serde                = { workspace = true, features = ["derive"] }
+serde_json           = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+roxmltree            = { workspace = true }
+serde-saphyr         = { workspace = true }
+sha2                 = "0.10"
+slotmap              = "1"
+smallvec             = { version = "1", features = ["const_generics"] }
+smol_str             = "0.3"
+tempfile             = { workspace = true }
+thiserror            = { workspace = true }
+unicode-casefold     = "0.2"
+walkdir              = "2.5.0"
+
+[dev-dependencies]
+toml_edit = { workspace = true }
+conv_rigs = { path = "../conv_rigs", features = ["test-support"] }
+conv_rules_starfield = { path = "../conv_rules_starfield" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Memory", "Win32_System_SystemInformation"] }

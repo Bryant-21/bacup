@@ -1,0 +1,36 @@
+scn SynthLockboxScript
+
+short skillNeeded
+short opened
+short waitingOnButton
+short pressed
+
+Begin OnActivate
+	If opened == 1
+		Activate
+	ElseIf IsActionRef player == 1
+		Set skillNeeded to 6
+		If player.GetItemCount SynthLockboxKey == 0 && player.GetAV Perception >= skillNeeded
+			ShowMessage SynthHintMsg skillNeeded
+			Set waitingOnButton to 1
+		ElseIf player.GetItemCount SynthLockboxKey > 0
+			ShowMessage SynthKeyMsg
+			player.AddItem SynthTreasureA 2
+			player.AddItem SynthTreasureB 10
+			Set waitingOnButton to 1
+			Set opened to 1
+		Else
+			Activate
+		EndIf
+	EndIf
+End
+
+Begin GameMode
+	If waitingOnButton == 1
+		Set pressed to GetButtonPressed
+		If pressed > -1
+			Set waitingOnButton to 0
+			Activate
+		EndIf
+	EndIf
+End

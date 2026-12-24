@@ -1,0 +1,16 @@
+scn SynthShoveEffect
+
+Ref Self
+
+Begin ScriptEffectStart
+	Set Self to GetSelf
+	If SynthBossREF == Self
+		Return
+	Else
+		If Self.HasPerk SynthSturdyPerk != 1
+			SynthBossREF.PushActorAway Self 12
+		Else
+			ShowMessage SynthSturdyMsg
+		EndIf
+	EndIf
+End

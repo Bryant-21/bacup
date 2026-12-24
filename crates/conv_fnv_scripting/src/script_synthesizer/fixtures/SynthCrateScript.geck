@@ -1,0 +1,51 @@
+scn SynthCrateScript
+
+int discovered
+int menuLevel
+int button
+int bShip
+int flagState
+
+Begin OnLoad
+	If flagState == 1
+		PlayGroup Forward 1
+		Set flagState to -1
+	Else If flagState == 0
+		PlayGroup Backward 1
+		Set flagState to -1
+	EndIf
+End
+
+Begin OnActivate
+	If IsActionRef Player == 0
+		Return
+	EndIf
+	If discovered == 0
+		Set discovered to 1
+		ShowMessage SynthCrateIntro
+	Else
+		ShowMessage SynthCrateMenu
+	EndIf
+	Set menuLevel to 1
+End
+
+Begin GameMode
+	If menuLevel != 0
+		Set button to GetButtonPressed
+		If button == 1
+			Set flagState to 0
+		ElseIf button > 1
+			Set menuLevel to 0
+			Set bShip to 1
+		EndIf
+	EndIf
+	If bShip == 2 && MenuMode 1008 == 0
+		Set bShip to 0
+	EndIf
+End
+
+Begin MenuMode 1008
+	If bShip == 1
+		Set bShip to 2
+	EndIf
+End

@@ -1,0 +1,2 @@
+# BACUP converter FormID registry (conv_core::converter_ids). Append-only: never edit, reorder or remove a line.
+# object_id<TAB>plugin<TAB>key, or alias<TAB>old key<TAB>new key when a fix renames a key (the record keeps its id).

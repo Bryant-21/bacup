@@ -1,0 +1,18 @@
+scn SynthCrawlerScript
+
+short bAlive
+
+Begin OnLoad
+	If GetDead != 1
+		Set bAlive to 1
+	EndIf
+End
+
+Begin GameMode
+	If bAlive == 1 && Player.IsInInterior == 1
+		If GetDistance player < 50
+			Kill player
+			Set bAlive to 0
+		EndIf
+	EndIf
+End

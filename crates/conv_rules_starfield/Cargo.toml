@@ -1,0 +1,18 @@
+[package]
+name = "conv_rules_starfield"
+version = "0.1.0"
+edition = "2024"
+description = "Starfield↔FO4 translator rules over raw records."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+conv_codecs = { path = "../../creation-lib-rs/crates/conv_codecs" }
+conv_core = { path = "../conv_core" }
+conv_translate = { path = "../conv_translate" }
+conv_rules_fo76 = { path = "../conv_rules_fo76" }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
+papyrus_core = { path = "../../creation-lib-rs/crates/papyrus_core" }
+rayon = "1"
+rustc-hash = "2"
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }

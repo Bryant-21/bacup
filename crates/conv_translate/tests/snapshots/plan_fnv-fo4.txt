@@ -1,0 +1,1418 @@
+# plan fnv->fo4
+dropped records: ACRE ALOC AMEF CCRD CDCK CHAL CHIP CMNY CREA CSNO DEHY HAIR HUNG IMOD LSCT LVLC MICN MSET PWAT RADS RCCT RCPE REPU RGDL SCPT SLPD
+ACHR EDID -	zstring -> zstring	zstring
+ACHR NAME -	formid -> formid	copy+site
+ACHR XEZN -	formid -> formid	copy+site
+ACHR XRGD ragdoll_data	array_struct:B,B,B,B,f,f,f,f,f,f -> array_struct:B,B,B,B,f,f,f,f,f,f	copy
+ACHR XRGB ragdoll_data	struct:f,f,f -> struct:f,f,f	copy
+ACHR XPRD patrol_data	float32 -> float32	copy
+ACHR XPPA patrol_data	empty -> empty	copy
+ACHR INAM patrol_data	formid -> formid	copy+site
+ACHR TNAM patrol_data	formid -> formid	copy+site
+ACHR XLCM -	int32 -> int32	copy
+ACHR XCNT -	int32 -> int32	copy
+ACHR XRDS -	float32 -> float32	copy
+ACHR XLKR -	formid -> struct:I,I	named codec-change
+ACHR XAPD activate_parents	uint8 -> uint8	copy
+ACHR XAPR activate_parents	struct:I,f -> struct:I,f	copy
+ACHR XESP -	struct:I,B,B,B,B -> struct:I,B,B,B,B	copy
+ACHR XEMI -	formid -> formid	copy+site
+ACHR XMBR -	formid -> formid	copy+site
+ACHR XIBS -	empty -> empty	copy
+ACHR XSCL -	float32 -> float32	copy
+ACHR DATA -	struct:f,f,f,f,f,f -> struct:f,f,f,f,f,f	copy
+ACHR SCHR -	struct:B,B,B,B,I,I,I,H,H -> raw	drop
+ACHR SCDA -	bytes -> raw	drop
+ACHR SCTX -	raw -> raw	drop
+ACHR SLSD -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> raw	drop
+ACHR SCVR -	zstring -> raw	drop
+ACHR SCRO -	formid -> raw	drop
+ACHR SCRV -	uint32 -> raw	drop
+ACHR XMRC -	formid -> raw	drop
+ACHR XHLP -	float32 -> raw	drop
+ACHR XDCR -	struct:I -> raw	drop
+ACHR XCLP -	struct:B,B,B,B,B,B,B,B -> raw	drop
+ACHR XATO -	zstring -> raw	drop
+ACTI EDID -	zstring -> zstring	zstring
+ACTI OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+ACTI FULL -	zstring -> lstring	lstring
+ACTI MODL -	zstring -> zstring	zstring
+ACTI MODT -	bytes -> model_info	named unclassified
+ACTI MODS -	array_struct:I,i -> formid	named codec-change
+ACTI DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+ACTI DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+ACTI DMDL destructible	zstring -> zstring	zstring
+ACTI DMDT destructible	bytes -> model_info	named unclassified
+ACTI DSTF destructible	empty -> empty	copy
+ACTI SNAM -	formid -> formid	copy+site
+ACTI VNAM -	formid -> formid	copy+site
+ACTI WNAM -	formid -> formid	copy+site
+ACTI MODB -	bytes -> raw	drop
+ACTI MODD -	uint8 -> raw	drop
+ACTI SCRI -	formid -> raw	drop
+ACTI INAM -	formid -> raw	drop
+ACTI RNAM -	formid -> raw	drop
+ACTI XATO -	zstring -> raw	drop
+ADDN EDID -	zstring -> zstring	zstring
+ADDN OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+ADDN MODL -	zstring -> zstring	zstring
+ADDN MODS -	array_struct:I,i -> formid	named codec-change
+ADDN DATA -	int32 -> uint32	copy
+ADDN SNAM -	formid -> formid	copy+site
+ADDN DNAM -	struct:H,B,B -> struct:H,H	clamp 4
+ADDN MODB -	bytes -> raw	drop
+ADDN MODD -	uint8 -> raw	drop
+ALCH EDID -	zstring -> zstring	zstring
+ALCH OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+ALCH FULL -	zstring -> lstring	lstring
+ALCH MODL -	zstring -> zstring	zstring
+ALCH MODT -	bytes -> model_info	named unclassified
+ALCH MODS -	array_struct:I,i -> formid	named codec-change
+ALCH ICON -	zstring -> zstring	zstring
+ALCH MICO -	zstring -> zstring	zstring
+ALCH DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+ALCH DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+ALCH DMDL destructible	zstring -> zstring	zstring
+ALCH DMDT destructible	bytes -> model_info	named unclassified
+ALCH DSTF destructible	empty -> empty	copy
+ALCH YNAM -	formid -> formid	copy+site
+ALCH ZNAM -	formid -> formid	copy+site
+ALCH ETYP -	int32 -> formid	named codec-change
+ALCH DATA -	float32 -> float32	copy
+ALCH ENIT -	struct:i,B,B,B,B,I,f,I -> struct:i,I,I,f,I	clamp 20
+ALCH EFID effects	formid -> formid	copy+site
+ALCH EFIT effects	struct:I,I,I,I,i -> struct:f,I,I	clamp 12
+ALCH CTDA effects	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+ALCH MODB -	bytes -> raw	drop
+ALCH MODD -	uint8 -> raw	drop
+ALCH SCRI -	formid -> raw	drop
+AMMO EDID -	zstring -> zstring	zstring
+AMMO OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+AMMO FULL -	zstring -> lstring	lstring
+AMMO MODL -	zstring -> zstring	zstring
+AMMO MODT -	bytes -> model_info	named unclassified
+AMMO MODS -	array_struct:I,i -> formid	named codec-change
+AMMO DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+AMMO DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+AMMO DMDL destructible	zstring -> zstring	zstring
+AMMO DMDT destructible	bytes -> model_info	named unclassified
+AMMO DSTF destructible	empty -> empty	copy
+AMMO YNAM -	formid -> formid	copy+site
+AMMO ZNAM -	formid -> formid	copy+site
+AMMO DATA -	struct:f,B,B,B,B,i,B -> struct:I,f	clamp 8
+AMMO ONAM -	zstring -> lstring	lstring
+AMMO MODB -	bytes -> raw	drop
+AMMO MODD -	uint8 -> raw	drop
+AMMO ICON -	zstring -> raw	drop
+AMMO SCRI -	formid -> raw	drop
+AMMO DAT2 -	struct:I,I,f,I,f -> raw	drop
+AMMO QNAM -	zstring -> raw	drop
+AMMO RCIL -	formid -> raw	drop
+AMMO MICO -	zstring -> raw	drop
+ANIO EDID -	zstring -> zstring	zstring
+ANIO MODL -	zstring -> zstring	zstring
+ANIO MODS -	array_struct:I,i -> formid	named codec-change
+ANIO MODB -	bytes -> raw	drop
+ANIO MODD -	uint8 -> raw	drop
+ANIO DATA -	formid -> raw	drop
+ARMA EDID -	zstring -> zstring	zstring
+ARMA DNAM -	struct:h,H,f,B,B,B,B -> struct:B,B,B,B,B,B,B,B,f	clamp 12
+ARMA MOD2 biped_model	zstring -> zstring	zstring
+ARMA MO2T biped_model	bytes -> model_info	named unclassified
+ARMA MO2S biped_model	array_struct:I,i -> formid	named codec-change
+ARMA MOD3 biped_model	zstring -> zstring	zstring
+ARMA MO3T biped_model	bytes -> model_info	named unclassified
+ARMA MO3S biped_model	array_struct:I,i -> formid	named codec-change
+ARMA MOD4 1st_person	zstring -> zstring	zstring
+ARMA MO4T 1st_person	bytes -> model_info	named unclassified
+ARMA MO4S 1st_person	array_struct:I,i -> formid	named codec-change
+ARMA MODL -	zstring -> formid	named codec-change
+ARMA OBND -	struct:h,h,h,h,h,h -> raw	drop
+ARMA FULL -	zstring -> raw	drop
+ARMA BMDT -	struct:I,B,B,B,B -> raw	drop
+ARMA MODT -	bytes -> raw	drop
+ARMA MODS -	array_struct:I,i -> raw	drop
+ARMA MODD -	uint8 -> raw	drop
+ARMA ICON -	zstring -> raw	drop
+ARMA MICO -	zstring -> raw	drop
+ARMA MOSD -	uint8 -> raw	drop
+ARMA ICO2 -	zstring -> raw	drop
+ARMA MIC2 -	zstring -> raw	drop
+ARMA ETYP -	int32 -> raw	drop
+ARMA DATA -	struct:i,i,f -> raw	drop
+ARMO EDID -	zstring -> zstring	zstring
+ARMO OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+ARMO FULL -	zstring -> lstring	lstring
+ARMO EITM -	formid -> formid	copy+site
+ARMO MOD2 male	zstring -> zstring	zstring
+ARMO MO2T male	bytes -> model_info	named unclassified
+ARMO MO2S male	array_struct:I,i -> formid	named codec-change
+ARMO ICON male	zstring -> zstring	zstring
+ARMO MICO male	zstring -> zstring	zstring
+ARMO MOD4 female	zstring -> zstring	zstring
+ARMO MO4T female	bytes -> model_info	named unclassified
+ARMO MO4S female	array_struct:I,i -> formid	named codec-change
+ARMO ICO2 female	zstring -> zstring	zstring
+ARMO MIC2 female	zstring -> zstring	zstring
+ARMO DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+ARMO DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+ARMO DMDL destructible	zstring -> zstring	zstring
+ARMO DMDT destructible	bytes -> model_info	named unclassified
+ARMO DSTF destructible	empty -> empty	copy
+ARMO YNAM -	formid -> formid	copy+site
+ARMO ZNAM -	formid -> formid	copy+site
+ARMO ETYP -	int32 -> formid	named codec-change
+ARMO MODL models	zstring -> formid	named codec-change
+ARMO DATA -	struct:i,i,f -> struct:i,f,I	clamp 12
+ARMO TNAM -	formid -> formid	copy+site
+ARMO FULL object_template	zstring -> lstring	lstring
+ARMO SCRI -	formid -> raw	drop
+ARMO BMDT -	struct:I,B,B,B,B -> raw	drop
+ARMO MODT -	bytes -> raw	drop
+ARMO MODS -	array_struct:I,i -> raw	drop
+ARMO MODD -	uint8 -> raw	drop
+ARMO MOD3 -	zstring -> raw	drop
+ARMO MO3T -	bytes -> raw	drop
+ARMO MO3S -	array_struct:I,i -> raw	drop
+ARMO MOSD -	uint8 -> raw	drop
+ARMO BMCT -	zstring -> raw	drop
+ARMO REPL -	formid -> raw	drop
+ARMO BIPL -	formid -> raw	drop
+ARMO DNAM -	struct:h,B,B,f,H,B,B -> raw	drop
+ARMO BNAM -	uint32 -> raw	drop
+ARMO SNAM -	struct:I,B,B,B,B,I -> raw	drop
+ASPC EDID -	zstring -> zstring	zstring
+ASPC OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+ASPC SNAM -	formid -> formid	copy+site
+ASPC RDAT -	formid -> formid	copy+site
+ASPC WNAM -	uint32 -> uint16	scalar uint32->uint16
+ASPC ANAM -	uint32 -> raw	drop
+ASPC INAM -	uint32 -> raw	drop
+AVIF EDID -	zstring -> zstring	zstring
+AVIF FULL -	zstring -> lstring	lstring
+AVIF DESC -	zstring -> lstring	lstring
+AVIF ANAM -	zstring -> lstring	lstring
+AVIF ICON -	zstring -> raw	drop
+AVIF MICO -	zstring -> raw	drop
+BOOK EDID -	zstring -> zstring	zstring
+BOOK OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+BOOK FULL -	zstring -> lstring	lstring
+BOOK MODL -	zstring -> zstring	zstring
+BOOK MODT -	bytes -> model_info	named unclassified
+BOOK MODS -	array_struct:I,i -> formid	named codec-change
+BOOK ICON -	zstring -> zstring	zstring
+BOOK MICO -	zstring -> zstring	zstring
+BOOK DESC -	zstring -> lstring	lstring
+BOOK DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+BOOK DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+BOOK DMDL destructible	zstring -> zstring	zstring
+BOOK DMDT destructible	bytes -> model_info	named unclassified
+BOOK DSTF destructible	empty -> empty	copy
+BOOK YNAM -	formid -> formid	copy+site
+BOOK ZNAM -	formid -> formid	copy+site
+BOOK DATA -	struct:B,b,i,f -> struct:I,f	clamp 8
+BOOK MODB -	bytes -> raw	drop
+BOOK MODD -	uint8 -> raw	drop
+BOOK SCRI -	formid -> raw	drop
+BPTD EDID -	zstring -> zstring	zstring
+BPTD MODL -	zstring -> zstring	zstring
+BPTD MODS -	array_struct:I,i -> formid	named codec-change
+BPTD BPTN body_parts	zstring -> lstring	lstring
+BPTD BPNN body_parts	zstring -> zstring	zstring
+BPTD BPNT body_parts	zstring -> zstring	zstring
+BPTD BPND body_parts	struct:f,B,b,B,b,B,B,H,I,I,f,f,i,I,I,f,f,f,f,f,f,f,I,I,B,B,B,B,f -> struct:f,I,I,f,I,I,f,f,f,f,f,f,f,I,I,f,B,B,B,I,B,B,B,B,B,B,B,B,I,I,I,I,f,B,B	clamp 101
+BPTD NAM1 body_parts	zstring -> zstring	zstring
+BPTD NAM4 body_parts	zstring -> zstring	zstring
+BPTD NAM5 body_parts	bytes -> bytes	copy
+BPTD MODB -	bytes -> raw	drop
+BPTD MODD -	uint8 -> raw	drop
+BPTD BPNI -	zstring -> raw	drop
+BPTD RAGA -	formid -> raw	drop
+CAMS EDID -	zstring -> zstring	zstring
+CAMS MODL -	zstring -> zstring	zstring
+CAMS MODT -	bytes -> model_info	named unclassified
+CAMS MODS -	array_struct:I,i -> formid	named codec-change
+CAMS DATA -	struct:I,I,I,I,f,f,f,f,f,f -> struct:I,I,I,I,f,f,f,f,f,f,f,f,f,f,f,f	clamp 64
+CAMS MNAM -	formid -> formid	copy+site
+CAMS MODB -	bytes -> raw	drop
+CAMS MODD -	uint8 -> raw	drop
+CELL EDID -	zstring -> zstring	zstring
+CELL FULL -	zstring -> lstring	lstring
+CELL DATA -	uint8 -> uint16	scalar uint8->uint16
+CELL XCLC -	struct:i,i,B,B,B,B -> struct:i,i,B,B,B,B	copy
+CELL XCLL -	struct:B,B,B,B,B,B,B,B,B,B,B,B,f,f,i,i,f,f,f -> struct:B,B,B,B,B,B,B,B,B,B,B,B,f,f,i,i,f,f,f,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,f,B,B,B,B,f,f,f,I,f,f,B,B,B,B,B,B,B,B,f,f,f,f,f,f,f	clamp 136
+CELL LTMP -	formid -> formid	copy+site
+CELL XCLW -	float32 -> float32	copy
+CELL XCLR -	formid_array -> formid_array	copy+sites
+CELL XCWT -	formid -> formid	copy+site
+CELL XOWN ownership	formid -> struct:I,B,B,B,B,B,B,B,B	named codec-change
+CELL XRNK ownership	int32 -> int32	copy
+CELL XCCM -	formid -> formid	copy+site
+CELL XCAS -	formid -> formid	copy+site
+CELL XEZN -	formid -> formid	copy+site
+CELL XCMO -	formid -> formid	copy+site
+CELL XCIM -	formid -> formid	copy+site
+CELL XGLB -	formid -> formid	copy+site
+CELL IMPF -	array_struct:s30 -> raw	drop
+CELL LNAM -	uint32 -> raw	drop
+CELL XNAM -	zstring -> raw	drop
+CELL XCET -	raw -> raw	drop
+CELL XCMT -	bytes -> raw	drop
+CLAS EDID -	zstring -> zstring	zstring
+CLAS FULL -	zstring -> lstring	lstring
+CLAS DESC -	zstring -> lstring	lstring
+CLAS ICON -	zstring -> zstring	zstring
+CLAS DATA -	struct:I,I,b,B,B,B -> struct:B,B,B,B,f	clamp 8
+CLAS ATTR -	array_struct:B -> raw	drop
+CLAS MICO -	zstring -> raw	drop
+CLMT EDID -	zstring -> zstring	zstring
+CLMT WLST -	array_struct:I,i,I -> array_struct:I,i,I	copy
+CLMT FNAM -	zstring -> zstring	zstring
+CLMT GNAM -	zstring -> zstring	zstring
+CLMT MODL -	zstring -> zstring	zstring
+CLMT MODT -	bytes -> model_info	named unclassified
+CLMT MODS -	array_struct:I,i -> formid	named codec-change
+CLMT TNAM -	struct:B,B,B,B,B,B -> struct:B,B,B,B,B,B	copy
+CLMT MODB -	bytes -> raw	drop
+CLMT MODD -	uint8 -> raw	drop
+COBJ EDID -	zstring -> zstring	zstring
+COBJ YNAM -	formid -> formid	copy+site
+COBJ ZNAM -	formid -> formid	copy+site
+COBJ OBND -	struct:h,h,h,h,h,h -> raw	drop
+COBJ FULL -	zstring -> raw	drop
+COBJ MODL -	zstring -> raw	drop
+COBJ MODB -	bytes -> raw	drop
+COBJ MODT -	bytes -> raw	drop
+COBJ MODS -	array_struct:I,i -> raw	drop
+COBJ MODD -	uint8 -> raw	drop
+COBJ ICON -	zstring -> raw	drop
+COBJ SCRI -	formid -> raw	drop
+COBJ DATA -	struct:i,f -> raw	drop
+COBJ MICO -	zstring -> raw	drop
+CONT EDID -	zstring -> zstring	zstring
+CONT OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+CONT FULL -	zstring -> lstring	lstring
+CONT MODL -	zstring -> zstring	zstring
+CONT MODT -	bytes -> model_info	named unclassified
+CONT MODS -	array_struct:I,i -> formid	named codec-change
+CONT CNTO items	struct:I,i -> struct:I,i	copy
+CONT COED items	struct:I,I,f -> struct:I,I,f	copy
+CONT DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+CONT DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+CONT DMDL destructible	zstring -> zstring	zstring
+CONT DMDT destructible	bytes -> model_info	named unclassified
+CONT DSTF destructible	empty -> empty	copy
+CONT DATA -	struct:B,f -> struct:B,f	copy
+CONT SNAM -	formid -> formid	copy+site
+CONT QNAM -	formid -> formid	copy+site
+CONT MODB -	bytes -> raw	drop
+CONT MODD -	uint8 -> raw	drop
+CONT SCRI -	formid -> raw	drop
+CONT RNAM -	formid -> raw	drop
+CPTH EDID -	zstring -> zstring	zstring
+CPTH CTDA conditions	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+CPTH ANAM -	struct:I,I -> struct:I,I	copy
+CPTH DATA -	uint8 -> uint8	copy
+CPTH SNAM -	formid -> formid	copy+site
+CSTY EDID -	zstring -> zstring	zstring
+CSTY CSTD -	struct:B,B,B,B,f,f,f,f,f,f,f,f,B,B,B,B,f,f,f,B,B,B,B,f,f,B,B,B,B,B,B,B,B,f,f,H,B,B,B,B,B,B,f -> raw	drop
+CSTY CSAD -	struct:f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f -> raw	drop
+CSTY CSSD -	struct:f,f,f,f,f,f,f,f,f,B,B,B,B,I,f,f,f,f,f -> raw	drop
+DEBR EDID -	zstring -> zstring	zstring
+DEBR DATA models	struct:B,zstring,B -> struct:B,zstring,B	copy
+DEBR MODT models	bytes -> model_info	named unclassified
+DIAL EDID -	zstring -> zstring	zstring
+DIAL FULL -	zstring -> lstring	lstring
+DIAL PNAM -	float32 -> float32	copy
+DIAL DATA -	struct:B,B -> struct:B,B,H	clamp 4
+DIAL INOM -	formid_array -> formid_array	copy+sites
+DIAL INOA -	formid_array -> formid_array	copy+sites
+DIAL QSTI -	formid -> raw	drop
+DIAL INFC -	formid -> raw	drop
+DIAL INFX -	int32 -> raw	drop
+DIAL QSTR -	formid -> raw	drop
+DIAL TDUM -	zstring -> raw	drop
+DOBJ EDID -	zstring -> zstring	zstring
+DOBJ DATA -	struct:I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I -> raw	drop
+DOOR EDID -	zstring -> zstring	zstring
+DOOR OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+DOOR FULL -	zstring -> lstring	lstring
+DOOR MODL -	zstring -> zstring	zstring
+DOOR MODS -	array_struct:I,i -> formid	named codec-change
+DOOR DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+DOOR DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+DOOR DMDL destructible	zstring -> zstring	zstring
+DOOR DMDT destructible	bytes -> model_info	named unclassified
+DOOR DSTF destructible	empty -> empty	copy
+DOOR SNAM -	formid -> formid	copy+site
+DOOR ANAM -	formid -> formid	copy+site
+DOOR BNAM -	formid -> formid	copy+site
+DOOR FNAM -	uint8 -> uint8	copy
+DOOR MODB -	bytes -> raw	drop
+DOOR MODD -	uint8 -> raw	drop
+DOOR SCRI -	formid -> raw	drop
+ECZN EDID -	zstring -> zstring	zstring
+ECZN DATA -	struct:I,b,b,B,B -> struct:I,I,b,b,B,b	clamp 12
+EFSH EDID -	zstring -> zstring	zstring
+EFSH ICON -	zstring -> zstring	zstring
+EFSH ICO2 -	zstring -> zstring	zstring
+EFSH NAM7 -	zstring -> zstring	zstring
+EFSH DATA -	struct:B,B,B,B,I,I,I,B,B,B,B,f,f,f,f,f,f,f,f,f,B,B,B,B,f,f,f,f,f,f,f,f,I,I,I,I,I,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,B,B,B,B,B,B,B,B,B,B,B,B,f,f,f,f,f,f,f,f,f,f,f,I,f,f,f,f,f,B,B,B,B,f,I,I,f,f,f,f,f,f -> raw	named unclassified
+ENCH EDID -	zstring -> zstring	zstring
+ENCH FULL -	zstring -> lstring	lstring
+ENCH ENIT -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B -> struct:i,I,I,i,I,I,f,I,I	clamp 36
+ENCH EFID effects	formid -> formid	copy+site
+ENCH EFIT effects	struct:I,I,I,I,i -> struct:f,I,I	clamp 12
+ENCH CTDA effects	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+EXPL EDID -	zstring -> zstring	zstring
+EXPL OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+EXPL FULL -	zstring -> lstring	lstring
+EXPL MODL -	zstring -> zstring	zstring
+EXPL MODT -	bytes -> model_info	named unclassified
+EXPL MODS -	array_struct:I,i -> formid	named codec-change
+EXPL EITM -	formid -> formid	copy+site
+EXPL MNAM -	formid -> formid	copy+site
+EXPL DATA -	struct:f,f,f,I,I,I,f,I,I,f,f,f,I -> struct:I,I,I,I,I,I,f,f,f,f,f,f,I,I,f,I,f,f,f,f,I	clamp 84
+EXPL MODB -	bytes -> raw	drop
+EXPL MODD -	uint8 -> raw	drop
+EXPL INAM -	formid -> raw	drop
+EYES EDID -	zstring -> zstring	zstring
+EYES FULL -	zstring -> lstring	lstring
+EYES ICON -	zstring -> zstring	zstring
+EYES DATA -	uint8 -> uint8	copy
+FACT EDID -	zstring -> zstring	zstring
+FACT FULL -	zstring -> lstring	lstring
+FACT XNAM -	struct:I,i,I -> struct:I,i,I	copy
+FACT DATA -	struct:B,B,B,B -> uint32	clamp 4
+FACT RNAM ranks	int32 -> uint32	copy
+FACT MNAM ranks	zstring -> lstring	lstring
+FACT FNAM ranks	zstring -> lstring	lstring
+FACT INAM ranks	zstring -> zstring	zstring
+FACT CNAM -	float32 -> raw	drop
+FACT WMI1 -	formid -> raw	drop
+FLST EDID -	zstring -> zstring	zstring
+FLST LNAM -	formid -> formid	copy+site
+FURN EDID -	zstring -> zstring	zstring
+FURN OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+FURN FULL -	zstring -> lstring	lstring
+FURN MODL -	zstring -> zstring	zstring
+FURN MODS -	array_struct:I,i -> formid	named codec-change
+FURN DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+FURN DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+FURN DMDL destructible	zstring -> zstring	zstring
+FURN DMDT destructible	bytes -> model_info	named unclassified
+FURN DSTF destructible	empty -> empty	copy
+FURN MNAM -	bytes -> uint32	clamp 4
+FURN FULL object_template	zstring -> lstring	lstring
+FURN MODB -	bytes -> raw	drop
+FURN MODD -	uint8 -> raw	drop
+FURN SCRI -	formid -> raw	drop
+GLOB EDID -	zstring -> zstring	zstring
+GLOB FNAM -	uint8 -> uint8	copy
+GLOB FLTV -	float32 -> float32	copy
+GMST EDID -	zstring -> zstring	zstring
+GMST DATA -	raw -> raw	clamp 4
+GRAS EDID -	zstring -> zstring	zstring
+GRAS OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+GRAS MODL -	zstring -> zstring	zstring
+GRAS MODS -	array_struct:I,i -> formid	named codec-change
+GRAS DATA -	struct:B,B,B,B,H,B,B,I,f,f,f,f,B,B,B,B -> struct:B,B,B,B,H,B,B,I,f,f,f,f,B,B,B,B	copy
+GRAS MODB -	bytes -> raw	drop
+GRAS MODD -	uint8 -> raw	drop
+HDPT EDID -	zstring -> zstring	zstring
+HDPT FULL -	zstring -> lstring	lstring
+HDPT MODL -	zstring -> zstring	zstring
+HDPT MODT -	bytes -> model_info	named unclassified
+HDPT MODS -	array_struct:I,i -> formid	named codec-change
+HDPT DATA -	uint8 -> uint8	copy
+HDPT HNAM -	formid -> formid	copy+site
+HDPT MODB -	bytes -> raw	drop
+HDPT MODD -	uint8 -> raw	drop
+IDLE EDID -	zstring -> zstring	zstring
+IDLE CTDA conditions	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+IDLE ANAM -	struct:I,I -> struct:I,I	named raw:legacy-idle-anam
+IDLE DATA -	struct:B,B,B,B,h,B,B -> struct:B,B,B,B,H	clamp 6
+IDLE MODL -	zstring -> raw	drop
+IDLE MODB -	bytes -> raw	drop
+IDLE MODS -	array_struct:I,i -> raw	drop
+IDLE MODD -	uint8 -> raw	drop
+IDLM EDID -	zstring -> zstring	zstring
+IDLM OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+IDLM IDLF idle_animations	uint8 -> uint8	copy
+IDLM IDLC idle_animations	struct:B,B,B,B -> uint8	clamp 1
+IDLM IDLT idle_animations	float32 -> float32	copy
+IDLM IDLA idle_animations	formid_array -> formid_array	copy+sites
+IDLM IDLB idle_animations	raw -> raw	named unclassified
+IMAD EDID -	zstring -> zstring	zstring
+IMAD DNAM -	struct:I,f,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,f,f,I,I,I,B,B,B,B,I,I,I,I -> struct:I,f,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,f,f,I,I,I,B,B,B,B,I,I,I,I,I,I	named hand:imad-dnam
+IMAD BNAM -	array_struct:f,f -> array_struct:f,f	copy
+IMAD VNAM -	array_struct:f,f -> array_struct:f,f	copy
+IMAD TNAM -	array_struct:f,f,f,f,f -> array_struct:f,f,f,f,f	copy
+IMAD NAM3 -	array_struct:f,f,f,f,f -> array_struct:f,f,f,f,f	copy
+IMAD RNAM radial_blur	array_struct:f,f -> array_struct:f,f	copy
+IMAD SNAM radial_blur	array_struct:f,f -> array_struct:f,f	copy
+IMAD UNAM radial_blur	array_struct:f,f -> array_struct:f,f	copy
+IMAD NAM1 radial_blur	array_struct:f,f -> array_struct:f,f	copy
+IMAD NAM2 radial_blur	array_struct:f,f -> array_struct:f,f	copy
+IMAD WNAM depth_of_field	array_struct:f,f -> array_struct:f,f	copy
+IMAD XNAM depth_of_field	array_struct:f,f -> array_struct:f,f	copy
+IMAD YNAM depth_of_field	array_struct:f,f -> array_struct:f,f	copy
+IMAD NAM4 -	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x00IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD @IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x01IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD AIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x02IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD BIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x03IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD CIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x04IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD DIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x05IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD EIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x06IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD FIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x07IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD GIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x08IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD HIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \tIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD IIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \nIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD JIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x0bIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD KIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x0cIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD LIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \rIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD MIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x0eIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD NIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x0fIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD OIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x10IAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD PIAD hdr	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x11IAD cinematic	array_struct:f,f -> array_struct:f,f	copy
+IMAD QIAD cinematic	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x12IAD cinematic	array_struct:f,f -> array_struct:f,f	copy
+IMAD RIAD cinematic	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x13IAD cinematic	array_struct:f,f -> array_struct:f,f	copy
+IMAD SIAD cinematic	array_struct:f,f -> array_struct:f,f	copy
+IMAD \x14IAD cinematic	array_struct:f,f -> array_struct:f,f	copy
+IMAD TIAD cinematic	array_struct:f,f -> array_struct:f,f	copy
+IMAD RDSD -	formid -> raw	drop
+IMAD RDSI -	formid -> raw	drop
+IMGS EDID -	zstring -> zstring	zstring
+IMGS DNAM -	struct:f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> struct:f,f,f,B,B,H,f,f	clamp 24
+INFO TPIC -	formid -> formid	copy+site
+INFO PNAM -	formid -> formid	copy+site
+INFO DNAM -	uint32 -> formid	named codec-change
+INFO NAM1 responses	zstring -> lstring	lstring
+INFO NAM2 responses	zstring -> zstring	zstring
+INFO NAM3 responses	zstring -> zstring	zstring
+INFO SNAM responses	formid -> formid	copy+site
+INFO LNAM responses	formid -> formid	copy+site
+INFO CTDA conditions	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+INFO RNAM -	zstring -> lstring	lstring
+INFO ANAM -	formid -> formid	copy+site
+INFO DATA -	struct:B,B,B,B -> raw	drop
+INFO QSTI -	formid -> raw	drop
+INFO NAME -	formid -> raw	drop
+INFO TRDT -	struct:I,i,B,B,B,B,B,B,B,B,I,B,B,B,B -> raw	drop
+INFO TCLT -	formid -> raw	drop
+INFO TCLF -	formid -> raw	drop
+INFO TCFU -	formid -> raw	drop
+INFO SCHR -	struct:B,B,B,B,I,I,I,H,H -> raw	drop
+INFO SCDA -	bytes -> raw	drop
+INFO SCTX -	raw -> raw	drop
+INFO SLSD -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> raw	drop
+INFO SCVR -	zstring -> raw	drop
+INFO SCRO -	formid -> raw	drop
+INFO SCRV -	uint32 -> raw	drop
+INFO NEXT -	empty -> raw	drop
+INFO SNDD -	formid -> raw	drop
+INFO KNAM -	formid -> raw	drop
+INGR EDID -	zstring -> zstring	zstring
+INGR OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+INGR FULL -	zstring -> lstring	lstring
+INGR MODL -	zstring -> zstring	zstring
+INGR MODT -	bytes -> model_info	named unclassified
+INGR MODS -	array_struct:I,i -> formid	named codec-change
+INGR ICON -	zstring -> zstring	zstring
+INGR MICO -	zstring -> zstring	zstring
+INGR ETYP -	int32 -> formid	named codec-change
+INGR DATA -	float32 -> struct:i,f	clamp 8
+INGR ENIT -	struct:i,B,B,B,B -> struct:i,I	clamp 8
+INGR EFID effects	formid -> formid	copy+site
+INGR EFIT effects	struct:I,I,I,I,i -> struct:f,I,I	clamp 12
+INGR CTDA effects	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+INGR MODB -	bytes -> raw	drop
+INGR MODD -	uint8 -> raw	drop
+INGR SCRI -	formid -> raw	drop
+IPCT EDID -	zstring -> zstring	zstring
+IPCT MODL -	zstring -> zstring	zstring
+IPCT MODT -	bytes -> model_info	named unclassified
+IPCT MODS -	array_struct:I,i -> formid	named codec-change
+IPCT DATA -	struct:f,I,f,f,I,I -> struct:f,I,f,f,I,B,B,B,B	clamp 24
+IPCT DODT -	struct:f,f,f,f,f,f,f,B,B,B,B,B,B,B,B -> struct:f,f,f,f,f,f,f,B,B,H,B,B,B,B	clamp 36
+IPCT DNAM -	formid -> formid	copy+site
+IPCT SNAM -	formid -> formid	copy+site
+IPCT NAM1 -	formid -> formid	copy+site
+IPCT MODB -	bytes -> raw	drop
+IPCT MODD -	uint8 -> raw	drop
+IPDS EDID -	zstring -> zstring	zstring
+IPDS DATA -	struct:I,I,I,I,I,I,I,I,I,I,I,I -> raw	drop
+KEYM EDID -	zstring -> zstring	zstring
+KEYM OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+KEYM FULL -	zstring -> lstring	lstring
+KEYM MODL -	zstring -> zstring	zstring
+KEYM MODT -	bytes -> model_info	named unclassified
+KEYM MODS -	array_struct:I,i -> formid	named codec-change
+KEYM ICON -	zstring -> zstring	zstring
+KEYM MICO -	zstring -> zstring	zstring
+KEYM DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+KEYM DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+KEYM DMDL destructible	zstring -> zstring	zstring
+KEYM DMDT destructible	bytes -> model_info	named unclassified
+KEYM DSTF destructible	empty -> empty	copy
+KEYM YNAM -	formid -> formid	copy+site
+KEYM ZNAM -	formid -> formid	copy+site
+KEYM DATA -	struct:i,f -> struct:i,f	copy
+KEYM MODB -	bytes -> raw	drop
+KEYM MODD -	uint8 -> raw	drop
+KEYM SCRI -	formid -> raw	drop
+KEYM RNAM -	formid -> raw	drop
+LAND DATA -	uint32 -> uint32	copy
+LAND VNML -	esp_authoring_core::land::heightmap -> esp_authoring_core::land::heightmap	copy
+LAND VHGT -	esp_authoring_core::land::heightmap -> esp_authoring_core::land::heightmap	copy
+LAND VCLR -	array_struct: -> array_struct:	var-tail
+LAND BTXT layers	struct:I,B,B,h -> struct:I,B,B,h	copy
+LAND ATXT layers	struct:I,B,B,h -> struct:I,B,B,h	copy
+LAND VTXT layers	array_struct:H,B,B,f -> array_struct:H,B,B,f	copy
+LGTM EDID -	zstring -> zstring	zstring
+LGTM DATA -	struct:B,B,B,B,B,B,B,B,B,B,B,B,f,f,i,i,f,f,f -> struct:B,B,B,B,B,B,B,B,B,B,B,B,f,f,i,i,f,f,f,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,f,B,B,B,B,f,f,f,B,B,B,B,f,f,B,B,B,B,B,B,B,B,f,f,f,f,f,f,f	clamp 136
+LIGH EDID -	zstring -> zstring	zstring
+LIGH OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+LIGH MODL -	zstring -> zstring	zstring
+LIGH MODT -	bytes -> model_info	named unclassified
+LIGH MODS -	array_struct:I,i -> formid	named codec-change
+LIGH DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+LIGH DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+LIGH DMDL destructible	zstring -> zstring	zstring
+LIGH DMDT destructible	bytes -> model_info	named unclassified
+LIGH DSTF destructible	empty -> empty	copy
+LIGH FULL -	zstring -> lstring	lstring
+LIGH ICON -	zstring -> zstring	zstring
+LIGH MICO -	zstring -> zstring	zstring
+LIGH DATA -	struct:i,I,B,B,B,B,I,f,f,I,f -> struct:i,I,B,B,B,B,I,f,f,f,f,f,f,f,f,f,f,I,f	clamp 64
+LIGH FNAM -	float32 -> float32	copy
+LIGH SNAM -	formid -> formid	copy+site
+LIGH MODB -	bytes -> raw	drop
+LIGH MODD -	uint8 -> raw	drop
+LIGH SCRI -	formid -> raw	drop
+LSCR EDID -	zstring -> zstring	zstring
+LSCR DESC -	zstring -> lstring	lstring
+LSCR ICON -	zstring -> raw	drop
+LSCR MICO -	zstring -> raw	drop
+LSCR LNAM -	struct:I,I,h,h -> raw	drop
+LSCR WMI1 -	formid -> raw	drop
+LTEX EDID -	zstring -> zstring	zstring
+LTEX TNAM -	formid -> formid	copy+site
+LTEX HNAM -	struct:B,B,B -> struct:B,B	clamp 2
+LTEX SNAM -	uint8 -> uint8	copy
+LTEX GNAM -	formid -> formid	copy+site
+LTEX ICON -	zstring -> raw	drop
+LTEX MICO -	zstring -> raw	drop
+LVLI EDID -	zstring -> zstring	zstring
+LVLI OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+LVLI LVLD -	uint8 -> uint8	copy
+LVLI LVLF -	uint8 -> uint8	copy
+LVLI LVLG -	formid -> formid	copy+site
+LVLI LVLO leveled_list_entries	struct:H,B,B,I,H,B,B -> struct:H,B,B,I,H,B,B	copy
+LVLI COED leveled_list_entries	struct:I,I,f -> struct:I,I,f	copy
+LVLN EDID -	zstring -> zstring	zstring
+LVLN OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+LVLN LVLD -	uint8 -> uint8	copy
+LVLN LVLF -	uint8 -> uint8	copy
+LVLN LVLO leveled_list_entries	struct:H,B,B,I,H,B,B -> struct:H,B,B,I,H,B,B	named hand:lvln-lvlo
+LVLN COED leveled_list_entries	struct:I,I,f -> struct:I,I,f	copy
+LVLN MODL -	zstring -> zstring	zstring
+LVLN MODT -	bytes -> model_info	named unclassified
+LVLN MODS -	array_struct:I,i -> formid	named codec-change
+LVLN MODB -	bytes -> raw	drop
+LVLN MODD -	uint8 -> raw	drop
+MESG EDID -	zstring -> zstring	zstring
+MESG DESC -	zstring -> lstring	lstring
+MESG FULL -	zstring -> lstring	lstring
+MESG INAM -	formid -> formid	copy+site
+MESG DNAM -	uint32 -> uint32	copy
+MESG TNAM -	uint32 -> uint32	copy
+MESG ITXT menu_buttons	zstring -> lstring	lstring
+MESG CTDA menu_buttons	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+MESG NAM0 -	raw -> raw	drop
+MESG NAM1 -	raw -> raw	drop
+MESG NAM2 -	raw -> raw	drop
+MESG NAM3 -	raw -> raw	drop
+MESG NAM4 -	raw -> raw	drop
+MESG NAM5 -	raw -> raw	drop
+MESG NAM6 -	raw -> raw	drop
+MESG NAM7 -	raw -> raw	drop
+MESG NAM8 -	raw -> raw	drop
+MESG NAM9 -	raw -> raw	drop
+MGEF EDID -	zstring -> zstring	zstring
+MGEF FULL -	zstring -> lstring	lstring
+MGEF DATA magic_effect_data	struct:I,f,I,i,i,H,B,B,I,f,I,I,I,I,I,I,f,f,I,i -> struct:I,f,I,I,I,H,B,B,I,f,I,I,I,I,f,f,f,f,I,I,I,I,I,I,I,I,I,I,f,I,f,I,I,I,I,I,I,I,f,f	clamp 152
+MGEF ESCE -	formid -> formid	copy+site
+MGEF DESC -	zstring -> raw	drop
+MGEF ICON -	zstring -> raw	drop
+MGEF MODL -	zstring -> raw	drop
+MGEF MODB -	bytes -> raw	drop
+MGEF MODT -	bytes -> raw	drop
+MGEF MODS -	array_struct:I,i -> raw	drop
+MGEF MODD -	uint8 -> raw	drop
+MGEF MICO -	zstring -> raw	drop
+MISC EDID -	zstring -> zstring	zstring
+MISC OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+MISC FULL -	zstring -> lstring	lstring
+MISC MODL -	zstring -> zstring	zstring
+MISC MODT -	bytes -> model_info	named unclassified
+MISC MODS -	array_struct:I,i -> formid	named codec-change
+MISC ICON -	zstring -> zstring	zstring
+MISC MICO -	zstring -> zstring	zstring
+MISC DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+MISC DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+MISC DMDL destructible	zstring -> zstring	zstring
+MISC DMDT destructible	bytes -> model_info	named unclassified
+MISC DSTF destructible	empty -> empty	copy
+MISC YNAM -	formid -> formid	copy+site
+MISC ZNAM -	formid -> formid	copy+site
+MISC DATA -	struct:i,f -> struct:i,f	copy
+MISC MODB -	bytes -> raw	drop
+MISC MODD -	uint8 -> raw	drop
+MISC SCRI -	formid -> raw	drop
+MISC RNAM -	formid -> raw	drop
+MSTT EDID -	zstring -> zstring	zstring
+MSTT OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+MSTT FULL -	zstring -> lstring	lstring
+MSTT MODL -	zstring -> zstring	zstring
+MSTT MODS -	array_struct:I,i -> formid	named codec-change
+MSTT DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+MSTT DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+MSTT DMDL destructible	zstring -> zstring	zstring
+MSTT DMDT destructible	bytes -> model_info	named unclassified
+MSTT DSTF destructible	empty -> empty	copy
+MSTT DATA -	uint8 -> uint8	copy
+MSTT SNAM -	formid -> formid	copy+site
+MSTT MODB -	bytes -> raw	drop
+MSTT MODD -	uint8 -> raw	drop
+MUSC EDID -	zstring -> zstring	zstring
+MUSC FNAM -	zstring -> uint32	clamp 4
+MUSC ANAM -	float32 -> raw	drop
+NAVI EDID -	zstring -> zstring	zstring
+NAVI NVER -	uint32 -> uint32	copy
+NAVI NVMI -	raw -> struct:I,I,f,f,f,f,B,I,I,h,h	var-tail
+NAVI NVCI -	struct:I -> raw	drop
+NAVM EDID -	zstring -> zstring	zstring
+NAVM NVER -	uint32 -> raw	drop
+NAVM DATA -	struct:I,I,I,I,I,I -> raw	drop
+NAVM NVVX -	array_struct:f,f,f -> raw	drop
+NAVM NVTR -	array_struct:H,H,H,h,h,h,H,H -> raw	drop
+NAVM NVCA -	array_struct:H -> raw	drop
+NAVM NVDP -	array_struct:I,H,B,B -> raw	drop
+NAVM NVGD -	struct:I,f,f,f,f,f,f,f,f -> raw	drop
+NAVM NVEX -	array_struct:I,I,H -> raw	drop
+NOTE EDID -	zstring -> zstring	zstring
+NOTE OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+NOTE FULL -	zstring -> lstring	lstring
+NOTE MODL -	zstring -> zstring	zstring
+NOTE MODT -	bytes -> model_info	named unclassified
+NOTE MODS -	array_struct:I,i -> formid	named codec-change
+NOTE ICON -	zstring -> zstring	zstring
+NOTE YNAM -	formid -> formid	copy+site
+NOTE ZNAM -	formid -> formid	copy+site
+NOTE DATA -	uint8 -> struct:I,f	clamp 8
+NOTE SNAM -	formid -> raw	named codec-change
+NOTE MODB -	bytes -> raw	drop
+NOTE MODD -	uint8 -> raw	drop
+NOTE ONAM -	formid -> raw	drop
+NOTE XNAM -	zstring -> raw	drop
+NOTE TNAM -	raw -> raw	drop
+NOTE MICO -	zstring -> raw	drop
+NPC_ EDID -	zstring -> zstring	zstring
+NPC_ OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+NPC_ ACBS -	struct:I,H,H,H,H,H,H,f,h,H -> struct:I,h,H,H,H,h,H,H,B,B	clamp 20
+NPC_ SNAM -	struct:I,b -> struct:I,b	copy
+NPC_ INAM -	formid -> formid	copy+site
+NPC_ VTCK -	formid -> formid	copy+site
+NPC_ TPLT -	formid -> formid	copy+site
+NPC_ RNAM -	formid -> formid	copy+site
+NPC_ SPLO -	formid -> formid	copy+site
+NPC_ DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+NPC_ DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+NPC_ DMDL destructible	zstring -> zstring	zstring
+NPC_ DMDT destructible	bytes -> model_info	named unclassified
+NPC_ DSTF destructible	empty -> empty	copy
+NPC_ CNTO items	struct:I,i -> struct:I,i	copy
+NPC_ COED items	struct:I,I,f -> struct:I,I,f	copy
+NPC_ AIDT -	struct:B,B,B,B,B,B,B,B,I,b,B,b,B,i -> struct:B,B,B,B,B,B,B,B,I,I,I,B,B,B,B	clamp 24
+NPC_ PKID -	formid -> formid	copy+site
+NPC_ FULL object_template	zstring -> lstring	lstring
+NPC_ CNAM -	formid -> formid	copy+site
+NPC_ FULL -	zstring -> lstring	lstring
+NPC_ DATA -	struct:i,B,B,B,B,B,B,B -> empty	clamp 0
+NPC_ DNAM -	struct:B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> struct:H,H,H,B,B	clamp 8
+NPC_ PNAM -	formid -> formid	copy+site
+NPC_ ZNAM -	formid -> formid	copy+site
+NPC_ NAM5 -	uint16 -> raw	named unclassified
+NPC_ NAM6 -	float32 -> float32	copy
+NPC_ NAM7 -	float32 -> float32	copy
+NPC_ NAM4 -	uint32 -> float32	scalar uint32->float32
+NPC_ MODL -	zstring -> raw	drop
+NPC_ MODB -	bytes -> raw	drop
+NPC_ MODS -	array_struct:I,i -> raw	drop
+NPC_ MODD -	uint8 -> raw	drop
+NPC_ EITM -	formid -> raw	drop
+NPC_ EAMT -	uint16 -> raw	drop
+NPC_ SCRI -	formid -> raw	drop
+NPC_ KFFZ -	raw -> raw	drop
+NPC_ HNAM -	formid -> raw	drop
+NPC_ LNAM -	float32 -> raw	drop
+NPC_ ENAM -	formid -> raw	drop
+NPC_ HCLR -	struct:B,B,B,B -> raw	drop
+NPC_ FGGS -	array_struct:f -> raw	drop
+NPC_ FGGA -	array_struct:f -> raw	drop
+NPC_ FGTS -	array_struct:f -> raw	drop
+PACK EDID -	zstring -> zstring	zstring
+PACK PKDT -	struct:I,B,B,H,H,H -> struct:I,B,B,B,B,H,B,B	clamp 12
+PACK PSDT -	struct:b,b,b,b,I -> struct:b,b,b,b,b,B,B,B,I	clamp 12
+PACK CTDA conditions	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+PACK IDLF idle_animations	uint8 -> uint8	copy
+PACK IDLC idle_animations	struct:B,B,B,B -> uint8	clamp 1
+PACK IDLT idle_animations	float32 -> float32	copy
+PACK IDLA idle_animations	formid_array -> formid_array	copy+sites
+PACK IDLB idle_animations	raw -> raw	named unclassified
+PACK CNAM -	formid -> formid	named raw:pack-data-cnam
+PACK CNAM package_data	formid -> raw	named raw:pack-data-cnam
+PACK PLDT package_data	struct:i,I,i -> struct:i,I,i,I	clamp 16
+PACK CTDA procedure_tree	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+PACK POBA onbegin	empty -> empty	copy
+PACK INAM onbegin	formid -> formid	copy+site
+PACK POEA onend	empty -> empty	copy
+PACK INAM onend	formid -> formid	copy+site
+PACK POCA onchange	empty -> empty	copy
+PACK INAM onchange	formid -> formid	copy+site
+PACK PLD2 -	struct:i,I,i -> raw	drop
+PACK PTDT -	struct:i,I,i,f -> raw	drop
+PACK PKED -	empty -> raw	drop
+PACK PKE2 -	uint32 -> raw	drop
+PACK PKFD -	float32 -> raw	drop
+PACK PKPT -	struct:B,B -> raw	drop
+PACK PKW3 -	struct:I,B,B,H,H,H,f,f,B,B,B,B -> raw	drop
+PACK PTD2 -	struct:i,I,i,f -> raw	drop
+PACK PUID -	empty -> raw	drop
+PACK PKAM -	empty -> raw	drop
+PACK PKDD -	struct:f,I,I,B,B,B,B,I,B,B,B,B -> raw	drop
+PACK SCHR -	struct:B,B,B,B,I,I,I,H,H -> raw	drop
+PACK SCDA -	bytes -> raw	drop
+PACK SCTX -	raw -> raw	drop
+PACK SLSD -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> raw	drop
+PACK SCVR -	zstring -> raw	drop
+PACK SCRO -	formid -> raw	drop
+PACK SCRV -	uint32 -> raw	drop
+PACK TNAM -	formid -> raw	drop
+PBEA EDID -	zstring -> zstring	zstring
+PBEA NAME -	formid -> formid	copy+site
+PBEA XEZN -	formid -> formid	copy+site
+PBEA XPWR -	struct:I,I -> struct:I,I	copy
+PBEA XLKR -	formid -> struct:I,I	named codec-change
+PBEA XAPD activate_parents	uint8 -> uint8	copy
+PBEA XAPR activate_parents	struct:I,f -> struct:I,f	copy
+PBEA XESP -	struct:I,B,B,B,B -> struct:I,B,B,B,B	copy
+PBEA XOWN ownership	formid -> struct:I,B,B,B,B,B,B,B,B	named codec-change
+PBEA XRNK ownership	int32 -> int32	copy
+PBEA XRGD ragdoll_data	array_struct:B,B,B,B,f,f,f,f,f,f -> array_struct:B,B,B,B,f,f,f,f,f,f	copy
+PBEA XRGB ragdoll_data	struct:f,f,f -> struct:f,f,f	copy
+PBEA XEMI -	formid -> formid	copy+site
+PBEA XMBR -	formid -> formid	copy+site
+PBEA XSCL -	float32 -> float32	copy
+PBEA DATA -	struct:f,f,f,f,f,f -> struct:f,f,f,f,f,f	copy
+PBEA XGLB -	formid -> formid	copy+site
+PBEA XPRD -	float32 -> raw	drop
+PBEA XPPA -	empty -> raw	drop
+PBEA INAM -	formid -> raw	drop
+PBEA SCHR -	struct:B,B,B,B,I,I,I,H,H -> raw	drop
+PBEA SCDA -	bytes -> raw	drop
+PBEA SCTX -	raw -> raw	drop
+PBEA SLSD -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> raw	drop
+PBEA SCVR -	zstring -> raw	drop
+PBEA SCRO -	formid -> raw	drop
+PBEA SCRV -	uint32 -> raw	drop
+PBEA TNAM -	formid -> raw	drop
+PBEA XCNT -	int32 -> raw	drop
+PBEA XRDS -	float32 -> raw	drop
+PBEA XHLP -	float32 -> raw	drop
+PBEA XDCR -	struct:I -> raw	drop
+PBEA XCLP -	struct:B,B,B,B,B,B,B,B -> raw	drop
+PBEA XATO -	zstring -> raw	drop
+PBEA XIBS -	empty -> raw	drop
+PERK EDID -	zstring -> zstring	zstring
+PERK FULL -	zstring -> lstring	lstring
+PERK DESC -	zstring -> lstring	lstring
+PERK ICON -	zstring -> zstring	zstring
+PERK CTDA conditions	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+PERK DATA -	struct:B,B,B,B,B -> struct:B,B,B,B,B	named hand:perk-data-ref
+PERK PRKE effects	struct:B,B,B -> struct:B,B,B	copy
+PERK DATA effects	raw -> raw	named hand:perk-data-ref
+PERK PRKC effects	int8 -> int8	copy
+PERK CTDA effects	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+PERK EPFT effects	uint8 -> uint8	copy
+PERK EPF2 effects	zstring -> lstring	lstring
+PERK EPF3 effects	uint16 -> uint16	copy
+PERK EPFD effects	raw -> raw	union <=8
+PERK PRKF effects	empty -> empty	copy
+PERK SCHR -	struct:B,B,B,B,I,I,I,H,H -> raw	drop
+PERK SCDA -	bytes -> raw	drop
+PERK SCTX -	raw -> raw	drop
+PERK SLSD -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> raw	drop
+PERK SCVR -	zstring -> raw	drop
+PERK SCRO -	formid -> raw	drop
+PERK SCRV -	uint32 -> raw	drop
+PERK MICO -	zstring -> raw	drop
+PGRE EDID -	zstring -> zstring	zstring
+PGRE NAME -	formid -> formid	copy+site
+PGRE XEZN -	formid -> formid	copy+site
+PGRE XPWR -	struct:I,I -> struct:I,I	copy
+PGRE XLKR -	formid -> struct:I,I	named codec-change
+PGRE XAPD activate_parents	uint8 -> uint8	copy
+PGRE XAPR activate_parents	struct:I,f -> struct:I,f	copy
+PGRE XESP -	struct:I,B,B,B,B -> struct:I,B,B,B,B	copy
+PGRE XOWN ownership	formid -> struct:I,B,B,B,B,B,B,B,B	named codec-change
+PGRE XRNK ownership	int32 -> int32	copy
+PGRE XRGD ragdoll_data	array_struct:B,B,B,B,f,f,f,f,f,f -> array_struct:B,B,B,B,f,f,f,f,f,f	copy
+PGRE XRGB ragdoll_data	struct:f,f,f -> struct:f,f,f	copy
+PGRE XEMI -	formid -> formid	copy+site
+PGRE XMBR -	formid -> formid	copy+site
+PGRE XSCL -	float32 -> float32	copy
+PGRE DATA -	struct:f,f,f,f,f,f -> struct:f,f,f,f,f,f	copy
+PGRE XGLB -	formid -> formid	copy+site
+PGRE XPRD -	float32 -> raw	drop
+PGRE XPPA -	empty -> raw	drop
+PGRE INAM -	formid -> raw	drop
+PGRE SCHR -	struct:B,B,B,B,I,I,I,H,H -> raw	drop
+PGRE SCDA -	bytes -> raw	drop
+PGRE SCTX -	raw -> raw	drop
+PGRE SLSD -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> raw	drop
+PGRE SCVR -	zstring -> raw	drop
+PGRE SCRO -	formid -> raw	drop
+PGRE SCRV -	uint32 -> raw	drop
+PGRE TNAM -	formid -> raw	drop
+PGRE XCNT -	int32 -> raw	drop
+PGRE XRDS -	float32 -> raw	drop
+PGRE XHLP -	float32 -> raw	drop
+PGRE XDCR -	struct:I -> raw	drop
+PGRE XCLP -	struct:B,B,B,B,B,B,B,B -> raw	drop
+PGRE XATO -	zstring -> raw	drop
+PGRE XIBS -	empty -> raw	drop
+PLYR EDID -	zstring -> zstring	zstring
+PLYR PLYR -	formid -> formid	copy+site
+PMIS EDID -	zstring -> zstring	zstring
+PMIS NAME -	formid -> formid	copy+site
+PMIS XEZN -	formid -> formid	copy+site
+PMIS XPWR -	struct:I,I -> struct:I,I	copy
+PMIS XLKR -	formid -> struct:I,I	named codec-change
+PMIS XAPD activate_parents	uint8 -> uint8	copy
+PMIS XAPR activate_parents	struct:I,f -> struct:I,f	copy
+PMIS XESP -	struct:I,B,B,B,B -> struct:I,B,B,B,B	copy
+PMIS XOWN ownership	formid -> struct:I,B,B,B,B,B,B,B,B	named codec-change
+PMIS XRNK ownership	int32 -> int32	copy
+PMIS XRGD ragdoll_data	array_struct:B,B,B,B,f,f,f,f,f,f -> array_struct:B,B,B,B,f,f,f,f,f,f	copy
+PMIS XRGB ragdoll_data	struct:f,f,f -> struct:f,f,f	copy
+PMIS XEMI -	formid -> formid	copy+site
+PMIS XMBR -	formid -> formid	copy+site
+PMIS XSCL -	float32 -> float32	copy
+PMIS DATA -	struct:f,f,f,f,f,f -> struct:f,f,f,f,f,f	copy
+PMIS XGLB -	formid -> formid	copy+site
+PMIS XPRD -	float32 -> raw	drop
+PMIS XPPA -	empty -> raw	drop
+PMIS INAM -	formid -> raw	drop
+PMIS SCHR -	struct:B,B,B,B,I,I,I,H,H -> raw	drop
+PMIS SCDA -	bytes -> raw	drop
+PMIS SCTX -	raw -> raw	drop
+PMIS SLSD -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> raw	drop
+PMIS SCVR -	zstring -> raw	drop
+PMIS SCRO -	formid -> raw	drop
+PMIS SCRV -	uint32 -> raw	drop
+PMIS TNAM -	formid -> raw	drop
+PMIS XCNT -	int32 -> raw	drop
+PMIS XRDS -	float32 -> raw	drop
+PMIS XHLP -	float32 -> raw	drop
+PMIS XDCR -	struct:I -> raw	drop
+PMIS XCLP -	struct:B,B,B,B,B,B,B,B -> raw	drop
+PMIS XATO -	zstring -> raw	drop
+PMIS XIBS -	empty -> raw	drop
+PROJ EDID -	zstring -> zstring	zstring
+PROJ OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+PROJ FULL -	zstring -> lstring	lstring
+PROJ MODL -	zstring -> zstring	zstring
+PROJ MODS -	array_struct:I,i -> formid	named codec-change
+PROJ DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+PROJ DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+PROJ DMDL destructible	zstring -> zstring	zstring
+PROJ DMDT destructible	bytes -> model_info	named unclassified
+PROJ DSTF destructible	empty -> empty	copy
+PROJ DATA -	struct:H,H,f,f,f,I,I,f,f,f,I,I,f,f,f,I,I,I,f,f,f,f -> bytes	named unclassified
+PROJ NAM1 -	zstring -> zstring	zstring
+PROJ NAM2 -	bytes -> bytes	copy
+PROJ VNAM -	uint32 -> uint32	copy
+PROJ MODB -	bytes -> raw	drop
+PROJ MODD -	uint8 -> raw	drop
+QUST EDID -	zstring -> zstring	zstring
+QUST FULL -	zstring -> lstring	lstring
+QUST CTDA quest_dialogue_conditions	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+QUST CTDA story_manager_conditions	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+QUST INDX stages	int16 -> struct:H,B,B	clamp 4
+QUST QSDT stages	uint8 -> uint8	copy
+QUST CTDA stages	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+QUST CNAM stages	zstring -> lstring	lstring
+QUST NAM0 stages	formid -> formid	copy+site
+QUST QOBJ objectives	int32 -> uint16	scalar int32->uint16
+QUST NNAM objectives	zstring -> lstring	lstring
+QUST QSTA objectives	struct:I,B,B,B,B -> struct:i,I,I	clamp 12
+QUST CTDA objectives	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+QUST CTDA aliases	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+QUST CTDA aliases#2	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+QUST NNAM -	zstring -> zstring	zstring
+QUST SCRI -	formid -> raw	drop
+QUST ICON -	zstring -> raw	drop
+QUST DATA -	struct:B,B,B,B,f -> raw	drop
+QUST SCHR -	struct:B,B,B,B,I,I,I,H,H -> raw	drop
+QUST SCDA -	bytes -> raw	drop
+QUST SCTX -	raw -> raw	drop
+QUST SLSD -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> raw	drop
+QUST SCVR -	zstring -> raw	drop
+QUST SCRO -	formid -> raw	drop
+QUST SCRV -	uint32 -> raw	drop
+QUST MICO -	zstring -> raw	drop
+RACE EDID -	zstring -> zstring	zstring
+RACE FULL -	zstring -> lstring	lstring
+RACE DESC -	zstring -> lstring	lstring
+RACE DATA -	struct:B,B,f,f,f,f,I -> struct:f,f,f,f,f,f,f,f,I,f,f,I,B,B,B,B,B,B,B,B,f,i,i,i,f,f,f,f,I,f,f,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,f,B,B,B,B,i,h,f,B,B,f,B,B,I,I,I,I,I,I,f,B,B,I,I,I,I,f,f	clamp 200
+RACE MNAM -	empty -> empty	copy
+RACE FNAM -	empty -> empty	copy
+RACE VTCK -	formid_array -> formid_array	copy+sites
+RACE PNAM -	float32 -> float32	copy
+RACE UNAM -	float32 -> float32	copy
+RACE NAM1 body_data	empty -> empty	copy
+RACE MNAM body_data	empty -> empty	copy
+RACE INDX body_data	uint32 -> raw	named unclassified
+RACE MODL body_data	zstring -> zstring	zstring
+RACE MODS body_data	array_struct:I,i -> formid	named codec-change
+RACE FNAM body_data	empty -> empty	copy
+RACE INDX body_data#2	uint32 -> raw	named unclassified
+RACE MODL body_data#2	zstring -> zstring	zstring
+RACE MODS body_data#2	array_struct:I,i -> formid	named codec-change
+RACE MNAM male_behavior_graph	empty -> empty	copy
+RACE MODL male_behavior_graph	zstring -> zstring	zstring
+RACE MODS male_behavior_graph	array_struct:I,i -> formid	named codec-change
+RACE FNAM female_behavior_graph	empty -> empty	copy
+RACE MODL female_behavior_graph	zstring -> zstring	zstring
+RACE MODS female_behavior_graph	array_struct:I,i -> formid	named codec-change
+RACE CNAM -	array_struct:B -> formid	named codec-change
+RACE NAM2 -	empty -> formid	named codec-change
+RACE ONAM -	formid -> formid	copy+site
+RACE NAM0 -	empty -> empty	copy
+RACE MNAM -#2	empty -> empty	copy
+RACE INDX male_head_parts	uint32 -> uint32	copy
+RACE HEAD male_head_parts	formid -> formid	copy+site
+RACE NAM0 -#2	empty -> empty	copy
+RACE FNAM -#2	empty -> empty	copy
+RACE INDX female_head_parts	uint32 -> uint32	copy
+RACE HEAD female_head_parts	formid -> formid	copy+site
+RACE HNAM -	formid_array -> zstring	named codec-change
+RACE ICON -	zstring -> zstring	zstring
+RACE XNAM -	struct:I,i,I -> raw	drop
+RACE YNAM -	formid -> raw	drop
+RACE DNAM -	formid_array -> raw	drop
+RACE ATTR -	bytes -> raw	drop
+RACE MODB -	bytes -> raw	drop
+RACE MODD -	uint8 -> raw	drop
+RACE ENAM -	formid_array -> raw	drop
+RACE FGGS -	array_struct:f -> raw	drop
+RACE FGGA -	array_struct:f -> raw	drop
+RACE FGTS -	array_struct:f -> raw	drop
+RACE SNAM -	uint16 -> raw	drop
+RACE MICO -	zstring -> raw	drop
+REFR EDID -	zstring -> zstring	zstring
+REFR NAME -	formid -> formid	copy+site
+REFR XMBO -	struct:f,f,f -> struct:f,f,f	copy
+REFR XPRM -	struct:f,f,f,f,f,f,f,I -> struct:f,f,f,f,f,f,f,I	copy
+REFR XPOD -	formid_array -> array_struct:I,I	named codec-change
+REFR XPTL -	struct:f,f,f,f,f,f,f,f,f -> struct:f,f,f,f,f,f,f,f,f	copy
+REFR XORD -	formid_array -> formid_array	copy+sites
+REFR XOCP -	struct:f,f,f,f,f,f,f,f,f -> struct:f,f,f,f,f,f,f,f,f	copy
+REFR XRMR bound_data	struct:H,B,B -> struct:B,B,B,B	clamp 4
+REFR INAM bound_data	formid -> formid	copy+site
+REFR XLRM bound_data	formid -> formid	copy+site
+REFR XMBP -	empty -> empty	copy
+REFR XRGD ragdoll_data	array_struct:B,B,B,B,f,f,f,f,f,f -> array_struct:B,B,B,B,f,f,f,f,f,f	copy
+REFR XRGB ragdoll_data	struct:f,f,f -> struct:f,f,f	copy
+REFR XRDS -	float32 -> float32	copy
+REFR XEMI -	formid -> formid	copy+site
+REFR XLTW -	formid -> formid	copy+site
+REFR XPWR -	struct:I,I -> struct:I,I	copy
+REFR XTEL -	struct:I,f,f,f,f,f,f,I -> struct:I,f,f,f,f,f,f,I,I	clamp 36
+REFR XMBR -	formid -> formid	copy+site
+REFR XAMC -	int32 -> uint32	copy
+REFR XRDO -	struct:f,I,f,I -> struct:f,f,f,I	clamp 16
+REFR XAPD activate_parents	uint8 -> uint8	copy
+REFR XAPR activate_parents	struct:I,f -> struct:I,f	copy
+REFR XLCM -	int32 -> int32	copy
+REFR XTRI -	uint32 -> uint32	copy
+REFR XLOC -	struct:B,B,B,B,I,B,B,B,B,B,B,B,B,B,B,B,B -> struct:B,B,B,B,I,B,B,B,B	var-tail
+REFR XEZN -	formid -> formid	copy+site
+REFR XNDP -	struct:I,h,B,B -> struct:I,h,B,B	copy
+REFR XOWN ownership	formid -> struct:I,B,B,B,B,B,B,B,B	named codec-change
+REFR XRNK ownership	int32 -> int32	copy
+REFR XCNT -	int32 -> int32	copy
+REFR XESP -	struct:I,B,B,B,B -> struct:I,B,B,B,B	copy
+REFR XLKR -	formid -> struct:I,I	named codec-change
+REFR XPRD patrol	float32 -> float32	copy
+REFR XPPA patrol	empty -> empty	copy
+REFR INAM patrol	formid -> formid	copy+site
+REFR XACT -	uint32 -> uint32	copy
+REFR ONAM -	empty -> empty	copy
+REFR XMRK map_marker	empty -> empty	copy
+REFR FNAM map_marker	uint8 -> uint8	copy
+REFR FULL map_marker	zstring -> lstring	lstring
+REFR TNAM map_marker	struct:B,B -> struct:B,B	copy
+REFR XSCL -	float32 -> float32	copy
+REFR XLOD -	array_struct:f -> array_struct:f	copy
+REFR DATA -	struct:f,f,f,f,f,f -> struct:f,f,f,f,f,f	copy
+REFR MNAM -	float32 -> zstring	named unclassified
+REFR XGLB -	formid -> formid	copy+site
+REFR RCLR -	bytes -> raw	drop
+REFR WMI1 -	formid -> raw	drop
+REFR MMRK -	empty -> raw	drop
+REFR CNAM -	formid -> raw	drop
+REFR BNAM -	uint32 -> raw	drop
+REFR NNAM -	float32 -> raw	drop
+REFR XSRF -	uint32 -> raw	drop
+REFR XSRD -	bytes -> raw	drop
+REFR XTRG -	formid -> raw	drop
+REFR SCHR -	struct:B,B,B,B,I,I,I,H,H -> raw	drop
+REFR SCDA -	bytes -> raw	drop
+REFR SCTX -	raw -> raw	drop
+REFR SLSD -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> raw	drop
+REFR SCVR -	zstring -> raw	drop
+REFR SCRO -	formid -> raw	drop
+REFR SCRV -	uint32 -> raw	drop
+REFR XHLP -	float32 -> raw	drop
+REFR XRAD -	float32 -> raw	drop
+REFR XCHG -	float32 -> raw	drop
+REFR XAMT -	formid -> raw	drop
+REFR XDCR -	struct:I -> raw	drop
+REFR XCLP -	struct:B,B,B,B,B,B,B,B -> raw	drop
+REFR XATO -	zstring -> raw	drop
+REFR XIBS -	empty -> raw	drop
+REFR XSED -	uint8 -> raw	drop
+REGN EDID -	zstring -> zstring	zstring
+REGN RCLR -	struct:B,B,B,B -> struct:B,B,B,B	copy
+REGN WNAM -	formid -> formid	copy+site
+REGN RPLI region_areas	uint32 -> uint32	copy
+REGN RPLD region_areas	array_struct:f,f -> array_struct:f,f	copy
+REGN ANAM region_areas	raw -> raw	named unclassified
+REGN RDAT region_data_entries	struct:I,B,B,B,B -> struct:I,B,B,B,B	copy
+REGN ICON region_data_entries	zstring -> zstring	zstring
+REGN RDMO region_data_entries	formid -> formid	copy+site
+REGN RDMP region_data_entries	zstring -> lstring	lstring
+REGN RDOT region_data_entries	array_struct:I,H,B,B,f,B,B,B,B,H,H,f,f,f,f,f,H,H,H,B,B,B,B,B,B -> array_struct:I,H,B,B,f,B,B,B,B,H,H,f,f,f,f,f,H,H,H,B,B,B,B,B,B	named hand:regn-rdot
+REGN RDGS region_data_entries	array_struct:I,B,B,B,B -> array_struct:I,B,B,B,B	copy
+REGN RDWT region_data_entries	array_struct:I,I,I -> array_struct:I,I,I	named hand:regn-rdwt
+REGN ANAM region_data_entries	raw -> float32	clamp 4
+REGN RDMD -	uint32 -> raw	drop
+REGN RDSI -	formid -> raw	drop
+REGN RDSB -	formid -> raw	drop
+REGN RDID -	formid_array -> raw	drop
+REGN MICO -	zstring -> raw	drop
+SCOL EDID -	zstring -> zstring	zstring
+SCOL OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+SCOL MODL -	zstring -> zstring	zstring
+SCOL MODS -	array_struct:I,i -> formid	named codec-change
+SCOL ONAM parts	formid -> formid	copy+site
+SCOL DATA parts	array_struct:f,f,f,f,f,f,f -> array_struct:f,f,f,f,f,f,f	copy
+SCOL MODB -	bytes -> raw	drop
+SCOL MODD -	uint8 -> raw	drop
+SOUN EDID -	zstring -> zstring	zstring
+SOUN OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+SOUN FNAM -	zstring -> raw	drop
+SOUN RNAM -	uint8 -> raw	drop
+SOUN SNDD -	struct:B,B,b,B,I,h,B,B,h,i,i,i -> raw	drop
+SOUN SNDX -	struct:B,B,b,B,I,h,B,B -> raw	drop
+SOUN ANAM -	array_struct:h -> raw	drop
+SOUN GNAM -	int16 -> raw	drop
+SOUN HNAM -	int32 -> raw	drop
+SPEL EDID -	zstring -> zstring	zstring
+SPEL FULL -	zstring -> lstring	lstring
+SPEL SPIT -	struct:I,I,I,B,B,B,B -> struct:I,I,I,f,I,I,f,f,I	clamp 36
+SPEL EFID effects	formid -> formid	copy+site
+SPEL EFIT effects	struct:I,I,I,I,i -> struct:f,I,I	clamp 12
+SPEL CTDA effects	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+STAT EDID -	zstring -> zstring	zstring
+STAT OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+STAT MODL -	zstring -> zstring	zstring
+STAT MODT -	bytes -> model_info	named unclassified
+STAT MODS -	array_struct:I,i -> formid	named codec-change
+STAT MODB -	bytes -> raw	drop
+STAT MODD -	uint8 -> raw	drop
+STAT BRUS -	int8 -> raw	drop
+STAT RNAM -	formid -> raw	drop
+TACT EDID -	zstring -> zstring	zstring
+TACT OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+TACT FULL -	zstring -> lstring	lstring
+TACT MODL -	zstring -> zstring	zstring
+TACT MODS -	array_struct:I,i -> formid	named codec-change
+TACT DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+TACT DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+TACT DMDL destructible	zstring -> zstring	zstring
+TACT DMDT destructible	bytes -> model_info	named unclassified
+TACT DSTF destructible	empty -> empty	copy
+TACT SNAM -	formid -> formid	copy+site
+TACT VNAM -	formid -> formid	copy+site
+TACT MODB -	bytes -> raw	drop
+TACT MODD -	uint8 -> raw	drop
+TACT SCRI -	formid -> raw	drop
+TACT INAM -	formid -> raw	drop
+TERM EDID -	zstring -> zstring	zstring
+TERM OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+TERM FULL -	zstring -> lstring	lstring
+TERM MODL -	zstring -> zstring	zstring
+TERM MODT -	bytes -> model_info	named unclassified
+TERM MODS -	array_struct:I,i -> formid	named codec-change
+TERM PNAM -	formid -> struct:B,B,B,B	named codec-change
+TERM SNAM -	formid -> formid	named raw:term-marker-snam
+TERM SNAM -#2	formid -> array_struct:f,f,f,f,I,B,B,B,B	named raw:term-marker-snam
+TERM CTDA body_text	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+TERM ITXT menu_items	zstring -> lstring	lstring
+TERM RNAM menu_items	zstring -> lstring	lstring
+TERM ANAM menu_items	uint8 -> uint8	copy
+TERM TNAM menu_items	formid -> formid	copy+site
+TERM CTDA menu_items	struct:B,B,B,B,I,H,B,B,I,I,I,I -> struct:B,B,B,B,I,H,B,B,I,I,I,I,i	clamp 32
+TERM MODB -	bytes -> raw	drop
+TERM MODD -	uint8 -> raw	drop
+TERM SCRI -	formid -> raw	drop
+TERM DEST -	struct:i,B,B,B,B -> raw	drop
+TERM DSTD -	struct:B,B,B,B,i,I,I,i -> raw	drop
+TERM DMDL -	zstring -> raw	drop
+TERM DMDT -	bytes -> raw	drop
+TERM DSTF -	empty -> raw	drop
+TERM DESC -	zstring -> raw	drop
+TERM DNAM -	struct:B,B,B,B -> raw	drop
+TERM INAM -	formid -> raw	drop
+TERM SCHR -	struct:B,B,B,B,I,I,I,H,H -> raw	drop
+TERM SCDA -	bytes -> raw	drop
+TERM SCTX -	raw -> raw	drop
+TERM SLSD -	struct:I,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> raw	drop
+TERM SCVR -	zstring -> raw	drop
+TERM SCRO -	formid -> raw	drop
+TERM SCRV -	uint32 -> raw	drop
+TES4 HEDR -	struct:f,i,i -> struct:f,i,i	var-tail
+TES4 CNAM -	zstring -> zstring	zstring
+TES4 SNAM -	zstring -> zstring	zstring
+TES4 MAST -	zstring -> zstring	zstring
+TES4 DATA -	int64 -> int64	copy
+TES4 ONAM -	formid -> formid	copy+site
+TES4 INTV -	uint32 -> uint32	copy
+TES4 INCC -	uint32 -> uint32	copy
+TREE EDID -	zstring -> zstring	zstring
+TREE OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+TREE MODL -	zstring -> zstring	zstring
+TREE MODS -	array_struct:I,i -> formid	named codec-change
+TREE SNAM -	array_struct:I -> formid	named codec-change
+TREE CNAM -	struct:f,f,f,f,f,i,f,f -> struct:f,f,f,f,f,f,f,f,f,f,f,f	clamp 48
+TREE MODB -	bytes -> raw	drop
+TREE MODD -	uint8 -> raw	drop
+TREE ICON -	zstring -> raw	drop
+TREE MICO -	zstring -> raw	drop
+TREE DEST -	struct:i,B,B,B,B -> raw	drop
+TREE DSTD -	struct:B,B,B,B,i,I,I,i -> raw	drop
+TREE DMDL -	zstring -> raw	drop
+TREE DMDT -	bytes -> raw	drop
+TREE DSTF -	empty -> raw	drop
+TREE BNAM -	struct:f,f -> raw	drop
+TXST EDID -	zstring -> zstring	zstring
+TXST OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+TXST TX00 textures_rgb_a	zstring -> zstring	zstring
+TXST TX01 textures_rgb_a	zstring -> zstring	zstring
+TXST TX03 textures_rgb_a	zstring -> zstring	zstring
+TXST TX04 textures_rgb_a	zstring -> zstring	zstring
+TXST TX05 textures_rgb_a	zstring -> zstring	zstring
+TXST TX02 textures_rgb_a	zstring -> zstring	zstring
+TXST DODT -	struct:f,f,f,f,f,f,f,B,B,B,B,B,B,B,B -> struct:f,f,f,f,f,f,f,B,B,H,B,B,B,B	clamp 36
+TXST DNAM -	uint16 -> uint16	copy
+VTYP EDID -	zstring -> zstring	zstring
+VTYP DNAM -	uint8 -> uint8	copy
+WATR EDID -	zstring -> zstring	zstring
+WATR FULL -	zstring -> lstring	lstring
+WATR ANAM -	uint8 -> uint8	copy
+WATR FNAM -	uint8 -> uint8	copy
+WATR SNAM -	formid -> formid	copy+site
+WATR XNAM -	formid -> formid	copy+site
+WATR DATA -	uint16 -> bytes	named unclassified
+WATR DNAM -	struct:f,f,f,f,f,f,f,B,B,B,B,f,f,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f -> struct:f,B,B,B,B,B,B,B,B,f,f,f,f,f,f,B,B,B,B,f,f,f,f,f,f,f,f,f,f,f,f,f,f,B,B,B,B,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,B,B,B,B,B,B,B,B,B	clamp 201
+WATR GNAM -	struct:I,I,I -> bytes	named unclassified
+WATR NNAM -	zstring -> raw	drop
+WATR MNAM -	zstring -> raw	drop
+WEAP EDID -	zstring -> zstring	zstring
+WEAP OBND -	struct:h,h,h,h,h,h -> struct:h,h,h,h,h,h	copy
+WEAP FULL -	zstring -> lstring	lstring
+WEAP MODL -	zstring -> zstring	zstring
+WEAP MODT -	bytes -> model_info	named unclassified
+WEAP MODS -	array_struct:I,i -> formid	named codec-change
+WEAP ICON -	zstring -> zstring	zstring
+WEAP MICO -	zstring -> zstring	zstring
+WEAP EITM enchantment	formid -> formid	copy+site
+WEAP EAMT enchantment	uint16 -> uint16	copy
+WEAP DEST destructible	struct:i,B,B,B,B -> struct:i,B,B,B,B	copy
+WEAP DSTD destructible	struct:B,B,B,B,i,I,I,i -> struct:B,B,B,B,i,I,I,i	copy
+WEAP DMDL destructible	zstring -> zstring	zstring
+WEAP DMDT destructible	bytes -> model_info	named unclassified
+WEAP DSTF destructible	empty -> empty	copy
+WEAP ETYP -	int32 -> formid	named codec-change
+WEAP YNAM -	formid -> formid	copy+site
+WEAP ZNAM -	formid -> formid	copy+site
+WEAP FULL object_template	zstring -> lstring	lstring
+WEAP NNAM -	zstring -> formid	named codec-change
+WEAP MOD4 1st_person_model	zstring -> zstring	zstring
+WEAP MO4T 1st_person_model	bytes -> model_info	named unclassified
+WEAP MO4S 1st_person_model	array_struct:I,i -> formid	named codec-change
+WEAP DNAM -	struct:I,f,f,B,B,B,B,f,f,B,B,B,B,f,B,B,B,B,I,B,B,B,B,f,f,I,I,f,f,f,f,f,f,f,f,f,f,f,i,I,f,f,i,f,f,f,f,I,I,I,f,f,f,I,I,B,B,B,B,f,f,f,f,f,f,I -> struct:I,f,f,f,f,f,f,f,f,I,I,I,I,H,B,f,f,I,H,I,I,I,I,I,I,I,I,I,B,f,B,B,f,f,f,I,B,B,B,B	clamp 132
+WEAP CRDT -	struct:H,B,B,f,B,B,B,B,I -> struct:f,f,I	clamp 12
+WEAP INAM -	formid -> formid	copy+site
+WEAP MODB -	bytes -> raw	drop
+WEAP MODD -	uint8 -> raw	drop
+WEAP SCRI -	formid -> raw	drop
+WEAP NAM0 -	formid -> raw	drop
+WEAP REPL -	formid -> raw	drop
+WEAP BIPL -	formid -> raw	drop
+WEAP MOD2 -	zstring -> raw	drop
+WEAP MO2T -	bytes -> raw	drop
+WEAP MO2S -	array_struct:I,i -> raw	drop
+WEAP MOD3 -	zstring -> raw	drop
+WEAP MO3T -	bytes -> raw	drop
+WEAP MO3S -	array_struct:I,i -> raw	drop
+WEAP EFSD -	formid -> raw	drop
+WEAP MWD1 -	zstring -> raw	drop
+WEAP MWD2 -	zstring -> raw	drop
+WEAP MWD3 -	zstring -> raw	drop
+WEAP MWD4 -	zstring -> raw	drop
+WEAP MWD5 -	zstring -> raw	drop
+WEAP MWD6 -	zstring -> raw	drop
+WEAP MWD7 -	zstring -> raw	drop
+WEAP VANM -	zstring -> raw	drop
+WEAP WNAM -	formid -> raw	drop
+WEAP WNM1 -	formid -> raw	drop
+WEAP WNM2 -	formid -> raw	drop
+WEAP WNM3 -	formid -> raw	drop
+WEAP WNM4 -	formid -> raw	drop
+WEAP WNM5 -	formid -> raw	drop
+WEAP WNM6 -	formid -> raw	drop
+WEAP WNM7 -	formid -> raw	drop
+WEAP WMI1 -	formid -> raw	drop
+WEAP WMI2 -	formid -> raw	drop
+WEAP WMI3 -	formid -> raw	drop
+WEAP SNAM -	formid -> raw	drop
+WEAP XNAM -	formid -> raw	drop
+WEAP NAM7 -	formid -> raw	drop
+WEAP TNAM -	formid -> raw	drop
+WEAP NAM6 -	formid -> raw	drop
+WEAP UNAM -	formid -> raw	drop
+WEAP NAM9 -	formid -> raw	drop
+WEAP NAM8 -	formid -> raw	drop
+WEAP WMS1 -	formid -> raw	drop
+WEAP WMS2 -	formid -> raw	drop
+WEAP DATA -	struct:i,i,f,h,B -> raw	drop
+WEAP VATS -	struct:I,f,f,f,B,B,B,B -> raw	drop
+WEAP VNAM -	uint32 -> raw	drop
+WRLD EDID -	zstring -> zstring	zstring
+WRLD FULL -	zstring -> lstring	lstring
+WRLD XEZN -	formid -> formid	copy+site
+WRLD WNAM parent_worldspace	formid -> formid	copy+site
+WRLD PNAM parent_worldspace	uint16 -> uint16	copy
+WRLD CNAM -	formid -> formid	named enc:wrld-cnam
+WRLD NAM2 -	formid -> formid	copy+site
+WRLD NAM3 lod_data	formid -> formid	copy+site
+WRLD NAM4 lod_data	float32 -> float32	copy
+WRLD DNAM -	struct:f,f -> struct:f,f	copy
+WRLD ICON -	zstring -> zstring	zstring
+WRLD MNAM -	struct:i,i,h,h,h,h -> struct:i,i,h,h,h,h	copy
+WRLD ONAM -	struct:f,f,f -> struct:f,f,f,f	clamp 16
+WRLD DATA -	uint8 -> uint8	copy
+WRLD NAM0 worldspace_bounds	struct:f,f -> struct:f,f	copy
+WRLD NAM9 worldspace_bounds	struct:f,f -> struct:f,f	copy
+WRLD ZNAM -	formid -> formid	copy+site
+WRLD NNAM -	zstring -> zstring	zstring
+WRLD OFST -	array_struct: -> array_struct:	var-tail
+WRLD INAM -	formid -> raw	drop
+WRLD XNAM -	zstring -> raw	drop
+WRLD IMPS -	struct:I,I,I -> raw	drop
+WRLD IMPF -	struct:s30,s30,s30,s30,s30,s30,s30,s30,s30,s30 -> raw	drop
+WRLD MICO -	zstring -> raw	drop
+WTHR EDID -	zstring -> zstring	zstring
+WTHR 00TX cloud_textures	zstring -> zstring	zstring
+WTHR 10TX cloud_textures	zstring -> zstring	zstring
+WTHR 20TX cloud_textures	zstring -> zstring	zstring
+WTHR 30TX cloud_textures	zstring -> zstring	zstring
+WTHR 40TX cloud_textures	zstring -> zstring	zstring
+WTHR 50TX cloud_textures	zstring -> zstring	zstring
+WTHR 60TX cloud_textures	zstring -> zstring	zstring
+WTHR 70TX cloud_textures	zstring -> zstring	zstring
+WTHR 80TX cloud_textures	zstring -> zstring	zstring
+WTHR 90TX cloud_textures	zstring -> zstring	zstring
+WTHR :0TX cloud_textures	zstring -> zstring	zstring
+WTHR ;0TX cloud_textures	zstring -> zstring	zstring
+WTHR <0TX cloud_textures	zstring -> zstring	zstring
+WTHR =0TX cloud_textures	zstring -> zstring	zstring
+WTHR >0TX cloud_textures	zstring -> zstring	zstring
+WTHR ?0TX cloud_textures	zstring -> zstring	zstring
+WTHR @0TX cloud_textures	zstring -> zstring	zstring
+WTHR A0TX cloud_textures	zstring -> zstring	zstring
+WTHR B0TX cloud_textures	zstring -> zstring	zstring
+WTHR C0TX cloud_textures	zstring -> zstring	zstring
+WTHR D0TX cloud_textures	zstring -> zstring	zstring
+WTHR E0TX cloud_textures	zstring -> zstring	zstring
+WTHR F0TX cloud_textures	zstring -> zstring	zstring
+WTHR G0TX cloud_textures	zstring -> zstring	zstring
+WTHR H0TX cloud_textures	zstring -> zstring	zstring
+WTHR I0TX cloud_textures	zstring -> zstring	zstring
+WTHR J0TX cloud_textures	zstring -> zstring	zstring
+WTHR K0TX cloud_textures	zstring -> zstring	zstring
+WTHR L0TX cloud_textures	zstring -> zstring	zstring
+WTHR M0TX cloud_textures	zstring -> zstring	zstring
+WTHR N0TX cloud_textures	zstring -> zstring	zstring
+WTHR O0TX cloud_textures	zstring -> zstring	zstring
+WTHR LNAM -	uint32 -> uint32	copy
+WTHR RNAM cloud_speeds	array_struct:B -> array_struct:B	copy
+WTHR QNAM cloud_speeds	array_struct:B -> array_struct:B	copy
+WTHR PNAM -	raw -> array_struct:B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B	named unclassified
+WTHR NAM0 -	raw -> struct:B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B	clamp 608
+WTHR FNAM -	raw -> struct:f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f	clamp 72
+WTHR DATA -	struct:B,B,B,B,B,B,B,B,B,B,B,B,B,B,B -> struct:B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B	clamp 20
+WTHR SNAM -	struct:I,I -> struct:I,I	copy
+WTHR MODL aurora	zstring -> zstring	zstring
+WTHR MODT aurora	bytes -> model_info	named unclassified
+WTHR MODS aurora	array_struct:I,i -> formid	named codec-change
+WTHR \x00IAD -	formid -> raw	drop
+WTHR \x01IAD -	formid -> raw	drop
+WTHR \x02IAD -	formid -> raw	drop
+WTHR \x03IAD -	formid -> raw	drop
+WTHR \x04IAD -	formid -> raw	drop
+WTHR \x05IAD -	formid -> raw	drop
+WTHR MODB -	bytes -> raw	drop
+WTHR MODD -	uint8 -> raw	drop
+WTHR INAM -	raw -> raw	drop
+WTHR _00_ -	formid -> raw	drop
+WTHR _01_ -	formid -> raw	drop
+WTHR _02_ -	formid -> raw	drop
+WTHR _03_ -	formid -> raw	drop
+WTHR _04_ -	formid -> raw	drop
+WTHR _05_ -	formid -> raw	drop

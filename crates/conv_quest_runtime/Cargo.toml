@@ -1,0 +1,12 @@
+[package]
+name = "conv_quest_runtime"
+version = "0.1.0"
+edition = "2024"
+description = "Quest-runtime component plans, expected receipts and story graphs shared by the FNV/FO3 and Skyrim quest lowering."
+
+[dependencies]
+source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
+serde      = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+serde_json = { workspace = true }

@@ -1,0 +1,36 @@
+scn SynthGuardScript
+
+; Marks the player wanted when this guard is attacked and calls the street patrol out once.
+
+short alerted
+
+Begin OnStartCombat Player
+	Set SynthAlarm.Wanted to 1
+	Set SynthAlarm.InCombat to 1
+End
+
+Begin OnHit Player
+	If alerted == 1
+		Return
+	Else If alerted != 1
+		Set SynthAlarm.Wanted to 1
+		Set SynthAlarm.ForgetTime to GameDaysPassed + 2
+		If SynthPatrolUpgraded != 1
+			SynthBot01REF.StartCombat Player
+			SynthBot02REF.StartCombat Player
+			SynthBot03REF.StartCombat Player
+			SynthBot04REF.StartCombat Player
+		Else
+			SynthBot05REF.StartCombat Player
+			SynthBot06REF.StartCombat Player
+		Endif
+		Set alerted to 1
+	Endif
+End
+
+Begin OnDeath
+	Set SynthQuestA.GuardDead to 1
+	If (GetStage SynthQuestA >= 10 && GetStage SynthQuestB < 90) || (GetQuestCompleted SynthQuestA != 1 && GetStage SynthQuestA < 5)
+		SetStage SynthQuestA 100
+	Endif
+End

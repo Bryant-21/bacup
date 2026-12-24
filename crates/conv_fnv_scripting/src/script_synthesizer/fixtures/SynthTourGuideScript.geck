@@ -1,0 +1,33 @@
+scn SynthTourGuideScript
+
+Begin OnStartCombat
+	SetRestrained 0
+End
+
+Begin SayToDone SynthTour00
+	Set SynthTourState.Stage to 2
+	SetRestrained 0
+End
+
+Begin SayToDone SynthTour01
+	If SynthTourState.Stage == 2
+		Set SynthTourState.Stage to 3
+		SayTo player SynthTourLine01
+	Else
+		Set SynthTourState.Stage to 4
+		SetRestrained 0
+	EndIf
+End
+
+Begin SayToDone SynthTour02
+	If SynthTourState.Stage == 4
+		Set SynthTourState.Stage to 5
+		SayTo player SynthTourLine02
+	ElseIf SynthTourState.Stage == 5
+		Set SynthTourState.Stage to 6
+		SayTo player SynthTourLine02
+	Else
+		Set SynthTourState.Stage to 7
+		SetRestrained 0
+	EndIf
+End
