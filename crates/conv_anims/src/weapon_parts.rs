@@ -393,6 +393,13 @@ pub fn attach_controller_sequence(
         }
         receipt.matched_tracks.push(format!("{name}:NiGeomMorpherController"));
     }
+    // The engine replaces the root on load, so neither list may point at it.
+    for target in &mut extra_targets {
+        if reference(Some(target)) == Some(0) {
+            *target = NifValue::Ref(-1);
+        }
+    }
+    objects.retain(|value| !matches!(value, NifValue::Struct(fields) if reference(fields.get("AV Object")) == Some(0)));
     set_array(
         weapon,
         multi,

@@ -177,7 +177,7 @@ Function Fragment_Stage_0550_Item_00()
 		Return
 	EndIf
 	ObjectReference scrubber = Alias_RadScrubber.GetReference()
-	If scrubber != None && scrubber.GetCurrentDestructionStage() > 0
+	If scrubber != None && scrubber.GetCurrentDestructionStage() > 1
 		FailOpenObjective(60)
 		SetStage(9999)
 	EndIf

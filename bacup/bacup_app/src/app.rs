@@ -17,7 +17,7 @@ use crate::actions::{Action, ActionQueue};
 use crate::dialogs::space_warning::SpaceScan;
 use crate::dialogs::{self, cleanup, completion, error_popup, preferences, tales_config};
 use crate::project::{self, ProjectId};
-use crate::screens::main_view::panel_settings::PanelSettings;
+use crate::screens::main_view::panel_settings::{Key, PanelSettings};
 use crate::screens::main_view::header;
 use crate::screens::main_view::progress_estimate::run_phase_weights;
 use crate::screens::main_view::run_state::RunState;
@@ -329,6 +329,19 @@ impl App {
             let panel = &mut self.panels[index];
             main_view::run_state::apply_event(&mut panel.run_state, event);
             dialogs::preflight::open_pending(&mut panel.run_state, &mut self.actions);
+            // Saved now, because a crash or power cut leaves no later moment to do it.
+            if matches!(event, RunEvent::PhaseStart { .. })
+                && panel.run_request.as_ref().is_some_and(|run| run.mode == RunMode::Full && run.user_mod.is_none())
+                && let Some(phase) = panel.run_state.resume_point()
+            {
+                let settings = panel.settings(&self.store, &mut self.settings, project);
+                if settings.recovery_phase != phase {
+                    settings.recovery_phase = phase;
+                    if let Err(error) = settings.clone().persist(&self.store, &mut self.settings, Key::RecoveryPhase) {
+                        log::warn!("cannot save where to resume: {error}");
+                    }
+                }
+            }
             if let Some(done) = &panel.run_state.completion
                 && !panel.completion_open
             {
@@ -490,7 +503,11 @@ impl App {
                     crate::music::panel::begin_session(project, &self.settings, &self.store);
                 }
             }
-            Err(error) => eprintln!("cannot start run: {error}"),
+            Err(error) => {
+                log::error!(target: "bacup.run", "cannot start run: {error}");
+                let index = project::PROFILES.iter().position(|p| p.id == project).unwrap_or(0);
+                self.panels[index].run_state.apply(&RunEvent::Error { message: error.to_string(), details: String::new() });
+            }
         }
     }
 }
@@ -597,6 +614,28 @@ mod tests {
         assert!(app.panels[0].run_state.completion.is_none());
         app.finish_modals(0, false);
         assert_eq!(completion_modals(&app), 0);
+    }
+
+    #[test]
+    fn a_stopped_conversion_offers_to_resume_from_the_step_it_was_in() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = App::for_fixture(Route::Main);
+        app.settings = settings_in(dir.path(), json!({}));
+        let start = |app: &mut App, name: &str| {
+            let data = bacup_driver::PhaseProgress { phase_name: name.into(), status: bacup_driver::PhaseStatus::Running, ..Default::default() };
+            app.deliver_event("appalachia", &RunEvent::PhaseStart { data });
+            app.panel_settings("appalachia").recovery_phase
+        };
+        app.panels[0].run_request = Some(RunRequest::default());
+        app.panels[0].run_state.begin_run(Default::default());
+        assert_eq!(start(&mut app, "Convert NIFs"), ResumePhase::Lodgen, "the plugin is not written yet");
+        assert_eq!(start(&mut app, "Build Precombines"), ResumePhase::Precombine);
+        assert_eq!(app.store.get(&app.settings, "recovery_phase"), Some(json!("precombine")));
+
+        let source = bacup_driver::model::user_mod::UserModSource::default();
+        app.panels[0].run_request = Some(RunRequest { user_mod: Some(source), ..Default::default() });
+        app.panels[0].run_state.begin_run(Default::default());
+        assert_eq!(start(&mut app, "Pack BA2"), ResumePhase::Precombine, "resuming is for the whole game");
     }
 
     fn error_event() -> RunEvent {

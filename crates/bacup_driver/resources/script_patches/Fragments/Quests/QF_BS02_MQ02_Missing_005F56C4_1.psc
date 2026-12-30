@@ -131,6 +131,7 @@ Function Fragment_Stage_0675_Item_00()
 EndFunction
 
 Function Fragment_Stage_0700_Item_00()
+    B21:QuestObjects.Refresh(Self)
     SetObjectiveCompleted(68, True)
     SetObjectiveDisplayed(67, True)
     SetObjectiveDisplayed(69, True)
@@ -138,7 +139,6 @@ Function Fragment_Stage_0700_Item_00()
     Alias_Actor_Marcia_AMSFirstLevel.TryToDisableNoWait()
     Alias_Actor_Marcia_AMS.TryToEnableNoWait()
     Alias_Actor_Marcia_AMS.TryToEvaluatePackage()
-    Alias_Marker_ClueEnable.TryToEnableNoWait()
 
     Int index = 0
     While Alias_RefColl_ThirdFloorMercs != None && index < Alias_RefColl_ThirdFloorMercs.GetCount()
@@ -169,7 +169,6 @@ Function Fragment_Stage_0700_Item_00()
 EndFunction
 
 Function Fragment_Stage_0750_Item_00()
-    Alias_Marker_ClueEnable.TryToEnableNoWait()
     ; The third-floor trigger is the only arrival signal left; 755 closes "Go to the third floor".
     If !IsStageDone(755)
         SetStage(755)
@@ -193,6 +192,7 @@ Function Fragment_Stage_0770_Item_00()
 EndFunction
 
 Function Fragment_Stage_0775_Item_00()
+    B21:QuestObjects.Refresh(Self)
     SetObjectiveCompleted(69, True)
 EndFunction
 
@@ -222,6 +222,7 @@ Function Fragment_Stage_0900_Item_00()
 EndFunction
 
 Function Fragment_Stage_0950_Item_00()
+    B21:QuestObjects.Refresh(Self)
     SetObjectiveCompleted(75, True)
     SetObjectiveDisplayed(70, True)
 EndFunction
@@ -539,6 +540,7 @@ Function Fragment_Stage_1800_Item_00()
 EndFunction
 
 Function Fragment_Stage_1850_Item_00()
+    Game.GetPlayer().SetValue(BS02_MQ02_Missing_MarciaLocation, 1.0)
     SetObjectiveCompleted(165, True)
     SetObjectiveDisplayed(160, False)
     SetObjectiveDisplayed(170, True)
@@ -554,6 +556,7 @@ Function Fragment_Stage_1850_Item_00()
 EndFunction
 
 Function Fragment_Stage_1875_Item_00()
+    Game.GetPlayer().SetValue(BS02_MQ02_Missing_MarciaLocation, 2.0)
     SetObjectiveCompleted(160, True)
     SetObjectiveDisplayed(165, False)
     SetObjectiveDisplayed(170, True)
@@ -573,7 +576,7 @@ EndFunction
 Function Fragment_Stage_9000_Item_00()
     SetObjectiveCompleted(170, True)
 
-    Alias_Marker_ClueEnable.TryToDisableNoWait()
+    Alias_Marker_ClueEnable.TryToEnableNoWait()
     Alias_Marker_BasementScene.TryToDisableNoWait()
     Alias_Marker_TopFloorRespawn.TryToDisableNoWait()
 

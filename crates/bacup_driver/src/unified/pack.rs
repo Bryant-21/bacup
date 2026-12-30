@@ -168,8 +168,14 @@ pub fn discover_mod_archives(directory: &Path, mod_name: &str) -> Vec<PathBuf> {
     discover_archives(directory, mod_name, &["ba2"]).unwrap_or_default()
 }
 
-fn validate_archive_size(output: &Path, max_bytes: u64) -> UnifiedResult<()> {
-    mk_build::packer_stage::validate_archive_size(output, max_bytes).map_err(|error| invalid(error.to_string()))
+fn validate_archive(output: &Path, max_bytes: u64) -> UnifiedResult<()> {
+    mk_build::packer_stage::validate_archive_size(output, max_bytes).map_err(|error| invalid(error.to_string()))?;
+    bsarchive_native::archive_api::check_archive(output).map_err(|error| {
+        invalid(format!(
+            "{} is damaged on the disk ({error}). Convert again; if it happens twice, use another drive.",
+            output.file_name().unwrap_or_default().to_string_lossy()
+        ))
+    })
 }
 
 impl FinalizeConfig {
@@ -320,7 +326,7 @@ pub fn finalize_sinks(
     progress: ProgressFn,
 ) -> UnifiedResult<Vec<PlannedArchive>> {
     let archive_root = cfg.archive_output_dir.clone().unwrap_or_else(|| mod_root.to_path_buf());
-    fs::create_dir_all(&archive_root)?;
+    crate::util::named_fs::create_dir_all(&archive_root)?;
     let use_temp_outputs = !same_directory(&archive_root, mod_root);
     let inventory_started = Instant::now();
     let entries = inventory_packable_entries(mod_root)?;
@@ -341,7 +347,7 @@ pub fn finalize_sinks(
     log::info!("{inventory_message}");
     progress(&PackProgressEvent { message: inventory_message, completed: 0, total: plans.len() });
 
-    let custom_compression = cfg.ba2_lz4 || cfg.ba2_faster_archives || cfg.ba2_compression_level.is_some();
+    let custom_compression = cfg.ba2_lz4 || cfg.ba2_compression_level.is_some();
     let direct = |planned: &PlannedArchive| {
         custom_compression || cfg.direct_pack_all || (cfg.direct_pack_textures && planned.texture_archive)
     };
@@ -476,7 +482,7 @@ fn pack_planned(
     };
     let commit = |written: &mut Vec<PathBuf>, temp: &Path, final_path: &Path| -> UnifiedResult<()> {
         if temp != final_path {
-            fs::rename(temp, final_path)?;
+            crate::util::named_fs::rename(temp, final_path)?;
             written.push(final_path.to_path_buf());
         }
         Ok(())
@@ -508,7 +514,7 @@ fn pack_planned(
             )
             .map_err(native)?;
         }
-        validate_archive_size(&output, cfg.archive_max_bytes)?;
+        validate_archive(&output, cfg.archive_max_bytes)?;
         commit(written, &output, &final_path)?;
         let source = match unused {
             Some(bytes) => format!("in place ({:.2} GiB unused)", bytes as f64 / 1024f64.powi(3)),
@@ -538,7 +544,7 @@ fn pack_planned(
             pack_and_delete(planned, &output, cfg, workers, delete, &mut |message| {
                 progress(&PackProgressEvent { message, completed: index, total: direct_total })
             })?;
-            validate_archive_size(&output, cfg.archive_max_bytes)?;
+            validate_archive(&output, cfg.archive_max_bytes)?;
             commit(written, &output, &final_path)?;
             delete.archive_done(&output, &final_path);
             let message = format!(
@@ -567,7 +573,7 @@ fn pack_planned(
             if previous.is_some_and(|receipt| receipt.inputs == fingerprint
                 && final_path.is_file()
                 && regen_core::sink::hash_file(&final_path).ok() == Some(receipt.archive)) {
-                validate_archive_size(&final_path, cfg.archive_max_bytes)?;
+                validate_archive(&final_path, cfg.archive_max_bytes)?;
                 let message = format!("Archive reused after content verification: name={} in {:.1}s",
                     planned.output_name, started.elapsed().as_secs_f64());
                 log::info!("{message}");
@@ -578,7 +584,7 @@ fn pack_planned(
             }
             log::info!("Archive reuse miss: name={} checked in {:.1}s", planned.output_name, started.elapsed().as_secs_f64());
             if receipt_path.exists() {
-                fs::remove_file(&receipt_path)?;
+                crate::util::named_fs::remove_file(&receipt_path)?;
             }
             Some((receipt_path, fingerprint))
         } else {
@@ -622,7 +628,7 @@ fn pack_planned(
         }
     }
     for ((planned, output, final_path), receipt) in direct_outputs.iter().zip(receipts) {
-        validate_archive_size(output, cfg.archive_max_bytes)?;
+        validate_archive(output, cfg.archive_max_bytes)?;
         commit(written, output, final_path)?;
         if let Some((path, inputs)) = receipt {
             let started = Instant::now();
@@ -630,8 +636,8 @@ fn pack_planned(
                 return Err(invalid(format!("Archive sources changed while packing {}", planned.output_name)));
             }
             let receipt = PackReceipt { inputs, archive: regen_core::sink::hash_file(final_path)? };
-            fs::create_dir_all(path.parent().unwrap())?;
-            fs::write(path, serde_json::to_vec(&receipt).map_err(native)?)?;
+            crate::util::named_fs::create_dir_all(path.parent().unwrap())?;
+            crate::util::named_fs::write(path, serde_json::to_vec(&receipt).map_err(native)?)?;
             log::info!("Archive receipt verified: name={} in {:.1}s", planned.output_name, started.elapsed().as_secs_f64());
         }
     }
@@ -858,7 +864,7 @@ pub fn pack_fo4_starfield_archives_with(
         .clone()
         .unwrap_or_else(|| mod_root.file_name().unwrap_or_default().to_string_lossy().into_owned());
     let archive_root = opts.archive_output_dir.clone().unwrap_or_else(|| mod_root.to_path_buf());
-    fs::create_dir_all(&archive_root)?;
+    crate::util::named_fs::create_dir_all(&archive_root)?;
 
     let mut required_names: Vec<String> = FO4_STARFIELD_PACKED_LABELS
         .iter()
@@ -897,7 +903,7 @@ pub fn pack_fo4_starfield_archives_with(
                 Ok(ArchiveEntry {
                     relative_path: job.relative_path.clone(),
                     source_path: job.source_path.clone(),
-                    size: fs::metadata(&job.source_path)?.len(),
+                    size: crate::util::named_fs::metadata(&job.source_path)?.len(),
                 })
             })
             .collect::<UnifiedResult<_>>()?;
@@ -926,7 +932,7 @@ pub fn pack_fo4_starfield_archives_with(
             faster_archives: false,
             jobs: None,
         })?;
-        validate_archive_size(&output, opts.archive_max_bytes)?;
+        validate_archive(&output, opts.archive_max_bytes)?;
         let file_count = entries.len();
         planned.push(PlannedArchive {
             family: label.into(),
@@ -958,7 +964,7 @@ pub fn pack_fo4_starfield_archives_with(
     for archive in discover_mod_archives(&archive_root, &mod_name) {
         let name = archive.file_name().unwrap_or_default().to_string_lossy().into_owned();
         if !produced.contains(&name) {
-            fs::remove_file(&archive)?;
+            crate::util::named_fs::remove_file(&archive)?;
         }
     }
     Ok(planned)

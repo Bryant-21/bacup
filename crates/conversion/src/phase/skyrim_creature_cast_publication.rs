@@ -24,16 +24,14 @@ pub(crate) fn publish_creature_cast_catalog(
             .map(|record| record.is_some_and(|record| record.sig == signature)).map_err(ConversionError::external)
     })?;
     let directory = mod_path.join(crate::game::NORTHERN_FABLES_RUNTIME_DIR);
-    std::fs::create_dir_all(&directory).map_err(ConversionError::external)?;
+    std::fs::create_dir_all(&directory).map_err(|error| ConversionError::context(format!("{}: {error}", directory.display()), error))?;
     let stem = Path::new(&run.config.output_plugin_name)
         .file_stem()
         .and_then(|name| name.to_str())
         .ok_or(ConversionError::InvalidData("Creature cast output plugin has no filename".into()))?;
-    std::fs::write(
-        directory.join(format!("{stem}.creature-casts.json")),
-        serde_json::to_vec_pretty(&data).map_err(ConversionError::external)?,
-    )
-    .map_err(|error| ConversionError::external(error))
+    let path = directory.join(format!("{stem}.creature-casts.json"));
+    std::fs::write(&path, serde_json::to_vec_pretty(&data).map_err(ConversionError::external)?)
+        .map_err(|error| ConversionError::context(format!("{}: {error}", path.display()), error))
 }
 
 fn runtime_catalog(

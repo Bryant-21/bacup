@@ -41,6 +41,12 @@ Function StartDiscoveryQuest()
         Keyword startKeyword = masterScript.MoMQuestList[1].MoMQuestKeyword
         If startKeyword != None
             startKeyword.SendStoryEventAndWait(None, Self, player)
+            ; The event returns while the quest is still starting, and nothing asks a second time.
+            Int polls = 0
+            While !MoM00.IsRunning() && polls < 40
+                Utility.Wait(0.25)
+                polls += 1
+            EndWhile
         EndIf
     EndIf
 

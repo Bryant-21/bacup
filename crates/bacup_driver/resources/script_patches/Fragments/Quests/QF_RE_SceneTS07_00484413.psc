@@ -7,6 +7,9 @@ EndFunction
 Function Fragment_Stage_0200_Item_00()
     Actor bandit = Alias_BanditHandy.GetActorReference()
     Actor victim = Alias_Player.GetActorReference()
+    If bandit != None && Alias_BanditName != None
+        Alias_BanditName.ForceRefTo(bandit)
+    EndIf
     If bandit != None && !bandit.IsDead() && victim != None && !bandit.IsInCombat()
         bandit.StartCombat(victim)
     EndIf

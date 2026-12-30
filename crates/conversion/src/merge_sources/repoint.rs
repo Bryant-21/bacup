@@ -22,6 +22,7 @@ pub(crate) fn rewrite_merge_formids_in_subrecords(
     let voice_note = record_signature == "NOTE"
         && subrecords.iter().any(|subrecord| subrecord.signature == "DATA" && subrecord.data.as_ref() == [LEGACY_VOICE_NOTE]);
     let mut perk_parameter_type = None;
+    let mut perk_entry = false;
     let mut occurrence_counts = HashMap::new();
     let mut changed = false;
     // Raw rewrites patch a copy of the subrecord: one buffer serves them all, and a new `Bytes` is made only for a subrecord that changed.
@@ -99,8 +100,9 @@ pub(crate) fn rewrite_merge_formids_in_subrecords(
         if record_signature == "PERK" && subrecord.signature.as_str() == "EPFT" {
             perk_parameter_type = subrecord.data.first().copied();
         }
+        perk_entry |= record_signature == "PERK" && subrecord.signature.as_str() == "PRKE";
         let leveled_list_parameter = perk_parameter_type == Some(LEGACY_EPFT_LEVELED_LIST);
-        if let Some(offsets) = untyped_formid_offsets(record_signature, voice_note, leveled_list_parameter, subrecord) {
+        if let Some(offsets) = untyped_formid_offsets(record_signature, voice_note, perk_entry, leveled_list_parameter, subrecord) {
             changed |= rewrite_all_at(&mut subrecord.data, offsets, subrecord.signature.as_str(), rewrite);
             continue;
         }
@@ -139,14 +141,16 @@ const LEGACY_VOICE_NOTE: u8 = 3;
 const LEGACY_EPFT_LEVELED_LIST: u8 = 3;
 
 /// FormIDs the schemas leave raw, or type by a sibling subrecord the walk does not read: a voice note's topic (`TNAM` is
-/// text in other notes), a perk's ability (its other effect `DATA` are 3 and 8 bytes), a perk's leveled list (`EPFD` is
+/// text in other notes), a perk's ability (its other effect `DATA` are 3 and 8 bytes, and the
+/// perk's own `DATA` before the first effect is 4 bytes in Chemist and 10 others), a perk's leveled list (`EPFD` is
 /// a float after other `EPFT` types), a casino's currency and winnings quest, a patrol point's topic (a map
 /// marker's `TNAM` is 2 bytes) and region sounds (sound, flags, chance rows).
-fn untyped_formid_offsets(record_signature: &str, voice_note: bool, leveled_list_parameter: bool, subrecord: &ParsedSubrecord) -> Option<std::iter::StepBy<std::ops::Range<usize>>> {
+fn untyped_formid_offsets(record_signature: &str, voice_note: bool, perk_entry: bool, leveled_list_parameter: bool, subrecord: &ParsedSubrecord) -> Option<std::iter::StepBy<std::ops::Range<usize>>> {
     let len = subrecord.data.len();
     match (record_signature, subrecord.signature.as_str()) {
         ("NOTE", "TNAM") if voice_note => Some((0..4).step_by(4)),
-        ("PERK", "DATA") | ("REFR", "TNAM") if len == 4 => Some((0..4).step_by(4)),
+        ("PERK", "DATA") if perk_entry && len == 4 => Some((0..4).step_by(4)),
+        ("REFR", "TNAM") if len == 4 => Some((0..4).step_by(4)),
         ("PERK", "EPFD") if leveled_list_parameter && len == 4 => Some((0..4).step_by(4)),
         ("CSNO", "DATA") if len >= 52 => Some((44..52).step_by(4)),
         ("REGN", "RDSD") if len.is_multiple_of(12) => Some((0..len).step_by(12)),
@@ -452,6 +456,7 @@ mod tests {
         assert_eq!(value(&repointed("NOTE", vec![raw("DATA", &[3]), raw("TNAM", &id)])[1], 0), new, "a voice note's topic");
         assert_eq!(value(&repointed("NOTE", vec![raw("DATA", &[1]), raw("TNAM", &id)])[1], 0), old, "a text note's text");
         assert_eq!(value(&repointed("PERK", vec![raw("DATA", &[0, 2, 1, 1, 0]), raw("PRKE", &[1, 0, 0]), raw("DATA", &id)])[2], 0), new, "a perk's ability");
+        assert_eq!(value(&repointed("PERK", vec![raw("DATA", &id)])[0], 0), old, "a perk's own 4-byte DATA");
         assert_eq!(value(&repointed("PERK", vec![raw("EPFT", &[3]), raw("EPFD", &id)])[1], 0), new, "a perk's leveled list");
         assert_eq!(value(&repointed("PERK", vec![raw("EPFT", &[1]), raw("EPFD", &id)])[1], 0), old, "a perk's float");
         let casino = &repointed("CSNO", vec![raw("DATA", &[&[0; 44][..], &id, &id, &[0; 4]].concat())])[0];

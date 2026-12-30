@@ -310,9 +310,9 @@ pub fn write_install_config(
     let schema = schema_from_toml(label, template);
     let text = install_text(template, deployed.as_deref(), edits, &schema);
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
-    std::fs::write(&path, text)?;
+    crate::util::named_fs::write(&path, text)?;
     Ok(path)
 }
 

@@ -25,6 +25,7 @@ Function Fragment_Stage_0100_Item_00()
 EndFunction
 
 Function Fragment_Stage_0150_Item_00()
+    B21:QuestObjects.Refresh(Self)
     If Alias_RefsToEnable != None
         Alias_RefsToEnable.EnableAll()
     EndIf
@@ -169,6 +170,7 @@ Function Fragment_Stage_9992_Item_00()
 EndFunction
 
 Function Fragment_Stage_10000_Item_00()
+    B21:QuestObjects.SetAliasEnabled(Self, 2, False)
     If Alias_RefsToEnable != None
         Alias_RefsToEnable.DisableAll()
     EndIf

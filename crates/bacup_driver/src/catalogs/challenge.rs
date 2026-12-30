@@ -92,7 +92,7 @@ pub fn emit_challenge_catalog(
         source_sha256,
     )
     .map_err(|error| CatalogError::Invalid(error.to_string()))?;
-    let raw: Value = serde_json::from_str(&source_vfs::read_to_string(&catalog_path)?)
+    let raw: Value = serde_json::from_str(&crate::util::named_fs::source::read_to_string(&catalog_path)?)
         .map_err(|error| CatalogError::Invalid(error.to_string()))?;
     let document = to_document(&raw, output_plugin_name)?;
     let Value::Object(map) = &document else { unreachable!("to_document builds an object") };

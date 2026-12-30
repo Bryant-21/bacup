@@ -15,6 +15,7 @@ use crate::source_rig::{
     build_source_rig_executable_recipe,
 };
 
+use super::creature_npc_skins;
 use super::creature_recipe::{
     SKYRIM_CREATURE_RECIPE_VERSION, SKYRIM_LEGACY_CHARACTER_DATA_SIGNATURE,
     SKYRIM_LEGACY_CONTROLLER_SIGNATURE, SkyrimAssetClaimDisposition, SkyrimAssetRole,
@@ -710,10 +711,10 @@ fn validate_nif_closure(
     for input in &closure.inputs {
         let role = match input.role {
             CreatureNifRole::Skeleton => SkyrimAssetRole::VisualSkeletonNif,
-            CreatureNifRole::Body => SkyrimAssetRole::BodyNif,
-            CreatureNifRole::BodyPartReplacement | CreatureNifRole::DependencyModel => {
+            CreatureNifRole::Body if !creature_npc_skins::is_skin_body(input.body_variant.as_deref()) => SkyrimAssetRole::BodyNif,
+            CreatureNifRole::Body | CreatureNifRole::BodyPartReplacement | CreatureNifRole::DependencyModel => {
                 if input.source_byte_len == 0 || !is_blake3(&input.source_blake3) {
-                    return Err(invalid("nif_source_hash", "replacement NIF lacks source byte evidence"));
+                    return Err(invalid("nif_source_hash", "NIF lacks source byte evidence"));
                 }
                 validate_nif_input(closure, input.role, &input.source_data_relative_path, &input.target_data_relative_path)?;
                 continue;

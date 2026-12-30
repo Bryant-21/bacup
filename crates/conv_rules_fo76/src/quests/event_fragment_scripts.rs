@@ -2,8 +2,9 @@
 //!
 //! FO4 runs a fragment whose VMAD header names the script on a throwaway object (`GameVM::DispatchFragment`),
 //! so events, timers and registrations of that script are lost, and a cast from a quest cannot resolve that
-//! temporary object either. With an empty header name the fragment rows run on the instance in the quest's
-//! script list.
+//! temporary object either. When the header names another script than the rows, the rows run on the instance in the
+//! quest's script list. The header can't stay empty: the Creation Kit crashes on a quest with fragments and no header
+//! script.
 
 use conv_codecs::vmad::{Fragments, Script, Tail, Vmad};
 use conv_core::engine::{Report, RuleFactory, RuleSet};
@@ -16,6 +17,8 @@ use super::vmad_refs::edit_vmad;
 pub const FACTORY: RuleFactory = RuleFactory { name: "bind_event_quest_fragment_scripts", build };
 
 const NAMESPACE: &str = "fragments:quests:";
+
+const HEADER_SCRIPT: &str = "B21:QuestFragments";
 
 #[rustfmt::skip]
 pub const EVENT_QUEST_FRAGMENT_SCRIPTS: &[&str] = &[
@@ -91,11 +94,12 @@ pub const EVENT_QUEST_FRAGMENT_SCRIPTS: &[&str] = &[
     "qf_mtr06_brigade_0003363b",
     "qf_npe_dq01_bettertomorrow_006fd072",
     "qf_nuke_launchcardpatrol_003e133f_1",
+    "qf_re_scene_jp02_0055c541",
     "qf_re_scenekmk02_0012bd5f",
     "qf_re_scenets02_gq_00430010",
+    "qf_rs01a_contact_003c4c22",
     "qf_rs01b_contact_003c4c23",
     "qf_rs03_inoculation_0022730f",
-    "qf_rsvp02_hunger_003b32da",
     "qf_rtsv_sq01_cosmo_008abb19",
     "qf_sdow_mq01_bodies_008f15c1",
     "qf_sdow_mq04_infestations_008f15c2",
@@ -109,8 +113,10 @@ pub const EVENT_QUEST_FRAGMENT_SCRIPTS: &[&str] = &[
     "qf_twz05_0025c090",
     "qf_twz07_0025c0f4",
     "qf_twz11_0015b1e2",
+    "qf_w05_community_raiderfishc_005a4f49",
     "qf_w05_mq_001p_wayward_00405e14",
     "qf_w05_mq_004p_crane_0041c976",
+    "qf_w05_mqs_203p_0040571c",
     "qf_xpd_hubre_takephoto_nosur_006454df",
     "qf_xpd_pitt01_006274ec",
 ];
@@ -164,8 +170,8 @@ fn move_header_script(vmad: &mut Vmad) -> bool {
     if !listed || vmad.scripts.iter().any(|s| s.name.eq_ignore_ascii_case(&block.script.name)) {
         return false;
     }
-    let unnamed = Script { name: Vec::new(), flags: 0, properties: Vec::new() };
-    vmad.scripts.push(std::mem::replace(&mut block.script, unnamed));
+    let header = Script { name: HEADER_SCRIPT.into(), flags: 0, properties: Vec::new() };
+    vmad.scripts.push(std::mem::replace(&mut block.script, header));
     true
 }
 
@@ -199,7 +205,7 @@ mod tests {
         let after = vmad(&rec);
         let (Tail::Fragments(Fragments::Quest(old)), Tail::Fragments(Fragments::Quest(new))) = (&before.tail, &after.tail) else { panic!("{:?}", after.tail) };
         assert_eq!(after.scripts, [old.script.clone()]);
-        assert!(new.script.name.is_empty());
+        assert_eq!(new.script, Script { name: HEADER_SCRIPT.into(), flags: 0, properties: Vec::new() });
         assert_eq!(new.version, 4);
         assert_eq!(new.fragments, old.fragments);
         assert!(!bind(&mut rec));

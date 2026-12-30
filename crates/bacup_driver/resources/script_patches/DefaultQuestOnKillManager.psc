@@ -14,10 +14,24 @@ Function SetVictimsRequired(Int NewVictimsRequiredAmount)
     VictimsRequiredOverride = NewVictimsRequiredAmount
 EndFunction
 
+Function PublishKills()
+    B21:QuestVariables counters = (Self as Quest) as B21:QuestVariables
+    If counters == None
+        Return
+    EndIf
+    Int required = VictimsRequired
+    If VictimsRequiredOverride > 0
+        required = VictimsRequiredOverride
+    EndIf
+    counters.SetVariable(VictimCountTextVar, CountVictims as Float)
+    counters.SetVariable(VictimsRequiredTextVar, required as Float)
+EndFunction
+
 Function StartTrackingKills()
     If !trackingKills
         CountVictims = 0
         trackingKills = True
+        PublishKills()
         RegisterForRemoteEvent(Game.GetPlayer(), "OnKill")
     EndIf
 EndFunction
@@ -81,6 +95,7 @@ Event Actor.OnKill(Actor akSender, Actor akVictim)
 
     incrementLock = True
     CountVictims += 1
+    PublishKills()
 
     If VictimCountData != None
         Int datumIndex = 0

@@ -83,5 +83,6 @@ Function Fragment_Stage_0300_Item_00()
 EndFunction
 
 Function Fragment_Stage_1000_Item_00()
+	Game.GetPlayer().SetValue(TWZ03status, 1.0)
 	SetObjectiveCompleted(300)
 EndFunction

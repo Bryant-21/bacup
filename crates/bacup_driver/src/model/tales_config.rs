@@ -412,11 +412,11 @@ pub fn write_fusion_hud_install_config(
 ) -> io::Result<PathBuf> {
     let path = data_dir.join(FUSION_HUD_CONFIG_RELATIVE_PATH);
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
     let schema = load_fusion_hud_schema();
     let text = apply_edits(&carry_forward(existing, Some(fusion_hud_template_text()), schema), edits, schema);
-    std::fs::write(&path, text)?;
+    crate::util::named_fs::write(&path, text)?;
     Ok(path)
 }
 
@@ -429,9 +429,9 @@ pub fn effective_text(data_dir: Option<&Path>, edits: &[(String, String)]) -> St
 pub fn write_install_config(data_dir: &Path, existing: Option<&str>, edits: &[(String, String)]) -> io::Result<PathBuf> {
     let path = data_dir.join(CONFIG_RELATIVE_PATH);
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
     let schema = load_schema();
-    std::fs::write(&path, apply_edits(&carry_forward(existing, None, schema), edits, schema))?;
+    crate::util::named_fs::write(&path, apply_edits(&carry_forward(existing, None, schema), edits, schema))?;
     Ok(path)
 }

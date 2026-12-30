@@ -66,6 +66,7 @@ pub const PRE_ORDER: &[&str] = &[
     "magic::payloads",
     "weapon::naming_target",
     "conditions::raise_conditions",
+    "quests::quest_records",
 ];
 
 fn step(f: fn(&mut Cand)) -> Step {
@@ -151,6 +152,11 @@ pub(crate) mod tests {
         let starfield = Plugin::from_records("Starfield.esm", &[], &[]).unwrap();
         let config = RunConfig { source_game: "fo4".into(), target_game: "starfield".into(), output_plugin: "Mod.esp".into(), target_localized: true };
         World::new(config, Arc::new(source), false, Default::default(), Vec::new(), vec![Arc::new(starfield)]).unwrap()
+    }
+
+    #[test]
+    fn every_pre_hook_is_in_the_order_list() {
+        assert_eq!(hooks(&world()).pre.len(), PRE_ORDER.len());
     }
 
     /// Each relayout reaches the output only while the map stops dropping its subrecord, so `pre` ->

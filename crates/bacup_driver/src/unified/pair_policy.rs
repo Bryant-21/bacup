@@ -230,11 +230,23 @@ impl PairPolicyDriver {
         }
         let params = json!({ "plan_path": format!("{}/plan.json", policy.debug_dir), "mode": policy.execution_mode });
         let dispatch = Self::corpus_dispatch(inputs, runner, params)?;
-        let report = run.run_phase(conversion_native::phase::PhaseId::ExecuteCreatureCorpus, dispatch)?;
+        let report = run.run_phase(conversion_native::phase::PhaseId::ExecuteCreatureCorpus, dispatch).map_err(explain_missing_file)?;
         self.corpus.executed = true;
         runner.emit_log(LogLevel::Info, "Native backend: all_creatures_v1 corpus executed on the retained record run");
         Ok(Some(report))
     }
+}
+
+/// The step mostly reads what this run wrote minutes earlier, so the missing file is rarely the player's or the game's.
+fn explain_missing_file(error: UnifiedError) -> UnifiedError {
+    let message = error.message();
+    if !message.contains("(os error 2)") && !message.contains("(os error 3)") {
+        return error;
+    }
+    UnifiedError::Native(format!(
+        "{message}. If the missing file is inside the BACUP folder, BACUP wrote it itself and something removed or blocked it, usually an \
+         antivirus. Exclude the whole BACUP folder from it, then convert again."
+    ))
 }
 
 fn path_parts(path: &str) -> Vec<String> {

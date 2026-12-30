@@ -176,7 +176,7 @@ pub fn add_top_level_object_properties(existing: &mut Vec<u8>, properties: &mut 
     Some(())
 }
 
-/// Ported creature attack scripts (`ports.rs`) and trap scripts (`traps.rs`): source → target class.
+/// Ported creature attack scripts (`ports.rs`): source → target class.
 const SCRIPT_PORTS: &[(&str, &str)] = &[
     ("voicepusheffectscript", "B21_SkyrimVoicePushEffect"),
     ("magicabsorbfxscript", "B21_SkyrimAbsorbFXEffect"),
@@ -225,12 +225,6 @@ const SCRIPT_PORTS: &[(&str, &str)] = &[
     ("SprigganSwarmActorSCRIPT", "B21_SkyrimSprigganSwarmActor"),
     ("wispActorScript", "B21_SkyrimWispActor"),
     ("WispShadeActorScript", "B21_SkyrimWispShadeActor"),
-    ("TrapBear", "B21_SkyrimTrapBear"),
-    ("TrapHitBase", "B21_SkyrimTrapHitBase"),
-    ("TrapTriggerBase", "B21_SkyrimTrapTriggerBase"),
-    ("PressurePlate", "B21_SkyrimPressurePlate"),
-    ("TrapFirePlate", "B21_SkyrimTrapFirePlate"),
-    ("DLC2VahlokstombTrapPlateSCRIPT", "B21_SkyrimVahloksTrapPlate"),
 ];
 
 pub fn target_script_name(source: &str) -> Option<&'static str> {

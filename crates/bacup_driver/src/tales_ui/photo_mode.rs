@@ -26,7 +26,7 @@ const FIXED_KEYS: [&str; 7] = ["$TAKE SNAPSHOT", "$TOGGLE MENU", "$RESET", "$EXI
 pub fn convert(source_root: &Path, output_data: &Path, source_plugin: &Plugin, target_root: &Path) -> Result<Value> {
     let mut outputs = Vec::new();
     for path in FRAMES {
-        let data = source_vfs::read(source_root.join(path))?;
+        let data = crate::util::named_fs::source::read(source_root.join(path))?;
         if !data.starts_with(b"DDS ") {
             return Err(TalesUiError::Invalid(format!("Invalid PhotoMode frame: {path}")));
         }
@@ -49,9 +49,9 @@ pub fn convert(source_root: &Path, output_data: &Path, source_plugin: &Plugin, t
     for (path, data) in &outputs {
         let destination = output_data.join(path);
         if let Some(parent) = destination.parent() {
-            std::fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
-        std::fs::write(destination, data)?;
+        crate::util::named_fs::write(destination, data)?;
     }
 
     merge_ui_translations(output_data, &translations)?;

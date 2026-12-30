@@ -5,7 +5,8 @@
 
 use bytes::Bytes;
 use esp_authoring_core::plugin_runtime::{
-    COMPRESSED_RECORD_FLAG, ParsedItem, ParsedRecord, ParsedSubrecord, plugin_handle_store_ref,
+    COMPRESSED_RECORD_FLAG, ParsedItem, ParsedRecord, ParsedSubrecord, effective_subrecords_for_record,
+    plugin_handle_store_ref,
 };
 use smol_str::SmolStr;
 
@@ -96,6 +97,63 @@ pub fn set_tes4_snam(target_handle_id: u64, target_game: &str, text: &str) -> Re
     header.raw_subrecords.clear();
     slot.invalidate_sections();
     Ok(())
+}
+
+/// Rebuilds the TES4 `TNAM` lists (form type, then FormIDs) of the plugin's scenes and named topics. The game creates
+/// quest children only when their quest starts, but binds script properties before that and takes the type of a missing
+/// form from these lists: an unlisted scene or topic leaves the property None for good. FO4 only; run it on the final records.
+pub fn list_quest_children_for_scripts(target_handle_id: u64, target_game: &str) -> Result<(), RunError> {
+    if target_game != "fo4" {
+        return Ok(());
+    }
+    let mut store = plugin_handle_store_ref()
+        .lock()
+        .map_err(|_| RunError::LockPoisoned)?;
+    let Some(slot) = store.get_mut(&target_handle_id) else {
+        return Ok(());
+    };
+    let mut lists = [(FORM_TYPE_DIAL, Vec::new()), (FORM_TYPE_SCEN, Vec::new())];
+    for item in &slot.parsed.root_items {
+        if let ParsedItem::Group(group) = item
+            && group.label == *b"QUST"
+        {
+            collect_script_quest_children(&group.children, &mut lists);
+        }
+    }
+    let header = &mut slot.parsed.header;
+    header.extra_subrecords.retain(|sr| sr.signature != "TNAM");
+    // The game reads any number of lists per type, so none needs to outgrow a 16-bit subrecord size.
+    let lists = lists.iter().flat_map(|(form_type, form_ids)| {
+        form_ids.chunks(16_000).map(move |chunk| ParsedSubrecord {
+            signature: SmolStr::new("TNAM"),
+            data: std::iter::once(form_type).chain(chunk).flat_map(|id| id.to_le_bytes()).collect::<Vec<u8>>().into(),
+            semantic_type: None,
+        })
+    });
+    header.extra_subrecords.splice(0..0, lists);
+    header.raw_subrecords.clear();
+    slot.invalidate_sections();
+    Ok(())
+}
+
+const FORM_TYPE_DIAL: u32 = 78;
+const FORM_TYPE_SCEN: u32 = 126;
+
+fn collect_script_quest_children(items: &[ParsedItem], lists: &mut [(u32, Vec<u32>); 2]) {
+    for item in items {
+        match item {
+            ParsedItem::Group(group) => collect_script_quest_children(&group.children, lists),
+            ParsedItem::Record(record) if record.signature == "SCEN" => lists[1].1.push(record.form_id),
+            // Fallout4.esm lists exactly the topics that have an editor id.
+            ParsedItem::Record(record)
+                if record.signature == "DIAL"
+                    && effective_subrecords_for_record(record).iter().any(|sr| sr.signature == "EDID") =>
+            {
+                lists[0].1.push(record.form_id);
+            }
+            ParsedItem::Record(_) => {}
+        }
+    }
 }
 
 #[cfg(test)]
@@ -281,5 +339,53 @@ mod tests {
             0,
             "non-CELL/LAND records must not gain COMPRESSED"
         );
+    }
+
+    #[test]
+    fn saved_header_lists_scenes_and_named_topics_once() {
+        use esp_authoring_core::plugin_runtime::plugin_handle_save_no_py;
+
+        let target = plugin_handle_new_native("Tnam.esm", Some("fo4")).unwrap();
+        let record = |signature: &str, form_id: u32, editor_id: Option<&'static [u8]>| {
+            ParsedItem::Record(ParsedRecord {
+                signature: SmolStr::new(signature),
+                form_id,
+                flags: 0,
+                version_control: 0,
+                form_version: Some(131),
+                version2: Some(0),
+                subrecords: editor_id
+                    .map(|id| ParsedSubrecord { signature: SmolStr::new("EDID"), data: Bytes::from_static(id), semantic_type: None })
+                    .into_iter()
+                    .collect(),
+                raw_payload: None,
+                parse_error: None,
+            })
+        };
+        let group = |label: [u8; 4], group_type: i32, children: Vec<ParsedItem>| {
+            ParsedItem::Group(ParsedGroup { label, group_type, tail: Bytes::from_static(&[0; 8]), children })
+        };
+        let children = vec![
+            record("SCEN", 0x802, Some(b"Scene\0")),
+            record("DIAL", 0x803, Some(b"Topic\0")),
+            group(0x803u32.to_le_bytes(), 7, vec![record("INFO", 0x804, None)]),
+            record("DIAL", 0x805, None),
+        ];
+        let quest = vec![record("QUST", 0x801, Some(b"Quest\0")), group(0x801u32.to_le_bytes(), 10, children)];
+        plugin_handle_store_ref().lock().unwrap().get_mut(&target).unwrap().parsed.root_items = vec![group(*b"QUST", 0, quest)];
+
+        normalize_target_plugin_header(target, "fo4").unwrap();
+        list_quest_children_for_scripts(target, "fo4").unwrap();
+        list_quest_children_for_scripts(target, "fo4").unwrap();
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Tnam.esm");
+        plugin_handle_save_no_py(target, path.to_str().unwrap()).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let header = &bytes[24..24 + u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize];
+        let list = |form_type: u32, form_id: u32| [&b"TNAM\x08\0"[..], &form_type.to_le_bytes(), &form_id.to_le_bytes()].concat();
+        let expected = [list(78, 0x803), list(126, 0x802), b"INTV\x04\0\x01\0\0\0".to_vec()].concat();
+        assert!(header.ends_with(&expected), "{header:02X?}");
+        assert_eq!(header.windows(4).filter(|w| w == b"TNAM").count(), 2);
     }
 }

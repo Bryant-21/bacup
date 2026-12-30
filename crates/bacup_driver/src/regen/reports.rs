@@ -1,7 +1,9 @@
-use std::io;
+use std::collections::BTreeSet;
+use std::io::{self, Write as _};
 use std::path::Path;
 use std::time::Instant;
 
+use conversion_native::phase::missing_textures::{MissingTextures, REPORT_FILE};
 use serde_json::{Value, json};
 
 use crate::regen::types::RegenPaths;
@@ -22,7 +24,7 @@ pub fn write_conversion_reports(
     diagnostics_root: &Path,
     elapsed: f64,
 ) -> io::Result<()> {
-    std::fs::create_dir_all(diagnostics_root)?;
+    crate::util::named_fs::create_dir_all(diagnostics_root)?;
     write_timing_json(timing, &diagnostics_root.join(TIMING_JSON), Some(elapsed))?;
     let untimed: Vec<String> = timing
         .untimed(30.0)
@@ -122,6 +124,40 @@ pub fn log_system_and_drives(paths: &RegenPaths, runner: &Runner, workers: u32) 
     }
 }
 
+/// Adds the texture phase's list of missing source textures to `report`, which already names the missing models; a warning for the user when
+/// unusually many files are missing.
+pub fn append_missing_textures(output_root: &Path, report: &Path, source_game: &str, missing_models: usize) -> io::Result<Option<String>> {
+    let bytes = match std::fs::read(output_root.join(REPORT_FILE)) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    let missing: MissingTextures = serde_json::from_slice(&bytes)?;
+    let mut text = String::from("\n## Textures the source game does not have where they are named\n");
+    let mut section = |title: &str, lines: Vec<String>| {
+        if !lines.is_empty() {
+            text.push_str(&format!("\n### {title}: {}\n\n{}\n", lines.len(), lines.join("\n")));
+        }
+    };
+    let listed = |paths: &BTreeSet<String>| paths.iter().map(|path| format!("- {path}")).collect();
+    section("Found nowhere", listed(&missing.nowhere));
+    section("Not readable", listed(&missing.unreadable));
+    section("Found in another folder", missing.elsewhere.iter().map(|(named, found)| format!("- {named} -> {found}")).collect());
+    section("Taken from the New Vegas conversion", listed(&missing.new_vegas));
+    if !missing.is_empty() {
+        std::fs::OpenOptions::new().append(true).open(report)?.write_all(text.as_bytes())?;
+    }
+    // Every release names files it never had (155 in Fallout 3, 408 in New Vegas); many more means one that packs other files.
+    let usual = if source_game == "fo3" { 250 } else { 500 };
+    Ok((missing.len() + missing_models > usual).then(|| {
+        format!(
+            "This copy of the game lacks {} textures and {missing_models} models at the places it names them: some surfaces may be gray and some objects missing. All are listed in {}",
+            missing.len(),
+            report.display()
+        )
+    }))
+}
+
 fn remove_if_present(path: &Path) -> io::Result<()> {
     match std::fs::remove_file(path) {
         Err(err) if err.kind() != io::ErrorKind::NotFound => Err(err),
@@ -140,4 +176,28 @@ fn signed_seconds_since(later: Instant, earlier: Instant) -> f64 {
 /// Python `round(x, 6)`: through the exact decimal value, as in `util::timing_report`.
 fn round6(value: f64) -> f64 {
     format!("{value:.6}").parse().unwrap_or(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_textures_join_the_report_and_warn_only_when_unusually_many() {
+        let dir = tempfile::tempdir().unwrap();
+        let report = dir.path().join("conversion_report.md");
+        std::fs::write(&report, "# Conversion Report\n").unwrap();
+        assert_eq!(append_missing_textures(dir.path(), &report, "fo3", 1000).unwrap(), None, "no texture phase ran");
+
+        let mut missing = MissingTextures::default();
+        missing.elsewhere.insert("a/wall.dds".into(), "b/wall.dds".into());
+        missing.nowhere.insert("a/gone.dds".into());
+        let list = dir.path().join(REPORT_FILE);
+        std::fs::create_dir_all(list.parent().unwrap()).unwrap();
+        std::fs::write(&list, serde_json::to_vec(&missing).unwrap()).unwrap();
+        assert_eq!(append_missing_textures(dir.path(), &report, "fo3", 49).unwrap(), None);
+        let text = std::fs::read_to_string(&report).unwrap();
+        assert!(text.starts_with("# Conversion Report\n") && text.contains("### Found nowhere: 1\n\n- a/gone.dds") && text.contains("- a/wall.dds -> b/wall.dds"), "{text}");
+        assert!(append_missing_textures(dir.path(), &report, "fnv", 499).unwrap().unwrap().contains("2 textures and 499 models"));
+    }
 }

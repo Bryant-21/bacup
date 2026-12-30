@@ -401,7 +401,7 @@ fn split(plan: &xdi::Plan, generated: &FxHashMap<FormKey, FormKey>, c: &mut Cand
         let player = generated.get(&c.source).copied().ok_or_else(|| ConversionError::InvalidData(format!("INFO {local:06X} has no generated player FormKey")))?;
         let keep = plan.conditional_npc_response_infos.contains(&local);
         let player_aliases = plan.player_alias_ids.get(&local).map_or(&[][..], Vec::as_slice);
-        x.player = Some(xdi::split(&mut c.rec, &mut c.kinds, player, plan.combined_info_prompt_fallbacks.get(&local), keep, player_aliases)?);
+        x.player = Some(xdi::split(&mut c.rec, &mut c.kinds, player, plan.combined_info_prompt_fallbacks.get(&local), keep, player_aliases));
     }
     let Some(player_parent) = planned.map(|s| s.player_parent).or_else(|| plan.parents.get(&local).copied()) else { return Ok(()) };
     let generated_record = x.player.is_some();

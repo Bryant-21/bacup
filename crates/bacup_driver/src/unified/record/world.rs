@@ -212,7 +212,7 @@ pub fn run_synthesize_object_lod_existing_output(
     };
     // The run (and its mapped target) is dropped before the replace; Windows refuses otherwise.
     let temp_path = temp.0.clone().expect("temp output recorded");
-    std::fs::rename(&temp_path, &output_path)?;
+    crate::util::named_fs::rename(&temp_path, &output_path)?;
     cleanup_temp_save_strings(&temp_path);
     temp.0 = None;
     runner.emit_log(

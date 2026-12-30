@@ -32,8 +32,10 @@ pub fn legacy_armor_rating(rating: i16, threshold: f32) -> u16 {
 /// slot; Upper Body expands to the body and under-armor set a legacy outfit claims.
 pub fn legacy_biped_slots(source: u32) -> u32 {
     const UPPER_BODY: u32 = (1 << 3) | (1 << 6) | (1 << 7) | (1 << 8) | (1 << 9) | (1 << 10);
-    const SLOT_MAP: [(u32, u32); 19] = [
+    const SLOT_MAP: [(u32, u32); 20] = [
+        // Head hides the face under a closed helmet; FO4's is FaceGen Head (32), its slot 30 only the top hair.
         (0, 0),
+        (0, 2),
         (1, 0),
         (3, 4),
         (4, 5),
@@ -112,6 +114,8 @@ mod tests {
                 assert_eq!(mapped & outfit, 0, "legacy biped bit {bit} collides with the upper-body set");
             }
         }
+        assert_eq!(legacy_biped_slots(1), 1 | 1 << 2, "a closed helmet hides the face");
+        assert_eq!(legacy_biped_slots(1 << 1 | 1 << 9 | 1 << 10) & 1 << 2, 0, "a hat does not");
         // LucasSimmsBadge (FNV ARMA 08A3CD) is BodyAddOn1.
         assert_eq!(legacy_biped_slots(1 << 17), 1 << 11);
     }

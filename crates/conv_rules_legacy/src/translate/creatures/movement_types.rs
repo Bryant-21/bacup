@@ -235,6 +235,7 @@ mod tests {
                 fly: None,
             }),
             ground_race: None,
+            npc_skins: Vec::new(),
         };
         recipe.batch_intent.required_target_records = recipe.projection.race_runtime.dependencies();
         recipe.field_receipts = conv_rigs::SourceRigExecutableRecipe::required_field_receipts_from_source_for_intent(

@@ -118,6 +118,8 @@ pub struct AssetPlanner<'r> {
     pub conversion_workers: Option<usize>,
     pub planning_summary: ConversionSummary,
     pub wave_plan: AssetWavePlan,
+    /// Only the mod's own files convert, never the whole source game.
+    pub user_mod: bool,
     pub skips: Vec<PlanSkip>,
     /// Timing rows of planning work (the legacy music encode) for the asset track to record.
     pub timing_rows: Vec<conversion_native::phase::TimingRow>,
@@ -228,8 +230,8 @@ pub fn starfield_texture_set_materials(decisions: &[DecisionView], planned: &[&A
             let threshold = decal["alpha"][1].as_u64().map_or(128, |t| t.min(255) as u8);
             let bgsm = materials_native::cdb_to_bgsm::fo4_texture_set_bgsm(slot(0), slot(1), slot(7), decal["decal"] == true, (flags & 2 != 0, flags & 4 != 0, threshold));
             let file = written.join(&rel);
-            std::fs::create_dir_all(file.parent().unwrap())?;
-            std::fs::write(&file, materials_native::bgsm::write(&bgsm))?;
+            crate::util::named_fs::create_dir_all(file.parent().unwrap())?;
+            crate::util::named_fs::write(&file, materials_native::bgsm::write(&bgsm))?;
             file
         } else {
             source.join("materials").join(&rel)
@@ -282,6 +284,7 @@ impl<'r> AssetPlanner<'r> {
             conversion_workers,
             planning_summary,
             wave_plan: wave_plan_for(source_game, target_game),
+            user_mod: false,
             skips: Vec::new(),
             timing_rows: Vec::new(),
         }
@@ -753,6 +756,103 @@ mod tests {
         assert!(plan("skyrimse", false).is_empty() && plan("oblivion", false).is_empty() && plan("starfield", false).is_empty());
         assert_eq!(plan("fnv", true), [PhaseId::ConvertLegacyWeaponParts, PhaseId::CopyMaterializedFacegen], "a corpus run still writes the WEAP MODL/MOD4 NIFs");
         assert_eq!(plan("skyrimse", true), [PhaseId::ConvertLegacyWeaponParts], "Skyrim weapon sets write their WEAP NIFs too");
+    }
+
+    #[test]
+    fn a_user_mod_converts_its_own_files_not_the_whole_game() {
+        let asset = |kind: &str, path: &str| AssetRef {
+            asset_type: kind.into(),
+            source_path: path.into(),
+            resolved_path: Some(format!("C:/mod/{path}")),
+            ..AssetRef::default()
+        };
+        let map = AssetRef { output_subpath: Some("textures/map_d.dds".into()), ..asset("texture", "Interface/map_d.dds") };
+        let assets = [asset("texture", "textures/a_d.dds"), map, asset("material", "materials/a.bgsm")];
+        let plan = |user_mod: bool| {
+            let ctx = ConversionContext { source_game: "fo76".into(), target_game: "fo4".into(), ..ConversionContext::default() };
+            let skin = NifSkinInputs::new(PathBuf::new());
+            let mut dedupe = TargetDedupe::default();
+            let runs = WaveRunIds { textures: Some(1), ..WaveRunIds::default() };
+            let toggles = AssetWaveToggles { textures: true, materials: true, ..AssetWaveToggles::default() };
+            let mut planner = AssetPlanner::new("fo76", "fo4", toggles, runs, &Silent, None, ConversionSummary::default());
+            planner.user_mod = user_mod;
+            let mut inputs = PlanInputs {
+                ctx: &ctx,
+                assets: &assets,
+                translate_records: false,
+                source_extracted_dir: None,
+                extracted_dir: None,
+                decisions: &[],
+                weapon_metadata_rows: &[],
+                skin: &skin,
+                target_store: None,
+                dedupe: &mut dedupe,
+                forced_output: None,
+                forced_base: None,
+                policies: &NoAssetPolicy,
+            };
+            let stages = planner.build_wave_a3(&mut inputs, &[]).unwrap();
+            stages
+                .iter()
+                .map(|stage| match &stage.params {
+                    NodeParams::Textures(p) => (p.convert_all, p.textures.textures.len()),
+                    NodeParams::Materials(p) => (p.convert_all, p.materials.materials.len()),
+                    other => panic!("{other:?}"),
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(plan(false), [(true, 0), (true, 0)]);
+        assert_eq!(plan(true), [(false, 1), (false, 1)]);
+    }
+
+    #[test]
+    fn textures_the_legacy_game_lacks_go_to_the_texture_phase() {
+        let asset = |path: &str, record: &str, field: &str, resolved: Option<&str>| AssetRef {
+            asset_type: "texture".into(),
+            source_path: path.into(),
+            resolved_path: resolved.map(str::to_owned),
+            provenance: Some(crate::model::models::AssetProvenance { added_by_record_sig: record.into(), added_by_field: field.into(), ..Default::default() }),
+            ..AssetRef::default()
+        };
+        let assets = [
+            asset("textures/landscape/dirt01.dds", "TXST", "TX00", Some("C:/fo3/textures/landscape/dirt01.dds")),
+            asset("textures/landscape/dirt02.dds", "TXST", "TX00", None),
+            asset("textures/effects/holes.dds", "EFSH", "NAM7", None),
+        ];
+        let missing = |source: &str, user_mod: bool| {
+            let ctx = ConversionContext { source_game: source.into(), target_game: "fo4".into(), ..ConversionContext::default() };
+            let skin = NifSkinInputs::new(PathBuf::new());
+            let mut dedupe = TargetDedupe::default();
+            let runs = WaveRunIds { textures: Some(1), ..WaveRunIds::default() };
+            let toggles = AssetWaveToggles { textures: true, ..AssetWaveToggles::default() };
+            let mut planner = AssetPlanner::new(source, "fo4", toggles, runs, &Silent, None, ConversionSummary::default());
+            planner.user_mod = user_mod;
+            let mut inputs = PlanInputs {
+                ctx: &ctx,
+                assets: &assets,
+                translate_records: false,
+                source_extracted_dir: None,
+                extracted_dir: None,
+                decisions: &[],
+                weapon_metadata_rows: &[],
+                skin: &skin,
+                target_store: None,
+                dedupe: &mut dedupe,
+                forced_output: None,
+                forced_base: None,
+                policies: &NoAssetPolicy,
+            };
+            match &planner.build_wave_a3(&mut inputs, &[]).unwrap()[0].params {
+                NodeParams::Textures(p) => {
+                    assert_eq!(p.textures.textures.len(), 1);
+                    p.missing.clone()
+                }
+                other => panic!("{other:?}"),
+            }
+        };
+        assert_eq!(missing("fo3", false), ["textures/landscape/dirt02.dds"], "a flat hole map would hide the body it is drawn on");
+        assert!(missing("fo3", true).is_empty(), "another converted mod may ship what a user mod names");
+        assert!(missing("skyrimse", false).is_empty());
     }
 
     #[test]

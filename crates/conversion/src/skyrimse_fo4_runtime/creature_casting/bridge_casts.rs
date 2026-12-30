@@ -317,6 +317,7 @@ mod tests {
             look_limit: None,
             look_threshold: None,
             clips: Vec::new(),
+            rests: Vec::new(),
             ground_race: None,
         }];
         let dir = tempfile::tempdir().unwrap();

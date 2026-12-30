@@ -193,6 +193,8 @@ Function Fragment_Stage_0550_Item_00()
     If PlayerEnemyFaction != None
         barbRef.AddToFaction(PlayerEnemyFaction)
     EndIf
+    ; Essential in her record, she would never set stage 560.
+    barbRef.SetEssential(False)
     barbRef.StartCombat(playerRef, True)
 EndFunction
 
@@ -244,6 +246,15 @@ EndFunction
 Function Fragment_Stage_0800_Item_00()
     SetObjectiveCompleted(700)
     SetObjectiveDisplayed(800)
+    ; Both are essential in their records. Lev stays so: stage 850 waits for him to kneel.
+    Actor fisherRef = Alias_Fisher.GetActorReference()
+    If fisherRef != None
+        fisherRef.SetEssential(False)
+    EndIf
+    Actor surgeRef = Alias_Surge.GetActorReference()
+    If surgeRef != None
+        surgeRef.SetEssential(False)
+    EndIf
 EndFunction
 
 Function Fragment_Stage_0810_Item_00()
@@ -323,6 +334,7 @@ Function Fragment_Stage_0970_Item_00()
     If PlayerEnemyFaction != None
         levRef.AddToFaction(PlayerEnemyFaction)
     EndIf
+    levRef.SetEssential(False)
     levRef.StartCombat(playerRef, True)
 EndFunction
 
@@ -401,6 +413,8 @@ Function Fragment_Stage_9000_Item_00()
     If W05_MQR_205P_QuestStart_Keyword != None
         W05_MQR_205P_QuestStart_Keyword.SendStoryEvent(None, playerRef, playerRef)
     EndIf
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction
 
 Function Fragment_Stage_10000_Item_00()

@@ -224,7 +224,25 @@ fn add_fragment(ast: &mut ScriptNode, source: &str) -> Result<(), ConversionErro
     Ok(())
 }
 
-pub(super) fn adapt(ast: &mut ScriptNode) -> Result<(), ConversionError> {
+/// A Skyrim actor value name to the converted value's object id and plugin.
+pub(crate) type ActorValueLookup<'a> = &'a dyn Fn(&str) -> Option<(u32, String)>;
+
+fn actor_value_form((local, plugin): (u32, String)) -> Expr {
+    let literal = |value, ty: &str| Expr::LiteralExpr { value, ty: ty.into(), pos: Pos::ZERO };
+    Expr::CastExpr {
+        expr: Box::new(Expr::DotCallExpr {
+            object: Box::new(name("Game")),
+            method: "GetFormFromFile".into(),
+            args: vec![literal(LiteralValue::Int(local.into()), "int"), literal(LiteralValue::Str(plugin), "string")],
+            arg_names: Vec::new(),
+            pos: Pos::ZERO,
+        }),
+        target_type: "ActorValue".into(),
+        pos: Pos::ZERO,
+    }
+}
+
+pub(super) fn adapt(ast: &mut ScriptNode, actor_value: ActorValueLookup) -> Result<(), ConversionError> {
     let all_events = ast
         .events
         .iter()
@@ -280,7 +298,7 @@ pub(super) fn adapt(ast: &mut ScriptNode) -> Result<(), ConversionError> {
             "Event OnHit(ObjectReference B21HitTarget, ObjectReference B21Aggressor, Form B21Source, Projectile B21Projectile, Bool B21Power, Bool B21Sneak, Bool B21Bash, Bool B21Blocked, String B21Material)\nRegisterForHitEvent(GetTargetActor())\nEndEvent",
         )?;
     }
-    let mut actor_values = BTreeSet::new();
+    let bound = actor_values(&ast.name);
     let mut error = None;
     let mut calls = |expr: &mut Expr| {
         let Expr::DotCallExpr { method, args, .. } = expr else {
@@ -317,21 +335,15 @@ pub(super) fn adapt(ast: &mut ScriptNode) -> Result<(), ConversionError> {
                     ..
                 }) = args.first()
                 {
-                    let canonical = match value.to_ascii_lowercase().as_str() {
-                        "health" => "Health",
-                        "confidence" => "Confidence",
-                        "aggression" => "Aggression",
-                        "variable06" => "Variable06",
-                        "variable07" => "Variable07",
-                        "magicka" => "Magicka",
-                        _ => {
-                            error =
-                                Some(format!("unsupported creature script actor value {value}"));
-                            return;
-                        }
+                    // A mod's own copy of a script reads values its records bind no property for.
+                    args[0] = if let Some(property) = bound.iter().find(|known| known.eq_ignore_ascii_case(value)) {
+                        name(&format!("B21AV_{property}"))
+                    } else if let Some(form) = actor_value(value) {
+                        actor_value_form(form)
+                    } else {
+                        error = Some(format!("unsupported creature script actor value {value}"));
+                        return;
                     };
-                    actor_values.insert(canonical);
-                    args[0] = name(&format!("B21AV_{canonical}"));
                     *method = target.into();
                 } else {
                     error = Some(format!("dynamic creature actor value in {method}"));
@@ -357,14 +369,7 @@ pub(super) fn adapt(ast: &mut ScriptNode) -> Result<(), ConversionError> {
     if let Some(error) = error {
         return Err((error).into());
     }
-    let expected: BTreeSet<_> = self::actor_values(&ast.name).iter().copied().collect();
-    if actor_values != expected {
-        return Err(ConversionError::InvalidData(format!(
-            "creature script {} actor values changed: expected {expected:?}, found {actor_values:?}",
-            ast.name
-        )));
-    }
-    for value in actor_values {
+    for value in bound {
         ast.properties.push(papyrus_core::ast::PropertyDef {
             name: format!("B21AV_{value}"),
             ty: "ActorValue".into(),

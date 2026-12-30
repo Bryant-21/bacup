@@ -4,7 +4,7 @@ use smallvec::SmallVec;
 
 use conv_legacy_model::ids::SigCode;
 use crate::phase::{Phase, PhaseCtx, PhaseError, PhaseReport};
-use conv_legacy_model::record::{FieldValue, Record};
+use conv_legacy_model::record::{FieldEntry, FieldValue, Record};
 use crate::session::open_session;
 use conv_legacy_model::sym::StringInterner;
 use crate::game::Game;
@@ -84,6 +84,7 @@ fn rewrite_relocated_material_paths(
         return false;
     }
 
+    let before = (record_sig == "MSWP").then(|| record.fields.clone());
     let mut changed = false;
     for entry in record.fields.iter_mut() {
         let rewrite = match record_sig {
@@ -101,7 +102,27 @@ fn rewrite_relocated_material_paths(
             namespace,
         );
     }
+    if let Some(before) = before.filter(|_| changed) {
+        keep_rows_for_target_meshes(record, &before);
+    }
     changed
+}
+
+/// A swap also dresses the target game's own meshes (robot parts, buildings), and those still name the material
+/// without the namespace. So each row whose original moved is followed by the same row with its old original.
+fn keep_rows_for_target_meshes(record: &mut Record, before: &[FieldEntry]) {
+    let is_original = |entry: &FieldEntry| entry.sig.as_str() == "BNAM";
+    let rewritten = std::mem::take(&mut record.fields);
+    let mut start = 0;
+    while start < rewritten.len() {
+        let end = (start + 1..rewritten.len()).find(|&i| is_original(&rewritten[i])).unwrap_or(rewritten.len());
+        record.fields.extend(rewritten[start..end].iter().cloned());
+        if is_original(&rewritten[start]) && rewritten[start].value != before[start].value {
+            record.fields.push(before[start].clone());
+            record.fields.extend(rewritten[start + 1..end].iter().cloned());
+        }
+        start = end;
+    }
 }
 
 fn rewrite_material_value_if_relocated(
@@ -294,7 +315,6 @@ fn namespace_material_value(value: &str, namespace: &str) -> Option<String> {
 mod tests {
     use super::*;
     use conv_legacy_model::ids::{FormKey, SubrecordSig};
-    use conv_legacy_model::record::{FieldEntry, Record};
 
     fn string_field(sig: &str, value: &str, interner: &StringInterner) -> FieldEntry {
         FieldEntry {
@@ -304,7 +324,7 @@ mod tests {
     }
 
     #[test]
-    fn rewrites_relocated_mswp_materials() {
+    fn relocated_mswp_rows_match_both_converted_and_target_meshes() {
         let interner = StringInterner::new();
         let mut record = Record::new(
             SigCode::from_str("MSWP").unwrap(),
@@ -313,27 +333,16 @@ mod tests {
                 plugin: interner.intern("SeventySix.esm"),
             },
         );
-        record.fields.push(string_field(
-            "BNAM",
-            "Landscape\\Ground\\TEMP_GroundTexture01*.bgsm",
-            &interner,
-        ));
-        record.fields.push(string_field(
-            "BNAM",
-            "Landscape\\DirtCliffs\\DirtCliffEroded.BGSM",
-            &interner,
-        ));
-        record.fields.push(string_field(
-            "SNAM",
-            "Landscape\\Ground\\ForestGrass01*.BGSM",
-            &interner,
-        ));
-        record.fields.push(string_field(
-            "SNAM",
-            "Landscape\\Ground\\ForestDirt01.BGSM",
-            &interner,
-        ));
-        record.fields.push(string_field("SNAM", "", &interner));
+        for (sig, value) in [
+            ("BNAM", "Landscape\\Ground\\TEMP_GroundTexture01*.bgsm"),
+            ("SNAM", "Landscape\\Ground\\ForestGrass01*.BGSM"),
+            ("BNAM", "Landscape\\DirtCliffs\\DirtCliffEroded.BGSM"),
+            ("SNAM", "Landscape\\Ground\\ForestDirt01.BGSM"),
+            ("BNAM", "Landscape\\Ground\\ForestDirt01.BGSM"),
+            ("SNAM", ""),
+        ] {
+            record.fields.push(string_field(sig, value, &interner));
+        }
 
         let relocation_members = HashSet::from([
             "materials/landscape/ground/temp_groundtexture01.bgsm".to_string(),
@@ -362,9 +371,14 @@ mod tests {
             values,
             vec![
                 "FO76\\Landscape\\Ground\\TEMP_GroundTexture01*.bgsm",
-                "Landscape\\DirtCliffs\\DirtCliffEroded.BGSM",
                 "FO76\\Landscape\\Ground\\ForestGrass01*.BGSM",
+                "Landscape\\Ground\\TEMP_GroundTexture01*.bgsm",
+                "FO76\\Landscape\\Ground\\ForestGrass01*.BGSM",
+                "Landscape\\DirtCliffs\\DirtCliffEroded.BGSM",
                 "FO76\\Landscape\\Ground\\ForestDirt01.BGSM",
+                "FO76\\Landscape\\Ground\\ForestDirt01.BGSM",
+                "",
+                "Landscape\\Ground\\ForestDirt01.BGSM",
                 "",
             ]
         );

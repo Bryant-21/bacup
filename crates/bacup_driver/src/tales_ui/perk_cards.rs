@@ -196,7 +196,7 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
     let menu = patch_perks_menu(&closure)?;
 
     let output = output_data.join(OUTPUT);
-    std::fs::create_dir_all(&output)?;
+    crate::util::named_fs::create_dir_all(&output)?;
     let mut entries: Vec<(&String, &Vec<u8>)> = closure.movies.iter().collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));
     let fonts = closure.movies.get(FONTS);
@@ -212,7 +212,7 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
         if let Some(fonts) = fonts {
             converted = embed_lettering_fonts(&converted, fonts)?;
         }
-        std::fs::write(output.join(name), &converted)?;
+        crate::util::named_fs::write(output.join(name), &converted)?;
         files.push(json!({
             "path": format!("{OUTPUT}/{name}"),
             "source_sha256": sha256_bytes(source),

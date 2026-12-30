@@ -1,3 +1,14 @@
+; One Danilo serves the landing zone (marker alias 260) and the outpost (336).
+Function PlaceLocalDanilo(Int aiMarkerAlias)
+	ObjectReference daniloRef = Alias_Danilo_Trench.GetReference()
+	ObjectReference markerRef = (GetAlias(aiMarkerAlias) as ReferenceAlias).GetReference()
+	If daniloRef != None && markerRef != None
+		daniloRef.MoveTo(markerRef)
+		daniloRef.Enable()
+		(daniloRef as Actor).EvaluatePackage()
+	EndIf
+EndFunction
+
 Function EnableLocalAlias(ReferenceAlias akAlias)
 	If akAlias != None && akAlias.GetReference() != None
 		akAlias.GetReference().EnableNoWait()
@@ -137,10 +148,12 @@ EndFunction
 
 Function Fragment_Stage_1600_Item_00()
 	SetObjectiveDisplayed(1610, True)
+	PlaceLocalDanilo(336)
 EndFunction
 
 Function Fragment_Stage_1700_Item_00()
 	SetObjectiveCompleted(1610, True)
+	SetObjectiveDisplayed(1930, True)
 	SetObjectiveDisplayed(6000, True)
 EndFunction
 
@@ -156,15 +169,9 @@ EndFunction
 
 Function Fragment_Stage_1750_Item_00()
 	SetObjectiveCompleted(6000, True)
-	SetObjectiveDisplayed(6010, True)
-	SetObjectiveDisplayed(6020, True)
-	SetObjectiveDisplayed(6025, True)
 EndFunction
 
 Function Fragment_Stage_1760_Item_00()
-	SetObjectiveDisplayed(6010, True)
-	SetObjectiveDisplayed(6020, True)
-	SetObjectiveDisplayed(6025, True)
 EndFunction
 
 Function Fragment_Stage_1800_Item_00()
@@ -181,7 +188,7 @@ Function Fragment_Stage_1820_Item_00()
 EndFunction
 
 Function Fragment_Stage_1850_Item_00()
-	SetObjectiveDisplayed(1930, True)
+	SetObjectiveCompleted(1930, True)
 	SetLocalPitt02Stage(2000)
 EndFunction
 
@@ -332,6 +339,14 @@ EndFunction
 
 Function Fragment_Stage_4660_Item_00()
 	EnableLocalAlias(Alias_MissionBoss_Foreman)
+	Actor foreman = Alias_MissionBoss_Foreman.GetActorReference()
+	If foreman != None
+		If foreman.IsBleedingOut()
+			foreman.RestoreValue(Game.GetHealthAV(), foreman.GetBaseValue(Game.GetHealthAV()) * 0.5)
+		EndIf
+		; His alias is Essential, which only the actor's own setting overrides.
+		foreman.SetEssential(False)
+	EndIf
 EndFunction
 
 Function Fragment_Stage_4699_Item_00()
@@ -351,7 +366,8 @@ EndFunction
 Function Fragment_Stage_5000_Item_00()
 	SetObjectiveCompleted(4600, True)
 	SetObjectiveDisplayed(4710, True)
-	EnableLocalAlias(Alias_Danilo_Trench)
+	PlaceLocalDanilo(260)
+	SetLocalPitt02Stage(5001)
 EndFunction
 
 Function Fragment_Stage_5001_Item_00()
@@ -450,37 +466,40 @@ Function Fragment_Stage_5600_Item_00()
 EndFunction
 
 Function Fragment_Stage_6900_Item_00()
-	SetObjectiveDisplayed(6020, True)
-	SetObjectiveDisplayed(6025, True)
+	((Self as Quest) as Expeditions:XPD_Pitt02:QuestScript).ShowLocalSkepticObjective()
 EndFunction
 
 Function Fragment_Stage_7000_Item_00()
-	SetObjectiveCompleted(6020, True)
+	SetLocalPitt02Stage(7300)
 EndFunction
 
 Function Fragment_Stage_7010_Item_00()
-	SetObjectiveFailed(6020, True)
+	((Self as Quest) as Expeditions:XPD_Pitt02:QuestScript).TurnLocalSkepticHostile()
 EndFunction
 
 Function Fragment_Stage_7100_Item_00()
-	SetObjectiveCompleted(6020, True)
+	SetLocalPitt02Stage(7300)
 EndFunction
 
 Function Fragment_Stage_7110_Item_00()
-	SetObjectiveFailed(6020, True)
+	((Self as Quest) as Expeditions:XPD_Pitt02:QuestScript).TurnLocalSkepticHostile()
 EndFunction
 
 Function Fragment_Stage_7200_Item_00()
-	SetObjectiveCompleted(6025, True)
+	SetLocalPitt02Stage(7300)
 EndFunction
 
 Function Fragment_Stage_7210_Item_00()
-	SetObjectiveFailed(6025, True)
+	((Self as Quest) as Expeditions:XPD_Pitt02:QuestScript).TurnLocalSkepticHostile()
 EndFunction
 
 Function Fragment_Stage_7300_Item_00()
-	SetObjectiveCompleted(6020, True)
-	SetObjectiveCompleted(6025, True)
+	If IsObjectiveDisplayed(6020)
+		SetObjectiveCompleted(6020, True)
+	EndIf
+	If IsObjectiveDisplayed(6025)
+		SetObjectiveCompleted(6025, True)
+	EndIf
 EndFunction
 
 Function Fragment_Stage_7400_Item_00()

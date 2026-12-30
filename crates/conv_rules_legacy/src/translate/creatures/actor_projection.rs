@@ -72,6 +72,7 @@ pub fn prepare_candidate_actor_data(
         flags: conv_legacy_model::target_normalize::legacy_creature_target_actor_flags(profile.actor_flags),
         race_flags: SOURCE_RACE_FLAGS.iter().filter(|(bit, _)| profile.actor_flags & bit != 0).map(|(_, flag)| *flag).collect(),
         opens_doors: None,
+        player_level_range: None,
         disposition_base: source_disposition(root, interner)?,
         factions,
         ai_data: source_ai_data(ai, interner)?,

@@ -92,7 +92,10 @@ pub fn resolve_paths(
         if let Some(master) = get_pair(pair).all_source_plugins().into_iter().find(|name| source_vfs::is_file(&source.plugin.join(name))) {
             return Err(format!("{plugin_text} holds {master}: pick the mod's own folder, not the game's Data folder."));
         }
-        return Ok(UserModPaths { plugin: source.plugin.clone(), base_plugin: None, base_masters: Vec::new(), assets_only: true, regen_master_lod: false, maps_dir: None });
+        // Only the game's own sounds and voice lines need the converted base: it alone names their files.
+        let replaces_audio = pair == PairId::StarfieldFo4 && holds_wwise_files(&source.plugin);
+        let base_plugin = base_plugin_candidates.iter().find(|path| replaces_audio && source_vfs::is_file(path)).cloned();
+        return Ok(UserModPaths { plugin: source.plugin.clone(), base_plugin, base_masters: Vec::new(), assets_only: true, regen_master_lod: false, maps_dir: source.maps_dir.clone() });
     }
     let info = inspect(&source.plugin, Some(pair)).map_err(|error| format!("{plugin_text}: {error}"))?;
     if !info.other_masters.is_empty() {
@@ -148,6 +151,8 @@ pub fn folder_asset_rows(roots: &[PathBuf]) -> Vec<serde_json::Value> {
     rows
 }
 
+const ASSET_FOLDERS: [&str; 5] = ["meshes", "textures", "materials", "sound", "music"];
+
 fn folder_asset_kind(relative: &str) -> Option<&'static str> {
     let lower = relative.to_ascii_lowercase();
     let top = lower.split('/').next().unwrap_or_default();
@@ -161,6 +166,75 @@ fn folder_asset_kind(relative: &str) -> Option<&'static str> {
         ("sound" | "music", "wav" | "ogg" | "mp3" | "xwm" | "fuz" | "lip") => Some("sound"),
         _ => None,
     }
+}
+
+fn is_wwise_file(relative: &str) -> bool {
+    relative.starts_with("sound/") && (relative.ends_with(".wem") || relative.ends_with(".ffxanim"))
+}
+
+/// Starfield's sounds, voice lines and their lip anims under `root`: lower-case relative paths.
+fn wwise_files(root: &Path) -> Vec<String> {
+    let files = walkdir::WalkDir::new(root.join("sound")).into_iter().flatten().filter(|entry| entry.file_type().is_file());
+    let relative = files.filter_map(|entry| Some(entry.path().strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/").to_ascii_lowercase()));
+    relative.filter(|file| is_wwise_file(file)).collect()
+}
+
+fn holds_wwise_files(folder: &Path) -> bool {
+    let archives = std::fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("ba2")));
+    let archived = |archive: PathBuf| bsarchive_native::archive_api::list_archive_files(&archive).unwrap_or_default();
+    !wwise_files(folder).is_empty() || archives.flat_map(archived).any(|file| is_wwise_file(&file.replace('\\', "/").to_ascii_lowercase()))
+}
+
+/// The game sounds and voice lines a Starfield mod without a plugin replaces.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct ReplacedAudio {
+    /// The files the run converts, as [`wwise_files`] lists them.
+    pub files: Vec<String>,
+    /// Mapper rows for the game's lines and voice types, which name a converted voice file.
+    pub rows: Vec<((String, u32), (String, u32))>,
+    /// Why the other files are not converted.
+    pub problem: Option<String>,
+}
+
+/// `converted` is the converted Starfield.esm, `id_maps` what [`find_id_maps`] found for it, `games` the game's own plugins.
+pub fn replaced_audio(roots: &[PathBuf], converted: Option<&Path>, id_maps: Option<&Path>, games: &[PathBuf]) -> Result<ReplacedAudio, String> {
+    let (voices, sounds): (Vec<String>, Vec<String>) = roots.iter().flat_map(|root| wwise_files(root)).partition(|file| file.starts_with("sound/voice/"));
+    let mut audio = ReplacedAudio::default();
+    if voices.is_empty() && sounds.is_empty() {
+        return Ok(audio);
+    }
+    let Some(converted) = converted else {
+        audio.problem = Some(format!(
+            "{} sound and voice file(s) of this mod are not converted: they replace Starfield's own, and only a converted Starfield tells BACUP their new names. \
+             Convert and install Starfield with BACUP first, then convert this mod again.",
+            voices.len() + sounds.len()
+        ));
+        return Ok(audio);
+    };
+    audio.files = sounds;
+    if voices.is_empty() {
+        return Ok(audio);
+    }
+    let Some(maps) = id_maps.map(BaseIdMaps::load).transpose()?.flatten().filter(|maps| maps.moved.is_some()) else {
+        audio.problem = Some(format!(
+            "{} voice file(s) of this mod are not converted: {} is missing beside {}. Every Starfield conversion writes it; convert Starfield again, then this mod.",
+            voices.len(),
+            id_map_file_name(get_pair(PairId::StarfieldFo4).output_mod_name),
+            converted.display()
+        ));
+        return Ok(audio);
+    };
+    audio.files.extend(voices);
+    let open = |path: &Path| Plugin::open(path).map_err(|error| format!("{}: {error}", path.display()));
+    let converted = open(converted)?;
+    for path in games {
+        let game = open(path)?;
+        for sig in [b"INFO", b"VTYP"] {
+            let own = game.form_ids(sig).iter().filter(|id| **id >> 24 == game.own_index()).map(|id| id & 0x00FF_FFFF);
+            audio.rows.extend(own.filter_map(|local| Some(((game.name.clone(), local), maps.target(&game.name, local, &converted)??))));
+        }
+    }
+    Ok(audio)
 }
 
 /// The files in an assets-only folder that nothing converts or ships (an NVSE plugin's INIs, other config, readmes),
@@ -191,6 +265,11 @@ pub fn folder_handled_files(
 ) -> std::collections::HashSet<String> {
     let relative = |path: &Path| Some(path.strip_prefix(folder).ok()?.to_string_lossy().replace('\\', "/").to_ascii_lowercase());
     let mut handled: std::collections::HashSet<String> = menu_file_plan(roots).iter().filter_map(|(source, _)| relative(source)).collect();
+    if folder_asset_rows(roots).iter().any(|row| row["asset_type"] == "nif") {
+        // The model step copies these beside the models, and only runs when there are any.
+        let files = walkdir::WalkDir::new(folder).into_iter().flatten().filter_map(|entry| relative(entry.path()));
+        handled.extend(files.filter(|file| file.starts_with("meshes/") && file.ends_with(".ssf")));
+    }
     if translates_scripts {
         const SCRIPTS: &str = "nvse/plugins/scripts/";
         handled.extend(runner_files.iter().map(|file| format!("{SCRIPTS}{}", file.name.to_ascii_lowercase())));
@@ -202,6 +281,40 @@ pub fn folder_handled_files(
         }
     }
     handled
+}
+
+/// Why an assets-only run of `folder` would convert nothing. Texture packs often come with their asset folders one
+/// or more levels down (`Data/textures`, a FOMOD's `00 Core/Textures`), so the message names those places.
+pub fn nothing_to_convert(
+    folder: &Path,
+    roots: &[PathBuf],
+    runner_files: &[conversion_native::fnv_legacy_scripting::runner::RunnerFile],
+    translates_scripts: bool,
+) -> Option<String> {
+    if !folder_asset_rows(roots).is_empty() || !folder_handled_files(folder, roots, runner_files, translates_scripts).is_empty() {
+        return None;
+    }
+    let mut deeper: Vec<PathBuf> = walkdir::WalkDir::new(folder)
+        .min_depth(2)
+        .max_depth(5)
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry.file_type().is_dir() && ASSET_FOLDERS.iter().any(|name| entry.file_name().eq_ignore_ascii_case(name)))
+        .filter_map(|entry| entry.path().parent().map(Path::to_path_buf))
+        .collect();
+    deeper.sort();
+    deeper.dedup();
+    let advice = if deeper.is_empty() {
+        "If the mod is still packed (.zip, .7z, .rar, .fomod), unpack it first.".to_owned()
+    } else {
+        let places: Vec<String> = deeper.iter().take(3).map(|path| path.display().to_string()).collect();
+        format!("Pick the folder that directly holds them, for example {}.", places.join(" or "))
+    };
+    Some(format!(
+        "There is nothing to convert: {} has no meshes, textures, materials, sound or music folder with files BACUP converts, \
+         and no .bsa or .ba2 with any. {advice}",
+        folder.display()
+    ))
 }
 
 pub fn unconverted_files_report(files: &[String]) -> String {
@@ -697,6 +810,7 @@ pub fn mod_archives(paths: &UserModPaths) -> Vec<PathBuf> {
             matches!(ext.as_str(), "bsa" | "ba2") && (paths.assets_only || name == stem || name.starts_with(&format!("{stem} - ")))
         })
         .collect();
+    mk_index::extraction::drop_other_voice_languages(&mut archives);
     archives.sort();
     archives
 }
@@ -763,9 +877,9 @@ pub fn copy_menu_files(roots: &[PathBuf], mod_root: &Path) -> std::io::Result<us
     for (source, destination) in &plan {
         let target = mod_root.join(destination);
         if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
-        source_vfs::copy(source, target)?;
+        crate::util::named_fs::source::copy(source, target)?;
     }
     Ok(plan.len())
 }
@@ -793,6 +907,21 @@ pub fn script_mesh_rows(scripts: &[String]) -> Vec<serde_json::Value> {
             };
             serde_json::json!({ "asset_type": "nif", "source_path": path.replace('\\', "/"), "source_record_signature": signature, "source_subrecord_sig": field })
         })
+        .collect()
+}
+
+/// Raw asset rows for the textures scripts put on an object by path (`SwapTexture`, `SwapTextureEx`): New Vegas'
+/// ending pictures are named nowhere else.
+pub fn script_texture_rows(scripts: &[String]) -> Vec<serde_json::Value> {
+    let swap = Regex::new(r#"(?im)^[^;\r\n]*\bswaptexture(?:ex)?\b[\s,]+[^"\r\n]*"[^"\r\n]*"[\s,]*"([^"\r\n]+)""#).expect("static regex");
+    let paths: std::collections::BTreeSet<String> = scripts
+        .iter()
+        .flat_map(|text| swap.captures_iter(text).map(|found| found[1].replace('\\', "/").to_ascii_lowercase()).collect::<Vec<_>>())
+        .map(|path| if path.ends_with(".dds") { path } else { format!("{path}.dds") })
+        .collect();
+    paths
+        .into_iter()
+        .map(|path| serde_json::json!({ "asset_type": "texture", "source_path": path, "source_record_signature": "SCPT", "source_subrecord_sig": "SCTX" }))
         .collect()
 }
 
@@ -871,9 +1000,9 @@ pub fn copy_script_assets(roots: &[PathBuf], scripts: &[String], mod_root: &Path
     for (source, destination) in &plan {
         let target = mod_root.join(destination);
         if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
-        source_vfs::copy(source, target)?;
+        crate::util::named_fs::source::copy(source, target)?;
     }
     Ok(plan.len())
 }
@@ -895,6 +1024,16 @@ mod tests {
         let mut shipped: Vec<String> = script_data_plan(&[root], &scripts).into_iter().map(|(_, destination)| destination).collect();
         shipped.sort();
         assert_eq!(shipped, ["AZBBS/Threads/ART/01.json", "AZVideos/AZAlien/ASCII-thumb0001.txt"]);
+    }
+
+    #[test]
+    fn textures_only_a_script_swaps_in_are_collected() {
+        let scripts = [r###"SwapTexture OnScreenSlideRef "##GS01:0" "interface\endgame\endscrn_ar01"
+screen.SwapTexture "Screen:0" "Weapons\1HandPistol\EuclidScreenFailure.dds" 0
+; SwapTexture OnScreenSlideRef "##GS01:0" "interface\endgame\unused""###
+            .to_string()];
+        let paths: Vec<String> = script_texture_rows(&scripts).iter().map(|row| row["source_path"].as_str().unwrap().to_owned()).collect();
+        assert_eq!(paths, ["interface/endgame/endscrn_ar01.dds", "weapons/1handpistol/euclidscreenfailure.dds"]);
     }
 
     #[test]
@@ -1282,6 +1421,50 @@ mod tests {
     }
 
     #[test]
+    fn a_starfield_sound_replacer_needs_the_converted_base_and_its_voice_lines_the_id_maps() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("mod");
+        let voice = "sound/voice/starfield.esm/npcfsarahmorgan/009a8c5e.wem";
+        for file in ["Sound/Soundbanks/125074477.wem", voice, "sound/readme.txt"] {
+            let path = folder.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, b"").unwrap();
+        }
+        let write = |path: &str, masters: &[&str], records: &[Rec]| {
+            let path = dir.path().join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, Plugin::from_records(path.file_name().unwrap().to_str().unwrap(), masters, records).unwrap().bytes()).unwrap();
+            path
+        };
+        let game = write("game/Starfield.esm", &[], &[rec(b"INFO", 0x812, None), rec(b"INFO", 0x813, None), rec(b"VTYP", 0x900, Some("Sarah")), rec(b"WEAP", 0x901, Some("Gun"))]);
+        let base = write("mods/Starfield/Starfield.esm", &["Fallout4.esm"], &[rec(b"INFO", 0x0100_0812, None), rec(b"INFO", 0x0100_0700, None), rec(b"VTYP", 0x0100_0900, Some("Sarah"))]);
+
+        let source = UserModSource { plugin: folder.clone(), game: crate::model::user_mod::UserModGame::Starfield, assets_only: true, regen_master_lod: false, maps_dir: None };
+        let resolved = |source: &UserModSource| resolve_paths(source, PairId::StarfieldFo4, &[base.clone()], &[]).unwrap().base_plugin;
+        assert_eq!(resolved(&source), Some(base.clone()));
+        let silent = dir.path().join("game");
+        assert!(!holds_wwise_files(&silent), "a mod without sounds does not load the converted base");
+
+        let (roots, games) = ([folder], [game]);
+        let missing = replaced_audio(&roots, None, None, &games).unwrap();
+        assert!(missing.files.is_empty() && missing.problem.unwrap().contains("Convert and install Starfield"));
+
+        let base_root = base.parent().unwrap();
+        let unmapped = replaced_audio(&roots, Some(&base), None, &games).unwrap();
+        assert_eq!(unmapped.files, ["sound/soundbanks/125074477.wem"]);
+        assert!(unmapped.problem.unwrap().contains("starfield_translate_id_map.json"));
+
+        std::fs::create_dir_all(base_root.join("debug")).unwrap();
+        std::fs::write(base_root.join("debug/source_id_map.json"), r#"{"merged_plugin":"Starfield.esm","slots":{},"plugins":{}}"#).unwrap();
+        let moved = r#"{"source_plugin":"Starfield.esm","output_plugin":"Starfield.esm","moved":{"000813":"000700:Starfield.esm"}}"#;
+        std::fs::write(base_root.join(conversion_native::legacy_pair::MOVED_IDS_FILE), moved).unwrap();
+        let audio = replaced_audio(&roots, Some(&base), Some(base_root), &games).unwrap();
+        assert_eq!((audio.files, audio.problem), (vec!["sound/soundbanks/125074477.wem".to_string(), voice.to_string()], None));
+        let rows: Vec<(u32, u32)> = audio.rows.iter().map(|((_, from), (_, to))| (*from, *to)).collect();
+        assert_eq!(rows, [(0x812, 0x812), (0x813, 0x700), (0x900, 0x900)], "lines and voice types only");
+    }
+
+    #[test]
     fn folder_rows_cover_convertible_files_once() {
         let dir = tempfile::tempdir().unwrap();
         for file in ["meshes/a/b.nif", "Textures/a/b.dds", "sound/fx/x.wav", "meshes/readme.txt", "b.esp"] {
@@ -1305,6 +1488,7 @@ mod tests {
         let runner = "SetWeaponModel WeapNVRechargerPistol 0 \"tigerx87\\weapons\\recharger\\rechargerpistol.nif\"\nCompileScript \"WAP\\helper.txt\"\n";
         for (file, text) in [
             ("meshes/tigerx87/weapons/recharger/rechargerpistol.nif", ""),
+            ("meshes/tigerx87/weapons/recharger/rechargerpistol.ssf", ""),
             ("nvse/plugins/scripts/gr_WAPF4NVRecharger.txt", runner),
             ("nvse/plugins/scripts/WAP/helper.txt", "; udf"),
             ("nvse/plugins/scripts/gl_Other.txt", "SetWeaponModel X 0 \"a.nif\""),
@@ -1331,6 +1515,22 @@ mod tests {
 
         let report = unconverted_files_report(&folder_unconverted_files(dir.path(), &fnv));
         assert!(report.contains("## Mod files not converted") && report.contains("- `Config/ISControl/RechargerPistol.ini`"), "{report}");
+    }
+
+    #[test]
+    fn a_folder_with_its_textures_too_deep_says_which_folder_to_pick() {
+        let dir = tempfile::tempdir().unwrap();
+        let texture = dir.path().join("00 Core/Textures/clutter/apple.dds");
+        std::fs::create_dir_all(texture.parent().unwrap()).unwrap();
+        std::fs::write(&texture, b"x").unwrap();
+        let problem = |folder: &Path| nothing_to_convert(folder, &[folder.to_path_buf()], &[], true);
+        let core = dir.path().join("00 Core");
+        let error = problem(dir.path()).unwrap();
+        assert!(error.contains(&format!("for example {}.", core.display())), "{error}");
+        assert_eq!(problem(&core), None);
+        std::fs::remove_dir_all(&core).unwrap();
+        std::fs::write(dir.path().join("Pack.7z"), b"x").unwrap();
+        assert!(problem(dir.path()).unwrap().contains("unpack it first"));
     }
 
     #[test]

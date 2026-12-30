@@ -79,6 +79,7 @@ fn pack_with_labels(labels: Option<Vec<String>>) -> Vec<String> {
         enable_ba2: false,
         spill_dir: Some(mod_root.join("_sink_tmp")),
         stream_archives: None,
+        lz4_frames: false,
         asset_cache: regen_core::CacheMode::Off,
     })
     .unwrap();

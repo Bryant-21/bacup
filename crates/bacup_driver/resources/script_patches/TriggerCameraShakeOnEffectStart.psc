@@ -1,6 +1,6 @@
 Event OnEffectStart(actor Target, actor Caster)
-	Float afMagnitude
-	Float afDuration
+	Float afMagnitude = Fusion:FO76.GetMagnitude(Self)
+	Float afDuration = Fusion:FO76.GetDuration(Self)
 	Float fCurrentShakeStrength = ShakeStrengthOverride
 	Float fCurrentShakeDuration = ShakeDurationOverride
 	; FO76 Actor.IsLocalPlayer() -> single-player identity test.

@@ -1,5 +1,6 @@
 Event OnQuestInit()
-	EnsureLocalModuleLocation()
+	AssassinationSetLeader_Alias.Clear()
+	CurrentTerritory_Alias.Clear()
 	InitializeLocalAssassinationStages()
 	Actor playerRef = Game.GetPlayer()
 	If playerRef != None
@@ -11,18 +12,8 @@ Event OnQuestInit()
 	PrepareLocalAssassination()
 EndEvent
 
-Function EnsureLocalModuleLocation()
-	LocationAlias moduleLocation = GetAlias(3) as LocationAlias
-	Actor playerRef = Game.GetPlayer()
-	If moduleLocation != None && playerRef != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None && moduleLocation.GetLocation() != currentLocation
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
-	EndIf
-EndFunction
-
 Event OnQuestShutdown()
+	CancelTimer(1)
 	UnregisterForAllEvents()
 EndEvent
 
@@ -49,73 +40,72 @@ Function InitializeLocalAssassinationStages()
 EndFunction
 
 Function PrepareLocalAssassination()
-	If IsStageDone(GetCompleteStage()) || AssassinationSets == None || AssassinationSets.Length == 0
+	If IsStageDone(GetCompleteStage()) || AssassinationSets == None
+		Return
+	EndIf
+	SetObjectiveCompleted(200, True)
+	CurrentAssassinationSet = 0
+	While CurrentAssassinationSet < AssassinationSets.Length && IsStageDone(AssassinationSets[CurrentAssassinationSet].AssassinationTargetKilledStage)
+		CurrentAssassinationSet += 1
+	EndWhile
+	If CurrentAssassinationSet >= AssassinationSets.Length
+		SetStage(GetCompleteStage())
 		Return
 	EndIf
 
-	CurrentAssassinationSet = 0
-	AssassinationSetData setData = AssassinationSets[CurrentAssassinationSet]
-	If Territories_RefCollAlias != None && Territories_RefCollAlias.GetCount() > 0
-		setData.RandomlyChosenTerritory = Territories_RefCollAlias.GetAt(0)
-		If CurrentTerritory_Alias.GetReference() != setData.RandomlyChosenTerritory
-			CurrentTerritory_Alias.ForceRefTo(setData.RandomlyChosenTerritory)
+	Actor leaderRef = AssassinationSetLeader_Alias.GetReference() as Actor
+	If leaderRef == None
+		leaderRef = SpawnLocalAssassinationLeader(AssassinationSets[CurrentAssassinationSet])
+		If leaderRef == None
+			StartTimer(2.0, 1)
+			Return
 		EndIf
+		AssassinationSetLeader_Alias.ForceRefTo(leaderRef)
 	EndIf
-
-	SetObjectiveCompleted(200, True)
-	If setData.AssassinationTargetSpawnedStage >= 0
-		If !IsStageDone(setData.AssassinationTargetSpawnedStage)
-			SetStage(setData.AssassinationTargetSpawnedStage)
-		EndIf
-		SetObjectiveDisplayed(setData.AssassinationTargetSpawnedStage, True)
+	RegisterForRemoteEvent(leaderRef, "OnDeath")
+	Int spawnedStage = AssassinationSets[CurrentAssassinationSet].AssassinationTargetSpawnedStage
+	If !IsStageDone(spawnedStage)
+		SetStage(spawnedStage)
 	EndIf
-
-	EWS_Script = (Self as Quest) as defaultquestencounterwavescript
-	If EWS_Script != None && setData.WaveIndex >= 0
-		EWS_Script.StartLocalEncounterWave(setData.WaveIndex)
+	SetObjectiveDisplayed(spawnedStage, True)
+	If leaderRef.IsDead()
+		CompleteLocalAssassination()
 	EndIf
-	RegisterLocalAssassinationTargets()
 EndFunction
 
-Function RegisterLocalAssassinationTargets()
-	Actor leaderRef = AssassinationSetLeader_Alias.GetReference() as Actor
-	If leaderRef != None
-		If leaderRef.IsDead()
-			CompleteLocalAssassination()
-		Else
-			leaderRef.EnableNoWait()
-			RegisterForRemoteEvent(leaderRef, "OnDeath")
-			Actor playerRef = Game.GetPlayer()
-			If playerRef != None
-				leaderRef.StartCombat(playerRef)
-			EndIf
-		EndIf
+Actor Function SpawnLocalAssassinationLeader(AssassinationSetData setData)
+	Int territoryCount = Territories_RefCollAlias.GetCount()
+	EWS_Script = (Self as Quest) as defaultquestencounterwavescript
+	If territoryCount == 0 || EWS_Script == None
+		Return None
 	EndIf
-
-	Int followerIndex = 0
-	While AssassinationSetFollowers_RefCollAlias != None && followerIndex < AssassinationSetFollowers_RefCollAlias.GetCount()
-		Actor followerRef = AssassinationSetFollowers_RefCollAlias.GetActorAt(followerIndex)
-		If followerRef != None && !followerRef.IsDead()
-			RegisterForRemoteEvent(followerRef, "OnDeath")
-		EndIf
-		followerIndex += 1
-	EndWhile
+	Int choice = Utility.RandomInt(0, territoryCount - 1)
+	If Territories_RefCollAlias.GetAt(choice) == CurrentTerritory_Alias.GetReference()
+		choice = (choice + 1) % territoryCount
+	EndIf
+	CurrentTerritory_Alias.ForceRefTo(Territories_RefCollAlias.GetAt(choice))
+	AssassinationSetFollowers_RefCollAlias.RemoveAll()
+	Return EWS_Script.SpawnWaveLeader(setData.WaveIndex, AssassinationSetFollowers_RefCollAlias)
 EndFunction
 
 Function CompleteLocalAssassination()
-	If IsStageDone(GetCompleteStage()) || AssassinationSets == None || CurrentAssassinationSet < 0 || CurrentAssassinationSet >= AssassinationSets.Length
+	If IsStageDone(GetCompleteStage()) || CurrentAssassinationSet >= AssassinationSets.Length
 		Return
 	EndIf
-
 	AssassinationSetData setData = AssassinationSets[CurrentAssassinationSet]
-	If setData.AssassinationTargetKilledStage >= 0 && !IsStageDone(setData.AssassinationTargetKilledStage)
+	AssassinationSetLeader_Alias.Clear()
+	If !IsStageDone(setData.AssassinationTargetKilledStage)
 		SetStage(setData.AssassinationTargetKilledStage)
 	EndIf
-	If setData.AssassinationTargetSpawnedStage >= 0
-		SetObjectiveCompleted(setData.AssassinationTargetSpawnedStage, True)
-	EndIf
+	SetObjectiveCompleted(setData.AssassinationTargetSpawnedStage, True)
 	If XPD_ObjMod_Assassination_TargetAssassinated_Message != None
 		XPD_ObjMod_Assassination_TargetAssassinated_Message.Show()
 	EndIf
-	SetStage(GetCompleteStage())
+	PrepareLocalAssassination()
 EndFunction
+
+Event OnTimer(Int aiTimerID)
+	If aiTimerID == 1 && IsRunning()
+		PrepareLocalAssassination()
+	EndIf
+EndEvent

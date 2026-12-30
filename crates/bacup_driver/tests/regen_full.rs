@@ -13,6 +13,7 @@ use bacup_driver::api::{LodMode, LogLevel, PhaseProgress};
 use bacup_driver::model::models::{ConversionContext, ConversionSummary, PhaseSelection, PluginPortRequest, RunResult};
 use bacup_driver::model::source_pairs::get_pair_by_id;
 use bacup_driver::regen::existing_post::{DeployPostArgs, ExistingLodgen, ExistingPostStage};
+use bacup_driver::regen::user_mod::UserModPaths;
 use bacup_driver::regen::{
     Ba2Mode, BuildOptionOverrides, FullRegenArgs, RegenBackend, RegenError, RegenOptions, RegenPaths, SharedTiming,
     run_full_regen,
@@ -180,6 +181,7 @@ fn paths_from_json(v: &Value, norm: &Norm) -> RegenPaths {
         source_game_roots: norm.reals(&v["source_game_roots"]),
         user_mod: None,
         xdi_esm: None,
+        mods_dir: None,
     }
 }
 
@@ -274,7 +276,7 @@ impl Backend {
 
 impl RegenBackend for Backend {
     fn run_unified(&self, request: &mut PluginPortRequest, runner: &Runner, mut options: UnifiedOptions) -> Result<UnifiedRunResult, RegenError> {
-        self.log("run_unified", Value::Null);
+        self.log("run_unified", json!({"source_archive_dirs": path_list(&request.source_archive_dirs)}));
         *self.request_dump.lock().unwrap() = Some(request_json(request));
         *self.options_dump.lock().unwrap() = Some(unified_options_json(&options));
         if let Some(message) = self.script.unified_raises {
@@ -1242,6 +1244,50 @@ fn a_missing_official_dlc_refuses_the_run_before_any_work() {
     assert!(error.contains("DLCCoast - Main.ba2"), "{error}");
     assert!(backend.calls.lock().unwrap().is_empty(), "no backend work before the DLC check");
     assert!(!paths.output_root.exists(), "nothing written");
+}
+
+/// The game's exe beside its Data folder decodes a Starfield mod's sounds and voices.
+#[test]
+fn a_starfield_mod_run_reads_the_games_data_folder() {
+    let temp = temp_root();
+    let root = temp.path().to_path_buf();
+    let own = root.join("Own Mod");
+    write_file(&own, "textures/a.dds", b"dds");
+    let mut paths = RegenPaths::new(
+        root.join("extracted"),
+        root.join("src/Data"),
+        root.join("fo4/Data"),
+        root.join("fo4/ck.ini"),
+        root.join("fo4/custom.ini"),
+        root.join("fo4/game.ini"),
+        root.join("mods/Own_Mod_FO4"),
+    );
+    std::fs::create_dir_all(&paths.source_extracted_dir).unwrap();
+    install_fo4_dlc(&paths.target_data_dir);
+    let user_mod = UserModPaths { plugin: own, base_plugin: None, base_masters: Vec::new(), assets_only: true, regen_master_lod: false, maps_dir: None };
+    let backend = Backend {
+        root: root.clone(),
+        output_root: paths.output_root.clone(),
+        output_plugin: user_mod.plugin_name(),
+        script: Script::default(),
+        calls: Mutex::default(),
+        request_dump: Mutex::default(),
+        options_dump: Mutex::default(),
+    };
+    paths.user_mod = Some(user_mod);
+    let args = FullRegenArgs {
+        pair: Some(get_pair_by_id("starfield:fo4").unwrap()),
+        phases: PhaseSelection::default(),
+        lod_settings: None,
+        lod_worldspaces: None,
+        timing: None,
+        build_option_overrides: BuildOptionOverrides::default(),
+        terrain_graft_esm: None,
+    };
+    run_full_regen(&paths, RegenOptions { records_only: true, workers: Some(1), ..RegenOptions::default() }, args, &Rec::default(), &backend).unwrap();
+    let calls = backend.calls.lock().unwrap();
+    let request = &calls.iter().find(|call| call["call"] == "run_unified").unwrap()["detail"];
+    assert_eq!(request["source_archive_dirs"], json!(path_list(&[paths.source_data_dir.clone()])));
 }
 
 fn warned(events: &[Value], text: &str) -> bool {

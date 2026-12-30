@@ -82,14 +82,14 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
     swf(verify_script_only(menu_source, &movie))?;
 
     let output = output_data.join(OUTPUT);
-    std::fs::create_dir_all(&output)?;
+    crate::util::named_fs::create_dir_all(&output)?;
     let mut names: Vec<&str> = closure.movies.keys().map(String::as_str).collect();
     names.sort_unstable();
     let mut files = Vec::with_capacity(names.len());
     for name in names {
         let source = closure.movies[name].as_slice();
         let converted = swf(remap_menu_fonts(if name == MENU { &movie } else { source }))?;
-        std::fs::write(output.join(name), &converted)?;
+        crate::util::named_fs::write(output.join(name), &converted)?;
         files.push(json!({
             "path": format!("{OUTPUT}/{name}"),
             "source_sha256": sha256_bytes(source),

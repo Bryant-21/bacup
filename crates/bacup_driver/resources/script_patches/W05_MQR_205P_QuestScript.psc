@@ -7,6 +7,7 @@ Function KillJohnnyInSecurityRoom()
     If johnnyRef == None || johnnyRef.IsDead()
         Return
     EndIf
+    Game.GetPlayer().SetValue(W05_MQR_JohnnyTurretsKilledValue, 1.0)
     StartTimer(JohnnyDeathTimerLength, JohnnyDeathTimerId)
 EndFunction
 
@@ -19,6 +20,7 @@ Event OnTimer(int aiTimerID)
     If johnnyRef == None || johnnyRef.IsDead()
         Return
     EndIf
+    johnnyRef.SetEssential(False)
     johnnyRef.DamageValue(Health, HealthDamageAmount)
 EndEvent
 

@@ -822,6 +822,7 @@ Function Fragment_Stage_1200_Item_00()
 EndFunction
 
 Function Fragment_Stage_1201_Item_00()
+    SetStage(1213)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef != None
         If playerRef.GetItemCount(Caps001) >= 1000
@@ -836,6 +837,7 @@ Function Fragment_Stage_1201_Item_00()
 EndFunction
 
 Function Fragment_Stage_1202_Item_00()
+    SetStage(1212)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef != None
         playerRef.SetValue(FoundationDecision, 1.0)
@@ -846,6 +848,7 @@ Function Fragment_Stage_1202_Item_00()
 EndFunction
 
 Function Fragment_Stage_1203_Item_00()
+    ; No impression stage: Gloria's line for "you took the weapons, no deal" plays while the opinion is still 0.
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef != None
         playerRef.SetValue(FoundationDecision, 4.0)
@@ -856,6 +859,7 @@ Function Fragment_Stage_1203_Item_00()
 EndFunction
 
 Function Fragment_Stage_1204_Item_00()
+    SetStage(1211)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef != None
         playerRef.SetValue(FoundationDecision, 3.0)
@@ -866,6 +870,7 @@ Function Fragment_Stage_1204_Item_00()
 EndFunction
 
 Function Fragment_Stage_1205_Item_00()
+    SetStage(1212)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef != None
         playerRef.SetValue(FoundationDecision, 5.0)
@@ -876,6 +881,7 @@ Function Fragment_Stage_1205_Item_00()
 EndFunction
 
 Function Fragment_Stage_1206_Item_00()
+    SetStage(1212)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef != None
         playerRef.SetValue(FoundationDecision, 2.0)
@@ -886,6 +892,7 @@ Function Fragment_Stage_1206_Item_00()
 EndFunction
 
 Function Fragment_Stage_1207_Item_00()
+    SetStage(1211)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef != None
         playerRef.SetValue(FoundationDecision, 7.0)

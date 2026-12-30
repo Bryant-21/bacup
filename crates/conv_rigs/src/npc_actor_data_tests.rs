@@ -16,6 +16,7 @@ fn actor_data(plugin: &str) -> CreatureNpcActorData {
         flags: 0x802,
         race_flags: Vec::new(),
         opens_doors: None,
+        player_level_range: None,
         disposition_base: -17,
         factions: vec![CreatureNpcFaction { faction: reference("FACT", 0xE10), rank: -1 }, CreatureNpcFaction { faction: reference("FACT", 0xE11), rank: 4 }],
         ai_data: Some(ai),
@@ -143,6 +144,7 @@ fn a_creature_race_keeps_what_its_source_creature_was_allowed() {
             flags: 0,
             race_flags: if allow_pc_dialogue { carried.to_vec() } else { Vec::new() },
             opens_doors,
+            player_level_range: None,
             disposition_base: 35,
             factions: Vec::new(),
             ai_data: None,
@@ -164,4 +166,23 @@ fn a_creature_race_keeps_what_its_source_creature_was_allowed() {
     assert_eq!(race_flags(false, None) & (talks | closed), closed, "a source with no door flag keeps the movement evidence");
     assert_eq!(race_flags(false, Some(true)) & closed, 0, "a creature that opened doors in the source still does");
     assert_eq!(race_flags(false, Some(false)) & closed, closed);
+}
+
+#[test]
+fn a_creature_that_levels_with_the_player_keeps_its_lowest_and_highest_level() {
+    let mut recipe = executable_recipe_fixture("fnv", "FalloutNV.esm", "fallout_new_vegas");
+    let interner = StringInterner::new();
+    recipe.projection.variants[0].level = 1000;
+    let mut levels = |player_level_range| {
+        recipe.projection.variants[0].actor_data = Some(CreatureNpcActorData { player_level_range, script: None, ..actor_data(&recipe.projection.base.target_plugin) });
+        let emitted = emit_creature_capability_record_projection(&recipe.rig, &recipe.graph, &recipe.projection, &interner).unwrap();
+        let npc = emitted.closure.records.iter().find(|record| record.sig.as_str() == "NPC_").unwrap();
+        let Some(FieldValue::Struct(acbs)) = npc.fields.iter().find(|field| field.sig.as_str() == "ACBS").map(|field| &field.value) else { panic!("NPC_ has no ACBS") };
+        ["level", "calc_min_level", "calc_max_level"].map(|member| match acbs.iter().find(|(name, _)| interner.resolve(*name) == Some(member)) {
+            Some((_, FieldValue::Bytes(level))) => u16::from_le_bytes(level.as_slice().try_into().unwrap()),
+            other => panic!("{member}: {other:?}"),
+        })
+    };
+    assert_eq!(levels(Some((10, 16))), [1000, 10, 16]);
+    assert_eq!(levels(None), [1000, 1000, 1000]);
 }

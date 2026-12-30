@@ -159,41 +159,42 @@ Bool Function RegisterLocalPitt01Selection(Int aiSelectionStage, Bool abResetMod
 		Return False
 	EndIf
 
+	; By FormID: a running game keeps the task quests of its first conversion in the mission's properties.
 	Int phase = 0
-	; shortcut: looked up by name because pre-e653d1ad3 skeletons still type these slots questmodule; switch to the typed properties once a regen has re-decompiled Master.
-	Quest moduleQuest = None
+	Int moduleFormID = 0
 	If aiSelectionStage == 11
 		phase = 1
-		moduleQuest = missionMaster.GetPropertyValue("Obj_A01_QuestModule") as Quest
+		moduleFormID = 0x0064CB9E
 	ElseIf aiSelectionStage == 12
 		phase = 1
-		moduleQuest = missionMaster.GetPropertyValue("Obj_A02_QuestModule") as Quest
+		moduleFormID = 0x0064E9F6
 	ElseIf aiSelectionStage == 13
 		phase = 1
-		moduleQuest = missionMaster.GetPropertyValue("Obj_A03_QuestModule") as Quest
+		moduleFormID = 0x0064EE06
 	ElseIf aiSelectionStage == 21
 		phase = 2
-		moduleQuest = missionMaster.GetPropertyValue("Obj_B01_QuestModule") as Quest
+		moduleFormID = 0x0064D8E6
 	ElseIf aiSelectionStage == 22
 		phase = 2
-		moduleQuest = missionMaster.GetPropertyValue("Obj_B02_QuestModule") as Quest
+		moduleFormID = 0x006507E2
 	ElseIf aiSelectionStage == 23
 		phase = 2
-		moduleQuest = missionMaster.GetPropertyValue("Obj_B03_QuestModule") as Quest
+		moduleFormID = 0x0064CB9F
 	ElseIf aiSelectionStage == 31
 		phase = 3
-		moduleQuest = missionMaster.GetPropertyValue("Obj_C01_QuestModule") as Quest
+		moduleFormID = 0x0064E4D1
 	ElseIf aiSelectionStage == 32
 		phase = 3
-		moduleQuest = missionMaster.GetPropertyValue("Obj_C02_QuestModule") as Quest
+		moduleFormID = 0x0064D8F5
 	ElseIf aiSelectionStage == 33
 		phase = 3
-		moduleQuest = missionMaster.GetPropertyValue("Obj_C03_QuestModule") as Quest
+		moduleFormID = 0x0064CBA0
 	EndIf
 	If phase == 0
 		Return False
 	EndIf
 
+	Quest moduleQuest = Game.GetFormFromFile(moduleFormID, "SeventySix.esm") as Quest
 	Bool registered = missionMaster.RegisterObjectiveModule(phase, moduleQuest, abResetModule)
 	If registered && ((phase == 1 && IsStageDone(1000) && !IsStageDone(1600)) || (phase == 2 && IsStageDone(2000) && !IsStageDone(2600)) || (phase == 3 && IsStageDone(3000) && !IsStageDone(3600)))
 		missionMaster.StartObjectiveModuleForPhase(phase)
@@ -220,31 +221,11 @@ Function PollLocalPitt01Phase(Int aiPhase, Int aiCompletionStage, Int aiTimerID)
 	If missionMaster != None
 		moduleQuest = missionMaster.GetObjectiveModuleQuest(aiPhase)
 	EndIf
-	MirrorLocalPitt01DefendStages(moduleQuest)
 	If moduleQuest != None && moduleQuest.IsStageDone(9000)
 		SetStage(aiCompletionStage)
 	Else
 		StartTimer(1.0, aiTimerID)
 	EndIf
-EndFunction
-
-; Nothing in the data maps XPD_Module_DefendNPC's stages onto this mission (its thresholds carry no
-; MissionQuestStageToSet), so mirror Begin Activities (400) and SetsCompletedStages 700-703 onto
-; 1410 and 1420-1450 as the mission's stage notes describe.
-Function MirrorLocalPitt01DefendStages(Quest moduleQuest)
-	If moduleQuest == None || moduleQuest != Game.GetFormFromFile(0x0064EA14, "SeventySix.esm") as Quest
-		Return
-	EndIf
-	If moduleQuest.IsStageDone(400) && !IsStageDone(1410)
-		SetStage(1410)
-	EndIf
-	Int setIndex = 0
-	While setIndex < 4
-		If moduleQuest.IsStageDone(700 + setIndex) && !IsStageDone(1420 + setIndex * 10)
-			SetStage(1420 + setIndex * 10)
-		EndIf
-		setIndex += 1
-	EndWhile
 EndFunction
 
 Function RegisterLocalFinaleFighters()

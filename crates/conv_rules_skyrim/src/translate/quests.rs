@@ -90,6 +90,7 @@ pub fn lower(world: &World, c: &mut Cand) -> Option<Vec<String>> {
         resolve_conditions(es, &mut warnings, &sig);
         if sig == *b"SCEN" {
             move_dialogue_headtracking_after_emotion(es);
+            keep_dialogue_headtracking(es);
         }
         for e in es.iter_mut() {
             match (&sig, &e.sig) {
@@ -333,6 +334,29 @@ fn move_dialogue_headtracking_after_emotion(es: &mut Vec<Entry>) {
     }
 }
 
+/// A Skyrim actor watches, and with Face Target turns to, a dialogue action's target until it gets another one or the
+/// scene ends. FO4 forgets the target with the action unless the action says to keep it, and an action without a
+/// line ends at once: Ulfric never turned to Tullius in Helgen.
+fn keep_dialogue_headtracking(es: &mut Vec<Entry>) {
+    const KEEP_TARGET_ON_ACTION_END: u32 = 0x1000;
+    const DIALOGUE_ACTION: [u8; 2] = [0, 0];
+    let mut i = 0;
+    while i < es.len() {
+        let is_dialogue = es[i].sig == *b"ANAM" && es[i].data == DIALOGUE_ACTION;
+        i += 1;
+        if !is_dialogue {
+            continue;
+        }
+        let end = es[i..].iter().position(|e| e.sig == *b"ANAM").map_or(es.len(), |p| i + p);
+        if let Some(flags) = es[i..end].iter_mut().find(|e| e.sig == *b"FNAM" && e.data.len() == 4) {
+            let value = u32::from_le_bytes(flags.data[..].try_into().unwrap()) | KEEP_TARGET_ON_ACTION_END;
+            flags.data = value.to_le_bytes().to_vec();
+        } else if let Some(index) = es[i..end].iter().position(|e| e.sig == *b"INAM") {
+            es.insert(i + index + 1, Entry::bytes(b"FNAM", &KEEP_TARGET_ON_ACTION_END.to_le_bytes()));
+        }
+    }
+}
+
 /// The `ENAM` of a Skyrim INFO an older Creation Kit saved with `DATA` (dialogue tab, flags, reset days) instead
 /// (920 Skyrim.esm responses); FO4 reads only `ENAM` (flags, reset hours with 65535 = a day).
 pub(crate) fn legacy_response_flags(d: &[u8]) -> Entry {
@@ -397,7 +421,7 @@ pub fn fragment_vmad_to_fo4(host: &[u8; 4], data: &[u8]) -> Option<Vec<u8>> {
 }
 
 fn rename_scripts(vmad: &mut Vmad) {
-    // A script the creature/trap ports replace keeps its name for `rewrite_attack_script_bindings`.
+    // A script the creature ports replace keeps its name for `rewrite_attack_script_bindings`.
     let rename = |name: &mut Vec<u8>| {
         let source = std::str::from_utf8(name).ok().filter(|n| super::vmad::target_script_name(n).is_none());
         if let Some(target) = source.and_then(target_script_name) {
@@ -489,6 +513,25 @@ mod tests {
     }
 
     #[test]
+    fn trap_scripts_bind_the_names_their_ported_scripts_cast_to_on_bases_and_placed_references() {
+        for host in [b"ACTI", b"REFR"] {
+            let mut d = Vec::new();
+            d.extend(5u16.to_le_bytes());
+            d.extend(2u16.to_le_bytes());
+            d.extend(3u16.to_le_bytes());
+            for script in ["TrapHitBase", "TrapBear", "PressurePlate"] {
+                s(&mut d, script);
+                d.push(0);
+                d.extend(0u16.to_le_bytes());
+            }
+            let vmad = Vmad::parse(&fragment_vmad_to_fo4(host, &d).unwrap(), (Game::Fo4, *host)).unwrap();
+            let names: Vec<_> = vmad.scripts.iter().map(|script| String::from_utf8_lossy(&script.name).into_owned()).collect();
+            assert_eq!(names, ["B21_SkyrimSE_TrapHitBase", "B21_SkyrimSE_TrapBear", "PressurePlate"]);
+            assert!(names.iter().all(|name| crate::translate::vmad::target_script_name(name).is_none()));
+        }
+    }
+
+    #[test]
     fn info_fragment_block_takes_the_version_fo4_reads_an_inline_script_from() {
         let mut d = Vec::new();
         d.extend(5u16.to_le_bytes());
@@ -567,6 +610,22 @@ mod tests {
         move_dialogue_headtracking_after_emotion(&mut es);
         let order = es.iter().map(|e| String::from_utf8_lossy(&e.sig).into_owned()).collect::<Vec<_>>();
         assert_eq!(order, ["ANAM", "DATA", "DMAX", "DMIN", "DEMO", "DEVA", "HTID", "ANAM", "ANAM", "PNAM", "ANAM", "INAM"]);
+    }
+
+    #[test]
+    fn scene_dialogue_actions_keep_their_headtrack_target() {
+        let e = |sig: &[u8; 4], data: &[u8]| Entry::bytes(sig, data);
+        let mut es = vec![
+            e(b"FNAM", &[1, 0, 0, 0]),
+            e(b"ANAM", &[0, 0]), e(b"INAM", &[1, 0, 0, 0]), e(b"FNAM", &[0, 0x80, 0, 0]), e(b"SNAM", &[0; 4]), e(b"ANAM", &[]),
+            e(b"ANAM", &[0, 0]), e(b"INAM", &[2, 0, 0, 0]), e(b"SNAM", &[0; 4]), e(b"ANAM", &[]),
+            e(b"ANAM", &[1, 0]), e(b"INAM", &[3, 0, 0, 0]), e(b"FNAM", &[0, 0, 8, 0]), e(b"ANAM", &[]),
+            e(b"INAM", &[3, 0, 0, 0]),
+        ];
+        keep_dialogue_headtracking(&mut es);
+        let flags = es.iter().filter(|e| e.sig == *b"FNAM").map(|e| u32::from_le_bytes(e.data[..].try_into().unwrap())).collect::<Vec<_>>();
+        assert_eq!(flags, [1, 0x9000, 0x1000, 0x8_0000], "scene flags and package actions stay");
+        assert_eq!((es[7].sig, es[8].sig, es[9].sig), (*b"INAM", *b"FNAM", *b"SNAM"));
     }
 
     #[test]

@@ -89,6 +89,15 @@ Function Fragment_Stage_0750_Item_00()
 EndFunction
 
 Function Fragment_Stage_9000_Item_00()
+	; 1 kept her secret, 2 gave it away without having read the letter, 3 gave it away knowingly.
+	Float choice = 1.0
+	If IsStageDone(600)
+		choice = 2.0
+		If IsStageDone(475)
+			choice = 3.0
+		EndIf
+	EndIf
+	Game.GetPlayer().SetValue(Moon_SQ02_AV_EugenieCompoundChoice, choice)
 	SetObjectiveCompleted(50)
 	NotifyCostaBusinessCompleted()
 	Stop()

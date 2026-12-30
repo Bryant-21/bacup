@@ -11,7 +11,7 @@ use conv_translate::driver::Cand;
 use conv_translate::site::{FormKey, LStr, SiteKind};
 use conv_translate::world::{Outcome, World};
 
-use super::fields::{edit, Entry, V};
+use super::fields::{edit, from_fo76, Entry, V};
 use super::{actors, furniture, lights, object_template, packages, places, strings, Named};
 
 fn h(f: impl Fn(&World, &mut Cand) -> Outcome + Send + Sync + 'static) -> conv_translate::driver::Step {
@@ -32,6 +32,8 @@ pub fn lane_c_pre(world: &World) -> Named {
         ("route_skip_havok_misc_to_static_model", h(strings::route_skip_havok_misc_to_static_model)),
         ("strip_bee_swarm_ant_limb_replacements", h(actors::strip_bee_swarm_ant_limb_replacements)),
         ("normalize_child_underarmor_slots", h(actors::normalize_child_underarmor_slots)),
+        ("start_actor_values_at_their_lower_limit", h(start_actor_values_at_their_lower_limit)),
+        ("name_nameless_keywords_and_actor_values", h(name_nameless_keywords_and_actor_values)),
         ("normalize_arma_upper_body_skin_slots", h(actors::normalize_arma_upper_body_skin_slots)),
         ("materialize_inherited_object_template", h(move |w, c| object_template::materialize_inherited_object_template(w, &templates, c))),
         ("normalize_chinese_stealth_arma_pipboy_slot", h(actors::normalize_chinese_stealth_arma_pipboy_slot)),
@@ -84,6 +86,7 @@ pub fn lane_c_post(world: &World) -> Named {
         ("ensure_default_one_state_activator_animation", h(furniture::ensure_default_one_state_activator_animation)),
         ("drop_furniture_workbench_data_without_bench_type", h(furniture::drop_furniture_workbench_data_without_bench_type)),
         ("strip_workbench_destructibles", h(furniture::strip_workbench_destructibles)),
+        ("harden_raider_camp_pipe", h(furniture::harden_raider_camp_pipe)),
         ("ensure_power_armor_furniture_vmad", h(furniture::ensure_power_armor_furniture_vmad)),
         ("ensure_workbench_script_vmad", h(furniture::ensure_workbench_script_vmad)),
         ("strip_term_looping_sound_snam", h(furniture::strip_term_looping_sound_snam)),
@@ -211,6 +214,47 @@ pub fn to_u32(e: &Entry) -> Option<u32> {
 }
 
 const GLOBAL_DROP_SIGS: &[[u8; 4]] = &[*b"VCTX", *b"FVER", *b"FL76", *b"FLWR", *b"MIID", *b"MAGF", *b"CODV", *b"OPDS"];
+
+/// FO76 raises an actor value to its own lower limit (`NAM5`); FO4 has no such limit. A default of -1 with a limit of 0
+/// then stays -1, and conditions that ask for 0 never hold.
+fn raise_default_to_lower_limit(fields: &mut [Entry]) {
+    let float = |sig: &[u8; 4]| fields.iter().find(|e| e.is(sig)).and_then(|e| e.data.as_slice().try_into().ok()).map(f32::from_le_bytes);
+    if let (Some(default), Some(limit)) = (float(b"NAM0"), float(b"NAM5"))
+        && default < 0.0
+        && limit >= 0.0
+        && let Some(e) = fields.iter_mut().find(|e| e.is(b"NAM0"))
+    {
+        e.data = limit.to_le_bytes().to_vec();
+    }
+}
+
+pub fn start_actor_values_at_their_lower_limit(world: &World, c: &mut Cand) -> Outcome {
+    if c.rec.sig == *b"AVIF" && from_fo76(world, c) {
+        edit(c, |f| raise_default_to_lower_limit(f));
+    }
+    Outcome::KEEP
+}
+
+/// FO4 keeps these names in memory and always has them, so script extender plugins read them unchecked.
+pub fn name_nameless_keywords_and_actor_values(_: &World, c: &mut Cand) -> Outcome {
+    if matches!(&c.rec.sig, b"AVIF" | b"LCRT") {
+        let name = generated_editor_id(&c.rec.sig, c.source.local);
+        edit(c, |f| name_if_nameless(f, &name));
+    }
+    Outcome::KEEP
+}
+
+fn generated_editor_id(sig: &[u8; 4], local: u32) -> String {
+    format!("B21_{}_{local:06X}", String::from_utf8_lossy(sig))
+}
+
+fn name_if_nameless(fields: &mut Vec<Entry>, name: &str) {
+    if fields.iter().any(|e| e.is(b"EDID") && e.data.first().is_some_and(|b| *b != 0)) {
+        return;
+    }
+    fields.retain(|e| !e.is(b"EDID"));
+    fields.insert(0, Entry::str(b"EDID", name));
+}
 
 pub fn drop_global_fields(_: &World, c: &mut Cand) -> Outcome {
     if c.rec.subs.iter().any(|s| GLOBAL_DROP_SIGS.contains(&s.sig)) {
@@ -381,4 +425,35 @@ pub fn normalize_vending_machine_vendor_faction(_: &World, c: &mut Cand) -> Outc
         }
     });
     Outcome::KEEP
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_below_a_limit_of_zero_start_at_the_limit() {
+        let start = |default: f32, limit: f32| {
+            let mut fields = vec![Entry::bytes(b"NAM0", &default.to_le_bytes()), Entry::bytes(b"NAM5", &limit.to_le_bytes())];
+            raise_default_to_lower_limit(&mut fields);
+            f32::from_le_bytes(fields[0].data.as_slice().try_into().unwrap())
+        };
+        assert_eq!(start(-1.0, 0.0), 0.0);
+        assert_eq!(start(-1.0, f32::MIN), -1.0);
+        assert_eq!(start(0.0, 100.0), 0.0);
+    }
+
+    #[test]
+    fn only_a_missing_or_empty_name_is_generated() {
+        let name = generated_editor_id(b"AVIF", 0x8F610C);
+        assert_eq!(name, "B21_AVIF_8F610C");
+        let value = || Entry::bytes(b"NAM0", &[0; 4]);
+        for mut fields in [vec![value()], vec![Entry::str(b"EDID", ""), value()]] {
+            name_if_nameless(&mut fields, &name);
+            assert!(fields.len() == 2 && fields[0].is(b"EDID") && fields[0].zstr_is(&name));
+        }
+        let mut named = vec![Entry::str(b"EDID", "Health"), value()];
+        name_if_nameless(&mut named, &name);
+        assert!(named.len() == 2 && named[0].zstr_is("Health"));
+    }
 }

@@ -217,6 +217,7 @@ pub fn pack_existing_output(
         enable_ba2: false,
         spill_dir: Some(paths.output_root.join("_sink_spills")),
         stream_archives: None,
+        lz4_frames: false,
         asset_cache: regen_core::CacheMode::Off,
     })?;
     let unified = UnifiedOptions {
@@ -393,6 +394,16 @@ fn run_phases(
         state.archives_already_deployed = direct;
     }
 
+    if start != ResumePhase::Deploy {
+        let deploy_dir = paths.deploy_data_dir.as_ref().unwrap_or(&paths.target_data_dir);
+        let archive_dir = if state.archives_already_deployed { deploy_dir } else { mod_root };
+        let (model_failures, model_warnings) = steps.leave_out_faulty_models(paths, archive_dir, invariant_worker_count(Some(workers)))?;
+        state.failures.extend(model_failures);
+        for warning in model_warnings {
+            runner.emit_log(LogLevel::Warn, &warning);
+            state.warnings.push(warning);
+        }
+    }
     if options.deep_invariants {
         runner.emit_status("Verifying generated mod output");
         let (invariant_failures, invariant_warnings) = steps.check_run_invariants(
@@ -419,6 +430,7 @@ fn run_phases(
             register_runtime_archives: should_register_runtime_archives(options),
             swap_labels: None,
             deploy_loose: options.deploy_loose,
+            no_plugin: false,
         };
         run_runner_phase(
             runner,
@@ -444,8 +456,8 @@ pub fn run_existing_post_phases(
     let timing: SharedTiming = args.timing.clone().unwrap_or_else(|| Arc::new(Mutex::new(TimingReport::new())));
     let output_root = paths.output_root.clone();
     let diagnostics_root = paths.diagnostics_root.clone().unwrap_or_else(|| output_root.clone());
-    std::fs::create_dir_all(&output_root)?;
-    std::fs::create_dir_all(&diagnostics_root)?;
+    crate::util::named_fs::create_dir_all(&output_root)?;
+    crate::util::named_fs::create_dir_all(&diagnostics_root)?;
     let workers = options.workers.unwrap_or_else(auto_conversion_worker_count);
     let mut state = PostState {
         failures: Vec::new(),

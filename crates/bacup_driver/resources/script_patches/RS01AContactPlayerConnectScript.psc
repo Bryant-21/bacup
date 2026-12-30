@@ -10,6 +10,14 @@ EndEvent
 Function ResumeFirstContact()
     Actor player = Game.GetPlayer()
     Quest target = Game.GetFormFromFile(0x003C4C22, "SeventySix.esm") as Quest
+    ; Saves in which First Contact missed the start of the training quest wait at 1000 for good.
+    If target != None && target.IsRunning() && target.IsStageDone(1000) && !target.IsStageDone(9000)
+        Quest training = Game.GetFormFromFile(0x003B32DC, "SeventySix.esm") as Quest
+        If training != None && (training.IsRunning() || training.IsCompleted())
+            target.SetStage(9000)
+        EndIf
+        Return
+    EndIf
     If player == None || target == None || !target.IsStopped() || target.IsCompleted() || RS01A_Contact_Keyword == None
         Return
     EndIf

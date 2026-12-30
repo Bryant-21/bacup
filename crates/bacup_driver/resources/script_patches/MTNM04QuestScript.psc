@@ -89,7 +89,6 @@ Function ResetActivity()
 	SendRobotToWorkSpinLock = False
 	iUnDesirablePenaltyCount = 0
 	iUndesirablesBreached = 0
-	iRewardPoints = 5
 	iRobotsWorkingCurrent = 0
 	iRobotsTotal = 5
 	If RobotData != None
@@ -107,6 +106,7 @@ Function ResetActivity()
 	DeleteCollectionRefs(MisplacedCenterpieceActivators)
 	SetCollectionEnabled(StaticPlacesettings, False)
 	SetCollectionEnabled(StaticCenterpieces, False)
+	SetCollectionEnabled(Tables, False)
 	If FinishedTables != None
 		FinishedTables.RemoveAll()
 	EndIf
@@ -131,6 +131,8 @@ Function ResetActivity()
 EndFunction
 
 Function PublishCounts()
+	; The closing announcement picks its lines, and with them the result, by these points: success starts at 15.
+	iRewardPoints = 5 + iRobotsWorkingCurrent + iPlacesettingsCurrent + iCenterpiecesCurrent - iUnDesirablePenaltyCount
 	SetQuestVariable(WorkingRobots, iRobotsWorkingCurrent)
 	SetQuestVariable(AllRobots, iRobotsCurrentTotal)
 	SetQuestVariable(PlacesettingsPlaced, iPlacesettingsCurrent)
@@ -377,11 +379,33 @@ Function ScatterItems(RefCollectionAlias akMarkers, RefCollectionAlias akActivat
 	EndWhile
 EndFunction
 
+; The six tables start switched off, and the collection comes up without them while the hall is not loaded.
+Function ShowTables()
+	If Tables == None
+		Return
+	EndIf
+	AddTable(0x0006BEE1)
+	AddTable(0x0006BEE4)
+	AddTable(0x0006BEE5)
+	AddTable(0x0006BEE6)
+	AddTable(0x0006BEE7)
+	AddTable(0x0006BEE8)
+	SetCollectionEnabled(Tables, True)
+EndFunction
+
+Function AddTable(Int aiFormID)
+	ObjectReference table = Game.GetFormFromFile(aiFormID, "SeventySix.esm") as ObjectReference
+	If table != None && Tables.Find(table) < 0
+		Tables.AddRef(table)
+	EndIf
+EndFunction
+
 Function StartTablePhase()
 	CancelTimer(13)
 	ScatterItems(PlacesettingMarkers, MisplacedPlacesettingActivators, MTNM04_Placesetting_Activator, iPlacesettingsStaticTotal)
 	ScatterItems(CenterpieceMarkers, MisplacedCenterpieceActivators, MTNM04_Centerpiece_Activator, iCenterpiecesStaticTotal)
 	PublishCounts()
+	ShowTables()
 	StartSceneOnce(MTNM04_PA_Phase2Scene)
 	StartTimer(StartPhase2TimerLength as Float, StartPhase2ID)
 EndFunction
@@ -405,6 +429,7 @@ Function CollectMisplacedItem(ObjectReference akItem, Actor akCollector)
 	Else
 		Return
 	EndIf
+	ShowTables()
 	UnregisterForRemoteEvent(akItem, "OnActivate")
 	akItem.Disable(False)
 	akItem.Delete()
@@ -549,9 +574,7 @@ Function ApplyUndesirablePenalty()
 	EndIf
 	If iUnDesirablePenaltyCount < iUndesirablePenaltyMax
 		iUnDesirablePenaltyCount += 1
-		If iRewardPoints > 0
-			iRewardPoints -= 1
-		EndIf
+		PublishCounts()
 	EndIf
 	If iUnDesirablePenaltyCount >= iUndesirablePenaltyMax
 		StartSceneOnce(MTNM04_PA_UndesirableFailScene)
@@ -621,7 +644,7 @@ Function FinishGala()
 	If !IsRunning() || IsStageDone(SuccessStage) || IsStageDone(FailureStage) || IsStageDone(525)
 		Return
 	EndIf
-	If iPlacesettingsCurrent + iCenterpiecesCurrent > 0 && iRewardPoints > 0
+	If iRewardPoints >= 15
 		SetStage(SuccessStage)
 	Else
 		SetStage(FailureStage)
@@ -721,6 +744,7 @@ Event OnQuestShutdown()
 	DeleteCollectionRefs(MisplacedCenterpieceActivators)
 	SetCollectionEnabled(StaticPlacesettings, False)
 	SetCollectionEnabled(StaticCenterpieces, False)
+	SetCollectionEnabled(Tables, False)
 	Actor playerRef = Game.GetPlayer()
 	If playerRef != None
 		If MTNM04_Placesetting != None && playerRef.GetItemCount(MTNM04_Placesetting) > 0

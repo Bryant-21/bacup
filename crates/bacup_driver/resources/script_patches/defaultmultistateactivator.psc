@@ -69,6 +69,12 @@ EndEvent
 ; the authoritative entry point, so the handler is dropped rather than re-homed.
 ; @drop-member OnSimpleNetworkStateSet
 
+; The model comes back in its first pose, but the state is saved: starting over here would hand out
+; the same core again on every load.
 Event OnLoad()
+    SetLocalState(CurrentStateIndex, False)
+EndEvent
+
+Event OnReset()
     InitializeLocalState()
 EndEvent

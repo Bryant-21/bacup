@@ -86,7 +86,7 @@ pub fn run_merge_stage(
     merge: impl FnOnce(&MergeOptions) -> Result<MergeReport, RegenError>,
 ) -> Result<(PathBuf, MergeReport), RegenError> {
     let options = merge_stage_options(pair, inputs)?;
-    std::fs::create_dir_all(inputs.work_dir)?;
+    crate::util::named_fs::create_dir_all(inputs.work_dir)?;
     let report = merge(&options)?;
     Ok((options.output_path, report))
 }
@@ -117,7 +117,7 @@ pub fn native_merge(options: &MergeOptions) -> Result<MergeReport, RegenError> {
 /// older copies.
 pub fn publish_verified_merge(merged_plugin: &Path, diagnostics_root: &Path) -> Result<PathBuf, RegenError> {
     let merge_dir = diagnostics_root.join("merge");
-    std::fs::create_dir_all(&merge_dir)?;
+    crate::util::named_fs::create_dir_all(&merge_dir)?;
     let file_name = merged_plugin
         .file_name()
         .ok_or_else(|| RegenError::Invalid(format!("no file name: {}", merged_plugin.display())))?;

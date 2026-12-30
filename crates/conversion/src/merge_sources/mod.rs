@@ -563,7 +563,7 @@ fn remove_records(items: &mut Vec<ParsedItem>, ids: &mut HashSet<u32>) {
 }
 
 #[cfg(test)]
-mod test_util;
+pub(crate) mod test_util;
 
 #[cfg(test)]
 mod tests {

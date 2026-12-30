@@ -66,15 +66,18 @@ Function Fragment_Stage_0500_Item_00()
 EndFunction
 
 Function Fragment_Stage_0510_Item_00()
+	Game.GetPlayer().SetValue(Moon_SQ03_AV_LibbysChoice, 1.0)
 	SetObjectiveDisplayed(50)
 EndFunction
 
 Function Fragment_Stage_0520_Item_00()
 	Fragment_Stage_0510_Item_00()
+	Game.GetPlayer().SetValue(Moon_SQ03_AV_LibbysChoice, 2.0)
 EndFunction
 
 Function Fragment_Stage_0530_Item_00()
 	Fragment_Stage_0510_Item_00()
+	Game.GetPlayer().SetValue(Moon_SQ03_AV_LibbysChoice, 3.0)
 EndFunction
 
 Function Fragment_Stage_0600_Item_00()
@@ -87,6 +90,7 @@ Function Fragment_Stage_0610_Item_00()
 EndFunction
 
 Function Fragment_Stage_0620_Item_00()
+	Game.GetPlayer().SetValue(Moon_SQ03_AV_LibbysChoice, 4.0)
 EndFunction
 
 Function Fragment_Stage_9000_Item_00()

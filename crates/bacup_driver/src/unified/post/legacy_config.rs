@@ -25,8 +25,8 @@ pub fn copy_legacy_config(roots: &[PathBuf], mod_path: &Path) -> io::Result<usiz
                     continue;
                 }
                 let target = mod_path.join("data").join(folder).join(relative);
-                fs::create_dir_all(target.parent().unwrap_or(mod_path))?;
-                source_vfs::copy(entry.path(), target)?;
+                crate::util::named_fs::create_dir_all(target.parent().unwrap_or(mod_path))?;
+                crate::util::named_fs::source::copy(entry.path(), target)?;
             }
         }
     }

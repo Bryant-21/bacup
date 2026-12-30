@@ -405,7 +405,8 @@ fn skyrim_mask_to_fo4(source: u64) -> u64 {
 
 fn skyrim_slot_targets(slot: u8) -> &'static [u8] {
     match slot {
-        30 => &[30],
+        // Skyrim's Head hides the face under a closed helmet; FO4's is FaceGen Head, its slot 30 only the top hair.
+        30 => &[30, 32],
         31 | 41 => &[31, 52],
         32 => &[33, 36],
         33 => &[34, 35],
@@ -491,16 +492,43 @@ pub fn activation_prompt(c: &mut Cand) {
     }
 }
 
+/// Skyrim armor points per FO4 point. A full set stops 5 to 20% of a hit in Skyrim. Copied one to one, FO4's formula stops
+/// about 70%, and a shield everything from the front.
+const ARMOR_SCALE: u32 = 20;
+
 /// Skyrim's `DNAM` is the armor rating x 100. FO4's `FNAM`: rating u16, base addon index u16, stagger rating u8, padding.
 pub fn armor_rating(c: &mut Cand) {
     edit(c, |es| {
         for e in es.iter_mut().filter(|e| e.sig == *b"DNAM" && e.data.len() == 4) {
-            let rating = u16::try_from((u32_at(&e.data, 0) + 50) / 100).unwrap_or(u16::MAX);
+            let source = u32_at(&e.data, 0);
+            let scaled = source.saturating_add(50 * ARMOR_SCALE) / (100 * ARMOR_SCALE);
+            let rating = u16::try_from(scaled.max(u32::from(source > 0))).unwrap_or(u16::MAX);
             let mut data = vec![0; 8];
             data[..2].copy_from_slice(&rating.to_le_bytes());
             *e = Entry { sig: *b"FNAM", data, kind: Kind::Fitted, sites: Vec::new() };
         }
     });
+}
+
+/// Oakflesh, Fortify Armor and the like add points on the scale of [`armor_rating`].
+pub fn armor_rating_effects(world: &World, c: &mut Cand) {
+    const ACTOR_VALUE: usize = 68;
+    const DAMAGE_RESIST: u32 = 39;
+    let mut armor = false;
+    for sub in &mut c.rec.subs {
+        match &sub.sig {
+            b"EFID" if sub.data.len() == 4 => {
+                armor = world.source.read(u32_at(&sub.data, 0)).is_some_and(|effect| {
+                    effect.sig == *b"MGEF" && effect.first(b"DATA").is_some_and(|data| data.len() >= ACTOR_VALUE + 4 && u32_at(data, ACTOR_VALUE) == DAMAGE_RESIST)
+                });
+            }
+            b"EFIT" if armor && sub.data.len() == 12 => {
+                let magnitude = f32_at(&sub.data, 0) / ARMOR_SCALE as f32;
+                sub.data[..4].copy_from_slice(&magnitude.to_le_bytes());
+            }
+            _ => {}
+        }
+    }
 }
 
 pub fn namespace_skyrim_sound_files(c: &mut Cand) {
@@ -1059,6 +1087,13 @@ mod shield_tests {
     use std::sync::Arc;
 
     #[test]
+    fn closed_helmets_hide_the_face_and_open_ones_do_not() {
+        let mask = |slots: &[u8]| slots.iter().fold(0u64, |mask, slot| mask | 1 << (slot - 30));
+        assert_eq!(skyrim_mask_to_fo4(mask(&[30, 31, 42, 43])), mask(&[30, 31, 32, 46, 52]), "Dwarven helmet");
+        assert_eq!(skyrim_mask_to_fo4(mask(&[31, 42])), mask(&[31, 46, 52]), "iron helmet");
+    }
+
+    #[test]
     fn shields_get_both_first_person_models_without_changing_other_armor() {
         for (slot, expected) in [(39, "Armor\\Iron\\Shield_1stPerson.nif"), (33, "FirstPerson\\Armor\\Iron\\Hands.nif")] {
             let record = Rec { sig: *b"ARMA", form_id: 0x800, flags: 0, version_control: 0, form_version: 44, version2: 0,
@@ -1078,6 +1113,62 @@ mod shield_tests {
                 assert_eq!(cand.rec.subs.iter().find(|sub| sub.sig == *b"BOD2").unwrap().data, (1u32 << 29).to_le_bytes());
             }
         }
+    }
+
+    #[test]
+    fn carried_items_get_a_preview_transform() {
+        let world = |record: &Rec| World::new(RunConfig { source_game: "skyrimse".into(), target_game: "fo4".into(), output_plugin: "Out.esm".into(), target_localized: false },
+            Arc::new(Plugin::from_records("Skyrim.esm", &[], &[record.clone()]).unwrap()), false, Default::default(), vec![], vec![]).unwrap();
+        let bounds: Vec<u8> = [-9i16, -11, -1, 9, 11, 2].iter().flat_map(|v| v.to_le_bytes()).collect();
+        for (sig, model, local) in [(b"BOOK", b"MODL", 0x23_C175u32), (b"MISC", b"MODL", 0x24_8C96), (b"ALCH", b"MODL", 0x24_8C96), (b"INGR", b"MODL", 0x24_8C96), (b"ARMO", b"MOD2", 0x24_8C96)] {
+            let record = Rec { sig: *sig, form_id: 0x800, flags: 0, version_control: 0, form_version: 44, version2: 0,
+                subs: vec![Sub { sig: *b"EDID", data: b"x\0".to_vec() }, Sub { sig: *b"OBND", data: bounds.clone() }, Sub { sig: *model, data: b"m.nif\0".to_vec() }] };
+            let world = world(&record);
+            let decoded = Decoder::new(&world).decode(&world, &record);
+            let mut cand = Cand::new(decoded.trec.key, decoded.trec, decoded.kinds);
+            super::super::post_translate(&world, &CreatureAddons::default(), &mut cand);
+            conv_translate::order::Kernel::new(world.target_defs.clone(), Some(world.source_defs.clone()), &world.names)
+                .normalize(Some(sig), &mut cand.rec, &mut cand.kinds);
+            let order: Vec<_> = cand.rec.subs.iter().map(|sub| sub.sig).filter(|sig| matches!(sig, b"OBND" | b"PTRN" | b"MODL" | b"MOD2")).collect();
+            assert_eq!(order, [*b"OBND", *b"PTRN", *model], "{}", String::from_utf8_lossy(sig));
+            let at = cand.rec.subs.iter().position(|sub| sub.sig == *b"PTRN").unwrap();
+            assert_eq!(cand.rec.subs[at].data[..3], local.to_le_bytes()[..3], "{}", String::from_utf8_lossy(sig));
+        }
+    }
+
+    #[test]
+    fn armor_and_the_effects_that_add_to_it_share_one_scale() {
+        let record = |sig: &[u8; 4], form_id, subs: Vec<(&[u8; 4], Vec<u8>)>| Rec { sig: *sig, form_id, flags: 0, version_control: 0, form_version: 44, version2: 0,
+            subs: subs.into_iter().map(|(sig, data)| Sub { sig: *sig, data }).collect() };
+        let effect = |form_id, actor_value: u32| {
+            let mut data = vec![0; 152];
+            data[68..72].copy_from_slice(&actor_value.to_le_bytes());
+            record(b"MGEF", form_id, vec![(b"DATA", data)])
+        };
+        let magnitude = |points: f32| [points.to_le_bytes(), [0; 4], 60u32.to_le_bytes()].concat();
+        let armor = |rating: u32| record(b"ARMO", 0x800, vec![(b"DNAM", rating.to_le_bytes().to_vec())]);
+        let spell = record(b"SPEL", 0x801, vec![
+            (b"EFID", 0x802u32.to_le_bytes().to_vec()), (b"EFIT", magnitude(40.0)),
+            (b"EFID", 0x803u32.to_le_bytes().to_vec()), (b"EFIT", magnitude(40.0)),
+        ]);
+        let source = Plugin::from_records("Skyrim.esm", &[], &[spell.clone(), effect(0x802, 39), effect(0x803, 24)]).unwrap();
+        let world = World::new(RunConfig { source_game: "skyrimse".into(), target_game: "fo4".into(), output_plugin: "Out.esm".into(), target_localized: false },
+            Arc::new(source), false, Default::default(), vec![], vec![]).unwrap();
+        let cand = |record: &Rec| {
+            let decoded = Decoder::new(&world).decode(&world, record);
+            Cand::new(decoded.trec.key, decoded.trec, decoded.kinds)
+        };
+        let ratings = [0, 500, 2100, 4900].map(|rating| {
+            let mut cand = cand(&armor(rating));
+            armor_rating(&mut cand);
+            u16::from_le_bytes(cand.rec.first(b"FNAM").unwrap()[..2].try_into().unwrap())
+        });
+        assert_eq!(ratings, [0, 1, 1, 2]);
+
+        let mut cand = cand(&spell);
+        armor_rating_effects(&world, &mut cand);
+        let points: Vec<_> = cand.rec.subs.iter().filter(|sub| sub.sig == *b"EFIT").map(|sub| f32_at(&sub.data, 0)).collect();
+        assert_eq!(points, [2.0, 40.0]);
     }
 
     #[test]

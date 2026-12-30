@@ -223,8 +223,8 @@ pub fn emit_reputation_catalog(source: &Plugin, converted: &Plugin, output_mod: 
     let _ = std::fs::remove_file(output_mod.join(mk_core::plugin_catalog::catalog_path(FEATURE, &output_plugin)));
     let _ = std::fs::remove_file(output_mod.join(LEGACY_KARMA_REPUTATION_DIR).join(format!("{output_plugin}.json")));
     let directory = output_mod.join(KARMA_REPUTATION_DIR);
-    std::fs::create_dir_all(&directory)?;
-    std::fs::write(directory.join(format!("{output_plugin}.json")), serde_json::to_vec_pretty(&karma_reputation_catalog(&catalog)).map_err(|error| CatalogError::Invalid(error.to_string()))?)?;
+    crate::util::named_fs::create_dir_all(&directory)?;
+    crate::util::named_fs::write(directory.join(format!("{output_plugin}.json")), serde_json::to_vec_pretty(&karma_reputation_catalog(&catalog)).map_err(|error| CatalogError::Invalid(error.to_string()))?)?;
     Ok(catalog)
 }
 

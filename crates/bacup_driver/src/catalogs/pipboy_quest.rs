@@ -15,7 +15,7 @@ const QUEST_TAB_LABELS: [&str; 5] = ["$QUESTS_PRIMARY", "$QUESTS_SECONDARY", "$Q
 
 pub fn inspect_presentation(source_root: &Path) -> Result<Value> {
     let movie = source_root.join("interface/newpipboy_datapage.swf");
-    let source = source_vfs::read(&movie)?;
+    let source = crate::util::named_fs::source::read(&movie)?;
     let classes = swf_native::abc_class_names(&source).map_err(CatalogError::Invalid)?;
     let required = ["NewPipBoy_DataPage", "NewPipBoyShared", "QuestsList", "ObjectivesList"];
     if !required.iter().all(|name| classes.iter().any(|class| class == name)) {

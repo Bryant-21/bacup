@@ -6,7 +6,9 @@
 //! (same EditorID minus the `cr`, or also minus the wielder's name, or minus a variant suffix), looked up in
 //! the output first, then in the base-game masters, then under a DLC or Atomic Shop prefix. Duplicates are
 //! found by the `cr` marker or a `_NONPLAYABLE` suffix, not the flag (see `build_twin_remap`). `cr` weapons
-//! without a twin are natural attacks (`crUnarmedBigfoot`) and keep their entries.
+//! without a twin are natural attacks (`crUnarmedBigfoot`) and keep their entries. Packages that order an actor
+//! to use such a duplicate follow it to the twin: an actor told to use a weapon it does not carry never acts,
+//! and the scene waiting for that package never ends.
 
 use conv_core::error::ConversionError;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -18,6 +20,8 @@ use super::twins::{encoded, repoint, struct_form_ids};
 use super::{Ctx, Tally, editor_id, encode_target, records_of_sig};
 
 const NO_LOOT_BIT: u32 = 0x0000_1000;
+
+const PTDA_OBJECT_ID: u32 = 1;
 
 const MIN_TWIN_EDITOR_ID_LEN: usize = 2;
 
@@ -109,9 +113,17 @@ pub fn run(world: &mut World<'_>, _ctx: &Ctx) -> Result<Tally, ConversionError> 
         }
     }
 
+    let mut packages_repointed = 0usize;
+    for mut record in records_of_sig(world, b"PACK") {
+        if repoint_package_weapons(&mut record, &encoded_remap) {
+            packages_repointed += 1;
+            changed.push(record);
+        }
+    }
+
     report.changed = changed.len() as u32;
     report.message = Some(format!(
-        "weapons={weapon_count} marked={marked_count} modular={modular_count} remap={} encoded={} lists_carrying={} lists_repointed={lists_repointed} actors_unsealed={actors_unsealed}",
+        "weapons={weapon_count} marked={marked_count} modular={modular_count} remap={} encoded={} lists_carrying={} lists_repointed={lists_repointed} actors_unsealed={actors_unsealed} packages_repointed={packages_repointed}",
         remap.len(),
         encoded_remap.len(),
         carries_twin.len()
@@ -119,6 +131,20 @@ pub fn run(world: &mut World<'_>, _ctx: &Ctx) -> Result<Tally, ConversionError> 
     report.deletes = changed.iter().map(|r| r.form_id).collect();
     report.upserts = changed;
     Ok(report)
+}
+
+fn repoint_package_weapons(record: &mut Rec, encoded_remap: &FxHashMap<u32, u32>) -> bool {
+    let mut touched = false;
+    for sub in record.subs.iter_mut().filter(|s| s.sig == *b"PTDA" && s.data.len() >= 8) {
+        if sub.data[..4] != PTDA_OBJECT_ID.to_le_bytes() {
+            continue;
+        }
+        if let Some(twin) = encoded_remap.get(&u32::from_le_bytes(sub.data[4..8].try_into().unwrap())) {
+            sub.data[4..8].copy_from_slice(&twin.to_le_bytes());
+            touched = true;
+        }
+    }
+    touched
 }
 
 fn clear_no_loot(record: &mut Rec) -> bool {
@@ -587,6 +613,28 @@ mod tests {
                 assert_eq!(remap.get(&local_of(editor_id)), Some(&twin), "{name}");
             }
         }
+    }
+
+    #[test]
+    fn package_orders_follow_the_weapon_to_its_twin() {
+        let target = |kind: u32, id: u32| conv_core::plugin::Sub {
+            sig: *b"PTDA",
+            data: [kind, id, 0].iter().flat_map(|v| v.to_le_bytes()).collect(),
+        };
+        let mut record = Rec {
+            sig: *b"PACK",
+            form_id: 0x0800_0010,
+            flags: 0,
+            version_control: 0,
+            form_version: 131,
+            version2: 0,
+            subs: vec![target(PTDA_OBJECT_ID, 0x0800_0001), target(4, 0x0800_0001)],
+        };
+        let remap = FxHashMap::from_iter([(0x0800_0001, 0x0000_4822)]);
+        assert!(repoint_package_weapons(&mut record, &remap));
+        assert_eq!(record.subs[0].data[4..8], 0x0000_4822u32.to_le_bytes());
+        assert_eq!(record.subs[1].data[4..8], 0x0800_0001u32.to_le_bytes(), "an alias number is not a weapon");
+        assert!(!repoint_package_weapons(&mut record, &remap));
     }
 
     #[test]

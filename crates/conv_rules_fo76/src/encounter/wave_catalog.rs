@@ -165,7 +165,8 @@ pub fn run(world: &mut World<'_>) -> Report {
     };
     let wave_index = build_wave_index(&source);
     let main_axis = main_axis_keywords(&source, &wave_index);
-    let source_quests = source_wave_quests(&source, current_main_axis_keyword(&source));
+    let mut source_quests = source_wave_quests(&source, current_main_axis_keyword(&source));
+    source_quests.extend(expedition_task_waves(&source).into_iter().filter(|task| world.map_source(task.quest).is_some()));
     let trigger_pool = if source_quests.iter().any(|quest| quest.pool == KeywordPool::TriggerVolumes) {
         let mut pool = trigger_volume_keywords(&source);
         pool.extend(main_axis.iter().copied());
@@ -332,6 +333,23 @@ fn source_wave_quests(source: &Source<'_>, current: Option<FormKey>) -> Vec<Sour
                     Some((selectors, pool))
                 })?;
             Some(SourceQuest { quest, selectors, pool })
+        })
+        .collect()
+}
+
+/// A mission's task record names the waves of its own quest; without any it runs those of the shared quest.
+fn expedition_task_waves(source: &Source<'_>) -> Vec<SourceQuest> {
+    let waves = |rec: &Rec| {
+        let vmad = rec.subs.iter().find(|sub| sub.sig == *b"VMAD").and_then(|sub| decode_source_vmad(&sub.data, *b"QUST"))?;
+        encounter_wave_selectors(&vmad, source)
+    };
+    source
+        .own_raw_form_ids(b"QMDL")
+        .into_iter()
+        .filter_map(|raw| {
+            let rec = source.read(raw).filter(|rec| rec.has(b"QMOI"))?;
+            let shared = || source.read(u32::from_le_bytes(rec.first(b"QMDQ")?.try_into().ok()?)).and_then(|quest| waves(&quest));
+            Some(SourceQuest { quest: source.form_key(raw)?, selectors: waves(&rec).or_else(shared)?, pool: KeywordPool::None })
         })
         .collect()
 }

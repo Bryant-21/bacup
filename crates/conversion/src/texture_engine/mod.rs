@@ -1493,7 +1493,7 @@ mod tests {
     }
 
     #[test]
-    fn engine_writes_standalone_gamebryo_cubemap() {
+    fn engine_keeps_standalone_cubemaps() {
         let tmp_guard = tempfile::tempdir().unwrap();
         let tmp = tmp_guard.path().to_path_buf();
         let source = tmp.join("source");
@@ -1536,11 +1536,16 @@ mod tests {
         let probe = directxtex_native::read_dds_probe(&output).unwrap();
         assert!(probe.is_cubemap);
         assert_eq!((probe.width, probe.height, probe.mip_levels), (128, 128, 8));
+
+        params.source_game = "fo76".to_owned();
+        let report = run(&params);
+        assert_eq!(report.failed, 0, "{:?}", report.errors);
+        assert_eq!(std::fs::read(&output).unwrap(), std::fs::read(&input).unwrap(), "fo76 cubes keep all six sides");
         let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]
-    fn engine_preserves_named_glow_and_applies_group_gloss_cap() {
+    fn engine_masks_named_glow_by_alpha_and_applies_group_gloss_cap() {
         {
             let tmp_guard = tempfile::tempdir().unwrap();
             let tmp = tmp_guard.path().to_path_buf();
@@ -1571,8 +1576,8 @@ mod tests {
                     .replace('/', std::path::MAIN_SEPARATOR_STR),
             );
             let image = directxtex_native::read_dds_float_rgba_image(&output).unwrap();
-            let expected = [(64.0 / 255.0) * (128.0 / 255.0), 128.0 / 255.0, 0.0];
-            for (actual, expected) in image.rgba[..3].iter().zip(expected) {
+            let expected = 128.0 / 255.0;
+            for actual in &image.rgba[..3] {
                 assert!(
                     (actual - expected).abs() < 0.01,
                     "expected {expected}, got {actual}"

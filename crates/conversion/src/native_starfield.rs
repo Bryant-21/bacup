@@ -374,7 +374,8 @@ pub fn copy_textures(ctx: &PhaseCtx<'_>) -> Result<PhaseReport, PhaseError> {
     for entry in entries {
         ctx.check_cancel()?;
         let candidate = Path::new(&entry.source_path);
-        let relative = candidate.strip_prefix(source).unwrap_or(candidate);
+        let own = ctx.run.config.user_mod_asset_roots.iter().find_map(|root| candidate.strip_prefix(root).ok());
+        let relative = own.or_else(|| candidate.strip_prefix(source).ok()).unwrap_or(candidate);
         let paths = resource_path(&relative.to_string_lossy(), "textures").and_then(|relative| {
             Ok(match entry.output_subpath {
                 Some(path) => (relative, Some(resource_path(&path, "textures")?)),
@@ -391,6 +392,8 @@ pub fn copy_textures(ctx: &PhaseCtx<'_>) -> Result<PhaseReport, PhaseError> {
         };
         let output = if let Some(output) = output {
             output
+        } else if own.is_some() {
+            shipped_texture(ctx, &relative)
         } else if ctx.run.relocation_members.contains(&relative) {
             namespaced(&relative, &material_namespace(ctx.run))
         } else {
@@ -403,7 +406,7 @@ pub fn copy_textures(ctx: &PhaseCtx<'_>) -> Result<PhaseReport, PhaseError> {
             report.records_dropped += 1;
             continue;
         }
-        let resolved = resolve(&mut inventory, source, &relative).ok_or_else(|| {
+        let resolved = own.map(|_| candidate.to_path_buf()).or_else(|| resolve(&mut inventory, source, &relative)).ok_or_else(|| {
             PhaseError::Internal(format!("Starfield texture missing: {relative}"))
         })?;
         // Always replace an earlier converted DDS, even with skip-existing enabled.

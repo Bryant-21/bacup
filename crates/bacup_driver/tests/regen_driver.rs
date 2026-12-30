@@ -114,6 +114,8 @@ struct Fake {
     root: PathBuf,
     beh: Beh,
     calls: Mutex<Vec<Call>>,
+    /// `native_assets` of the last full run.
+    native: Mutex<Option<bool>>,
 }
 
 impl Fake {
@@ -137,7 +139,8 @@ impl Fake {
 }
 
 impl JobBackend for Fake {
-    fn full(&self, paths: &RegenPaths, _: RegenOptions, _: FullRegenArgs, runner: &Runner) -> Result<RegenResult, RegenError> {
+    fn full(&self, paths: &RegenPaths, options: RegenOptions, _: FullRegenArgs, runner: &Runner) -> Result<RegenResult, RegenError> {
+        *self.native.lock().unwrap() = Some(options.native_assets);
         self.pipeline(call("run_full_regen"), paths, Some(runner))
     }
     fn resume(&self, paths: &RegenPaths, _: RegenOptions, args: ResumeArgs, runner: &Runner) -> Result<RegenResult, RegenError> {
@@ -520,7 +523,7 @@ fn sync_cases() -> Vec<Case> {
 
 fn start(case: &Case, env: &Env) -> (Result<bacup_driver::api::RunHandle, DriverError>, Arc<Fake>) {
     (case.prep)(env);
-    let fake = Arc::new(Fake { root: env.root.clone(), beh: case.beh.clone(), calls: Mutex::new(Vec::new()) });
+    let fake = Arc::new(Fake { root: env.root.clone(), beh: case.beh.clone(), calls: Mutex::new(Vec::new()), native: Mutex::new(None) });
     let driver = RealDriver::with_backend(env.app.clone(), fake.clone());
     let mut request = env.request(case.mode, case.pair);
     (case.tweak)(&mut request);
@@ -854,4 +857,135 @@ fn a_failed_companion_deploy_keeps_the_pending_tales_edits() {
     let (started, _fake) = start(&case, &env);
     drain(&started.unwrap().events);
     assert_eq!(open_settings(&env.app).get_workspace_settings("appalachia")["tales_config_edits"], json!({"a": "b"}));
+}
+
+/// Fallout 4, Fallout 76 and New Vegas as Steam installs, and an app folder without any companion mod.
+fn bare_env() -> Env {
+    let fixture = tempfile::tempdir().unwrap();
+    let steamapps = fixture.path().join("steam/steamapps");
+    for (folder, exe, archive, id) in [
+        ("Fallout 4", "Fallout4.exe", "Fallout4 - Main.ba2", 377160),
+        ("Fallout76", "Fallout76.exe", "SeventySix - Main.ba2", 1151340),
+        ("Fallout New Vegas", "FalloutNV.exe", "Fallout - Meshes.bsa", 22380),
+    ] {
+        let root = steamapps.join("common").join(folder);
+        fs::create_dir_all(root.join("Data")).unwrap();
+        for file in [exe, "steam_api.dll", "steam_api64.dll", &format!("Data/{archive}")] {
+            fs::write(root.join(file), b"x").unwrap();
+        }
+        let manifest = format!("\"AppState\"\n{{\n \"appid\" \"{id}\"\n \"installdir\" \"{folder}\"\n}}");
+        fs::write(steamapps.join(format!("appmanifest_{id}.acf")), manifest).unwrap();
+    }
+    fs::create_dir_all(fixture.path().join("app_root")).unwrap();
+    Env::new(fixture.path(), "app_root")
+}
+
+#[test]
+fn without_fusion_shaders_only_the_players_choice_makes_or_installs_pbr_materials() {
+    let run_with = |mode: RunMode, old_material: Option<u32>, chosen: bool, prep: &dyn Fn(&Env)| {
+        let env = bare_env();
+        env.mod_output(PairId::Fo76Fo4);
+        if let Some(version) = old_material {
+            let materials = env.root.join("app/mods").join(get_pair(PairId::Fo76Fo4).output_mod_name).join("data/materials/lod");
+            fs::create_dir_all(&materials).unwrap();
+            fs::write(materials.join("a.bgsm"), [b"BGSM".as_slice(), &version.to_le_bytes()].concat()).unwrap();
+        }
+        prep(&env);
+        let not_deployed = Beh { pipe: Pipe::Result { deployed: false, failures: vec![], warnings: vec![] }, ..Beh::default() };
+        let case = case("shaders", mode).beh(not_deployed).tweak(move |r| {
+            r.native_assets = true;
+            r.pbr_without_shaders = chosen;
+        });
+        let (started, fake) = start(&case, &env);
+        let events = started.map(|handle| drain(&handle.events));
+        let calls: Vec<&str> = fake.calls.lock().unwrap().iter().map(|call| call.name).collect();
+        (events, calls, *fake.native.lock().unwrap())
+    };
+    let run = |mode: RunMode, old_material: Option<u32>, prep: &dyn Fn(&Env)| run_with(mode, old_material, false, prep);
+    let warned = |events: &[RunEvent], text: &str| events.iter().any(|e| matches!(e, RunEvent::Log(log) if log.message.contains(text)));
+
+    let (events, calls, native) = run(RunMode::Full, None, &|_| {});
+    assert_eq!((calls, native), (vec!["run_full_regen"], Some(false)), "{events:?}");
+    assert!(warned(&events.unwrap(), "converting to normal Fallout 4 materials instead"));
+    for mode in [RunMode::UpgradeToPbr, RunMode::UpgradeMaterialsOnly] {
+        let (events, calls, _) = run(mode, None, &|_| {});
+        assert!(matches!(&events, Err(DriverError::InvalidRequest(text)) if text.contains("need Fusion Shaders")), "{events:?}");
+        assert!(calls.is_empty());
+    }
+
+    // An earlier conversion's PBR materials are not installed again; an upgrade would keep them, so it converts everything.
+    for mode in [RunMode::DeployExisting, RunMode::ScriptsOnly, RunMode::ResumeFrom(ResumePhase::Pack)] {
+        let (events, calls, _) = run(mode, Some(22), &|_| {});
+        assert!(matches!(events.as_deref().unwrap().last(), Some(RunEvent::Error { message, .. }) if message.contains("Run a full conversion")), "{events:?}");
+        assert!(calls.is_empty(), "{calls:?}");
+    }
+    let (events, calls, _) = run(RunMode::Upgrade, Some(22), &|_| {});
+    assert_eq!(calls, ["run_full_regen"], "{events:?}");
+    assert!(warned(&events.unwrap(), "full conversion instead of an upgrade"));
+    assert_eq!(run(RunMode::DeployExisting, Some(2), &|_| {}).1, ["deploy_existing"]);
+    assert_eq!(run(RunMode::AssetsOnly, Some(22), &|_| {}).1, ["run_assets_only", "run_resume_from_phase"]);
+
+    // The player's own choice makes and keeps them.
+    let (events, _, native) = run_with(RunMode::Full, None, true, &|_| {});
+    assert!(native == Some(true) && warned(&events.unwrap(), "as chosen"));
+    assert_eq!(run_with(RunMode::DeployExisting, Some(22), true, &|_| {}).1, ["deploy_existing"]);
+    assert!(run_with(RunMode::UpgradeToPbr, None, true, &|_| {}).0.is_ok());
+
+    // Installed beside the install folder, or in the mods folder the player picked: everything stays as it is.
+    let put_dll = |folder: PathBuf| {
+        fs::create_dir_all(folder.join("F4SE/Plugins")).unwrap();
+        fs::write(folder.join("F4SE/Plugins/F4FS.dll"), b"dll").unwrap();
+    };
+    let installed = |env: &Env| put_dll(env.root.join("fx/mo2/mods/Fusion Shaders"));
+    let picked = |env: &Env| {
+        put_dll(env.root.join("elsewhere/Fusion Shaders"));
+        let mut settings = open_settings(&env.app);
+        settings.set_game_master_path("fo4", "mods_dir", &env.root.join("elsewhere").to_string_lossy()).unwrap();
+        settings.save().unwrap();
+    };
+    for prep in [&installed as &dyn Fn(&Env), &picked] {
+        let (events, _, native) = run(RunMode::Full, None, prep);
+        assert_eq!(native, Some(true), "{events:?}");
+        assert_eq!(run(RunMode::DeployExisting, Some(22), prep).1, ["deploy_existing"]);
+        assert!(run(RunMode::UpgradeToPbr, None, prep).0.is_ok());
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn a_temporary_folder_that_cannot_be_deleted_is_a_warning_of_a_finished_run() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let env = bare_env();
+    env.mod_output(PairId::FnvFo4);
+    let spec = get_pair(PairId::FnvFo4);
+    let output = env.root.join("app").join("mods").join(spec.output_mod_name);
+    let open_elsewhere = fs::OpenOptions::new().read(true).share_mode(0).open(output.join(spec.output_plugin_name())).unwrap();
+    let case = case("locked", RunMode::Full).pair(PairId::FnvFo4).tweak(|r| r.cleanup_mod_output_after_deploy = true);
+    let events = drain(&start(&case, &env).0.unwrap().events);
+    let Some(RunEvent::Complete { summary, .. }) = events.last() else { panic!("{:?}", events.last()) };
+    assert!(summary.deployed && summary.exit_code == 0 && summary.failures.is_empty(), "{summary:?}");
+    assert!(summary.cleanup_removed.is_empty(), "{summary:?}");
+    let [warning] = summary.warnings.as_slice() else { panic!("{summary:?}") };
+    assert!(warning.contains(&output.display().to_string()), "{warning}");
+    drop(open_elsewhere);
+
+    let events = drain(&start(&case, &env).0.unwrap().events);
+    let Some(RunEvent::Complete { summary, .. }) = events.last() else { panic!("{:?}", events.last()) };
+    assert!(summary.warnings.is_empty() && summary.cleanup_removed.len() == 1 && !output.exists(), "{summary:?}");
+}
+
+#[cfg(windows)]
+#[test]
+fn an_install_folder_that_refuses_files_stops_the_run_before_it_converts() {
+    let env = bare_env();
+    let install = env.root.join("fx/mo2/mods/test-mod");
+    fs::create_dir_all(&install).unwrap();
+    let everyone_may_not_add_files = "*S-1-1-0:(WD)";
+    let denied = std::process::Command::new("icacls").arg(&install).args(["/deny", everyone_may_not_add_files]).output().unwrap();
+    assert!(denied.status.success(), "{denied:?}");
+    let (started, fake) = start(&case("denied", RunMode::Full).pair(PairId::FnvFo4), &env);
+    let events = drain(&started.unwrap().events);
+    let Some(RunEvent::Error { message, .. }) = events.last() else { panic!("{:?}", events.last()) };
+    assert!(message.contains(&install.display().to_string()) && message.contains("Choose another install folder"), "{message}");
+    assert!(fake.calls.lock().unwrap().is_empty());
 }

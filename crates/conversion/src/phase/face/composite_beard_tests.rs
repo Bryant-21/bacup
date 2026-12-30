@@ -27,6 +27,64 @@ fn shapes(nif: &NifFile) -> impl Iterator<Item = &NifBlock> {
     nif.blocks.iter().filter(|block| matches!(block.type_name.as_str(), "BSTriShape" | "BSSubIndexTriShape"))
 }
 
+/// Runs the face phase for the people `ids` of `esm`, whose FO4 records the plugin at `path` holds under the same object ids. Its files land next to it.
+#[allow(clippy::too_many_arguments)]
+fn convert_faces(game: Game, source: &OwnedPluginHandle, esm: &Path, extracted: &Path, path: &Path, ids: &[u32], mut params: JsonValue, masters: Vec<u64>) -> PhaseReport {
+    let name = |path: &Path| path.file_name().unwrap().to_str().unwrap().to_owned();
+    let (esm_name, plugin, out) = (name(esm), name(path), path.parent().unwrap());
+    let target = OwnedPluginHandle::load(path, "fo4", None).unwrap();
+    let run = create_run(RunParams {
+        source: game, target: Game::Fo4, source_handle_id: source.id(), target_handle_id: target.id(), master_handle_ids: masters,
+        config: RunConfig { output_plugin_name: plugin.clone(), conversion_workers: Some(4), ..Default::default() },
+    }).unwrap();
+    let src = extracted.join(game.as_str());
+    let dst = extracted.join("fo4");
+    params["npc_form_keys"] = ids.iter().map(|id| format!("{esm_name}:{id:06X}")).collect::<Vec<_>>().into();
+    params["output_plugin_name"] = plugin.as_str().into();
+    let resources = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/phase/resources/face");
+    for profile in ["male", "female", "ghoul_male", "ghoul_female", "child_male", "child_female"] {
+        params[format!("correspondence_path_{profile}")] =
+            resources.join(format!("fnv_to_fo4_correspondence_{profile}.npz")).to_string_lossy().as_ref().into();
+    }
+    let report = run.with(|run| -> Result<_, RunError> {
+        let mut mapper = MapperState::new([], MapperOptions {
+            output_plugin_name: plugin.clone(), generated_object_id_floor: 0xE00000, ..MapperOptions::default()
+        });
+        for &id in ids {
+            let key = |plugin, local| FormKey { plugin: run.interner.intern(plugin), local };
+            mapper.source_to_target.insert(key(&esm_name, id), key(&plugin, id));
+            let npc = |handle, file: &str, schema| read_record(handle, &format!("{file}:{id:06X}"), schema, &run.interner).unwrap();
+            let race = extract_rnam_form_key(&npc(target.id(), &plugin, &run.schema_target));
+            mapper.source_to_target.insert(
+                extract_rnam_form_key(&npc(source.id(), &esm_name, &run.schema_source)).unwrap(),
+                race.unwrap_or(key("Fallout4.esm", FO4_HUMAN_RACE_LOCAL)),
+            );
+        }
+        run.mapper_state = Some(mapper);
+        let mut ctx = PhaseCtx { run, mod_path: out, source_extracted_dir: &src, target_extracted_dir: Some(&dst),
+            target_data_dir: None, params: &params, cancel: &std::sync::atomic::AtomicBool::new(false) };
+        ConvertFacePhase.run(&mut ctx).map_err(|e| RunError::InvalidConfig(e.to_string()))
+    }).unwrap();
+    esp_authoring_core::plugin_runtime::plugin_handle_save_no_py(target.id(), &path.to_string_lossy()).unwrap();
+    report
+}
+
+/// The face step for the people a job file names, for pictures, game tests and sizes: `{"game", "esm", "fo4_esm", "plugin", "npcs": [hex object ids], "params"}`.
+#[test]
+#[ignore = "runs the job file B21_FACE_JOB on the games' files (B21_EXTRACTED)"]
+fn a_face_job_converts_its_people() {
+    let job: JsonValue = serde_json::from_slice(&std::fs::read(std::env::var_os("B21_FACE_JOB").expect("set B21_FACE_JOB")).unwrap()).unwrap();
+    let extracted = PathBuf::from(std::env::var_os("B21_EXTRACTED").expect("set B21_EXTRACTED"));
+    let text = |key: &str| job[key].as_str().unwrap_or_else(|| panic!("no {key} in the job"));
+    let ids: Vec<_> = job["npcs"].as_array().unwrap().iter().map(|id| u32::from_str_radix(id.as_str().unwrap(), 16).unwrap()).collect();
+    let game = Game::from_str(text("game")).unwrap();
+    let source = OwnedPluginHandle::load_index(Path::new(text("esm")), game.as_str()).unwrap();
+    let fo4 = OwnedPluginHandle::load_index(Path::new(text("fo4_esm")), "fo4").unwrap();
+    let started = Instant::now();
+    let report = convert_faces(game, &source, Path::new(text("esm")), &extracted, Path::new(text("plugin")), &ids, job["params"].clone(), vec![fo4.id()]);
+    eprintln!("{} people in {:.1} s: {} changed, {} dropped, {} warnings", ids.len(), started.elapsed().as_secs_f64(), report.records_changed, report.records_dropped, report.warnings);
+}
+
 #[test]
 #[ignore = "uses official FalloutNV.esm and extracted FNV/FO4 assets (B21_FNV_ESM, B21_EXTRACTED)"]
 fn fnv_composite_beards_survive_face_phase_and_plugin_reload() {
@@ -48,38 +106,7 @@ fn fnv_composite_beards_survive_face_phase_and_plugin_reload() {
     let path = out.join(PLUGIN);
     std::fs::write(&path, Plugin::from_records(PLUGIN, &["Fallout4.esm"], &seed).unwrap().bytes()).unwrap();
     let source = OwnedPluginHandle::load_index(&esm, "fnv").unwrap();
-    let target = OwnedPluginHandle::load(&path, "fo4", None).unwrap();
-    let run = create_run(RunParams {
-        source: Game::Fnv, target: Game::Fo4, source_handle_id: source.id(), target_handle_id: target.id(), master_handle_ids: vec![],
-        config: RunConfig { output_plugin_name: PLUGIN.into(), conversion_workers: Some(4), ..Default::default() },
-    }).unwrap();
-    let src = extracted.join("fnv");
-    let dst = extracted.join("fo4");
-    let mut params = serde_json::json!({
-        "npc_form_keys": ids.iter().map(|id| format!("FalloutNV.esm:{id:06X}")).collect::<Vec<_>>(),
-        "output_plugin_name": PLUGIN,
-    });
-    let resources = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/phase/resources/face");
-    for profile in ["male", "female", "ghoul_male", "ghoul_female", "child_male", "child_female"] {
-        params[format!("correspondence_path_{profile}")] =
-            resources.join(format!("fnv_to_fo4_correspondence_{profile}.npz")).to_string_lossy().as_ref().into();
-    }
-    let report = run.with(|run| -> Result<_, RunError> {
-        let mut mapper = MapperState::new([], MapperOptions {
-            output_plugin_name: PLUGIN.into(), generated_object_id_floor: 0xE00000, ..MapperOptions::default()
-        });
-        for &id in &ids {
-            let key = |plugin, local| FormKey { plugin: run.interner.intern(plugin), local };
-            let npc = read_record(source.id(), &format!("FalloutNV.esm:{id:06X}"), &run.schema_source, &run.interner).unwrap();
-            mapper.source_to_target.insert(key("FalloutNV.esm", id), key(PLUGIN, id));
-            mapper.source_to_target.insert(extract_rnam_form_key(&npc).unwrap(), key("Fallout4.esm", FO4_HUMAN_RACE_LOCAL));
-        }
-        run.mapper_state = Some(mapper);
-        let mut ctx = PhaseCtx { run, mod_path: &out, source_extracted_dir: &src, target_extracted_dir: Some(&dst),
-            target_data_dir: None, params: &params, cancel: &std::sync::atomic::AtomicBool::new(false) };
-        ConvertFacePhase.run(&mut ctx).map_err(|e| RunError::InvalidConfig(e.to_string()))
-    }).unwrap();
-    esp_authoring_core::plugin_runtime::plugin_handle_save_no_py(target.id(), &path.to_string_lossy()).unwrap();
+    let report = convert_faces(Game::Fnv, &source, &esm, &extracted, &path, &ids, serde_json::json!({}), vec![]);
     let saved = OwnedPluginHandle::load(&path, "fo4", None).unwrap();
     assert_eq!((report.records_changed, report.records_dropped, report.warnings), (ids.len() as u32, 0, 0));
     let interner = StringInterner::new();
@@ -137,7 +164,7 @@ fn fnv_composite_beards_survive_face_phase_and_plugin_reload() {
         for (component, &leaf) in actual.iter().zip(leaves) {
             let record = read_record(source.id(), &format!("FalloutNV.esm:{leaf:06X}"), &fnv, &interner).unwrap();
             let model = field_strings(&record, "MODL", &interner).next().unwrap().replace('\\', "/");
-            let mut authored = NifFile::load(src.join("Meshes").join(&model)).unwrap();
+            let mut authored = NifFile::load(extracted.join("fnv/Meshes").join(&model)).unwrap();
             assert!(nif_core_native::convert_file::prepare_legacy_face_part_for_fo4(&mut authored) > 0);
             assert_eq!(component, &topology(shapes(&authored).next().unwrap()), "{npc_id:06X} leaf {leaf:06X}, {model}");
         }

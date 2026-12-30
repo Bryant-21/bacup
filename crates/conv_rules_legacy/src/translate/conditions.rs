@@ -257,7 +257,8 @@ fn standing_value(row: &mut [u8], family: Family) -> Result<Option<Standing>, Co
     let standing = match function {
         GET_REPUTATION => Standing { slot: Some(if selector != 0 { super::reputation::FAME } else { super::reputation::INFAMY }), player: true, fo4: None },
         GET_REPUTATION_PCT => Standing { slot: Some(if selector != 0 { super::reputation::FAME_PCT } else { super::reputation::INFAMY_PCT }), player: true, fo4: None },
-        GET_REPUTATION_THRESHOLD if selector <= 2 => Standing { slot: Some(super::reputation::THRESHOLD_MIXED + selector as usize), player: true, fo4: None },
+        // Axis 3 is undocumented. Benny's two first greetings test 1, 2 and 3 together, one for "any", one for "none": 3 is the axis left.
+        GET_REPUTATION_THRESHOLD if selector <= 3 => Standing { slot: Some(super::reputation::THRESHOLD_MIXED + (selector % 3) as usize), player: true, fo4: None },
         GET_REPUTATION_THRESHOLD => return Err(ConditionNormalizeError::UnsupportedFunction { source: function }),
         GET_ACTOR_VALUE | GET_BASE_ACTOR_VALUE | GET_PERMANENT_ACTOR_VALUE | IS_WEAPON_SKILL_TYPE => {
             let index = u32_at(row, 12);
@@ -374,7 +375,8 @@ mod tests {
         assert_eq!(lower(575, 0x0F43DE, 1), Ok((14, slot_raw(THRESHOLD_MIXED + 1), 2, 0x14)));
         assert_eq!(lower(574, 0x0F43DE, 1), Ok((14, slot_raw(FAME_PCT), 2, 0x14)));
         assert_ne!(slot_raw(FAME), slot_raw(INFAMY));
-        assert_eq!(lower(575, 0x0F43DE, 3), Err(ConditionNormalizeError::UnsupportedFunction { source: 575 }));
+        assert_eq!(lower(575, 0x0F43DE, 3), Ok((14, slot_raw(THRESHOLD_MIXED), 2, 0x14)));
+        assert_eq!(lower(575, 0x0F43DE, 4), Err(ConditionNormalizeError::UnsupportedFunction { source: 575 }));
         assert_eq!(lower(14, 23, 0), Ok((14, 0x0100_0457, 0, 0)));
         assert_eq!(lower(14, 5, 0), Ok((14, 0x2C2, 0, 0)));
         assert_eq!(lower(495, 9, 0), Ok((494, 0x2C6, 0, 0)));

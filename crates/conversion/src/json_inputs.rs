@@ -353,6 +353,7 @@ pub fn sink_config_from_json(config_json: &str) -> ApiResult<api::SinkConfig> {
             .and_then(Value::as_str)
             .map(PathBuf::from),
         stream_archives,
+        lz4_frames: false,
         asset_cache: regen_core::CacheMode::Off,
     })
 }

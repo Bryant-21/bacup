@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use super::animations::skyrim_rider::{self, RiderClipReceipt, RiderRegistration};
-use super::creature_corpus::{extracted_mesh_root, write_json};
+use super::creature_corpus::{extracted_mesh_root, file_error, write_json};
 use super::{PhaseCtx, PhaseError};
 use crate::fixups::FixupConfig;
 use conv_legacy_model::formkey_mapper::FormKeyMapper;
@@ -118,8 +118,9 @@ pub(super) fn stage(
     for (path, bytes) in staged.assets {
         let path = format!("Meshes/{path}");
         let destination = stage_root.join("data").join(&path);
-        std::fs::create_dir_all(destination.parent().unwrap()).map_err(io_error)?;
-        std::fs::write(destination, &bytes).map_err(io_error)?;
+        let parent = destination.parent().unwrap();
+        std::fs::create_dir_all(parent).map_err(file_error(parent))?;
+        std::fs::write(&destination, &bytes).map_err(file_error(&destination))?;
         assets.push(RiderAssetReceipt {
             path,
             blake3: blake3::hash(&bytes).to_hex().to_string(),
@@ -147,7 +148,7 @@ pub(super) fn read_staged(
         return Ok(None);
     }
     let receipt: RiderStageReceipt =
-        serde_json::from_slice(&source_vfs::read(&receipt_path).map_err(io_error)?)
+        serde_json::from_slice(&source_vfs::read(&receipt_path).map_err(file_error(&receipt_path))?)
             .map_err(|error| PhaseError::Internal(error.to_string()))?;
     if receipt.version != 1 || !receipt.heading_radians.is_finite() || receipt.assets.is_empty() {
         return Err(PhaseError::Internal("invalid staged rider receipt".into()));
@@ -169,7 +170,7 @@ pub(super) fn read_staged(
             ));
         }
         let path = stage_root.join("data").join(&asset.path);
-        let bytes = source_vfs::read(&path).map_err(io_error)?;
+        let bytes = source_vfs::read(&path).map_err(file_error(&path))?;
         if blake3::hash(&bytes).to_hex().as_str() != asset.blake3 {
             return Err(PhaseError::Internal(format!(
                 "staged rider asset changed: {}",
@@ -249,8 +250,4 @@ pub(super) fn commit_records(
     })?;
     session.commit_prepared_record_batch(prepared);
     write_json(&mod_root.join(REGISTRATION_RECEIPT), &receipt)
-}
-
-fn io_error(error: std::io::Error) -> PhaseError {
-    PhaseError::Internal(error.to_string())
 }

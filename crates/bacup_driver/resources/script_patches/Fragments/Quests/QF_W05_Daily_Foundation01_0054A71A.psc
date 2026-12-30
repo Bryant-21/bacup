@@ -11,6 +11,20 @@ Function Fragment_Stage_0300_Item_00()
     SetObjectiveCompleted(200, True)
     If !IsStageDone(400)
         SetObjectiveDisplayed(300, True, True)
+        StartTracker()
+    EndIf
+EndFunction
+
+; The stolen item sits in the thief's bag and has no place of its own, so the station follows the thief.
+Function StartTracker()
+    If Alias_Thief != None && W05_Daily_F01_Radio != None && !W05_Daily_F01_Radio.IsRunning() && W05_Daily_F01_Radio_StartKeyword != None
+        W05_Daily_F01_Radio_StartKeyword.SendStoryEvent(None, Alias_Thief.GetReference())
+    EndIf
+EndFunction
+
+Function StopTracker()
+    If W05_Daily_F01_Radio != None && W05_Daily_F01_Radio.IsRunning()
+        W05_Daily_F01_Radio.SetStage(1000)
     EndIf
 EndFunction
 
@@ -36,6 +50,7 @@ Function Fragment_Stage_0400_Item_00()
     SetObjectiveCompleted(200, True)
     SetObjectiveCompleted(300, True)
     SetObjectiveDisplayed(400, True, True)
+    StopTracker()
 EndFunction
 
 Function Fragment_Stage_9900_Item_00()
@@ -99,5 +114,6 @@ Function Fragment_Stage_9998_Item_00()
 EndFunction
 
 Function Fragment_Stage_9999_Item_00()
+    StopTracker()
     Stop()
 EndFunction

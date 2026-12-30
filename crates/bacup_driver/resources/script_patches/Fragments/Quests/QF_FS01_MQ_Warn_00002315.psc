@@ -177,9 +177,6 @@ Function Fragment_Stage_0150_Item_00()
 	SetObjectiveCompleted(100, True)
 	SetObjectiveDisplayed(150, True, True)
 	FS01_GiveItem(FS01_MQ_Warn_BrokenUplinkMiscItem, 1)
-	If !GetStageDone(200)
-		SetStage(200)
-	EndIf
 EndFunction
 
 Function Fragment_Stage_0200_Item_00()
@@ -296,12 +293,14 @@ Function Fragment_Stage_0600_Item_00()
 	SetObjectiveCompleted(501, True)
 	SetObjectiveCompleted(502, True)
 	SetObjectiveCompleted(503, True)
+	B21:QuestVariables variables = (Self as Quest) as B21:QuestVariables
+	If variables != None
+		variables.SetVariable("UpgradedTransmitterCount", 0.0)
+		variables.SetVariable("UpgradedTransmitterTotal", 5.0)
+	EndIf
 	SetObjectiveDisplayed(600, True, True)
 	If !GetStageDone(601)
 		SetStage(601)
-	EndIf
-	If !GetStageDone(700)
-		SetStage(700)
 	EndIf
 EndFunction
 

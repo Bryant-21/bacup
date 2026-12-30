@@ -9,6 +9,7 @@ pub mod preflight;
 pub mod request_map;
 pub mod runner;
 pub mod space;
+pub mod vortex;
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;

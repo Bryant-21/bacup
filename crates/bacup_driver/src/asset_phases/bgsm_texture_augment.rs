@@ -282,11 +282,11 @@ fn write_raw_material_unresolved_texture_log(
         })
         .collect();
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
     let mut text = serde_json::to_string_pretty(&rows).unwrap_or_default();
     text.push('\n');
-    std::fs::write(&path, text)?;
+    crate::util::named_fs::write(&path, text)?;
     Ok(Some(path))
 }
 

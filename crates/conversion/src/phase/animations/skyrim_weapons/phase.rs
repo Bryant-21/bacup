@@ -266,8 +266,13 @@ impl Phase for ConvertSkyrimWeaponAnimationsPhase {
             (0, 0)
         };
         let grips = [false, true].map(|first| one_handed_grip(&melee_sets, first));
+        let spell_hands = [false, true].map(|first| {
+            let entry = &hand_states["magic"][if first { "1st" } else { "3rd" }];
+            let graph = entry["graphs"]["Right"][super::hand_states::unarmed_graph(first)].as_str()?;
+            Some((graph.replace('/', "\\"), entry["folder"].as_str()?.replace('/', "\\")))
+        });
         let (shields, shield_assets) = super::super::tes_weapons::stage(&mut session, &mut mapper, &config, Game::SkyrimSe, prefix,
-            ctx.source_extracted_dir, target_root, &registrations, &grips).map_err(|error| PhaseError::Internal(error.to_string()))?;
+            ctx.source_extracted_dir, target_root, &registrations, &grips, &spell_hands).map_err(|error| PhaseError::Internal(error.to_string()))?;
         super::super::tes_weapons::publish(ctx.mod_path, &shield_assets, ctx.run.output_sink.as_deref()).map_err(|error| PhaseError::Internal(error.to_string()))?;
         // The weapon parts phase reads `weapons` and `actor_sets` the way it reads FNV's manifest.
         let actor_sets: Vec<_> = receipts.iter().filter(|receipt| receipt.get("weapon_grip").is_some()).cloned().collect();
@@ -731,7 +736,7 @@ pub(super) fn stage_hand_states(
 }
 
 /// Actor keywords Northern Fables toggles, by EditorID. They are not prefixed, so NF finds them in any output plugin.
-pub(super) const HAND_STATE_KEYWORDS: [&str; 3] = ["B21_AB_DW_DualWieldActive", "B21_AB_MAG_LeftHand", "B21_AB_MAG_RightHand"];
+pub(crate) const HAND_STATE_KEYWORDS: [&str; 3] = ["B21_AB_DW_DualWieldActive", "B21_AB_MAG_LeftHand", "B21_AB_MAG_RightHand"];
 const ONE_HANDED_SETS: [&str; 4] = ["1HSword", "Dagger", "1HAxe", "Mace"];
 
 /// The weapon grip of the one-handed sets, which all share it (`ensure_dual_wield_clips`).
@@ -898,60 +903,76 @@ pub(crate) fn register_bow_actions(
     prefix: &str,
     game: &str,
 ) -> Result<(u32, u32), ConversionError> {
+    let graph = ranged_core_graph(false).replace('/', "\\");
+    let (mut added, mut changed) = (0, 0);
+    for (name, parent, event) in [("BowAttack", 0x013005, "bowAttackStart"), ("BowCancel", 0x0DD3CD, "attackStop")] {
+        // GetWeaponAnimType (108) == 7: the equipped weapon is a bow.
+        if register_action_idle(session, mapper, &format!("{prefix}_{game}{name}"), parent, &graph, event, (108, FieldValue::Uint(0), 7.0))? {
+            added += 1;
+        } else {
+            changed += 1;
+        }
+    }
+    Ok((added, changed))
+}
+
+/// An IDLE under Fallout4.esm's action or IDLE `parent`, sending `event` to actors on `graph` while the condition (function, parameter, value) holds.
+/// True when the record is new.
+pub(crate) fn register_action_idle(
+    session: &mut crate::session::PluginSession<'_>,
+    mapper: &mut FormKeyMapper,
+    name: &str,
+    parent: u32,
+    graph: &str,
+    event: &str,
+    (function, parameter, value): (u64, FieldValue, f32),
+) -> Result<bool, ConversionError> {
     use super::super::skyrim_rider::{field, structure};
     use conv_legacy_model::ids::FormKey;
     let schema = session.schema().map_err(ConversionError::external)?;
     let interner = mapper.interner;
     let fallout4 = interner.intern("Fallout4.esm");
-    let graph = interner.intern(&ranged_core_graph(false).replace('/', "\\"));
-    let (mut added, mut changed) = (0, 0);
-    for (name, parent, event) in [("BowAttack", 0x013005, "bowAttackStart"), ("BowCancel", 0x0DD3CD, "attackStop")] {
-        let name = format!("{prefix}_{game}{name}");
-        let eid = interner.intern(&name);
-        let key = crate::fixups::allocate_singleton(mapper, SigCode(*b"IDLE"), &name).map_err(|error| ConversionError::InvalidData(error.to_string()))?;
-        let mut idle = Record::new(SigCode(*b"IDLE"), key);
-        set_eid(&mut idle, eid);
-        idle.fields.extend([
-            // GetWeaponAnimType (108) == 7: the equipped weapon is a bow.
-            field(*b"CTDA", structure(interner, &[
-                ("type", FieldValue::Uint(0)),
-                ("unknown_u8_1", FieldValue::Uint(0)),
-                ("unknown_u8_2", FieldValue::Uint(0)),
-                ("unknown_u8_3", FieldValue::Uint(0)),
-                ("comparison_value", FieldValue::Float(7.0)),
-                ("function", FieldValue::Uint(108)),
-                ("unknown_u8_6", FieldValue::Uint(0)),
-                ("unknown_u8_7", FieldValue::Uint(0)),
-                ("parameter_1", FieldValue::Uint(0)),
-                ("parameter_2", FieldValue::Uint(0)),
-                ("run_on", FieldValue::Uint(0)),
-                ("reference", FieldValue::Uint(0)),
-                ("parameter_3", FieldValue::Int(-1)),
-            ])),
-            field(*b"DNAM", FieldValue::String(graph)),
-            field(*b"ENAM", FieldValue::String(interner.intern(event))),
-            // No previous sibling: the engine inserts the IDLE first among its parent's children.
-            field(*b"ANAM", structure(interner, &[
-                ("parent", FieldValue::FormKey(FormKey { local: parent, plugin: fallout4 })),
-                ("previous", FieldValue::Uint(0)),
-            ])),
-            field(*b"DATA", structure(interner, &[
-                ("looping_seconds_both_255_forever_min", FieldValue::Uint(0)),
-                ("looping_seconds_both_255_forever_max", FieldValue::Uint(0)),
-                ("flags", FieldValue::Uint(0)),
-                ("animation_group_section", FieldValue::Uint(0)),
-                ("replay_delay", FieldValue::Uint(0)),
-            ])),
-        ]);
-        if session.record_decoded(&key, &schema, interner).is_ok() {
-            session.replace_record_contents(idle, &schema, interner).map_err(ConversionError::external)?;
-            changed += 1;
-        } else {
-            session.add_record(idle, &schema, interner).map_err(ConversionError::external)?;
-            added += 1;
-        }
+    let eid = interner.intern(name);
+    let key = crate::fixups::allocate_singleton(mapper, SigCode(*b"IDLE"), name).map_err(|error| ConversionError::InvalidData(error.to_string()))?;
+    let mut idle = Record::new(SigCode(*b"IDLE"), key);
+    set_eid(&mut idle, eid);
+    idle.fields.extend([
+        field(*b"CTDA", structure(interner, &[
+            ("type", FieldValue::Uint(0)),
+            ("unknown_u8_1", FieldValue::Uint(0)),
+            ("unknown_u8_2", FieldValue::Uint(0)),
+            ("unknown_u8_3", FieldValue::Uint(0)),
+            ("comparison_value", FieldValue::Float(value)),
+            ("function", FieldValue::Uint(function)),
+            ("unknown_u8_6", FieldValue::Uint(0)),
+            ("unknown_u8_7", FieldValue::Uint(0)),
+            ("parameter_1", parameter),
+            ("parameter_2", FieldValue::Uint(0)),
+            ("run_on", FieldValue::Uint(0)),
+            ("reference", FieldValue::Uint(0)),
+            ("parameter_3", FieldValue::Int(-1)),
+        ])),
+        field(*b"DNAM", FieldValue::String(interner.intern(graph))),
+        field(*b"ENAM", FieldValue::String(interner.intern(event))),
+        // No previous sibling: the engine inserts the IDLE first among its parent's children.
+        field(*b"ANAM", structure(interner, &[
+            ("parent", FieldValue::FormKey(FormKey { local: parent, plugin: fallout4 })),
+            ("previous", FieldValue::Uint(0)),
+        ])),
+        field(*b"DATA", structure(interner, &[
+            ("looping_seconds_both_255_forever_min", FieldValue::Uint(0)),
+            ("looping_seconds_both_255_forever_max", FieldValue::Uint(0)),
+            ("flags", FieldValue::Uint(0)),
+            ("animation_group_section", FieldValue::Uint(0)),
+            ("replay_delay", FieldValue::Uint(0)),
+        ])),
+    ]);
+    if session.record_decoded(&key, &schema, interner).is_ok() {
+        session.replace_record_contents(idle, &schema, interner).map_err(ConversionError::external)?;
+        return Ok(false);
     }
-    Ok((added, changed))
+    session.add_record(idle, &schema, interner).map_err(ConversionError::external)?;
+    Ok(true)
 }
 
 /// The set keyword `register_legacy_weapon_profiles` put on the set's WEAP (EditorID `<set>WeaponAnimationKeyword`).

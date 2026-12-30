@@ -119,6 +119,18 @@ pub fn build_command() -> Command {
                 .about("Release check: a run's converter ids (<mod>/debug/converter_ids.tsv) against the shipped registry; fails on a moved or reused id")
                 .arg(Arg::new("run").required(true).value_name("FILE").value_parser(value_parser!(PathBuf))),
         )
+        .subcommand(
+            Command::new("check-models")
+                .about("Reads converted models back and fails on any that would crash or hang Fallout 4")
+                .arg(
+                    Arg::new("path")
+                        .required(true)
+                        .num_args(1..)
+                        .value_name("PATH")
+                        .help("Folders (with the BA2s in them), BA2s or NIFs")
+                        .value_parser(value_parser!(PathBuf)),
+                ),
+        )
         .arg(
             text_arg("pair", "pair")
                 .value_name("PAIR[,PAIR...]")
@@ -185,7 +197,7 @@ pub fn build_command() -> Command {
     cmd = cmd
         .arg(flag("fo4_hair", "fo4-hair")
             .requires("fo4_morph_faces")
-            .help("With --fo4-morph-faces: human NPCs wear the FO4 hair style paired with their FNV/FO3 hair instead of the converted hair"))
+            .help("With --fo4-morph-faces: human NPCs wear FO4's hair instead of the converted hair where FO4 has the same style"))
         .arg(flag("update_registry", "update-registry")
             .help("After a run whose converter ids pass the release check, write its new keys into this checkout's shipped registry (crates/conv_core/src/converter_ids/<plugin>.tsv)"))
         .arg(flag("frame_power_armor", "frame-power-armor")
@@ -876,7 +888,7 @@ pub fn create_run_logs_dir(root: &Path, mod_name: &str) -> std::io::Result<PathB
         if source_vfs::exists(&dir) {
             continue;
         }
-        std::fs::create_dir_all(&dir)?;
+        crate::util::named_fs::create_dir_all(&dir)?;
         return Ok(dir);
     }
     Err(std::io::Error::other(format!("could not allocate a unique run log directory under {}", base.display())))
@@ -1379,6 +1391,31 @@ fn usage_error(message: String) -> i32 {
     2
 }
 
+fn check_models(paths: &[PathBuf]) -> i32 {
+    let workers = std::thread::available_parallelism().map_or(1, |threads| (threads.get() / 2).max(1));
+    match crate::regen::model_check::check_models(paths, workers) {
+        Ok(check) => {
+            for (model, fault) in &check.faults {
+                println!("{model}\t{fault}");
+            }
+            match check.failure() {
+                Some(failure) => {
+                    eprintln!("check-models: {failure}");
+                    1
+                }
+                None => {
+                    println!("check-models: {} model(s) sound", check.models);
+                    0
+                }
+            }
+        }
+        Err(error) => {
+            eprintln!("check-models: {error}");
+            2
+        }
+    }
+}
+
 fn check_converter_ids(path: &Path) -> i32 {
     match release_check(path) {
         Ok(Some((_, check))) if !check.passed() => 1,
@@ -1457,7 +1494,7 @@ fn update_shipped_registry(mod_root: &Path) -> i32 {
 
 /// Writes `next` over `shipped` when it only appends to it.
 fn write_next_registry(next: &str, shipped: &Path) -> Result<(), String> {
-    let current = std::fs::read_to_string(shipped).map_err(|e| e.to_string())?;
+    let current = crate::util::named_fs::read_to_string(shipped).map_err(|e| e.to_string())?;
     if !next.starts_with(&current) {
         return Err("changed since this bacup-regen was built; rebuild it and regen again".into());
     }
@@ -1484,6 +1521,9 @@ where
     }
     if let Some(check) = matches.subcommand_matches("check-converter-ids") {
         return check_converter_ids(check.get_one::<PathBuf>("run").expect("required"));
+    }
+    if let Some(check) = matches.subcommand_matches("check-models") {
+        return check_models(&check.get_many::<PathBuf>("path").expect("required").cloned().collect::<Vec<_>>());
     }
     let args = Args::from_matches(&matches);
     if let Some(dir) = &args.taps {

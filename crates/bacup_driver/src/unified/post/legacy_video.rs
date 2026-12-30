@@ -3,7 +3,6 @@
 //! the PlayBink lowering, which spells the same path (`conv_core::legacy_assets::legacy_video_relative`).
 
 use std::collections::HashSet;
-use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -21,8 +20,8 @@ pub fn copy_legacy_videos(roots: &[PathBuf], mod_path: &Path) -> io::Result<usiz
                 continue;
             }
             let target = mod_path.join("data/Video").join(target);
-            fs::create_dir_all(target.parent().unwrap_or(mod_path))?;
-            fs::write(target, source_vfs::read(&entry)?)?;
+            crate::util::named_fs::create_dir_all(target.parent().unwrap_or(mod_path))?;
+            crate::util::named_fs::write(target, crate::util::named_fs::source::read(&entry)?)?;
         }
     }
     Ok(seen.len())
@@ -30,6 +29,8 @@ pub fn copy_legacy_videos(roots: &[PathBuf], mod_path: &Path) -> io::Result<usiz
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
 
     fn write(path: PathBuf, bytes: &[u8]) {

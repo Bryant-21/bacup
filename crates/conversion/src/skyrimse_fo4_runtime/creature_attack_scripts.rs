@@ -7,7 +7,6 @@ use conv_legacy_model::record::{FieldValue, Record};
 use super::creature_candidate_adapter::SkyrimCreatureConvertedArtifact;
 
 mod ports;
-pub(crate) mod traps;
 
 #[derive(serde::Serialize, serde::Deserialize)]
 struct AttackScriptReceipt {
@@ -22,7 +21,6 @@ struct AttackScriptReceipt {
 pub(crate) fn target_script_name(source: &str) -> Option<&'static str> {
     ports::SCRIPT_PORTS
         .iter()
-        .chain(traps::SCRIPT_PORTS)
         .find_map(|(original, target)| original.eq_ignore_ascii_case(source).then_some(*target))
 }
 
@@ -230,7 +228,20 @@ pub(crate) fn bind_attack_script_actor_values(
     Ok(())
 }
 
-fn port_source(source_name: &str, bytes: &[u8]) -> Result<String, ConversionError> {
+/// The converted actor value of a Skyrim name, as `Game.GetFormFromFile` arguments.
+pub(crate) fn converted_actor_value(run: &crate::run::ConversionRun, name: &str) -> Option<(u32, String)> {
+    use conv_translate::default::hand::{SKYRIM_ACTOR_VALUES, skyrim_actor_value_target};
+    let (_, index) = SKYRIM_ACTOR_VALUES.iter().find(|(known, _)| known.eq_ignore_ascii_case(name))?;
+    let (plugin, local) = skyrim_actor_value_target(*index)??;
+    if plugin == "Fallout4.esm" {
+        return Some((local, plugin.into()));
+    }
+    let source = conv_legacy_model::ids::FormKey { plugin: run.interner.intern(plugin), local };
+    let target = run.mapper_state.as_ref()?.source_to_target.get(&source)?;
+    Some((target.local, run.interner.resolve(target.plugin)?.to_string()))
+}
+
+fn port_source(source_name: &str, bytes: &[u8], actor_value: ports::ActorValueLookup) -> Result<String, ConversionError> {
     let target = target_script_name(source_name)
         .ok_or_else(|| ConversionError::Unsupported(format!("unsupported Skyrim attack script {source_name}")))?;
     let pex = papyrus_core::pex::parse_pex_bytes(bytes)?;
@@ -238,9 +249,7 @@ fn port_source(source_name: &str, bytes: &[u8]) -> Result<String, ConversionErro
         || pex.objects.len() != 1
         || !pex.objects[0].name.eq_ignore_ascii_case(source_name)
         || !pex.objects[0].parent.eq_ignore_ascii_case(
-            if let Some(parent) = traps::source_parent(source_name) {
-                parent
-            } else if source_name.eq_ignore_ascii_case("MG01QuestScript") {
+            if source_name.eq_ignore_ascii_case("MG01QuestScript") {
                 "Quest"
             } else {
                 "ActiveMagicEffect"
@@ -256,7 +265,6 @@ fn port_source(source_name: &str, bytes: &[u8]) -> Result<String, ConversionErro
         &papyrus_core::decompiler::DecompileOptions {
             type_aliases: ports::SCRIPT_PORTS
                 .iter()
-                .chain(traps::SCRIPT_PORTS)
                 .map(|(source, target)| (source.to_ascii_lowercase(), target.to_string()))
                 .collect(),
             skip_internal_functions: true,
@@ -265,22 +273,22 @@ fn port_source(source_name: &str, bytes: &[u8]) -> Result<String, ConversionErro
         },
     )?;
     ast.name = target.to_string();
-    if traps::source_parent(source_name).is_some() {
-        traps::adapt(&mut ast)?;
-    } else {
-        ports::adapt(&mut ast)?;
-    }
+    ports::adapt(&mut ast, actor_value)?;
     Ok(papyrus_core::emitter::emit_script(&ast))
 }
 
+/// The staged scripts, and one line for each script that could not be ported (a mod's own copy, mostly): its record keeps the
+/// script name, which Fallout 4 ignores when the script is not there, so the rest of the conversion does not need it.
 pub(crate) fn stage_attack_scripts(
     names: &BTreeSet<String>,
     source_data_root: &Path,
     staging_root: &Path,
     imports: &[String],
     flags: Option<&str>,
-) -> Result<BTreeMap<String, SkyrimCreatureConvertedArtifact>, ConversionError> {
+    actor_value: ports::ActorValueLookup,
+) -> Result<(BTreeMap<String, SkyrimCreatureConvertedArtifact>, Vec<String>), ConversionError> {
     let mut artifacts = BTreeMap::new();
+    let mut failures = Vec::new();
     let mut receipts = Vec::new();
     std::fs::create_dir_all(staging_root).map_err(ConversionError::external)?;
     let mut names = names.clone();
@@ -290,26 +298,21 @@ pub(crate) fn stage_attack_scripts(
     {
         names.insert("mg01questscript".into());
     }
-    loop {
-        let dependencies = names
-            .iter()
-            .flat_map(|name| traps::dependencies(name))
-            .map(|name| name.to_string())
-            .collect::<Vec<_>>();
-        let previous_count = names.len();
-        names.extend(dependencies);
-        if names.len() == previous_count {
-            break;
-        }
-    }
     let mut sources = BTreeMap::new();
     for source_name in &names {
         let target_name = target_script_name(source_name)
             .ok_or_else(|| ConversionError::Unsupported(format!("unsupported Skyrim attack script {source_name}")))?;
         let source_path = source_data_root.join(format!("Scripts/{source_name}.pex"));
-        let source_bytes = source_vfs::read(&source_path)
-            .map_err(|error| ConversionError::context(format!("read {}: {error}", source_path.display()), error))?;
-        let source = port_source(source_name, &source_bytes)?;
+        let ported = source_vfs::read(&source_path)
+            .map_err(|error| ConversionError::context(format!("read {}: {error}", source_path.display()), error))
+            .and_then(|bytes| Ok((port_source(source_name, &bytes, actor_value)?, bytes)));
+        let (source, source_bytes) = match ported {
+            Ok(ported) => ported,
+            Err(error) => {
+                failures.push(format!("{source_name}: {error}"));
+                continue;
+            }
+        };
         let source_artifact = super::papyrus::SkyrimPscSourceArtifact {
             class_name: target_name.to_string(),
             source,
@@ -345,12 +348,10 @@ pub(crate) fn stage_attack_scripts(
                     .to_string_lossy(),
             ),
         );
-        let bytes = compiled.pex_bytes.filter(|_| compiled.ok).ok_or_else(|| {
-            ConversionError::InvalidData(format!(
-                "compile Skyrim attack script {source_name}: {:?}",
-                compiled.diagnostics
-            ))
-        })?;
+        let Some(bytes) = compiled.pex_bytes.filter(|_| compiled.ok) else {
+            failures.push(format!("{source_name}: compile: {:?}", compiled.diagnostics));
+            continue;
+        };
         let pex = papyrus_core::pex::parse_pex_bytes(&bytes)?;
         if pex.game_id != 2 || pex.objects.len() != 1 || pex.objects[0].name != *target_name {
             return Err(ConversionError::InvalidData(format!(
@@ -388,7 +389,7 @@ pub(crate) fn stage_attack_scripts(
         serde_json::to_vec_pretty(&receipts).map_err(ConversionError::external)?,
     )
     .map_err(|error| ConversionError::external(error))?;
-    Ok(artifacts)
+    Ok((artifacts, failures))
 }
 
 pub(crate) fn publish_attack_scripts(staging_root: &Path, mod_root: &Path) -> Result<(), ConversionError> {

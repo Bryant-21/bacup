@@ -21,6 +21,7 @@ Function Fragment_Stage_0055_Item_00()
 EndFunction
 
 Function Fragment_Stage_0100_Item_00()
+	B21:QuestObjects.Refresh(Self)
 	SetObjectiveDisplayed(5)
 	DefaultCollectableQuestScript tracker = (Self as Quest) as DefaultCollectableQuestScript
 	If tracker != None

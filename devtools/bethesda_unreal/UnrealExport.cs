@@ -111,7 +111,7 @@ internal static class UnrealExport
         textureStore = request.TextureStore;
         texturePayloads = !request.Metadata;
         storedTextures.Clear();
-        provider.ReadNaniteData = request.Operation is "nanite-mesh";
+        provider.ReadNaniteData = request is { Operation: "nanite-mesh" } or { Operation: "mesh", Metadata: false };
         provider.ReadShaderMaps = request.Operation is "material" or "landscape" or "landscape-catalog";
         object payload;
         var files = new Dictionary<string, byte[]>();
@@ -342,7 +342,8 @@ internal static class UnrealExport
             try
             {
                 VirtualTexture.ReadTopMip(texture, out var width, out var height, decode: false);
-                return new { status = "exported", source, width, height, mips = 1, format = "PF_B8G8R8A8", srgb = texture.SRGB, virtual_texture = true };
+                return new { status = "exported", source, width, height, mips = 1, format = "PF_B8G8R8A8", srgb = texture.SRGB, virtual_texture = true,
+                    udim_tiles = VirtualTexture.UdimTiles(texture) };
             }
             catch (NotSupportedException error) { return new { source, status = "unsupported", reason = error.Message }; }
         }
@@ -364,7 +365,8 @@ internal static class UnrealExport
                 var pixels = VirtualTexture.ReadTopMip(texture, out var width, out var height);
                 files.Add(file, pixels);
                 descriptor = new { status = "exported", source, width, height, mips = 1, format = "PF_B8G8R8A8",
-                    srgb = texture.SRGB, file, bytes = pixels.Length, sha256 = Convert.ToHexString(SHA256.HashData(pixels)), virtual_texture = true };
+                    srgb = texture.SRGB, file, bytes = pixels.Length, sha256 = Convert.ToHexString(SHA256.HashData(pixels)), virtual_texture = true,
+                    udim_tiles = VirtualTexture.UdimTiles(texture) };
             }
             catch (NotSupportedException error) { descriptor = new { source, status = "unsupported", reason = error.Message }; }
         }
@@ -397,6 +399,10 @@ internal static class UnrealExport
         if (metadata)
             return new { coordinate_space = "unreal-local", lod = 0, sections = lod.Sections,
                 materials = mesh.Materials.Select(m => m?.Load<UMaterialInterface>()?.GetPathName()) };
+        var area = Enumerable.Range(0, indices.Length / 3).Sum(i =>
+            UnrealNanite.TriangleArea(positions[indices[i * 3]], positions[indices[i * 3 + 1]], positions[indices[i * 3 + 2]]));
+        if (UnrealNanite.Replacement(mesh, area, lod.VertexBuffer.NumTexCoords, lod.ColorVertexBuffer?.Data.Length > 0, package) is { } detailed)
+            return detailed;
         return new {
             mesh = JToken.FromObject(mesh), coordinate_space = "unreal-local", lod = 0,
             positions = positions.Select(v => new[] { v.X, v.Y, v.Z }),

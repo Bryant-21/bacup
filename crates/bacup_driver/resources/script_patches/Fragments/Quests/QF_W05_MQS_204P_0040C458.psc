@@ -7,6 +7,7 @@ Function Fragment_Stage_0010_Item_00()
 EndFunction
 
 Function Fragment_Stage_0015_Item_00()
+    B21:QuestObjects.Refresh(Self)
     ObjectReference vaultMarker = Alias_EnableMarkerVault79.GetReference()
     If vaultMarker != None
         vaultMarker.EnableNoWait()
@@ -29,12 +30,23 @@ Function Fragment_Stage_0100_Item_00()
     If paigeRef != None
         paigeRef.EvaluatePackage()
     EndIf
+    Int tries = 0
+    While paigeRef != None && paigeRef.IsInScene() && tries < 40
+        Utility.Wait(0.5)
+        tries += 1
+    EndWhile
+    ; The broadcast script's own list stays empty in FO4, and its actor is never loaded: only the player's head makes the line last and be heard.
+    Topic pennysCall = Game.GetFormFromFile(0x0040E01F, "SeventySix.esm") as Topic
+    Actor broadcastVoice = Game.GetFormFromFile(0x00124547, "SeventySix.esm") as Actor
+    If pennysCall != None && broadcastVoice != None
+        Game.GetPlayer().Say(pennysCall, broadcastVoice, True)
+    EndIf
 EndFunction
 
 Function Fragment_Stage_0200_Item_00()
     SetObjectiveCompleted(15)
     SetObjectiveDisplayed(20)
-    ; The unheard broadcast ends at once, while Paige may still be in the scene that started it.
+    ; Paige may still be in the scene that started the broadcast.
     Actor paigeRef = Alias_Paige.GetActorReference()
     Int tries = 0
     While paigeRef != None && paigeRef.IsInScene() && tries < 40
@@ -66,6 +78,7 @@ Function Fragment_Stage_0275_Item_00()
 EndFunction
 
 Function Fragment_Stage_0300_Item_00()
+    B21:QuestObjects.Refresh(Self)
     SetObjectiveCompleted(20)
     SetObjectiveDisplayed(30)
     If W05_MQS_204P_HijackWelcomeScene != None
@@ -147,6 +160,7 @@ Function Fragment_Stage_0525_Item_00()
 EndFunction
 
 Function Fragment_Stage_0550_Item_00()
+    B21:QuestObjects.Refresh(Self)
     ObjectReference doorRef = Alias_MazeDoor01.GetReference()
     If doorRef != None
         doorRef.SetOpen(True)
@@ -312,6 +326,8 @@ Function Fragment_Stage_9000_Item_00()
     If W05_MQS_205P_QuestStartKeyword != None
         W05_MQS_205P_QuestStartKeyword.SendStoryEvent(None, playerRef, playerRef)
     EndIf
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction
 
 Function Fragment_Stage_10000_Item_00()

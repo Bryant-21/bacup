@@ -15,8 +15,35 @@ EndEvent
 Event Actor.OnPlayerLoadGame(Actor akSender)
     If akSender == Game.GetPlayer()
         EN_ArmEventTimer(True)
+        ; By name: with a namespaced script as a variable's type the game logged "bad type" here and crashed on a later load.
+        Quest oneOfUs = Game.GetFormFromFile(0x000293A3, "SeventySix.esm") as Quest
+        If oneOfUs != None
+            ScriptObject oneOfUsScript = oneOfUs.CastAs("EN02_MQ_QuestScript")
+            If oneOfUsScript != None
+                oneOfUsScript.CallFunction("EN02_RepairLoadedSave", new Var[0])
+            EndIf
+        EndIf
+        EN_ReviveBunkerMaster()
     EndIf
 EndEvent
+
+; Leaving the bunker used to end Bunker Buster at 900 together with this master, which holds the access pad's script and
+; objects Bunker Buster needs to start again.
+Function EN_ReviveBunkerMaster()
+    Quest bunker = Game.GetFormFromFile(0x000714FE, "SeventySix.esm") as Quest
+    Quest bunkerMaster = Game.GetFormFromFile(0x00071505, "SeventySix.esm") as Quest
+    If bunker == None || bunkerMaster == None || !bunker.IsStageDone(900) || bunker.IsRunning() || bunkerMaster.IsRunning()
+        Return
+    EndIf
+    ; The master's shutdown disabled its two light markers, and a disabled object cannot fill their aliases.
+    ObjectReference bunkerLights = Game.GetFormFromFile(0x001278A8, "SeventySix.esm") as ObjectReference
+    ObjectReference caveLights = Game.GetFormFromFile(0x00369A5B, "SeventySix.esm") as ObjectReference
+    If bunkerLights != None && caveLights != None
+        bunkerLights.Enable()
+        caveLights.Enable()
+        bunkerMaster.Start()
+    EndIf
+EndFunction
 
 Event OnQuestShutdown()
     CancelTimer(iEVTimerID)

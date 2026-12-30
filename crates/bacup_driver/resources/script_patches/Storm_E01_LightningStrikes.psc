@@ -70,6 +70,7 @@ Function StrikeSpawnMarkers()
     EndIf
     Int markerCount = SpawnStrikeMarkers.Length
     ; Storm_E01_ChargedStrikeChance capped FO76 spawns for performance; FO4 keeps at most one living charged enemy per marker.
+    RemoveOldestBodies()
     Int living = CountLivingChargedMobs()
     Int offset = Utility.RandomInt(0, markerCount - 1)
     Int index = 0
@@ -83,6 +84,20 @@ Function StrikeSpawnMarkers()
             EndIf
         EndIf
         index += 1
+    EndWhile
+EndFunction
+
+; The strikes never end while the player stays, so past twenty the oldest bodies go.
+Function RemoveOldestBodies()
+    Int index = 0
+    While index < ChargedMobs.GetCount() && ChargedMobs.GetCount() > 20
+        Actor charged = ChargedMobs.GetAt(index) as Actor
+        If charged != None && charged.IsDead()
+            ChargedMobs.RemoveRef(charged)
+            charged.Delete()
+        Else
+            index += 1
+        EndIf
     EndWhile
 EndFunction
 
@@ -131,7 +146,6 @@ Function KillChargedMobs()
             If !charged.IsDead()
                 charged.KillSilent()
             EndIf
-            charged.Delete()
         EndIf
         index -= 1
     EndWhile

@@ -234,7 +234,7 @@ pub fn run_rule_set_with(
         (conv_rules_fo76::quests::REPAIR_DANGLING_VMAD_REFS.name, &["VMAD", "SDSC"][..]),
         (conv_world::strip_refr_placed_child::FACTORY.name, &["XRMR", "XRFG", "XLYR", "XASP"][..]),
         (conv_world::teleport_doors::FACTORY.name, &["XTEL", "XASP", "XCZR", "XOWN"][..]),
-        (conv_world::linked_refs::FACTORY.name, &["XLKR", "XPLK", "XESP", "XAPR", "XLOC", "XNDP"][..]),
+        (conv_world::linked_refs::FACTORY.name, &["XLKR", "XPLK", "XESP", "XAPR", "XATR", "XLOC", "XNDP"][..]),
     ].into_iter().find_map(|(name, fields)| (factory.name == name).then_some(fields));
     // The late WRLD repair keeps its full snapshot for the following placed-reference rules.
     let projected_signatures: Option<&[&str]> = [

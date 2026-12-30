@@ -5,6 +5,7 @@ use conv_core::error::ConversionError;
 mod catalog;
 mod cobj_conditions;
 mod collectors;
+mod free_objects;
 mod omod_recipes;
 mod packins;
 mod plans;
@@ -17,7 +18,7 @@ use conv_core::plugin::{Plugin, Rec, Sig};
 use conv_core::world::{FormKey, World};
 
 pub const FACTORIES: &[RuleFactory] =
-    &[catalog::RULE, surfaces::RULE, resources::RULE, collectors::RULE, cobj_conditions::SWEEP, omod_recipes::RULE, plans::RULE, unteachable::RULE];
+    &[catalog::RULE, surfaces::RULE, resources::RULE, collectors::RULE, cobj_conditions::SWEEP, omod_recipes::RULE, plans::RULE, unteachable::RULE, free_objects::RULE];
 
 pub(crate) const FALLOUT4: &str = "Fallout4.esm";
 

@@ -20,9 +20,10 @@ pub fn announce_animated_model(_: &World, c: &mut Cand) -> Outcome {
         return Outcome::KEEP;
     };
     let component = subs[start + 1..].iter().take_while(|s| s.sig != *b"BFCE");
-    let (mut rig, mut animations) = (String::new(), String::new());
+    let (mut rig, mut animations, mut open_close) = (String::new(), String::new(), false);
     for sub in component {
         match &sub.sig {
+            b"ANAM" => open_close = zstring(&sub.data).to_ascii_lowercase().contains("openclose"),
             b"BNAM" => rig = zstring(&sub.data),
             b"CNAM" => animations = zstring(&sub.data),
             _ => {}
@@ -33,7 +34,7 @@ pub fn announce_animated_model(_: &World, c: &mut Cand) -> Outcome {
     if rig.is_empty() || animations.is_empty() || model.is_empty() {
         return Outcome::KEEP;
     }
-    let message = serde_json::json!({"model": model, "rig": rig, "animations": animations}).to_string();
+    let message = serde_json::json!({"model": model, "rig": rig, "animations": animations, "open_close": open_close}).to_string();
     c.decisions.push(Decision { kind: ANIMATED_MODEL, message });
     Outcome::KEEP
 }
@@ -66,6 +67,7 @@ mod tests {
         assert_eq!(message["model"], "Doors\\A\\A.nif");
         assert_eq!(message["rig"], "doors\\a\\characterassets\\skeleton.rig");
         assert_eq!(message["animations"], "doors\\a\\animations");
+        assert_eq!(message["open_close"], true);
 
         let fx = vec![sub(b"BFCB", ANIMATION_GRAPH), sub(b"BNAM", b"genericbehaviors\\characterassets\\skeleton.rig\0"), sub(b"BFCE", b""), sub(b"MODL", b"fx.nif\0")];
         let mut c = cand(b"MSTT", fx);

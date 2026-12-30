@@ -1,5 +1,7 @@
 //! The source game's BA2/BSA archives mounted at `source_extracted_dir` for the run (real files there still win).
 
+use std::io::Read as _;
+use std::path::Path;
 use std::sync::Arc;
 
 use bsarchive_native::source_vfs::ArchiveSource;
@@ -34,7 +36,48 @@ pub fn warn_if_extraction_stale(paths: &RegenPaths, source_game: &str, runner: &
     }
 }
 
-pub fn mount(paths: &RegenPaths, source_game: &str, runner: &Runner) -> Result<source_vfs::MountGuard, RegenError> {
+/// Regional releases of one game pack different files, so the log names the archives and plugins of this one.
+pub fn log_source_edition(paths: &RegenPaths, source_game: &str, plugins: &[&str], runner: &Runner) {
+    let format = mk_core::game_profiles::get_profile(source_game).map_or("ba2", |profile| profile.archive_format);
+    let described = |path: &Path| {
+        let size = std::fs::metadata(path).map_or(0, |meta| meta.len());
+        format!("{} {size}", path.file_name().unwrap_or_default().to_string_lossy())
+    };
+    let archives: Vec<String> = mk_index::extraction::find_archives(&paths.source_data_dir, format).iter().map(|path| described(path)).collect();
+    let plugins: Vec<String> = plugins
+        .iter()
+        .map(|name| paths.source_data_dir.join(name))
+        .filter(|path| path.is_file())
+        .map(|path| match header_version(&path) {
+            Some((version, records)) => format!("{} (version {version:.2}, {records} records)", described(&path)),
+            None => described(&path),
+        })
+        .collect();
+    runner.emit_log(LogLevel::Info, &format!("source archives, sizes in bytes: {}", archives.join(", ")));
+    runner.emit_log(LogLevel::Info, &format!("source plugins, sizes in bytes: {}", plugins.join(", ")));
+    if format == "bsa" {
+        let loose = ["textures", "meshes"].map(|folder| source_vfs::walk_files(paths.source_data_dir.join(folder)).len());
+        if loose != [0, 0] {
+            let [textures, meshes] = loose;
+            runner.emit_log(LogLevel::Info, &format!("source folder: {textures} loose texture file(s) and {meshes} loose mesh file(s) are not read, only the archives are"));
+        }
+    }
+}
+
+/// The plugin's own version number and record count from its TES4 header.
+fn header_version(plugin: &Path) -> Option<(f32, u32)> {
+    let mut head = [0u8; 42];
+    std::fs::File::open(plugin).ok()?.read_exact(&mut head).ok()?;
+    let at = [20, 24].into_iter().find(|&at| &head[at..at + 4] == b"HEDR")?;
+    let field = |from: usize| head[at + from..at + from + 4].try_into().ok();
+    Some((f32::from_le_bytes(field(6)?), u32::from_le_bytes(field(10)?)))
+}
+
+/// Mod managers put an archive of a few bytes beside the game's (`Fallout - Invalidation.bsa`); not being able to read that loses nothing.
+const EMPTY_ARCHIVE_BYTES: u64 = 4096;
+
+/// The mount and a warning per archive that could not be read.
+pub fn mount(paths: &RegenPaths, source_game: &str, runner: &Runner) -> Result<(source_vfs::MountGuard, Vec<String>), RegenError> {
     let format = mk_core::game_profiles::get_profile(source_game).map_or("ba2", |profile| profile.archive_format);
     let archives = mk_index::extraction::find_archives(&paths.source_data_dir, format);
     if archives.is_empty() {
@@ -63,8 +106,13 @@ pub fn mount(paths: &RegenPaths, source_game: &str, runner: &Runner) -> Result<s
         source_vfs::materialize(table, &paths.source_extracted_dir)
             .map_err(|e| RegenError::Native(format!("--source-archives: writing {}: {e}", table.display())))?;
     }
-    for (path, error) in &skipped {
-        runner.emit_log(LogLevel::Warn, &format!("source archives: skipped {}: {error}", path.display()));
+    let unread: Vec<String> = skipped
+        .iter()
+        .filter(|(path, _)| std::fs::metadata(path).is_ok_and(|meta| meta.len() > EMPTY_ARCHIVE_BYTES))
+        .map(|(path, error)| format!("source archives: skipped {}, so everything in it is missing from the conversion: {error}", path.display()))
+        .collect();
+    for warning in &unread {
+        runner.emit_log(LogLevel::Warn, warning);
     }
     runner.emit_log(
         LogLevel::Info,
@@ -74,7 +122,7 @@ pub fn mount(paths: &RegenPaths, source_game: &str, runner: &Runner) -> Result<s
             paths.source_extracted_dir.display()
         ),
     );
-    Ok(guard)
+    Ok((guard, unread))
 }
 
 /// Starfield's archives hold materials only as `materialsbeta.cdb` files (the base game's, then one per DLC/Creation).
@@ -109,4 +157,25 @@ fn mount_starfield_materials(
     );
     let overlay = source_vfs::Overlay(vec![archives, Arc::new(materials)]);
     Ok(source_vfs::mount(&paths.source_extracted_dir, Arc::new(overlay)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn plugin_header_gives_version_and_record_count_for_both_header_lengths() {
+        let dir = tempfile::tempdir().unwrap();
+        for header_len in [20usize, 24] {
+            let mut bytes = b"TES4".to_vec();
+            bytes.resize(header_len, 0);
+            bytes.extend_from_slice(b"HEDR\x0c\0");
+            bytes.extend_from_slice(&0.94f32.to_le_bytes());
+            bytes.extend_from_slice(&736_719u32.to_le_bytes());
+            bytes.extend_from_slice(&[0; 8]);
+            let plugin = dir.path().join("a.esm");
+            std::fs::write(&plugin, &bytes).unwrap();
+            assert_eq!(header_version(&plugin), Some((0.94, 736_719)), "{header_len}");
+        }
+    }
 }

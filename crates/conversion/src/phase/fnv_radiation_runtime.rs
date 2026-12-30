@@ -36,7 +36,7 @@ impl Phase for PrepareFnvRadiationRuntimePhase {
             Some(family) => {
                 let user_mod = ctx.run.config.user_mod;
                 let src = super::creature_worlds::source_world(ctx.run).map_err(|error| PhaseError::Internal(error.to_string()))?;
-                fnv_runtime_catalogs(ctx.run, &[*b"NPC_", *b"RACE", *b"LVLN", *b"AVIF", *b"WEAP", *b"FACT", *b"COBJ", *b"MISC", *b"FLST"], |out| {
+                fnv_runtime_catalogs(ctx.run, &[*b"NPC_", *b"RACE", *b"LVLN", *b"AVIF", *b"WEAP", *b"FACT", *b"COBJ", *b"MISC", *b"FLST", *b"GLOB", *b"QUST"], |out| {
                     let skills = weapon_skills::prepare(family, out);
                     let karma = karma_reputation::prepare(family, out);
                     let recipes = recipes::prepare(out);
@@ -69,8 +69,8 @@ impl Phase for PrepareFnvRadiationRuntimePhase {
             }
             match minigames {
                 Some(minigames) => {
-                    let mut roots = vec![ctx.source_extracted_dir.to_path_buf()];
-                    roots.extend(ctx.run.config.additional_source_asset_roots.iter().cloned());
+                    let config = &ctx.run.config;
+                    let roots: Vec<_> = config.source_extracted_dir.iter().chain(&config.additional_source_asset_roots).cloned().collect();
                     let missing = minigames.write(ctx.mod_path, &roots).map_err(|error| PhaseError::Internal(error.to_string()))?;
                     if let Some(first) = missing.first() {
                         let message = format!("minigames: {} card/table textures not in the source assets (first: {first})", missing.len());

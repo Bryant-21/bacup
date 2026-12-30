@@ -228,6 +228,10 @@
         "B21WavePoolKeywords"
       ],
       [
+        "Actor[]",
+        "B21WaveBodies"
+      ],
+      [
         "CustomEvent",
         "FirstSubwaveSpawned"
       ],
@@ -596,6 +600,12 @@
         "B21StartingOfficers"
       ]
     ],
+    "msilostartupquestscript": [
+      [
+        "Bool",
+        "B21SiloBusy"
+      ]
+    ],
     "en07_codehuntquestscript": [
       [
         "Form",
@@ -920,6 +930,16 @@
       [
         "Float",
         "B21ActiveTimeRemaining"
+      ],
+      [
+        "Actor[]",
+        "B21WaveBodies"
+      ]
+    ],
+    "defaultsimplerespawnscript": [
+      [
+        "ObjectReference[]",
+        "B21Bodies"
       ]
     ],
     "moon_ambush_questscript": [
@@ -1300,11 +1320,14 @@
       "B21:QuestRewards",
       "B21:CurrencyQuestRewards",
       "B21:ExpeditionMissionRewards",
+      "B21:ExpeditionTask",
       "B21:LocalEncounterMaterializer",
       "B21:EncounterWaveCatalog",
       "B21:QuestVariables",
+      "B21:QuestFragments",
       "B21:QuestTimer",
       "B21:QuestStartKeyword",
+      "B21:QuestObjects",
       "B21:ObjectiveTimers",
       "B21:EnclaveEventSupport",
       "B21:HolotapeStageOnPlay",
@@ -1318,6 +1341,7 @@
       "B21:RandomEncounterStartup",
       "B21_ActivateAliasWithRequiredItem",
       "B21_ShowMessageOnActivateAlias",
+      "B21_ShowMessageOnActivateRef_AV",
       "B21:KeypadNative",
       "B21_WaywardState",
       "B21_W05QuestDistanceCheckScript",

@@ -17,3 +17,14 @@ EndFunction
 Function ClientRequestEventState()
 	Self.RequestEventState(Game.GetPlayer())
 EndFunction
+
+; FO76 switched this object off on the player's own machine only. Off, it cannot fill its alias in The Elusive Crane, and that
+; quest never starts for a player who has come past The Wayward.
+Function ClientSetEventState(Bool eventCompleted)
+	While lock_WaywardState
+		Utility.Wait(0.1)
+	EndWhile
+	Var[] akArgs = new Var[1]
+	akArgs[0] = eventCompleted
+	Self.SendCustomEvent("SetWaywardState", akArgs)
+EndFunction

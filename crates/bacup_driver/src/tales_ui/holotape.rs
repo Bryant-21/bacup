@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use crate::tales_ui::Result;
@@ -26,8 +25,8 @@ pub fn copy_fo76_holotape_programs(source_root: &Path, output_data: &Path) -> Re
     let mut copied = Vec::with_capacity(relatives.len());
     for relative in relatives {
         let target = programs.join(&relative);
-        fs::create_dir_all(target.parent().unwrap_or(&programs))?;
-        fs::write(&target, source_vfs::read(source.join(&relative))?)?;
+        crate::util::named_fs::create_dir_all(target.parent().unwrap_or(&programs))?;
+        crate::util::named_fs::write(&target, crate::util::named_fs::source::read(source.join(&relative))?)?;
         let joined = relative.components().map(|part| part.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
         copied.push(format!("Programs/{joined}"));
     }
@@ -36,6 +35,8 @@ pub fn copy_fo76_holotape_programs(source_root: &Path, output_data: &Path) -> Re
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
 
     #[test]

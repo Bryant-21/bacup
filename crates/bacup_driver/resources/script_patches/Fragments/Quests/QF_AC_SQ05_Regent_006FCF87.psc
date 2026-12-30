@@ -148,8 +148,25 @@ Function PrepareConcerta()
 	EnableCollection(ConcertaSecurityDetail)
 EndFunction
 
+; Only the note that fills the alias reports being read.
+Function GivePianoNote()
+	Actor player = PlayerActor()
+	If player == None || PianoNoteAlias == None || PianoNoteAlias.GetReference() != None
+		Return
+	EndIf
+	ObjectReference note = player.PlaceAtMe(PianoNote, 1, True)
+	If note != None
+		PianoNoteAlias.ForceRefTo(note)
+		player.AddItem(note, 1, True)
+	EndIf
+EndFunction
+
 Function Fragment_Stage_0100_Item_00()
 	EnableAlias(Flyer)
+	; Only reading the flyer starts this quest, and that reading ends before the alias can hear it.
+	If !IsStageDone(110)
+		SetStage(110)
+	EndIf
 EndFunction
 
 Function Fragment_Stage_0105_Item_00()
@@ -225,16 +242,19 @@ Function Fragment_Stage_0141_Item_00()
 EndFunction
 
 Function Fragment_Stage_0145_Item_00()
+	B21:QuestObjects.Refresh(Self)
 	SetObjectiveCompleted(35)
 	SetObjectiveDisplayed(40)
 	SetObjectiveDisplayed(45)
 EndFunction
 
 Function Fragment_Stage_0152_Item_00()
-	SetObjectiveCompleted(45)
+	; The two goals are alternatives, so completing the key would also complete the door.
+	SetObjectiveDisplayed(45, False)
 EndFunction
 
 Function Fragment_Stage_0155_Item_00()
+	B21:QuestObjects.Refresh(Self)
 	SetObjectiveCompleted(40)
 	SetObjectiveCompleted(45)
 	SetObjectiveDisplayed(50)
@@ -252,12 +272,17 @@ EndFunction
 Function Fragment_Stage_0165_Item_00()
 	SetObjectiveCompleted(50)
 	SetObjectiveCompleted(52)
-	SetObjectiveDisplayed(55)
+	; The piano can be opened before the last clue is found.
+	If !IsStageDone(170)
+		SetObjectiveDisplayed(55)
+	EndIf
 EndFunction
 
 Function Fragment_Stage_0170_Item_00()
+	SetObjectiveCompleted(50)
+	SetObjectiveCompleted(52)
 	SetObjectiveCompleted(55)
-	GiveItemIfMissing(PianoNote)
+	GivePianoNote()
 	SetObjectiveDisplayed(57)
 EndFunction
 
@@ -270,6 +295,7 @@ Function Fragment_Stage_0172_Item_00()
 EndFunction
 
 Function Fragment_Stage_0175_Item_00()
+	B21:QuestObjects.Refresh(Self)
 	SetObjectiveCompleted(60)
 	SetObjectiveDisplayed(65)
 EndFunction

@@ -72,7 +72,7 @@ impl ImportClosure {
                 };
                 return Err(TalesUiError::NotFound(format!("{}: {shown}", rules.missing)));
             };
-            let data = source_vfs::read(path)?;
+            let data = crate::util::named_fs::source::read(path)?;
             pending.extend(imports(&data).map_err(swf_err)?);
             movies.insert(name, data);
         }
@@ -86,11 +86,11 @@ impl ImportClosure {
 
 pub fn write_text(path: &Path, text: &str, newline: Newline) -> Result<()> {
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
     match newline {
-        Newline::Lf => std::fs::write(path, text)?,
-        Newline::Crlf => std::fs::write(path, text.replace('\n', "\r\n"))?,
+        Newline::Lf => crate::util::named_fs::write(path, text)?,
+        Newline::Crlf => crate::util::named_fs::write(path, text.replace('\n', "\r\n"))?,
     }
     Ok(())
 }
@@ -141,7 +141,7 @@ pub fn split_lines(text: &str) -> Vec<String> {
 
 /// `interface/translate_en.txt` as lines; UTF-16 when it starts with a BOM, else UTF-8 (BOM stripped).
 pub fn read_translate_en(interface: &Path) -> Result<Vec<String>> {
-    let data = source_vfs::read(interface.join("translate_en.txt"))?;
+    let data = crate::util::named_fs::source::read(interface.join("translate_en.txt"))?;
     Ok(split_lines(&decode_translate(&data)?))
 }
 

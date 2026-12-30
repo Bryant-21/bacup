@@ -305,7 +305,9 @@ pub fn normalize(world: &World, c: &mut Cand) -> Outcome {
         let draws_nothing = addon && entries.iter().any(|e| e.is(b"MOD2") && text(e).is_some_and(|path| path.to_ascii_lowercase().ends_with("fxemptynode.nif")));
         entries.iter().position(|e| e.is(b"BO64")).map(|at| match integer(&entries[at], 8).map(|source| if draws_nothing { 0 } else { source }) {
             Some(source) => {
-                let (target, unsupported, approximated, priority) = if addon {
+                let (target, unsupported, approximated, priority) = if source != 0 && source & !MORPH_HAIR == 0 {
+                    (slots(&[30, 31]), 0, 0, None)
+                } else if addon {
                     project_addon_slots(source)
                 } else {
                     let (target, unsupported, approximated) = project_slots(source);
@@ -426,6 +428,10 @@ pub const SLOT_MAP: &[(&[u32], &[u32], bool)] = &[
     (&[42, 43, 44, 45, 46, 47], &[41], true), // SS Upper Body 1-3, SS Misc 1-3 → [A] Torso
     (&[1, 33, 27, 59], &[], true),      // (SS) Morph Hair/Beard: no FO4 slot
 ];
+
+/// The (SS) Morph Hair slots. A piece in nothing else is the hair or hat of a crowd person. Without a slot FO4 would take it for
+/// a body piece, and it would push the clothes off.
+const MORPH_HAIR: u64 = 1 << 1 | 1 << 33;
 
 /// Starfield `BO64` → FO4 `BOD2`, the bits with no FO4 slot, the approximated bits.
 pub fn project_slots(source: u64) -> (u32, u64, u64) {
@@ -634,6 +640,16 @@ mod tests {
         }
         let shown: FxHashSet<(usize, usize)> = slot.iter().flatten().map(|&(i, a, ..)| (i, a)).collect();
         worn.iter().enumerate().flat_map(|(i, w)| (0..w.addons.len()).map(move |a| (i, a))).filter(|k| !shown.contains(k)).collect()
+    }
+
+    #[test]
+    fn crowd_hair_goes_on_the_hair() {
+        let w = crate::translate::tests::world();
+        for (sig, bits, fo4) in [(b"ARMO", 1u64 << 1, slots(&[30, 31])), (b"ARMA", 1 << 33, slots(&[30, 31])), (b"ARMA", 1 << 4 | 1 << 1, slots(&[30]))] {
+            let mut c = cand(sig, vec![Entry::bytes(b"BO64", &bits.to_le_bytes())]);
+            normalize(&w, &mut c);
+            assert_eq!(c.rec.first(b"BOD2"), Some(fo4.to_le_bytes().as_slice()), "{bits:X}");
+        }
     }
 
     #[test]

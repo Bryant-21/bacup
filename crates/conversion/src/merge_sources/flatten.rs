@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, hash_map::Entry};
 
 use bytes::Bytes;
 use esp_authoring_core::plugin_runtime::{
@@ -139,6 +139,7 @@ pub(crate) fn flatten_lineage(
     let mut used_ids = HashSet::new();
     let mut identities: HashMap<(String, u32), u32> = HashMap::new();
     let mut override_winners = HashMap::new();
+    let mut override_sections = HashMap::new();
     let mut container_appends = HashMap::new();
     let mut pack_origins = HashMap::new();
     let mut raw_pack_records = 0;
@@ -207,6 +208,7 @@ pub(crate) fn flatten_lineage(
             &identities,
             &lineage_names,
             &mut override_winners,
+            &mut override_sections,
             &mut container_appends,
             &mut pack_origins,
             &mut raw_pack_records,
@@ -216,6 +218,8 @@ pub(crate) fn flatten_lineage(
         )?;
     }
     apply_container_appends(&mut tree, &mut container_appends, template.header_size);
+    keep_last_placement(&mut tree, &override_sections, &mut HashSet::new(), None);
+    join_split_groups(&mut tree);
     let mut variant_names = Vec::new();
     let starfield = is_starfield(&template);
     apply_override_winners(&mut tree, &override_winners, &swapped_ids, &mut variant_names, starfield);
@@ -390,6 +394,7 @@ fn merge_prepared_plugin(
     identities: &HashMap<(String, u32), u32>,
     lineage_names: &[String],
     override_winners: &mut HashMap<u32, Vec<ParsedRecord>>,
+    override_sections: &mut HashMap<u32, CellSection>,
     container_appends: &mut HashMap<u32, (i32, Vec<ParsedItem>)>,
     pack_origins: &mut HashMap<u32, FlattenedPackOrigin>,
     raw_pack_records: &mut u64,
@@ -441,9 +446,11 @@ fn merge_prepared_plugin(
         &raw_to_output,
         &overrides,
         override_winners,
+        override_sections,
         container_appends,
         used_ids,
         schema.as_deref(),
+        None,
     )?;
     for item in transformed {
         match item {
@@ -819,9 +826,11 @@ fn transform_plugin_items(
     raw_to_output: &HashMap<u32, u32>,
     overrides: &HashSet<u32>,
     override_winners: &mut HashMap<u32, Vec<ParsedRecord>>,
+    override_sections: &mut HashMap<u32, CellSection>,
     container_appends: &mut HashMap<u32, (i32, Vec<ParsedItem>)>,
     used_ids: &HashSet<u32>,
     schema: Option<&CompiledSchema>,
+    section: Option<CellSection>,
 ) -> Result<Vec<ParsedItem>, MergeError> {
     let mut transformed = Vec::new();
     let mut iter = items.into_iter().peekable();
@@ -848,6 +857,11 @@ fn transform_plugin_items(
                             winners.clear();
                         }
                         winners.push(record.clone());
+                        if let Some(section) = section {
+                            override_sections.insert(record.form_id, section);
+                            transformed.push(ParsedItem::Record(record));
+                            continue;
+                        }
                     }
                     if let Some(child_type) = container_group_type(&record)
                         && matches!(iter.peek(), Some(ParsedItem::Group(group)) if group.group_type == child_type)
@@ -865,9 +879,11 @@ fn transform_plugin_items(
                             raw_to_output,
                             overrides,
                             override_winners,
+                            override_sections,
                             container_appends,
                             used_ids,
                             schema,
+                            None,
                         )?;
                         container_appends
                             .entry(record.form_id)
@@ -889,6 +905,7 @@ fn transform_plugin_items(
                     lineage_names,
                     raw_to_output,
                 )?;
+                let here = cell_section(&group);
                 group.children = transform_plugin_items(
                     group.children,
                     plugin_name,
@@ -899,9 +916,11 @@ fn transform_plugin_items(
                     raw_to_output,
                     overrides,
                     override_winners,
+                    override_sections,
                     container_appends,
                     used_ids,
                     schema,
+                    here,
                 )?;
                 if !group.children.is_empty() {
                     transformed.push(ParsedItem::Group(group));
@@ -948,6 +967,80 @@ fn apply_container_appends(
         }
         index += 1;
     }
+}
+
+/// A cell's id and the type of its child group: 8 persistent, 9 temporary.
+type CellSection = (u32, i32);
+
+fn cell_section(group: &ParsedGroup) -> Option<CellSection> {
+    matches!(group.group_type, 8 | 9).then(|| (u32::from_le_bytes(group.label), group.group_type))
+}
+
+/// An add-on that makes a reference persistent also moves it to a persistent group. Left in the temporary one, it loses its
+/// parent cell when the cell unloads and the next save crashes.
+fn keep_last_placement(
+    items: &mut Vec<ParsedItem>,
+    override_sections: &HashMap<u32, CellSection>,
+    placed: &mut HashSet<u32>,
+    section: Option<CellSection>,
+) {
+    items.retain_mut(|item| match item {
+        ParsedItem::Record(record) => match (section, override_sections.get(&record.form_id)) {
+            (Some(here), Some(&last)) => here == last && placed.insert(record.form_id),
+            _ => true,
+        },
+        ParsedItem::Group(group) => {
+            let here = cell_section(group);
+            keep_last_placement(&mut group.children, override_sections, placed, here);
+            here.is_none() || !group.children.is_empty()
+        }
+    });
+}
+
+/// An add-on's records for a cell arrive in a second group of the same kind. Fallout 4 reads a cell's later groups only when
+/// the plugin's load slot equals the prefix its FormIDs have in the file, so the objects in them came and went with the load order.
+fn join_split_groups(items: &mut Vec<ParsedItem>) {
+    let mut first = HashMap::new();
+    let mut joined: Vec<ParsedItem> = Vec::with_capacity(items.len());
+    for item in items.drain(..) {
+        if let ParsedItem::Group(group) = item {
+            match first.entry((group.group_type, group.label)) {
+                Entry::Occupied(at) => {
+                    if let ParsedItem::Group(into) = &mut joined[*at.get()] {
+                        into.children.extend(group.children);
+                    }
+                }
+                Entry::Vacant(at) => {
+                    at.insert(joined.len());
+                    joined.push(ParsedItem::Group(group));
+                }
+            }
+        } else {
+            joined.push(item);
+        }
+    }
+    *items = joined;
+    for item in items {
+        if let ParsedItem::Group(group) = item {
+            join_split_groups(&mut group.children);
+            match group.group_type {
+                6 => group.children.sort_by_key(|item| matches!(item, ParsedItem::Group(section) if section.group_type == 9)),
+                9 => keep_last_ground(&mut group.children),
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Dawnguard gives two cells of Castle Volkihar a new LAND instead of overriding Skyrim's. A cell has one ground: the last.
+fn keep_last_ground(items: &mut Vec<ParsedItem>) {
+    let is_ground = |item: &ParsedItem| matches!(item, ParsedItem::Record(record) if record.signature.as_str() == "LAND");
+    let Some(last) = items.iter().rposition(is_ground) else { return };
+    let mut index = 0;
+    items.retain(|item| {
+        index += 1;
+        index > last || !is_ground(item)
+    });
 }
 
 fn apply_override_winners(
@@ -1340,7 +1433,7 @@ mod tests {
     };
 
     use super::*;
-    use crate::merge_sources::test_util::{formid_sub, rec, write_test_plugin_with_masters};
+    use crate::merge_sources::test_util::{formid_sub, rec, write_test_plugin_items, write_test_plugin_with_masters};
 
     fn find_record<'a>(items: &'a [ParsedItem], editor_id: &str) -> Option<&'a ParsedRecord> {
         for item in items {
@@ -1694,6 +1787,74 @@ mod tests {
         assert_eq!(cell.form_id, 0x1200);
         assert_eq!(subrecords(cell, "DATA"), [&[1u8, 0][..]]);
         assert!(find_record(&flattened.tree, "PartialCell").is_none());
+    }
+
+    #[test]
+    fn a_reference_moves_to_the_cell_group_of_its_last_override() {
+        let group = |label: u32, group_type, children| {
+            ParsedItem::Group(ParsedGroup { label: label.to_le_bytes(), group_type, tail: vec![0; 8].into(), children })
+        };
+        let refr = |id, flags| {
+            let mut record = rec("REFR", id, "");
+            record.flags = flags;
+            ParsedItem::Record(record)
+        };
+        let cell = |id, sections| [ParsedItem::Record(rec("CELL", id, "Cell")), group(id, 6, sections)];
+        let cells = |list: Vec<[ParsedItem; 2]>| {
+            let block = group(0, 2, vec![group(0, 3, list.into_iter().flatten().collect())]);
+            vec![group(u32::from_le_bytes(*b"CELL"), 0, vec![block])]
+        };
+        let tmp = tempfile::tempdir().unwrap();
+        let base = write_test_plugin_items(tmp.path(), "Base.esm", "fnv", Vec::new(), cells(vec![
+            cell(0x1200, vec![group(0x1200, 9, vec![refr(0x1301, 0), refr(0x1302, 0), refr(0x1303, 0)])]),
+            cell(0x1201, vec![group(0x1201, 8, vec![refr(0x1304, 0x400)])]),
+        ]));
+        let dlc = write_test_plugin_items(tmp.path(), "DLC.esm", "fnv", vec!["Base.esm".to_string()], cells(vec![
+            cell(0x1200, vec![group(0x1200, 8, vec![refr(0x1301, 0x400)]), group(0x1200, 9, vec![refr(0x1303, 0x20), refr(0x1304, 0)])]),
+        ]));
+        let handles = [base, dlc].map(|path| super::super::load_no_py(path.to_str().unwrap(), Some("fnv")).unwrap());
+        let flattened = flatten_lineage(&handles, &mut test_ids(&[]), &[]).unwrap();
+        handles.into_iter().for_each(|handle| {
+            plugin_handle_close_native(handle);
+        });
+
+        fn placed(items: &[ParsedItem], section: Option<CellSection>, out: &mut Vec<(u32, u32, CellSection)>) {
+            for item in items {
+                match item {
+                    ParsedItem::Record(record) => out.extend(section.map(|section| (record.form_id, record.flags, section))),
+                    ParsedItem::Group(group) => placed(&group.children, cell_section(group), out),
+                }
+            }
+        }
+        let mut found = Vec::new();
+        placed(&flattened.tree, None, &mut found);
+        found.sort_unstable();
+        assert_eq!(found, [
+            (0x1301, 0x400, (0x1200, 8)), (0x1302, 0, (0x1200, 9)), (0x1303, 0x20, (0x1200, 9)), (0x1304, 0, (0x1200, 9)),
+        ]);
+    }
+
+    #[test]
+    fn a_cell_has_one_group_of_each_kind_and_one_ground() {
+        let group = |group_type, children| {
+            ParsedItem::Group(ParsedGroup { label: 0x1200u32.to_le_bytes(), group_type, tail: vec![0; 8].into(), children })
+        };
+        let records = |list: &[(&str, u32)]| list.iter().map(|&(sig, id)| ParsedItem::Record(rec(sig, id, ""))).collect::<Vec<_>>();
+        let mut items = vec![group(6, vec![
+            group(9, records(&[("LAND", 1), ("REFR", 2)])),
+            group(8, records(&[("REFR", 3)])),
+            group(9, records(&[("LAND", 4), ("REFR", 5)])),
+        ])];
+        join_split_groups(&mut items);
+        let ParsedItem::Group(cell) = &items[0] else { panic!("the cell group is gone") };
+        let sections: Vec<_> = cell.children.iter().map(|item| match item {
+            ParsedItem::Group(section) => (section.group_type, section.children.iter().map(|item| match item {
+                ParsedItem::Record(record) => record.form_id,
+                ParsedItem::Group(_) => 0,
+            }).collect::<Vec<_>>()),
+            ParsedItem::Record(record) => (-1, vec![record.form_id]),
+        }).collect();
+        assert_eq!(sections, [(8, vec![3]), (9, vec![2, 4, 5])]);
     }
 
     #[test]

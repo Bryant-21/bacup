@@ -1,6 +1,7 @@
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use bsarchive_native::archive_api::ArchiveReader;
 use conversion_native::game::Game;
 use material_upgrade_native::options::UpgradeOptions;
 use serde::{Deserialize, Serialize};
@@ -13,6 +14,7 @@ use crate::unified::events::Runner;
 use crate::unified::post::table::PostEnv;
 
 const UPGRADE_MANIFEST: &str = "debug/fo4_material_upgrade.json";
+const UPGRADE_REPORT: &str = "materialupgrade/upgrade_report.json";
 const UPGRADE_ORIGINALS: &str = ".bacup/upgrade_originals";
 const UPGRADE_LABEL: &str = "Upgrade FO4 Materials";
 
@@ -125,14 +127,14 @@ fn manifest_from_upgrade_report(
     target_extracted_dir: Option<&Path>,
     target_data_dir: Option<&Path>,
 ) -> UnifiedResult<UpgradeManifest> {
-    let report_path = mod_root.join("data/materialupgrade/upgrade_report.json");
+    let report_path = mod_root.join("data").join(UPGRADE_REPORT);
     if !source_vfs::is_file(&report_path) {
         return Err(UnifiedError::Invalid(format!(
             "{} is missing; run a full regen with --upgrade-fo4-materials once",
             report_path.display()
         )));
     }
-    let report: Value = serde_json::from_str(&source_vfs::read_to_string(&report_path)?).map_err(native)?;
+    let report: Value = serde_json::from_str(&crate::util::named_fs::source::read_to_string(&report_path)?).map_err(native)?;
     let written: Vec<String> = report["result"]["written"]
         .as_array()
         .into_iter()
@@ -141,7 +143,7 @@ fn manifest_from_upgrade_report(
         .collect();
     let marker = mod_root.join("debug/fo4_overwrite_outputs.txt");
     let exclude_paths = if source_vfs::is_file(&marker) {
-        source_vfs::read_to_string(&marker)?.split_whitespace().map(str::to_owned).collect()
+        crate::util::named_fs::source::read_to_string(&marker)?.split_whitespace().map(str::to_owned).collect()
     } else {
         Vec::new()
     };
@@ -185,15 +187,15 @@ struct UpgradeRun<'a> {
 
 fn run_upgrade(run: &UpgradeRun) -> UnifiedResult<usize> {
     let mod_data = run.mod_root.join("data");
-    fs::create_dir_all(&mod_data)?;
+    crate::util::named_fs::create_dir_all(&mod_data)?;
     let leftovers = legacy_leftover_materials(run.source_data_dir, &mod_data);
     // Leftovers are upgraded in place; keep the converted originals so the upgrade can run again.
     for key in &leftovers {
         let original = run.mod_root.join(UPGRADE_ORIGINALS).join(key);
         if let Some(parent) = original.parent() {
-            fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
-        source_vfs::copy(mod_data.join(key), original)?;
+        crate::util::named_fs::source::copy(mod_data.join(key), original)?;
     }
     // The converted mod overlays FO4's data: its own materials win and are never upgraded,
     // whatever their version (pre-v22 FO76 conversions lost their real _r here).
@@ -240,9 +242,9 @@ fn run_upgrade(run: &UpgradeRun) -> UnifiedResult<usize> {
     let manifest = UpgradeManifest { written, leftovers, exclude_paths: run.exclude_paths.to_vec() };
     let manifest_path = run.mod_root.join(UPGRADE_MANIFEST);
     if let Some(parent) = manifest_path.parent() {
-        fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
-    fs::write(&manifest_path, manifest_text(&manifest))?;
+    crate::util::named_fs::write(&manifest_path, manifest_text(&manifest))?;
     let upgraded = report["summary"]["upgrade"].as_u64().unwrap_or(0) as usize;
     let skipped = report["summary"]["skipped"].as_u64().unwrap_or(0);
     let errors = report["result"]["errors"].as_array().map_or(0, Vec::len);
@@ -288,7 +290,7 @@ pub fn rerun_fo4_material_upgrade(
 ) -> UnifiedResult<()> {
     let manifest_path = mod_root.join(UPGRADE_MANIFEST);
     let manifest = if source_vfs::is_file(&manifest_path) {
-        serde_json::from_str(&source_vfs::read_to_string(&manifest_path)?).map_err(native)?
+        serde_json::from_str(&crate::util::named_fs::source::read_to_string(&manifest_path)?).map_err(native)?
     } else {
         manifest_from_upgrade_report(mod_root, source_data_dir, target_extracted_dir, Some(target_data_dir))?
     };
@@ -299,7 +301,7 @@ pub fn rerun_fo4_material_upgrade(
         }
     }
     for key in &manifest.leftovers {
-        source_vfs::copy(mod_root.join(UPGRADE_ORIGINALS).join(key), mod_data.join(key))?;
+        crate::util::named_fs::source::copy(mod_root.join(UPGRADE_ORIGINALS).join(key), mod_data.join(key))?;
     }
     run_upgrade(&UpgradeRun {
         mod_root,
@@ -310,6 +312,59 @@ pub fn rerun_fo4_material_upgrade(
         runner,
     })
     .map(drop)
+}
+
+/// Fallout 4 reads every material as version 2, whatever its header says. Without Fusion Shaders it crashes on a newer one.
+fn is_shader_material(head: &[u8]) -> bool {
+    matches!(head, [b'B', b'G', b'S' | b'E', b'M', version @ ..] if version.first_chunk().is_some_and(|v| u32::from_le_bytes(*v) > 2))
+}
+
+fn is_material(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    name.ends_with(".bgsm") || name.ends_with(".bgem")
+}
+
+fn loose_materials(mod_data: &Path) -> impl Iterator<Item = PathBuf> + use<> {
+    let files = WalkDir::new(mod_data.join("materials")).into_iter().filter_map(Result::ok).filter(|entry| entry.file_type().is_file());
+    files.filter(|entry| is_material(&entry.file_name().to_string_lossy())).map(walkdir::DirEntry::into_path)
+}
+
+/// Deletes what an earlier run wrote for Fusion Shaders and a run without it does not write over: the upgrade's copies of
+/// FO4's own files, and every material newer than version 2. Only for a run that converts the mod's materials again.
+pub fn remove_shader_materials(mod_root: &Path) -> UnifiedResult<usize> {
+    let mod_data = mod_root.join("data");
+    let manifest = mod_root.join(UPGRADE_MANIFEST);
+    let report = mod_data.join(UPGRADE_REPORT);
+    let written = if source_vfs::is_file(&manifest) {
+        serde_json::from_str::<UpgradeManifest>(&crate::util::named_fs::source::read_to_string(&manifest)?).map_err(native)?.written
+    } else if source_vfs::is_file(&report) {
+        manifest_from_upgrade_report(mod_root, None, None, None)?.written
+    } else {
+        Vec::new()
+    };
+    let mut removed = written.iter().filter(|key| fs::remove_file(mod_data.join(key)).is_ok()).count();
+    for path in loose_materials(&mod_data) {
+        if is_shader_material(&crate::util::named_fs::source::read(&path)?) {
+            crate::util::named_fs::remove_file(&path)?;
+            removed += 1;
+        }
+    }
+    for list in [manifest, report].into_iter().filter(|list| source_vfs::is_file(list)) {
+        crate::util::named_fs::remove_file(list)?;
+    }
+    Ok(removed)
+}
+
+/// Whether the converted mod holds materials only Fusion Shaders can read: in its loose files, or without any in the BA2s
+/// built from them. An upgrade also keeps the `installed` BA2s it does not rebuild.
+pub fn has_shader_materials(mod_root: &Path, built: &[PathBuf], installed: &[PathBuf]) -> bool {
+    let mut loose = loose_materials(&mod_root.join("data")).peekable();
+    let built = if loose.peek().is_none() { built } else { &[] };
+    loose.any(|path| source_vfs::read(path).is_ok_and(|bytes| is_shader_material(&bytes)))
+        || built.iter().chain(installed).filter_map(|path| ArchiveReader::open(path).ok()).any(|archive| {
+            let mut materials = archive.list_files().into_iter().filter(|name| is_material(name));
+            materials.any(|name| archive.read_head(&name, 8).is_ok_and(|head| is_shader_material(&head)))
+        })
 }
 
 /// Asset waves re-copy FO76's BC1 base heads and Customization/ head BGSMs, so repair them after every wave.
@@ -347,6 +402,40 @@ mod tests {
         };
         let expected = "{\n \"written\": [\n  \"a/\\u00e9.bgsm\"\n ],\n \"leftovers\": [],\n \"exclude_paths\": [\n  \"x\",\n  \"y\"\n ]\n}";
         assert_eq!(manifest_text(&manifest), expected.replace('\n', "\r\n"));
+    }
+
+    #[test]
+    fn a_run_without_fusion_shaders_removes_only_what_an_earlier_one_wrote_for_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let put = |key: &str, bytes: &[u8]| {
+            let path = root.join("data").join(key);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, bytes).unwrap();
+        };
+        let version = |magic: &str, version: u32| [magic.as_bytes(), &version.to_le_bytes(), b"rest"].concat();
+        let kept = ["materials/a.bgsm", "materials/a.bgem", "materials/text.bgsm", "meshes/mod.nif"];
+        put(kept[0], &version("BGSM", 2));
+        put(kept[1], &version("BGEM", 2));
+        put(kept[2], b"{ \"json\": 1 }");
+        put(kept[3], b"nif");
+        assert!(!has_shader_materials(root, &[], &[]));
+        assert_eq!(remove_shader_materials(root).unwrap(), 0);
+
+        // In a folder an assets-only run leaves alone, and under a name only a run for Fusion Shaders writes.
+        let gone = ["materials/lod/b.BGSM", "materials/fo76/template/c.bgem", "meshes/fo4.nif", "textures/fo4_r.dds"];
+        put(gone[0], &version("BGSM", 22));
+        put(gone[1], &version("BGEM", 22));
+        assert!(has_shader_materials(root, &[], &[]));
+        put(gone[2], b"nif");
+        put(gone[3], b"dds");
+        let manifest = UpgradeManifest { written: vec![gone[2].into(), gone[3].into()], ..UpgradeManifest::default() };
+        fs::create_dir_all(root.join("debug")).unwrap();
+        fs::write(root.join(UPGRADE_MANIFEST), manifest_text(&manifest)).unwrap();
+        assert_eq!(remove_shader_materials(root).unwrap(), 4);
+        assert!(gone.iter().all(|key| !root.join("data").join(key).exists()));
+        assert!(kept.iter().all(|key| root.join("data").join(key).exists()));
+        assert!(!root.join(UPGRADE_MANIFEST).exists() && !has_shader_materials(root, &[], &[]));
     }
 
     #[test]

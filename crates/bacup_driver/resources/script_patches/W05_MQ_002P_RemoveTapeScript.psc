@@ -21,6 +21,15 @@ Event OnPlayerLoadGame()
     ElseIf checkpoint && hunter.IsStageDone(150) && playerRef.GetValue(checkpoint) < 5.0
         playerRef.SetValue(checkpoint, 5.0)
     EndIf
+    ReferenceAlias signPlans = hunter.GetAlias(5) as ReferenceAlias
+    If signPlans && hunter.IsStageDone(110) && !hunter.IsStageDone(200)
+        ObjectReference plansRef = signPlans.GetReference()
+        If plansRef && plansRef.GetContainer() == playerRef
+            ; Only a plan that is handed over anew can be read in these saves.
+            plansRef.Drop(True)
+            playerRef.AddItem(plansRef, 1, True)
+        EndIf
+    EndIf
     If !hunter.IsStageDone(400) || hunter.IsStageDone(hunter.iFirstEncSpawnedStage) || hunter.IsStageDone(2000)
         Return
     EndIf

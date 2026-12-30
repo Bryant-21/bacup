@@ -12,6 +12,10 @@ pub struct CreatureNpcActorData {
     /// on the RACE. `None` where the source has no such flag (Oblivion): the RACE keeps its movement evidence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opens_doors: Option<bool>,
+    /// Lowest and highest level of an actor that levels with the player, whose `level` is a multiplier (1000 = the
+    /// player's level). `None` for a fixed level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player_level_range: Option<(u16, u16)>,
     pub disposition_base: i16,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub factions: Vec<CreatureNpcFaction>,

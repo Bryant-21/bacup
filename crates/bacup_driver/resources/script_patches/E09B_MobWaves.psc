@@ -40,9 +40,44 @@ Event Actor.OnDeath(Actor akSender, Actor akKiller)
 	EndIf
 	B21WaveActors.Remove(row)
 	B21WaveActorWaves.Remove(row)
-	; Delete waits for the cell to unload, so the corpse stays lootable.
-	akSender.Delete()
+	DeleteWaveActor(akSender)
 	EvaluateWaveEnd(waveIndex)
+EndEvent
+
+; Delete takes a body away at once, with everything on it, so a body stays until nobody can see it. Endless
+; waves in one place would pile up bodies, so past twenty the oldest goes.
+Function DeleteWaveActor(Actor akActor)
+	If !akActor.IsDead()
+		akActor.DisableNoWait()
+		akActor.Delete()
+	ElseIf akActor.Is3DLoaded()
+		RegisterForRemoteEvent(akActor, "OnUnload")
+		If B21WaveBodies == None
+			B21WaveBodies = New Actor[0]
+		EndIf
+		B21WaveBodies.Add(akActor)
+		If B21WaveBodies.Length > 20
+			Actor oldest = B21WaveBodies[0]
+			B21WaveBodies.Remove(0)
+			If oldest != None
+				UnregisterForRemoteEvent(oldest, "OnUnload")
+				oldest.Delete()
+			EndIf
+		EndIf
+	Else
+		akActor.Delete()
+	EndIf
+EndFunction
+
+Event ObjectReference.OnUnload(ObjectReference akSender)
+	UnregisterForRemoteEvent(akSender, "OnUnload")
+	If B21WaveBodies != None
+		Int body = B21WaveBodies.Find(akSender as Actor)
+		If body >= 0
+			B21WaveBodies.Remove(body)
+		EndIf
+	EndIf
+	akSender.Delete()
 EndEvent
 
 Bool Function IsValidWave(Int aiWaveIndex)
@@ -312,10 +347,7 @@ Function RemoveWaveActors()
 			If IsValidWave(waveIndex) && EncounterWaves[waveIndex].WaveRefCollection != None
 				EncounterWaves[waveIndex].WaveRefCollection.RemoveRef(waveActor)
 			EndIf
-			If !waveActor.IsDead()
-				waveActor.DisableNoWait()
-			EndIf
-			waveActor.Delete()
+			DeleteWaveActor(waveActor)
 		EndIf
 		index += 1
 	EndWhile

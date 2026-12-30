@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::fs::{self, OpenOptions};
+use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -76,7 +76,7 @@ pub struct LogFileInput<'a> {
 
 /// Appends a run block to `conversion_log.txt` (creates it when absent).
 pub fn write_log_file(input: &LogFileInput) -> std::io::Result<PathBuf> {
-    fs::create_dir_all(input.diagnostics_dir)?;
+    crate::util::named_fs::create_dir_all(input.diagnostics_dir)?;
     let path = input.diagnostics_dir.join("conversion_log.txt");
     let mut file = OpenOptions::new().create(true).append(true).open(&path)?;
     let s = input.summary;
@@ -178,9 +178,9 @@ pub fn write_conversion_report(input: &ConversionReportInput) -> std::io::Result
     lines.push(String::new());
     lines.extend(build_injection_notes_lines(input.lvli_entries));
 
-    fs::create_dir_all(input.diagnostics_dir)?;
+    crate::util::named_fs::create_dir_all(input.diagnostics_dir)?;
     let path = input.diagnostics_dir.join("conversion_report.txt");
-    fs::write(&path, lines.join("\n"))?;
+    crate::util::named_fs::write(&path, lines.join("\n"))?;
     Ok(path)
 }
 
@@ -189,8 +189,8 @@ pub fn write_asset_map(diagnostics_dir: &Path, asset_map: &Map<String, Value>) -
     if asset_map.is_empty() {
         return Ok(None);
     }
-    fs::create_dir_all(diagnostics_dir)?;
+    crate::util::named_fs::create_dir_all(diagnostics_dir)?;
     let path = diagnostics_dir.join("asset_map.json");
-    fs::write(&path, serde_json::to_string_pretty(asset_map).map_err(std::io::Error::other)?)?;
+    crate::util::named_fs::write(&path, serde_json::to_string_pretty(asset_map).map_err(std::io::Error::other)?)?;
     Ok(Some(path))
 }

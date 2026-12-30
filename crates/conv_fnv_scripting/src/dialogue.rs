@@ -409,6 +409,29 @@ fn lower_info_conditions(
     Ok(())
 }
 
+/// The two games never show a line's `{notes for the voice actor}`; FO4 would. Some notes close with `)` or twice.
+fn without_actor_notes(text: &str) -> String {
+    if !text.contains('{') {
+        return text.to_string();
+    }
+    let mut spoken = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some((before, note)) = rest.split_once('{') {
+        spoken.push_str(before);
+        let own = note.find('{').unwrap_or(note.len());
+        rest = match note[..own].find('}').or_else(|| note[..own].find(')')) {
+            Some(end) => note[end + 1..].trim_start_matches('}'),
+            None => note,
+        };
+        if spoken.is_empty() || spoken.ends_with(' ') {
+            rest = rest.trim_start_matches(' ');
+        }
+    }
+    spoken.push_str(rest);
+    // A line that is nothing but a note is still voiced, so it keeps a text.
+    if spoken.trim().is_empty() { " ".to_string() } else { spoken.trim_end().to_string() }
+}
+
 /// FNV/FO3 response rows are `TRDT NAM1 NAM2 NAM3 [SNAM] [LNAM]`; FO4 rows are
 /// `TRDA NAM1 NAM2 NAM3 NAM4 [SNAM] [LNAM]`. FO4 has no TRDT, so the source bytes must be re-laid out.
 fn lower_response_rows(payload: &mut Value, source_form_key: &str) -> Result<(), TranslateError> {
@@ -424,6 +447,10 @@ fn lower_response_rows(payload: &mut Value, source_form_key: &str) -> Result<(),
             lowered.push(serde_json::json!({ "TRDA": trda }));
         } else {
             let is_nam3 = field.get("NAM3").is_some();
+            let mut field = field;
+            if let Some(Value::String(text)) = field.get_mut("NAM1") {
+                *text = without_actor_notes(text);
+            }
             lowered.push(field);
             if is_nam3 {
                 lowered.push(serde_json::json!({ "NAM4": "" }));
@@ -974,6 +1001,20 @@ pub(crate) fn decode_script_source(value: &Value) -> Result<String, TranslateErr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notes_for_the_voice_actor_are_not_shown() {
+        for (line, spoken) in [
+            ("No notes (none).", "No notes (none)."),
+            ("{Small Fry}Hey, hey!{Friendly} Here, have one.", "Hey, hey! Here, have one."),
+            ("Hail {KAI-zar} Caesar.", "Hail Caesar."),
+            ("{Self Justification)It's cramped (a bit).", "It's cramped (a bit)."),
+            ("{thrilled}}It is?", "It is?"),
+            ("{beat}", " "),
+        ] {
+            assert_eq!(without_actor_notes(line), spoken);
+        }
+    }
 
     #[test]
     fn info_fragments_split_speaker_barter_and_gate_on_radio() {

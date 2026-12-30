@@ -39,7 +39,7 @@ use conv_codecs::{Codec, Game};
 use conv_core::converter_ids::ConverterKey;
 use conv_core::error::ConversionError;
 use conv_core::plugin::{Rec, Sub};
-use conv_rules_legacy::translate::packages::{GREET_FROM_LOCATION, GREET_IN_AREA};
+use conv_rules_legacy::translate::packages::{FO4_FORCE_GREET_FROM_SITTING_TEMPLATE_LOCAL, GREET_FROM_LOCATION, GREET_IN_AREA};
 use conv_translate::site::FormKey;
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -47,6 +47,7 @@ const GET_TALKED_TO_PC: u16 = 50;
 const GET_IN_FACTION: u16 = 71;
 const GET_IS_CURRENT_PACKAGE: u16 = 161;
 const GET_IS_VOICE_TYPE: u16 = 426;
+const IS_TALKING_ACTIVATOR_ACTOR: u16 = 370;
 const GET_STAGE: u16 = 58;
 const USE_GLOBAL: u8 = 0x04;
 const RESUME_SCRIPT: &str = "B21_LotW_TalkResumeInfo";
@@ -91,9 +92,12 @@ const RANDOM_GROUP: u16 = 0x22;
 const START_GAME_ENABLED: u8 = 0x01;
 
 struct Answer {
+    at: usize,
     local: u32,
     raw: u32,
     topic: u32,
+    /// Offered by a topic that is not the response's own ([`MenuSource::shared`]).
+    shared: bool,
     quest: u32,
     quest_priority: u8,
     conds: Vec<Condition>,
@@ -104,6 +108,8 @@ struct Answer {
     goodbye: bool,
     links: Vec<u32>,
     carried: Option<Carried>,
+    /// Said through a talking activator, so by the generic scene alone.
+    through_activator: bool,
 }
 
 /// A response written into its copy: FO4 keeps the INFOs of a quest that is not start-game enabled only while
@@ -164,6 +170,7 @@ struct Ctx<'s> {
     source: &'s MenuSource,
     answers: Vec<Answer>,
     by_local: FxHashMap<u32, usize>,
+    by_topic: FxHashMap<u32, Vec<usize>>,
     npcs: Vec<Npc>,
     npc_by_raw: FxHashMap<u32, usize>,
     npcs_by_package: FxHashMap<u32, Vec<usize>>,
@@ -276,6 +283,9 @@ impl Ctx<'_> {
     }
 
     fn speaks(&self, npc: Option<usize>, answer: &Answer) -> bool {
+        if answer.through_activator {
+            return npc.is_none();
+        }
         match npc {
             Some(npc) => !self.verdict(npc, answer).never,
             None => {
@@ -290,12 +300,19 @@ impl Ctx<'_> {
     }
 
     fn answers_of(&self, topic: u32) -> impl Iterator<Item = &Answer> {
-        self.source.infos_by_topic.get(&topic).into_iter().flatten().filter_map(|local| self.by_local.get(local)).map(|&i| &self.answers[i])
+        self.by_topic.get(&topic).into_iter().flatten().map(|&i| &self.answers[i])
+    }
+
+    /// Names a line that says `answer`: a list may offer one response under two topics.
+    fn line_id(&self, answer: &Answer) -> Result<String, ConversionError> {
+        let id = self.source.form(answer.local)?;
+        Ok(if answer.shared { format!("{id}@{}", self.source.form(answer.topic)?) } else { id })
     }
 }
 
 struct Plan {
     npc: Option<usize>,
+    shared: bool,
     nodes: Vec<Vec<u32>>,
     node_of: FxHashMap<Vec<u32>, usize>,
     rows: FxHashMap<u32, Vec<usize>>,
@@ -304,9 +321,9 @@ struct Plan {
 
 impl Plan {
     fn rows(&mut self, cx: &Ctx, topic: u32) -> &[usize] {
-        let npc = self.npc;
+        let (npc, shared) = (self.npc, self.shared);
         self.rows.entry(topic).or_insert_with(|| {
-            cx.answers_of(topic).filter(|a| a.prompt.is_some() && !cx.source.barks.contains(&a.local) && cx.speaks(npc, a)).map(|a| cx.by_local[&a.local]).collect()
+            cx.answers_of(topic).filter(|a| (shared || !a.shared) && a.prompt.is_some() && !cx.source.barks.contains(&a.local) && cx.speaks(npc, a)).map(|a| a.at).collect()
         })
     }
 
@@ -510,7 +527,7 @@ pub fn build(host: &mut impl MenuOutput, source: &MenuSource, names: &MenuNames,
 
     for (&package, topics) in &source.force_greet_topics {
         let Some(package) = host.target(package) else { continue };
-        let lines: Vec<usize> = topics.iter().flat_map(|topic| cx.answers_of(*topic)).filter(|a| !source.barks.contains(&a.local)).map(|a| cx.by_local[&a.local]).collect();
+        let lines: Vec<usize> = topics.iter().flat_map(|topic| cx.answers_of(*topic)).filter(|a| !source.barks.contains(&a.local)).map(|a| a.at).collect();
         if lines.iter().any(|&a| cx.opens_choices(&cx.answers[a])) {
             cx.own_lines.insert(package, lines);
         }
@@ -630,6 +647,13 @@ pub fn build(host: &mut impl MenuOutput, source: &MenuSource, names: &MenuNames,
 fn load<'s>(host: &impl MenuOutput, source: &'s MenuSource, keyword: u32, hold: u32) -> Ctx<'s> {
     let goodbyes: FxHashSet<u32> = source.goodbyes.iter().copied().collect();
     let mut answers = Vec::new();
+    let mut by_topic: FxHashMap<u32, Vec<usize>> = FxHashMap::default();
+    // GOODBYE (split per quest) is the scene's own Goodbye, never a choice; offering only it ends.
+    let choices = |local: u32, goodbye: bool, links: &[u32]| {
+        let kept: Vec<u32> = links.iter().copied().filter(|t| !goodbyes.contains(t)).collect();
+        let goodbye = goodbye || (!links.is_empty() && kept.is_empty() && !source.follow_ups.contains_key(&local));
+        (goodbye, if goodbye { Vec::new() } else { kept })
+    };
     let mut topic_priority = FxHashMap::default();
     let mut by_quest: FxHashMap<u32, (Vec<Condition>, bool, u8)> = FxHashMap::default();
     let mut topics: Vec<u32> = source.infos_by_topic.keys().copied().collect();
@@ -652,14 +676,22 @@ fn load<'s>(host: &impl MenuOutput, source: &'s MenuSource, keyword: u32, hold: 
             let flags = rec.first(b"ENAM").and_then(|d| d.get(..2)).map_or(0, |d| u16::from_le_bytes([d[0], d[1]]));
             let prompt = rec.first(b"RNAM").and_then(|d| host.text(d)).or_else(|| full.clone()).filter(|p| !p.trim().is_empty());
             let (goodbye, links) = source.links.get(&local).cloned().unwrap_or_default();
-            // GOODBYE (split per quest) is the scene's own Goodbye, never a choice; offering only it ends.
-            let kept: Vec<u32> = links.iter().copied().filter(|t| !goodbyes.contains(t)).collect();
-            let goodbye = goodbye || (!links.is_empty() && kept.is_empty() && !source.follow_ups.contains_key(&local));
+            let (goodbye, links) = choices(local, goodbye, &links);
             let carried = (!starts_with_game).then(|| Carried { voice: raw, subs: rec.subs.iter().filter(|s| s.sig == *b"VMAD" || RESPONSE_SUBS.contains(&&s.sig)).cloned().collect() });
-            answers.push(Answer { local, raw, topic, quest, quest_priority: *quest_priority, conds: conditions(&rec), quest_conds: quest_conds.clone(), flags, once: said_once(&rec), prompt, goodbye, links: if goodbye { Vec::new() } else { kept }, carried });
+            by_topic.entry(topic).or_default().push(answers.len());
+            answers.push(Answer { at: answers.len(), local, raw, topic, shared: false, quest, quest_priority: *quest_priority, conds: conditions(&rec), quest_conds: quest_conds.clone(), flags, once: said_once(&rec), prompt, goodbye, links, carried, through_activator: false });
         }
     }
-    let by_local = answers.iter().enumerate().map(|(i, a)| (a.local, i)).collect();
+    let by_local: FxHashMap<u32, usize> = answers.iter().map(|a| (a.local, a.at)).collect();
+    for shared in &source.shared {
+        let Some(own) = by_local.get(&shared.info).map(|&i| &answers[i]) else { continue };
+        let Some(dial) = host.target(shared.topic).and_then(|raw| host.read(raw)) else { continue };
+        let prompt = host.read(own.raw).and_then(|rec| host.text(rec.first(b"RNAM")?)).or_else(|| host.text(dial.first(b"FULL")?)).filter(|p| !p.trim().is_empty());
+        let (goodbye, links) = choices(own.local, shared.goodbye, &shared.links);
+        let listed = by_topic.entry(shared.topic).or_default();
+        listed.insert(shared.position.min(listed.len()), answers.len());
+        answers.push(Answer { at: answers.len(), topic: shared.topic, shared: true, prompt, goodbye, links, conds: own.conds.clone(), quest_conds: own.quest_conds.clone(), carried: own.carried.clone(), ..*own });
+    }
 
     let mut npcs = Vec::new();
     for &local in &source.npcs {
@@ -687,7 +719,7 @@ fn load<'s>(host: &impl MenuOutput, source: &'s MenuSource, keyword: u32, hold: 
             }
         }
         templated |= template.is_some();
-        let greets = |template: u32| template == FORCE_GREET_TEMPLATE || host.read(template).is_some_and(|t| t.first(b"EDID").and_then(|d| d.strip_suffix(b"\0")).is_some_and(|eid| [GREET_FROM_LOCATION, GREET_IN_AREA].iter().any(|own| eid == own.as_bytes())));
+        let greets = |template: u32| [FORCE_GREET_TEMPLATE, FO4_FORCE_GREET_FROM_SITTING_TEMPLATE_LOCAL].contains(&template) || host.read(template).is_some_and(|t| t.first(b"EDID").and_then(|d| d.strip_suffix(b"\0")).is_some_and(|eid| [GREET_FROM_LOCATION, GREET_IN_AREA].iter().any(|own| eid == own.as_bytes())));
         let force_greets = packages.iter().copied().filter(|&p| host.read(p).and_then(|pack| pack.first(b"PKCU").and_then(|d| u32_at(d, 4))).is_some_and(greets)).collect();
         // Without an EditorID, the source record's object id: `local` may be a converter id.
         let source_id = || source.form(local).ok().and_then(|form| form.rsplit(':').next().map(str::to_owned)).unwrap_or_default();
@@ -709,13 +741,44 @@ fn load<'s>(host: &impl MenuOutput, source: &'s MenuSource, keyword: u32, hold: 
             npcs_by_package.entry(p).or_default().push(i);
         }
     }
+    speak_answers_through_activators(host, source, &mut answers, &mut by_topic);
     let mut voice_lists = FxHashMap::default();
     for c in answers.iter().flat_map(|a| a.conds.iter().chain(&a.quest_conds)).filter(|c| c.function() == GET_IS_VOICE_TYPE) {
         if let Some(list) = host.read(c.param1()).map(|r| all_u32(&r, b"LNAM")).filter(|l| !l.is_empty()) {
             voice_lists.insert(c.param1(), list);
         }
     }
-    Ctx { source, answers, by_local, npcs, npc_by_raw, npcs_by_package, voice_lists, topic_priority, talkable: FxHashSet::default(), own_lines: FxHashMap::default(), keyword, hold }
+    Ctx { source, answers, by_local, by_topic, npcs, npc_by_raw, npcs_by_package, voice_lists, topic_priority, talkable: FxHashSet::default(), own_lines: FxHashMap::default(), keyword, hold }
+}
+
+/// An actor's greeting through a talking activator leads to answers that name the actor. The activator is their subject,
+/// so it gets copies that ask who it speaks for: Benny's four answers at the Tops' suite intercom start his ambush.
+fn speak_answers_through_activators(host: &impl MenuOutput, source: &MenuSource, answers: &mut Vec<Answer>, by_topic: &mut FxHashMap<u32, Vec<usize>>) {
+    let speaks_for = |a: &Answer| a.conds.iter().find(|c| c.function() == IS_TALKING_ACTIVATOR_ACTOR && c.run_on() == RUN_ON_SUBJECT && is_true(c)).map(Condition::param1);
+    let mut open: Vec<(usize, u32)> = source.blocking.iter().filter_map(|topic| by_topic.get(topic)).flatten().filter_map(|&a| Some((a, speaks_for(&answers[a])?))).collect();
+    let mut copied: FxHashSet<(u32, u32, u32)> = FxHashSet::default();
+    while let Some((from, reference)) = open.pop() {
+        let Some(actor) = host.read(reference).and_then(|placed| first_u32(&placed, b"NAME")) else { continue };
+        for topic in answers[from].links.clone() {
+            for a in by_topic.get(&topic).cloned().unwrap_or_default() {
+                let own = &answers[a];
+                let names_actor = |c: &Condition| c.function() == GET_IS_ID && c.param1() == actor && c.run_on() == RUN_ON_SUBJECT && is_true(c);
+                if own.through_activator || !own.conds.iter().any(names_actor) || !copied.insert((reference, topic, own.local)) {
+                    continue;
+                }
+                let mut conds = own.conds.clone();
+                for c in conds.iter_mut().filter(|c| names_actor(c)) {
+                    let d = &mut c.subs[0].data;
+                    d[8..10].copy_from_slice(&IS_TALKING_ACTIVATOR_ACTOR.to_le_bytes());
+                    d[12..16].copy_from_slice(&reference.to_le_bytes());
+                }
+                let copy = Answer { at: answers.len(), shared: true, through_activator: true, conds, quest_conds: own.quest_conds.clone(), prompt: own.prompt.clone(), links: own.links.clone(), carried: own.carried.clone(), ..*own };
+                by_topic.entry(topic).or_default().push(copy.at);
+                open.push((copy.at, reference));
+                answers.push(copy);
+            }
+        }
+    }
 }
 
 /// Greeting responses in the order the source game tries them: topic priority, then quest priority (FNV splits
@@ -724,7 +787,7 @@ fn load<'s>(host: &impl MenuOutput, source: &'s MenuSource, keyword: u32, hold: 
 fn greeting_order(cx: &Ctx) -> Vec<usize> {
     let mut out: Vec<(usize, usize)> = Vec::new();
     for (rank, topic) in cx.source.blocking.iter().enumerate() {
-        out.extend(cx.answers_of(*topic).map(|a| (rank, cx.by_local[&a.local])));
+        out.extend(cx.answers_of(*topic).map(|a| (rank, a.at)));
     }
     out.sort_by(|a, b| {
         let priority = |(_, i): &(usize, usize)| cx.topic_priority.get(&cx.answers[*i].topic).copied().unwrap_or(50.0);
@@ -734,11 +797,27 @@ fn greeting_order(cx: &Ctx) -> Vec<usize> {
     out.into_iter().map(|(_, i)| i).collect()
 }
 
-/// One speaker's scene and everything it says. `latch` is the talk quest's raw FormID (`None`: generic); `gates`
-/// the script-opened conversations' globals by topic EditorID.
-#[allow(clippy::too_many_arguments)]
-fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<usize>, quest: FormKey, edid: &str, greetings: &[usize], latch: Option<u32>, gates: &FxHashMap<String, u32>) -> Result<(), ConversionError> {
-    let mut plan = Plan { npc, nodes: vec![Vec::new()], node_of: FxHashMap::default(), rows: FxHashMap::default(), follow_ups: Vec::new() };
+/// What one speaker says and where each line leads.
+struct Talk {
+    plan: Plan,
+    force_greets: Vec<u32>,
+    greeting_next: Vec<(usize, Next)>,
+    own_next: Vec<(u32, usize, Next)>,
+    conversation_next: Vec<(usize, Next, u32)>,
+    answer_next: FxHashMap<usize, Next>,
+    goodbye_answers: Vec<usize>,
+}
+
+impl Talk {
+    fn said(&self) -> impl Iterator<Item = usize> {
+        let rows = self.plan.nodes.iter().flatten().flat_map(|t| self.plan.rows[t].iter().copied());
+        self.greeting_next.iter().map(|&(g, _)| g).chain(rows).chain(self.plan.follow_ups.iter().flatten().copied()).chain(self.goodbye_answers.iter().copied()).chain(self.own_next.iter().map(|&(_, a, _)| a)).chain(self.conversation_next.iter().map(|&(a, ..)| a))
+    }
+}
+
+/// `shared`: with the answers topics share ([`MenuSource::shared`]).
+fn planned(cx: &Ctx, npc: Option<usize>, greetings: &[usize], gates: &FxHashMap<String, u32>, shared: bool) -> Talk {
+    let mut plan = Plan { npc, shared, nodes: vec![Vec::new()], node_of: FxHashMap::default(), rows: FxHashMap::default(), follow_ups: Vec::new() };
     // TOP is node 0 even when empty: a greeting without choices and every finished answer return to it.
     let mut top = Vec::new();
     for &topic in &cx.source.top_level {
@@ -755,7 +834,7 @@ fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<
         (Next::End, _) => Next::Plain,
         (next, _) => next,
     };
-    let greeting_next: Vec<(usize, Next)> = greetings.iter().map(|&g| (g, greet(&mut plan, g))).collect();
+    let greeting_next: Vec<(usize, Next)> = greetings.iter().filter(|&&g| shared || !cx.answers[g].shared).map(|&g| (g, greet(&mut plan, g))).collect();
     let mut force_greets = npc.map(|n| cx.npcs[n].force_greets.clone()).unwrap_or_default();
     force_greets.sort_unstable();
     force_greets.dedup();
@@ -768,7 +847,7 @@ fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<
     let mut conversation_next: Vec<(usize, Next, u32)> = Vec::new();
     for (name, topics) in npc.and_then(|n| cx.source.script_conversations.get(&cx.npcs[n].local)).into_iter().flatten() {
         let Some(&gate) = gates.get(name) else { continue };
-        for a in topics.iter().flat_map(|&topic| cx.answers_of(topic)).filter(|a| cx.speaks(npc, a)).map(|a| cx.by_local[&a.local]) {
+        for a in topics.iter().flat_map(|&topic| cx.answers_of(topic)).filter(|a| cx.speaks(npc, a)).map(|a| a.at) {
             conversation_next.push((a, greet(&mut plan, a), gate));
         }
     }
@@ -787,20 +866,30 @@ fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<
             answer_next.insert(a, next);
         }
     }
+    let goodbye_answers: Vec<usize> =
+        cx.source.goodbyes.iter().flat_map(|t| cx.answers_of(*t)).filter(|a| cx.speaks(npc, a) && !cx.source.barks.contains(&a.local)).map(|a| a.at).collect();
+    Talk { plan, force_greets, greeting_next, own_next, conversation_next, answer_next, goodbye_answers }
+}
+
+/// One speaker's scene and everything it says. `latch` is the talk quest's raw FormID (`None`: generic); `gates`
+/// the script-opened conversations' globals by topic EditorID.
+#[allow(clippy::too_many_arguments)]
+fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<usize>, quest: FormKey, edid: &str, greetings: &[usize], latch: Option<u32>, gates: &FxHashMap<String, u32>) -> Result<(), ConversionError> {
+    let talk = planned(cx, npc, greetings, gates, true);
+    let Talk { plan, force_greets, greeting_next, own_next, conversation_next, answer_next, goodbye_answers } = &talk;
     if npc.is_none() && greeting_next.is_empty() && plan.nodes[0].is_empty() {
         return Ok(());
     }
-    let goodbye_answers: Vec<usize> =
-        cx.source.goodbyes.iter().flat_map(|t| cx.answers_of(*t)).filter(|a| cx.speaks(npc, a) && !cx.source.barks.contains(&a.local)).map(|a| cx.by_local[&a.local]).collect();
-    let mut said: FxHashMap<usize, u16> = FxHashMap::default();
-    let rows = plan.nodes.iter().flatten().flat_map(|t| plan.rows[t].iter().copied());
-    for a in greeting_next.iter().map(|&(g, _)| g).chain(rows).chain(plan.follow_ups.iter().flatten().copied()).chain(goodbye_answers.iter().copied()).chain(own_next.iter().map(|&(_, a, _)| a)).chain(conversation_next.iter().map(|&(a, ..)| a)) {
-        if cx.answers[a].once && !said.contains_key(&a) {
-            said.insert(a, FIRST_SAID_STAGE + said.len() as u16);
+    // Saves hold these stages by number, so the lines a scene had before topics shared answers are counted first.
+    let mut said: FxHashMap<u32, u16> = FxHashMap::default();
+    for a in planned(cx, npc, greetings, gates, false).said().chain(talk.said()) {
+        let answer = &cx.answers[a];
+        if answer.once && !said.contains_key(&answer.local) {
+            said.insert(answer.local, FIRST_SAID_STAGE + said.len() as u16);
         }
     }
     let quest_raw = host.raw(quest);
-    let gate = |a: usize| said.get(&a).map(|&stage| (quest_raw, stage));
+    let gate = |a: usize| said.get(&cx.answers[a].local).map(|&stage| (quest_raw, stage));
     let resumable: Vec<(usize, u32)> = match npc {
         Some(_) => (1..plan.nodes.len())
             .filter_map(|i| {
@@ -814,13 +903,18 @@ fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<
     counts.resumable_lists += resumable.len();
     let mut said_by: FxHashMap<usize, u16> = FxHashMap::default();
     let mut said_later: FxHashSet<usize> = FxHashSet::default();
-    for &(g, next) in &greeting_next {
-        let (Next::Node(node), Some(&stage)) = (next, said.get(&g)) else { continue };
+    for &(g, next) in greeting_next {
+        let (Next::Node(node), Some(&stage)) = (next, said.get(&cx.answers[g].local)) else { continue };
         if !resumable.iter().any(|&(i, _)| i == node) {
             continue;
         }
-        let setters = chain_setters(cx, &plan, &answer_next, node);
-        if !setters.is_empty() {
+        let setters = chain_setters(cx, plan, answer_next, node);
+        // Heard after another greeting, an answer both lead to says nothing about this one: marking it then would lose
+        // this greeting for good, so it is said by itself.
+        let another_leads_there = greeting_next.iter().any(|&(other, next)| {
+            cx.answers[other].local != cx.answers[g].local && matches!(next, Next::Node(node) if chain_setters(cx, plan, answer_next, node).iter().any(|a| setters.contains(a)))
+        });
+        if !setters.is_empty() && !another_leads_there {
             said_later.insert(g);
             for a in setters {
                 said_by.entry(a).or_insert(stage);
@@ -865,13 +959,13 @@ fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<
         };
         let mut clauses = line_clauses(answer, latch, gate(a));
         clauses.extend(quest_clauses(answer, latch));
-        let id = cx.source.form(answer.local)?;
-        let (stage, end_stage) = (said.get(&a).copied(), said_by.get(&a).copied());
+        let id = cx.line_id(answer)?;
+        let (stage, end_stage) = (said.get(&answer.local).copied(), said_by.get(&a).copied());
         Ok(Line { id, flags, shared: answer.carried.is_none().then_some(answer.raw), carried: answer.carried.clone(), clauses, jump, stage, end_stage, ..Line::default() })
     };
     let resume = match resumable.is_empty() {
         true => None,
-        false => Some((global(host, &format!("{speaker}|resume"), &format!("{edid}_Resume"))?, global(host, &format!("{speaker}|resume_stage"), &format!("{edid}_ResumeStage"))?)),
+        false => Some((global(host, &format!("{speaker}|resume_list"), &format!("{edid}_Resume"))?, global(host, &format!("{speaker}|resume_stage"), &format!("{edid}_ResumeStage"))?)),
     };
     let pad = topic(host, quest, &format!("{speaker}|pad"), None, SCENE_TOPIC, 50.0, Vec::new())?;
     // One "Goodbye." row over every closing line: XDI gives a slot's last player line the NPC lines
@@ -917,7 +1011,7 @@ fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<
                     own_goodbyes.push(exclusive.clone());
                 }
                 let script = resumes.map(|(_, (at, _))| resume_script(at, 0, None));
-                list_player.push(Line { id: cx.source.form(cx.answers[a].local)?, text: prompt.clone(), prompt, clauses: exclusive, script, ..Line::default() });
+                list_player.push(Line { id: cx.line_id(&cx.answers[a])?, text: prompt.clone(), prompt, clauses: exclusive, script, ..Line::default() });
                 // A listed answer is the one line under its row, and XDI never says a Random line that no Random End
                 // or plain line follows under the same row.
                 // shortcut: a Random group of answers says its first passing one; put the group under one row, as Goodbye's, for variety.
@@ -966,7 +1060,7 @@ fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<
     // the speaker (a generic one its voice or faction passes) would start this scene for anyone it passes for.
     let named = |raw: u32, conds: &[Condition]| clauses(conds).iter().any(|clause| matches!(clause.as_slice(), [c] if c.function() == GET_IS_ID && c.param1() == raw && is_true(c) && c.run_on() == RUN_ON_SUBJECT));
     let own_id = |answer: &Answer| npc.map(|n| cx.npcs[n].raw).filter(|&raw| !named(raw, &answer.conds) && !named(raw, &answer.quest_conds)).map(|raw| vec![cond(GET_IS_ID, raw, 0, 0, 1.0)]);
-    for &(a, next, gate) in &conversation_next {
+    for &(a, next, gate) in conversation_next {
         let mut line = copy(a, next, 0)?;
         line.id = format!("conversation|{}", line.id);
         line.clauses.extend(own_id(&cx.answers[a]));
@@ -977,7 +1071,7 @@ fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<
         lines.push(line);
         counts.conversation_greetings += 1;
     }
-    for &(package, a, next) in &own_next {
+    for &(package, a, next) in own_next {
         let mut line = copy(a, next, 0)?;
         line.id = format!("package|{}|{}", cx.source.form(package & 0x00FF_FFFF)?, line.id);
         line.clauses.extend(own_id(&cx.answers[a]));
@@ -1004,7 +1098,7 @@ fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<
             });
         }
     }
-    for &(g, next) in &greeting_next {
+    for &(g, next) in greeting_next {
         let answer = &cx.answers[g];
         if let Some(n) = npc {
             let rest: Vec<&Condition> = answer.conds.iter().chain(&answer.quest_conds).filter(|c| !(c.function() == GET_IS_ID && c.param1() == cx.npcs[n].raw && is_true(c))).collect();
@@ -1058,7 +1152,7 @@ fn scene(host: &mut impl MenuOutput, cx: &Ctx, counts: &mut Counts, npc: Option<
                     clauses.extend(quest_clauses(&cx.answers[a], None));
                     clauses.extend(known_clause(cx, 0, topic_id));
                     lines.push(Line {
-                        id: format!("opener|{}", cx.source.form(cx.answers[a].local)?),
+                        id: format!("opener|{}", cx.line_id(&cx.answers[a])?),
                         flags: u16::from(START_SCENE_ON_END | REQUIRES_PLAYER_ACTIVATION),
                         text: Some(" ".into()),
                         clauses,
@@ -1200,7 +1294,7 @@ fn hold_package(key: FormKey, editor_id: &str) -> B {
 
 #[cfg(test)]
 mod tests {
-    use super::super::dialogue_menu::SAY_ONCE;
+    use super::super::dialogue_menu::{SharedAnswer, SAY_ONCE};
     use super::*;
     use conv_core::plugin::{Sig, Sub};
 
@@ -1521,6 +1615,47 @@ mod tests {
         }
     }
 
+    /// The King takes "Sure." and "I'm listening." with the answer that "What do I have to do?" (his first talk) holds.
+    #[test]
+    fn a_topic_offers_the_answer_another_topic_holds() {
+        let (king, greeting) = (0x10C762, 0x51DDE0);
+        let scene = |shared: bool| {
+            let mut host = Host::default();
+            host.npc(king, "VFSTheKing", &[]);
+            host.dial(greeting, MS11, "GREETING");
+            host.info(0x10EA75, 0, &[is_id(king)]);
+            let mut source = MenuSource { blocking: vec![greeting], npcs: vec![king], plugin: "T.esm".into(), ..MenuSource::default() };
+            source.infos_by_topic.insert(greeting, vec![0x10EA75]);
+            source.links.insert(0x10EA75, (false, vec![0x11A285, 0x11A286, 0x11A284]));
+            host.dial(0x113612, MS11, "What do I have to do?");
+            host.dial(0x11A285, MS11, "Sure.");
+            host.dial(0x11A286, MS11, "I'm listening.");
+            host.dial(0x11A284, MS11, "I'm a little busy right now.");
+            host.info(0x113624, u16::from(SAY_ONCE), &[is_id(king)]);
+            host.info(0x11A28E, u16::from(SAY_ONCE), &[is_id(king)]);
+            source.infos_by_topic.extend([(0x113612, vec![0x113624]), (0x11A284, vec![0x11A28E])]);
+            source.links.extend([(0x113624, (false, vec![])), (0x11A28E, (true, vec![]))]);
+            if shared {
+                source.shared = [0x11A285, 0x11A286].map(|topic| SharedAnswer { topic, position: 0, info: 0x113624, goodbye: false, links: vec![] }).into();
+            }
+            build(&mut host, &source, &NAMES, OWNER).unwrap();
+            host
+        };
+        let rows = |host: &Host| {
+            let actions = layout(host.scenes()[0]).1;
+            let list = slots_at(&actions, 2);
+            let (questions, answers) = (host.children(list[0]), host.children(list[4]));
+            questions.iter().zip(answers).map(|(q, a)| {
+                let stage = a.iter().find(|s| s.sig == *b"TIQS").map(|s| u16::from_le_bytes([s.data[0], s.data[1]]));
+                (text(q, b"RNAM").unwrap(), get(a, b"DNAM").unwrap(), stage)
+            }).collect::<Vec<_>>()
+        };
+        let busy = ("I'm a little busy right now.".to_string(), raw(0x11A28E), Some(FIRST_SAID_STAGE));
+        assert_eq!(rows(&scene(false)), [busy.clone()]);
+        let said = Some(FIRST_SAID_STAGE + 1);
+        assert_eq!(rows(&scene(true)), [("Sure.".into(), raw(0x113624), said), ("I'm listening.".into(), raw(0x113624), said), busy], "one said stage for the answer, and the old line keeps its own");
+    }
+
     /// Doc Mitchell's farewell greeting goes on (`TCFU`) through the Pip-Boy line and a line chosen by the player's sex
     /// to a choice whose answer is Goodbye.
     #[test]
@@ -1731,6 +1866,35 @@ mod tests {
         assert_eq!(resume_of(host.children(list[1])[0]).and_then(|(_, _, stage)| stage).map(|(_, quest)| quest), Some(raw(quest)), "and its Goodbye resumes it");
     }
 
+    /// Red (`025251`): the greeting of her rescue and the one back in Big Town offer the same lists. An answer in her cell
+    /// spent the second one, and Big Trouble in Big Town never reached stage 50.
+    #[test]
+    fn an_answer_two_greetings_lead_to_marks_neither_of_them_said() {
+        let (red, quest, greeting) = (0x025251, 0x014E94, 0x0000C8);
+        let (rescue, home) = (0x02AB70, 0x02AB6F);
+        let mut host = Host::default();
+        host.npc(red, "Red", &[]);
+        host.dial(greeting, quest, "GREETING");
+        let mut source = MenuSource { blocking: vec![greeting], npcs: vec![red], plugin: "T.esm".into(), ..MenuSource::default() };
+        source.infos_by_topic.insert(greeting, vec![rescue, home]);
+        for (line, stage) in [(rescue, 5.0), (home, 80.0)] {
+            host.info(line, u16::from(SAY_ONCE), &[cond(GET_STAGE, raw(quest), 0, 0, stage), is_id(red)]);
+            source.links.insert(line, (false, vec![0x0292CF]));
+        }
+        host.dial(0x0292CF, quest, "Is there anyone else?");
+        host.info(0x02AB78, 0, &[is_id(red)]);
+        source.infos_by_topic.insert(0x0292CF, vec![0x02AB78]);
+        source.stage_setters.insert(0x02AB78);
+        build(&mut host, &source, &NAMES, OWNER).unwrap();
+        for line in greeting_lines(&host, "T_Talk_Red_Greeting").into_iter().filter(|line| get(line, b"DNAM").is_some()) {
+            let said = if get(line, b"DNAM") == Some(raw(rescue)) { 100 } else { 101 };
+            assert_eq!(tiqs_of(line), Some(tiqs(Some(TALKED_STAGE), Some(said))), "each marks itself");
+        }
+        let (phases, actions) = layout(host.scenes()[0]);
+        let list = slots_at(&actions, phases.iter().position(|p| p == "N1_0292CF").unwrap() as u32);
+        assert_eq!(host.children(list[4]).iter().map(|answer| tiqs_of(answer)).collect::<Vec<_>>(), [None]);
+    }
+
     /// `StartConversation player <topic>` (VLegateScript: `VHDLegateCongratulatesYou`): the talk opens on the topic's
     /// lines, first among the greetings and only while FusionPapyrus holds its gate global at 1.
     #[test]
@@ -1938,6 +2102,39 @@ mod tests {
         assert_eq!(text(&host.by_edid("T_Dlg_NVDLC01ElijahTalkingActivator").3, b"ALID").as_deref(), Some("Speaker"));
         let line = greeting_lines(&host, "T_Talk_NVDLC01ElijahTalkingActivator_Greeting")[0];
         assert_eq!((get(line, b"DNAM"), get(line, b"ALFA"), text(line, b"NAM0").as_deref()), (Some(raw(0x013A3B)), Some(0), Some("N1_013A17")), "the activator is forced into the Speaker alias");
+    }
+
+    /// Benny at the suite intercom: "Chalk me up as a no-show", then "You're a dead man." starts the ambush.
+    #[test]
+    fn a_greeting_through_an_intercom_offers_the_actors_answers_there() {
+        let mut host = Host::default();
+        let (benny, benny_ref, quest, greeting) = (0x101C9B, 0x101CA0, 0x1194B8, 0x0000C8);
+        host.records.insert(raw(benny), rec(b"NPC_", benny, vec![(b"EDID", z("Benny"))]));
+        host.records.insert(raw(benny_ref), rec(b"ACHR", benny_ref, vec![(b"NAME", raw(benny).to_le_bytes().to_vec())]));
+        host.dial(greeting, quest, "GREETING");
+        host.info(0x147865, 0, &[cond(IS_TALKING_ACTIVATOR_ACTOR, raw(benny_ref), 0, 0, 1.0)]);
+        let mut source = MenuSource { blocking: vec![greeting], npcs: vec![benny], plugin: "T.esm".into(), ..MenuSource::default() };
+        host.info(0x1194C3, 0, &[is_id(benny)]);
+        source.infos_by_topic.insert(greeting, vec![0x147865, 0x1194C3]);
+        source.links.insert(0x147865, (false, vec![0x147807, 0x147805]));
+        source.links.insert(0x1194C3, (false, vec![0x147807]));
+        for (topic, answer, links) in [(0x147807, 0x14785B, vec![0x147803]), (0x147803, 0x147817, vec![]), (0x147805, 0x147808, vec![])] {
+            host.dial(topic, quest, "choice");
+            host.info(answer, 0, &[is_id(benny)]);
+            source.infos_by_topic.insert(topic, vec![answer]);
+            source.links.insert(answer, (answer == 0x147808, links));
+        }
+        build(&mut host, &source, &NAMES, OWNER).unwrap();
+        let line = greeting_lines(&host, "T_TalkGeneric_Greeting")[0];
+        assert_eq!((get(line, b"DNAM"), text(line, b"NAM0").as_deref()), (Some(raw(0x147865)), Some("N1_147807")));
+        let (phases, actions) = layout(host.scenes().last().unwrap());
+        assert_eq!(phases.iter().filter(|p| !p.ends_with("_none")).collect::<Vec<_>>(), ["TOP", "N1_147807", "N2_147803", "END"]);
+        let said = host.children(slots_at(&actions, 2)[4]);
+        assert_eq!(said.iter().map(|line| get(line, b"DNAM")).collect::<Vec<_>>(), [Some(raw(0x14785B)), Some(raw(0x147808))]);
+        for line in said {
+            let tests: Vec<(u16, u32)> = line.iter().filter(|s| s.sig == *b"CTDA").map(|s| (u16::from_le_bytes([s.data[8], s.data[9]]), u32_at(&s.data, 12).unwrap())).collect();
+            assert!(tests.contains(&(IS_TALKING_ACTIVATOR_ACTOR, raw(benny_ref))) && !tests.iter().any(|t| t.0 == GET_IS_ID), "{tests:?}");
+        }
     }
 
     /// `10A1E4` is listed at `TOP` and in the greeting's list, so it has two copies: FO4 marks only the one said.

@@ -571,9 +571,15 @@ fn run_convert_nifs(
         });
     }
 
-    let ssf = if ctx.run.config.nifs_only { SsfMirrorSummary::default() } else {
-        mirror_all_source_ssf_files(relocation_source_dir, &data_root, sink)
+    let ssf_roots: Vec<&Path> = match (ctx.run.config.nifs_only, ctx.run.config.user_mod) {
+        (true, _) => Vec::new(),
+        (false, true) => ctx.run.config.user_mod_asset_roots.iter().map(PathBuf::as_path).collect(),
+        (false, false) => vec![relocation_source_dir],
     };
+    let mut ssf = SsfMirrorSummary::default();
+    for root in ssf_roots {
+        ssf.add(mirror_all_source_ssf_files(root, &data_root, sink));
+    }
     if ssf.files_found > 0 || ssf.failures > 0 {
         let _ = ctx.run.event_tx.try_send(PhaseEvent::Log {
             phase: phase_name,
@@ -2833,7 +2839,8 @@ fn parse_nif_entries(p: &JsonValue) -> Result<Vec<NifEntry>, PhaseError> {
             )?;
             let starfield_animation = entry.get("starfield_animation").and_then(|graph| {
                 let path = |key: &str| graph.get(key).and_then(JsonValue::as_str).filter(|s| !s.is_empty()).map(str::to_string);
-                Some(SfAnimationSource { rig: path("rig")?, animations: path("animations")? })
+                let open_close = graph.get("open_close").and_then(JsonValue::as_bool) == Some(true);
+                Some(SfAnimationSource { rig: path("rig")?, animations: path("animations")?, open_close })
             });
             Ok(NifEntry {
                 source_path,
@@ -3058,6 +3065,17 @@ struct SsfMirrorSummary {
     failures: u32,
     sink_failures: u32,
     warning_messages: Vec<String>,
+}
+
+impl SsfMirrorSummary {
+    fn add(&mut self, other: Self) {
+        self.files_found += other.files_found;
+        self.files_copied += other.files_copied;
+        self.files_reused += other.files_reused;
+        self.failures += other.failures;
+        self.sink_failures += other.sink_failures;
+        self.warning_messages.extend(other.warning_messages);
+    }
 }
 
 fn mirror_all_source_ssf_files(

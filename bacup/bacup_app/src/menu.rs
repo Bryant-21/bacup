@@ -16,7 +16,7 @@ thread_local! {
 const TOOLS: [(&str, Tool); 3] =
     [("Tales Catalogs...", Tool::TalesCatalogs), ("Texture Upgrader...", Tool::TextureUpgrader), ("Load Order LOD...", Tool::LoadOrderLod)];
 
-const DEVELOPER_OPTIONS: &str = "bacup_show_developer_options";
+pub(crate) const DEVELOPER_OPTIONS: &str = "bacup_show_developer_options";
 
 /// Work-in-progress options (Native PBR Materials, Baking) stay hidden unless this is on.
 pub fn developer_options(settings: &ToolkitSettings) -> bool {

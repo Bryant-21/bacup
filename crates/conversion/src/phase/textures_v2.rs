@@ -8,6 +8,8 @@ use std::time::Instant;
 
 use materials_native::texture_convert::TextureConversionParamsPayload;
 
+use crate::phase::gamebryo_nifs::{SourceTextures, normalize_texture_slot};
+use crate::phase::missing_textures::{MissingTextures, REPORT_FILE, flat_color, flat_texture};
 use crate::phase::nif_texture_discovery::discover_nif_texture_dependencies_with_progress;
 use crate::phase::progress::ProgressReporter;
 use crate::phase::textures::{extract_f32, parse_conversion_workers, parse_texture_entries};
@@ -71,6 +73,107 @@ fn root_texture_entries(textures: &mut [TextureEntryIn], source_extracted: &std:
     }
 }
 
+/// FNV/FO3: the textures of the run its game files lack, by who names them.
+struct Lacking {
+    root: &'static str,
+    source: SourceTextures,
+    by_records: MissingTextures,
+    by_models: MissingTextures,
+}
+
+impl Lacking {
+    fn find(ctx: &PhaseCtx<'_>, root: &'static str, discovered: &[(String, String)]) -> Self {
+        let paths = |key: &str, field: Option<&str>| -> Vec<String> {
+            let entries = ctx.params.get(key).and_then(|value| value.as_array()).into_iter().flatten();
+            entries.filter_map(|entry| field.map_or(entry, |field| &entry[field]).as_str().map(str::to_owned)).collect()
+        };
+        let models = paths("nif_paths", Some("resolved_path"));
+        let source = SourceTextures::of_run(ctx, models.iter().map(String::as_str));
+        let by_records = MissingTextures::sort(paths("missing", None).iter().map(|path| normalize_texture_slot(path)), &source);
+        let by_models = MissingTextures::sort(discovered.iter().map(|(path, _)| normalize_texture_slot(path)), &source);
+        Self { root, source, by_records, by_models }
+    }
+
+    /// Records keep the path they name, so a file found elsewhere is converted to that path. The models already name the file they got.
+    fn relocated_entries(&self) -> impl Iterator<Item = TextureEntryIn> + '_ {
+        self.by_records.elsewhere.iter().filter_map(|(named, found)| {
+            Some(TextureEntryIn {
+                source_path: self.source.file(found)?.to_string_lossy().into_owned(),
+                output_subpath: Some(format!("textures/{named}")),
+            })
+        })
+    }
+
+    fn output_path(&self, path: &str) -> String {
+        conv_core::legacy_assets::rooted_relative_path(&format!("textures/{path}"), "textures", self.root).into_owned()
+    }
+
+    /// Fills every path a record names that nothing was converted to, and every color texture that failed to convert.
+    fn write_stand_ins(&mut self, sink: &regen_core::Sink, converted: &[TextureEntryIn], failed: bool) -> Vec<String> {
+        let mut errors = Vec::new();
+        let mut put = |output: &str, bytes: Result<Vec<u8>, String>| {
+            let by = regen_core::JobRef {
+                kind: regen_core::JobKind::TextureGroup,
+                key: regen_core::JobKey::new(regen_core::JobKind::TextureGroup, format!("stand-in {output}").as_bytes(), &[]),
+            };
+            let written = bytes.and_then(|bytes| {
+                let at = regen_core::DataPath::new(output).map_err(|error| error.to_string())?;
+                if sink.is_claimed(&at) {
+                    return Ok(());
+                }
+                sink.put(&at, &bytes, by).map(|_| ()).map_err(|error| error.to_string())
+            });
+            if let Err(error) = written {
+                errors.push(format!("texture stand-in failed {output}: {error}"));
+            }
+        };
+        for path in &self.by_records.new_vegas {
+            let file = self.source.new_vegas_file(path).unwrap_or_default();
+            put(&self.output_path(path), std::fs::read(file).map_err(|error| error.to_string()));
+        }
+        // Also a file found elsewhere under another name or that did not convert: its path is still unclaimed.
+        for path in self.by_records.nowhere.iter().chain(self.by_records.elsewhere.keys()) {
+            if let Some(color) = flat_color(path) {
+                put(&self.output_path(path), flat_texture(color));
+            }
+        }
+        if failed {
+            let readable = converted.iter().filter(|entry| source_vfs::is_file(&entry.source_path));
+            for output in readable.filter_map(|entry| entry.output_subpath.as_deref()) {
+                let written = regen_core::DataPath::new(output).is_ok_and(|at| sink.is_claimed(&at)) || sink.data_root().join(output).is_file();
+                if !written && let Some(color) = flat_color(&normalize_texture_slot(output)) {
+                    put(output, flat_texture(color));
+                    self.by_records.unreadable.insert(normalize_texture_slot(output).to_ascii_lowercase());
+                }
+            }
+        }
+        errors
+    }
+
+    /// Writes the full list beside the run's other reports and returns the line for the log.
+    fn report(mut self, mod_path: &std::path::Path) -> Result<Option<String>, std::io::Error> {
+        self.by_records.extend(self.by_models);
+        let missing = self.by_records;
+        let file = mod_path.join(REPORT_FILE);
+        std::fs::create_dir_all(file.parent().unwrap_or(mod_path))?;
+        std::fs::write(&file, serde_json::to_vec_pretty(&missing)?)?;
+        if missing.is_empty() {
+            return Ok(None);
+        }
+        const NAMED: usize = 20;
+        let names: Vec<&str> = missing.nowhere.iter().chain(&missing.unreadable).chain(missing.elsewhere.keys()).chain(&missing.new_vegas).take(NAMED).map(String::as_str).collect();
+        Ok(Some(format!(
+            "textures the source game does not have where they are named: {} ({} found in another folder, {} taken from the New Vegas conversion, {} found nowhere, {} unreadable); all are listed in conversion_report.md, first: {}",
+            missing.len(),
+            missing.elsewhere.len(),
+            missing.new_vegas.len(),
+            missing.nowhere.len(),
+            missing.unreadable.len(),
+            names.join(", ")
+        )))
+    }
+}
+
 pub(crate) fn parse_terrain_jobs(params: &serde_json::Value) -> Result<Vec<TerrainTextureJob>, PhaseError> {
     let Some(value) = params.get("terrain_jobs") else {
         return Ok(Vec::new());
@@ -86,8 +189,12 @@ impl Phase for ConvertTexturesV2Phase {
 
     fn run(&self, ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseError> {
         ctx.check_cancel()?;
+        let rebaked = super::starfield_mod_textures::rebake(ctx)?;
         if crate::native_starfield::active(ctx.run) {
-            return crate::native_starfield::copy_textures(ctx);
+            let mut report = crate::native_starfield::copy_textures(ctx)?;
+            report.assets_written += rebaked.written;
+            report.items_failed += rebaked.failed;
+            return Ok(report);
         }
         let p = ctx.params;
         let source_extracted: PathBuf = p
@@ -141,10 +248,16 @@ impl Phase for ConvertTexturesV2Phase {
             ),
         });
         let discovery_failures = discovery.failures;
+        let legacy_root = conv_core::legacy_assets::legacy_asset_root(ctx.run.source.as_str());
+        let mut lacking = legacy_root.map(|root| Lacking::find(ctx, root, &discovery.textures));
         extend_with_nif_dependencies(&mut textures, discovery.textures);
-        if let Some(root) = conv_core::legacy_assets::legacy_asset_root(ctx.run.source.as_str()) {
+        if let (Some(root), Some(lacking)) = (legacy_root, &lacking) {
+            // After the deduplication by source file: this is a second copy of a file another entry may convert to its own path.
+            textures.extend(lacking.relocated_entries());
             root_texture_entries(&mut textures, &source_extracted, root);
         }
+        // Nothing names a converted copy of a texture that reaches Fallout 4 baked into its materials.
+        textures.retain(|entry| !rebaked.sampled.contains(std::path::Path::new(&entry.source_path)));
         for warning in &discovery.warnings {
             let _ = ctx.run.event_tx.try_send(PhaseEvent::Log {
                 phase: "convert_textures_v2",
@@ -264,6 +377,20 @@ impl Phase for ConvertTexturesV2Phase {
         crate::native_overwrites::finish_phase(ctx, "convert_textures_v2", &overwrites, &jobs_core.sink);
         let report = report.map_err(|error| PhaseError::Internal(error.to_string()))?;
 
+        if let Some(mut lacking) = lacking.take() {
+            let mut log = |level, message| {
+                let _ = ctx.run.event_tx.try_send(PhaseEvent::Log { phase: "convert_textures_v2", level, message });
+            };
+            for error in lacking.write_stand_ins(&jobs_core.sink, &engine_params.textures, report.failed > 0) {
+                log(LogLevel::Error, error);
+            }
+            match lacking.report(ctx.mod_path) {
+                Ok(Some(message)) => log(LogLevel::Warn, message),
+                Ok(None) => {}
+                Err(error) => log(LogLevel::Error, format!("{REPORT_FILE}: {error}")),
+            }
+        }
+
         if let Err(error) = regen_core::sink::store_receipts(ctx.mod_path, &jobs_core.sink.receipts()) {
             let _ = ctx.run.event_tx.try_send(PhaseEvent::Log {
                 phase: "convert_textures_v2",
@@ -342,9 +469,9 @@ impl Phase for ConvertTexturesV2Phase {
             ),
         });
 
-        let failed = report.failed.min(u64::from(u32::MAX)) as u32 + discovery_failures;
+        let failed = report.failed.min(u64::from(u32::MAX)) as u32 + discovery_failures + rebaked.failed;
         Ok(PhaseReport {
-            assets_written: report.outputs_written.min(u64::from(u32::MAX)) as u32,
+            assets_written: report.outputs_written.min(u64::from(u32::MAX)) as u32 + rebaked.written,
             records_dropped: report.skipped_base_owned_outputs.min(u64::from(u32::MAX)) as u32,
             warnings: failed,
             items_failed: failed,

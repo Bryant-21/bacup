@@ -65,6 +65,10 @@ pub fn run_scripts_only(
         return Err(RegenError::Invalid("--scripts-only supports only fo76:fo4, starfield:fo4 or fo4:starfield".into()));
     }
 
+    let _source_mount = options
+        .source_archives
+        .then(|| crate::regen::source_archives::mount(paths, pair.source_install_game, runner))
+        .transpose()?;
     let source_root = paths.source_extracted_dir.clone();
     if !source_vfs::is_dir(&source_root) {
         return Err(RegenError::NotFound(format!("source extracted directory not found: {}", source_root.display())));
@@ -75,8 +79,8 @@ pub fn run_scripts_only(
 
     let output_root = paths.output_root.clone();
     let diagnostics_root = paths.diagnostics_root.clone().unwrap_or_else(|| output_root.clone());
-    std::fs::create_dir_all(&output_root)?;
-    std::fs::create_dir_all(&diagnostics_root)?;
+    crate::util::named_fs::create_dir_all(&output_root)?;
+    crate::util::named_fs::create_dir_all(&diagnostics_root)?;
     let resolved_workers = options.workers.unwrap_or_else(auto_conversion_worker_count);
 
     let conversion = ConversionContext {

@@ -16,6 +16,11 @@ Event OnQuestInit()
     EndIf
 
     Actor thief = alias_Thief.GetActorReference()
+    ; The alias creates the item disabled on the ground beside the thief.
+    If stolenItem != None && thief != None
+        stolenItem.Enable()
+        thief.AddItem(stolenItem, 1, True)
+    EndIf
     ObjectReference player = alias_Player.GetReference()
     If thief != None && player != None
         RegisterForDistanceLessThanEvent(player, thief, MaxDistance as Float)

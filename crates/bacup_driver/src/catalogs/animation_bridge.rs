@@ -49,6 +49,8 @@ pub struct Creature {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ground_race: Option<String>,
     pub clips: Vec<Clip>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rests: Vec<Rest>,
     /// FNV/FO3 `talking.kf` under `clip_root`: the mouth's closed→open pose, scrubbed by the voice's lip-open amount.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub talk: String,
@@ -82,6 +84,14 @@ pub struct Clip {
     /// With an empty `file`: the runtime's synthetic hold-pose clip (keeps the pose, fires once).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hold_pose: bool,
+}
+
+/// The pose an actor linked to this furniture keeps until it wakes. Not clip rows: an older framework would play them as fidgets.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Rest {
+    pub furniture: String,
+    pub idle: String,
+    pub exit: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -122,9 +132,9 @@ pub fn write_catalog(output_mod: &Path, catalog: &Catalog) -> Result<Option<Path
         return Ok(None);
     }
     let target = catalog_path(output_mod, &catalog.plugin);
-    std::fs::create_dir_all(target.parent().unwrap())?;
+    crate::util::named_fs::create_dir_all(target.parent().unwrap())?;
     let value = serde_json::to_value(catalog).map_err(|error| CatalogError::Invalid(error.to_string()))?;
-    std::fs::write(&target, dumps_indent1(&value) + "\n")?;
+    crate::util::named_fs::write(&target, dumps_indent1(&value) + "\n")?;
     Ok(Some(target))
 }
 
@@ -273,13 +283,13 @@ fn stage_kf_clips(folder: &Path, output_mod: &Path, clip_root: &str, game: &str)
 }
 
 fn stage_kf(path: &Path, destination: &Path, game: &str) -> Result<()> {
-    std::fs::create_dir_all(destination.parent().unwrap())?;
+    crate::util::named_fs::create_dir_all(destination.parent().unwrap())?;
     if game == "oblivion" {
-        let bytes = conversion_native::phase::animations::bridge_kf::convert(&source_vfs::read(path)?, &path.to_string_lossy())
+        let bytes = conversion_native::phase::animations::bridge_kf::convert(&crate::util::named_fs::source::read(path)?, &path.to_string_lossy())
             .map_err(|error| CatalogError::Invalid(format!("{}: {error}", path.display())))?;
-        std::fs::write(destination, bytes)?;
+        crate::util::named_fs::write(destination, bytes)?;
     } else {
-        source_vfs::copy(path, destination)?;
+        crate::util::named_fs::source::copy(path, destination)?;
     }
     Ok(())
 }

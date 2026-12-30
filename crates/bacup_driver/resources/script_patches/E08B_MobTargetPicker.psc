@@ -59,7 +59,7 @@ Function DamageCrate()
 		Return
 	EndIf
 	ObjectReference crateRef = Crate.GetReference()
-	If crateRef == None || !crateRef.Is3DLoaded() || crateRef.GetCurrentDestructionStage() > 0
+	If crateRef == None || !crateRef.Is3DLoaded() || crateRef.GetCurrentDestructionStage() > 1
 		Return
 	EndIf
 	E08B_RadScrubberScript scrubberScript = Crate as E08B_RadScrubberScript

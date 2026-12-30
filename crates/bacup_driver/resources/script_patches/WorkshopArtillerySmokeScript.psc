@@ -1,5 +1,5 @@
 Event OnInit()
     If WorkshopArtilleryKW != None
-        Self.AddKeyword(WorkshopArtilleryKW)
+        WorkshopArtilleryKW.SendStoryEvent(GetCurrentLocation(), Self)
     EndIf
 EndEvent

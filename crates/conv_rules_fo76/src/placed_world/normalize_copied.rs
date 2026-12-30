@@ -146,7 +146,7 @@ fn map_lock_level(rec: &mut Rec) -> bool {
 const ACBS_SPAWNS_DEAD: u32 = 0x0400_0000;
 const REFERENCE_STARTS_DEAD: u32 = 0x200;
 
-fn spawns_dead_bases(world: &World<'_>) -> rustc_hash::FxHashSet<u32> {
+pub(crate) fn spawns_dead_bases(world: &World<'_>) -> rustc_hash::FxHashSet<u32> {
     world
         .target_form_ids(b"NPC_")
         .into_par_iter()

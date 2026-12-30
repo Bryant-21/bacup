@@ -335,6 +335,20 @@ pub const SKYRIM_SKILLS: [&str; 18] = [
     "Alchemy", "Speechcraft", "Alteration", "Conjuration", "Destruction", "Illusion", "Restoration", "Enchanting",
 ];
 
+/// Papyrus actor-value names of the Skyrim indices FO4 has a counterpart for (the skill modifiers,
+/// `<Skill>Mod` 96.. and `<Skill>PowerMod` 135.., come from [`SKYRIM_SKILLS`]).
+pub const SKYRIM_ACTOR_VALUES: &[(&str, u32)] = &[
+    ("Confidence", 1), ("OneHanded", 6), ("TwoHanded", 7), ("Marksman", 8), ("Block", 9), ("Smithing", 10), ("HeavyArmor", 11),
+    ("LightArmor", 12), ("Pickpocket", 13), ("Lockpicking", 14), ("Sneak", 15), ("Alchemy", 16), ("Speechcraft", 17), ("Alteration", 18),
+    ("Conjuration", 19), ("Destruction", 20), ("Illusion", 21), ("Restoration", 22), ("Enchanting", 23), ("Health", 24), ("Magicka", 25),
+    ("Stamina", 26), ("HealRate", 27), ("MagickaRate", 28), ("StaminaRate", 29), ("SpeedMult", 30), ("CarryWeight", 32),
+    ("UnarmedDamage", 35), ("Mass", 36), ("DamageResist", 39), ("PoisonResist", 40), ("FireResist", 41), ("ElectricResist", 42),
+    ("FrostResist", 43), ("MagicResist", 44), ("DiseaseResist", 45), ("Paralysis", 53), ("Invisibility", 54),
+    ("WaterBreathing", 57), ("WaterWalking", 58), ("WardPower", 63), ("Variable07", 74), ("Blindness", 84),
+    ("BowStaggerBonus", 87), ("CombatHealthRegenMult", 134), ("HealRateMult", 155), ("MagickaRateMult", 156), ("StaminaRateMult", 157),
+    ("WerewolfPerks", 158), ("VampirePerks", 159), ("GrabActorOffset", 160), ("Aggression", 0), ("Assistance", 5),
+];
+
 /// The magic runtime table's rows (local id - 1) by Skyrim name; rows 4..6 have no Skyrim actor value.
 const SKYRIM_MAGIC_RUNTIME_ROWS: [&str; 10] = [
     "Magicka", "MagickaRate", "MagickaRateMult", "MagickaRegenDelay", "ActorAttributeLevel", "StaminaRegenDelay", "DiseaseResist",

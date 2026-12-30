@@ -30,9 +30,8 @@ Bool Function EnsureLocalOfficers()
     EndIf
     B21StartingOfficers = True
     If !codesQuest.IsRunning()
-        EN07_NukeMasterScript launchMaster = EN07_MQ_Nuke_Master as EN07_NukeMasterScript
-        If Nuke_CodesStartQuest != None && launchMaster != None && launchMaster.CodeData != None && launchMaster.CodeData.Length > 0
-            Location siloLocation = launchMaster.CodeData[0].SiloLocation
+        If Nuke_CodesStartQuest != None && MissileSilos != None && MissileSilos.Length > 0
+            Location siloLocation = MissileSilos[0].missileSiloLocation
             If siloLocation != None
                 Actor player = Game.GetPlayer()
                 Nuke_CodesStartQuest.SendStoryEventAndWait(siloLocation, player, player)

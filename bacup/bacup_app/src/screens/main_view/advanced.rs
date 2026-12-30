@@ -60,11 +60,12 @@ pub const PARTIAL_RUNS: [(RunMode, &str, &str); 4] = [
     ),
 ];
 
-pub fn partial_run_blocker(mode: RunMode, settings: &PanelSettings) -> Option<&'static str> {
+pub fn partial_run_blocker(mode: RunMode, settings: &PanelSettings, shaders_available: bool) -> Option<&'static str> {
     match mode {
         RunMode::ScriptsOnly if !matches!(settings.pair, PairId::Fo76Fo4 | PairId::StarfieldFo4) => {
             Some("Scripts only is available for Fallout 76 and Starfield conversions.")
         }
+        RunMode::UpgradeMaterialsOnly if !shaders_available => Some("Upgrade materials only needs Fusion Shaders."),
         RunMode::UpgradeMaterialsOnly if !settings.native_assets_effective() => {
             Some("Upgrade materials only needs native assets turned on.")
         }
@@ -75,6 +76,9 @@ pub fn partial_run_blocker(mode: RunMode, settings: &PanelSettings) -> Option<&'
 pub fn resume_hint(phase: ResumePhase) -> &'static str {
     if phase.is_full_rebuild() {
         "No durable ESP exists at this point; recovery reruns record conversion."
+    } else if matches!(phase, ResumePhase::Precombine | ResumePhase::Previs) {
+        "Resume overwrites outputs from the selected phase onward. After a conversion that stopped here, also run \
+         Repair Tales features below."
     } else {
         "Resume overwrites outputs from the selected phase onward."
     }
@@ -98,9 +102,6 @@ pub fn undeploy_hint(targets: &[String]) -> String {
 
 pub fn draw_archives(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs: &ColumnInputs) {
     let _running = ui.begin_disabled_with_cond(inputs.run_active);
-    let shaders_available = settings.install_f4fs || settings.native_assets_effective()
-        || inputs.deploy.fusion_shaders_dll.is_some();
-    let lz4_available = shaders_available && settings.deploy_format == DeployFormat::Standard;
 
     grid(ui, "##advanced_source", || {
         ui.table_next_column();
@@ -136,7 +137,7 @@ pub fn draw_archives(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs:
             let _disabled = ui.begin_disabled_with_cond(settings.deploy_format != DeployFormat::Standard);
             let mut index = usize::from(settings.ba2_lz4) + 2 * usize::from(settings.ba2_faster_archives && !settings.ba2_lz4);
             cell(ui, "BA2 compression");
-            if ui.combo_simple_string("##ba2_codec", &mut index, &BA2_CODECS) && (index != 1 || lz4_available) {
+            if ui.combo_simple_string("##ba2_codec", &mut index, &BA2_CODECS) {
                 (settings.ba2_lz4, settings.ba2_faster_archives) = (index == 1, index == 2);
                 save(cx, settings, Key::Ba2Lz4);
                 save(cx, settings, Key::Ba2FasterArchives);
@@ -144,22 +145,15 @@ pub fn draw_archives(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs:
             tooltip(
                 ui,
                 "Standard: zlib, readable by every Fallout 4 install.\n\
-                 Starfield LZ4: Starfield-format (v3) archives. Needs Fusion Shaders selected for installation or \
-                 F4FS.dll detected in the selected mod folder, a sibling MO2 mod, or the game Data folder; \
-                 deployment enables Fusion Framework's LZ4 archive reader.\n\
+                 Starfield LZ4: Starfield-format (v3) archives, read by Fusion Framework. Deployment turns its \
+                 reader on.\n\
                  Asciim0v Faster Archives: Fallout 4 archives with LZ4-frame chunks, as Faster Archives repacks \
-                 them. Players need Faster Archives (FasterArchives.dll) installed to load them.",
+                 them. They load faster and are a little larger. Read by Fusion Framework and Faster Archives; \
+                 other archive tools cannot open them.",
             );
         }
-        if settings.ba2_faster_archives && !settings.ba2_lz4 {
-            ui.text_disabled("Needs Faster Archives in game");
-        } else if settings.deploy_format != DeployFormat::Standard {
+        if settings.deploy_format != DeployFormat::Standard {
             ui.text_disabled("LZ4 needs the Packed BA2 deploy format");
-        } else if let Some(dll) = &inputs.deploy.fusion_shaders_dll {
-            ui.text_disabled("Fusion Shaders detected");
-            tooltip(ui, &dll.display().to_string());
-        } else if !shaders_available {
-            ui.text_disabled("LZ4 requires Fusion Shaders");
         }
         let _zlib = ui.begin_disabled_with_cond(settings.ba2_lz4 || settings.ba2_faster_archives);
         let mut index = BA2_COMPRESSION.iter().position(|(level, _)| *level == settings.ba2_compression).unwrap_or(0);
@@ -207,7 +201,7 @@ pub fn draw_recovery(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs:
     });
 
     let (mode, _, hint) = PARTIAL_RUNS[state.partial_run.min(PARTIAL_RUNS.len() - 1)];
-    let blocker = partial_run_blocker(mode, settings);
+    let blocker = partial_run_blocker(mode, settings, inputs.deploy.fusion_shaders_available || settings.pbr_without_shaders);
     grid(ui, "##advanced_partial", || {
         cell(ui, "Partial run");
         let style = ui.clone_style();
@@ -334,14 +328,17 @@ mod tests {
         let context = || LoadContext { has_playtest_root: false, recommended_workers: 4, max_workers: 7 };
         let fo76 = PanelSettings::defaults("appalachia", PairId::Fo76Fo4, context());
         let skyrim = PanelSettings::defaults("tamriel", PairId::SkyrimSeFo4, context());
-        assert_eq!(partial_run_blocker(RunMode::ScriptsOnly, &fo76), None);
-        assert!(partial_run_blocker(RunMode::ScriptsOnly, &skyrim).is_some());
+        assert_eq!(partial_run_blocker(RunMode::ScriptsOnly, &fo76, true), None);
+        assert!(partial_run_blocker(RunMode::ScriptsOnly, &skyrim, true).is_some());
         for mode in [RunMode::EspOnly, RunMode::AssetsOnly] {
-            assert_eq!(partial_run_blocker(mode, &skyrim), None, "{mode:?}");
+            assert_eq!(partial_run_blocker(mode, &skyrim, true), None, "{mode:?}");
         }
         assert_eq!(
-            partial_run_blocker(RunMode::UpgradeMaterialsOnly, &skyrim).is_none(),
+            partial_run_blocker(RunMode::UpgradeMaterialsOnly, &skyrim, true).is_none(),
             skyrim.native_assets_effective()
         );
+        let native = PanelSettings { native_assets: true, ..fo76 };
+        assert_eq!(partial_run_blocker(RunMode::UpgradeMaterialsOnly, &native, true), None);
+        assert!(partial_run_blocker(RunMode::UpgradeMaterialsOnly, &native, false).is_some());
     }
 }

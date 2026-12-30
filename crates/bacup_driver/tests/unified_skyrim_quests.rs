@@ -643,6 +643,7 @@ Event OnInit()
     RegisterForTrackedStatsEvent()
     OtherQuest.RegisterForUpdate(5.0)
     PlayerRef.ForceAV("Health", 50.0)
+    Bool guard = PlayerRef.IsInFaction(None)
     Float weight = PlayerRef.GetAV("InventoryWeight")
     Float max = PlayerRef.GetAVMax("Magicka")
     Shout equipped = PlayerRef.GetEquippedShout()
@@ -703,6 +704,7 @@ fn constructs_that_lost_skyrim_scripts_port_and_compile() {
         "Fusion:Skyrim.RegisterForTrackedStats(Self)",
         "Fusion:Skyrim.RegisterForUpdate(OtherQuest, 5.0)",
         "B21_SkyrimCompat.ForceAV(PlayerRef, B21_SkyrimCompat.AV(\"Health\"), 50.0)",
+        "B21_SkyrimCompat.IsInFaction(PlayerRef, None)",
         "Fusion:Skyrim.GetInventoryWeight(PlayerRef)",
         "Fusion:Skyrim.GetValueMax(PlayerRef, B21_SkyrimCompat.AV(\"Magicka\"))",
         "Fusion:Skyrim.GetEquippedShout(PlayerRef)",
@@ -735,6 +737,7 @@ fn constructs_that_lost_skyrim_scripts_port_and_compile() {
         "asName == \"VampirePerks\"\n\t\tReturn Fusion:Skyrim.ActorValueByName(\"B21_SkyrimVampirePerks\")",
         "asName == \"Mass\"\n\t\tReturn Game.GetFormFromFile(0x0002E0, \"Fallout4.esm\") as ActorValue",
         "Function ForceAV(ObjectReference akRef, ActorValue akValue, Float afValue) Global",
+        "Return akFaction && akActor.IsInFaction(akFaction)",
     ] {
         assert!(compat.contains(needle), "missing {needle}:\n{compat}");
     }
@@ -1020,16 +1023,16 @@ fn skse_members_resolve_by_object_type() {
     let (name, text) = port_source(SKSE_TYPED_SOURCE, &lineage).unwrap().unwrap();
     for needle in [
         // GetSkill: Weapon's and Book's; GetHeight: ActorBase's, ObjectReference's stays Fallout 4's.
-        "Fusion:SKSE.GetSkill(Sword)",
-        "Fusion:SKSE.Book_GetSkill(Tome)",
-        "Fusion:SKSE.GetHeight(Base)",
+        "Fusion:SKSEMissing.GetSkill(Sword)",
+        "Fusion:SKSEMissing.Book_GetSkill(Tome)",
+        "Fusion:SKSEMissing.GetHeight(Base)",
         "Marker.GetHeight()",
         // GetID: Alias's on an alias, Quest's (glue over F4SE) on Self, a Quest.
         "Fusion:SKSE.GetID(Heroes[0])",
         "SKSE_Quest_GetID(Self)",
         "String Function SKSE_Quest_GetID(Quest akSelf) Global",
         // GetIconPath: Armor's; on a Form it is F4SE's.
-        "Fusion:SKSE.GetIconPath(item as Armor, True)",
+        "Fusion:SKSEMissing.GetIconPath(item as Armor, True)",
         "item.GetIconPath()",
     ] {
         assert!(text.contains(needle), "missing {needle}:\n{text}");
@@ -1048,4 +1051,55 @@ fn skse_members_resolve_by_object_type() {
     let imports = [dir.path().display().to_string(), fusion_papyrus_fixtures(), fo4.display().to_string()];
     let result = papyrus_core::compiler::compile_source_with_path(compiled, &imports, papyrus_core::profile::Game::Fo4, None, Some(&path.to_string_lossy()));
     assert!(result.ok, "{name}: {:?}\n{compiled}", result.diagnostics.iter().map(|d| &d.message).collect::<Vec<_>>());
+}
+
+#[test]
+fn events_fo4_never_sends_do_not_stop_a_trap_script_from_loading() {
+    use bacup_driver::assets::skyrim_script_port::{Lineage, port_source};
+    let hit = "ObjectReference akTarget, Float afXVel, Float afYVel, Float afZVel, Float afXPos, Float afYPos, Float afZPos, Int aeMaterial, Bool abInitialHit, Int aeMotionType";
+    let source = format!(
+        "Scriptname B21TestTrap extends ObjectReference
+Int Count
+State DoNothing
+    Event OnTriggerEnter(ObjectReference akRef)
+        Count = 1
+    EndEvent
+    Event OnTrigger(ObjectReference akRef)
+    EndEvent
+EndState
+State Gas
+    Event OnTrigger(ObjectReference akRef)
+        Count = 2
+    EndEvent
+EndState
+State CanHit
+    Event OnTrapHit({hit})
+        Count = 3
+    EndEvent
+    Event OnTrapHitStart({hit})
+        Count = 4
+    EndEvent
+EndState
+State CannotHit
+    Event OnTrapHit({hit})
+    EndEvent
+EndState
+State Waiting
+    Function OnUpdate()
+        Count = 5
+    EndFunction
+EndState
+"
+    );
+    let (_, text) = port_source(&source, &Lineage::default()).unwrap().unwrap();
+    let lower = text.to_lowercase();
+    let events = |name: &str| lower.matches(&format!("event {name}(")).count();
+    assert_eq!((events("ontrigger"), events("ontraphit")), (0, 0), "{text}");
+    assert_eq!((events("ontriggerenter"), events("ontraphitstart")), (2, 1), "{text}");
+    assert_eq!((events("ontimer"), lower.matches("onupdate").count()), (2, 0), "{text}");
+    assert!(lower.contains("count = 5") && lower.contains("count = 2") && lower.contains("count = 4") && !lower.contains("count = 3"), "{text}");
+    let blade = format!("Scriptname B21TestBlade extends ObjectReference\nState CanHit\n    Event OnTrapHit({hit})\n        Delete()\n    EndEvent\nEndState\n");
+    let (_, text) = port_source(&blade, &Lineage::default()).unwrap().unwrap();
+    let lower = text.to_lowercase();
+    assert!(lower.find("event ontriggerenter(").unwrap() < lower.find("ontraphitstart(akactionref").unwrap(), "{text}");
 }

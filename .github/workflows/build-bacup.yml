@@ -31,6 +31,10 @@ jobs:
       # renderer needs a GPU adapter, which windows-latest runners lack. Tests that need game files or
       # recorded goldens skip: MK_PARITY_DIR and *_EXTRACTED_DIR are never set here.
       - name: Test
+        env:
+          # The default temp folder has a short 8.3 name (RUNNER~1), which path comparisons do not match.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: cargo test --locked --workspace --exclude renderer --no-fail-fast
   gate:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')

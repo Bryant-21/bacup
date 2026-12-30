@@ -192,7 +192,7 @@ fn clear_under(data_dir: &Path, root: &Path, ui_files: &HashSet<String>) -> io::
         if ui_files.contains(&relative_key(data_dir, entry.path())) {
             continue;
         }
-        std::fs::remove_file(entry.path())?;
+        crate::util::named_fs::remove_file(entry.path())?;
         removed += 1;
     }
     Ok(removed)
@@ -209,7 +209,7 @@ fn relative_key(data_dir: &Path, path: &Path) -> String {
 }
 
 fn child_dir_ci(dir: &Path, name: &str) -> io::Result<Option<PathBuf>> {
-    for entry in std::fs::read_dir(dir)? {
+    for entry in crate::util::named_fs::read_dir(dir)? {
         let path = entry?.path();
         if source_vfs::is_dir(&path) && path.file_name().is_some_and(|file| file.to_string_lossy().to_lowercase() == name) {
             return Ok(Some(path));

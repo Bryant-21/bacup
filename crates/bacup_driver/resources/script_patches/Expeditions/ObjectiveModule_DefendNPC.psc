@@ -9,7 +9,6 @@ Event OnQuestInit()
 		NPC_ActivitySets[activity].WaveStarted = False
 		activity += 1
 	EndWhile
-	EnsureLocalModuleLocation()
 	InitializeLocalDefendStages()
 	Actor playerRef = Game.GetPlayer()
 	If playerRef != None
@@ -20,30 +19,6 @@ Event OnQuestInit()
 	EndIf
 	RegisterLocalDefendNPC()
 EndEvent
-
-Function EnsureLocalModuleLocation()
-	LocationAlias moduleLocation = GetAlias(3) as LocationAlias
-	Actor playerRef = Game.GetPlayer()
-	If moduleLocation != None && playerRef != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None && moduleLocation.GetLocation() != currentLocation
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
-		If currentLocation == None
-			Return
-		EndIf
-		Bool sanctum = currentLocation == Game.GetFormFromFile(0x648299, "SeventySix.esm") as Location
-		If sanctum || currentLocation == Game.GetFormFromFile(0x6274EB, "SeventySix.esm") as Location
-			NumSetsToComplete = 4
-			SecsToCompleteEachActivity = 25.0
-		EndIf
-		If sanctum
-			HaltProgressWhenPlayersTooFarFromNPC = True
-			ReviveNPC_AnnounceMessage = Game.GetFormFromFile(0x66C27A, "SeventySix.esm") as Message
-			ReturnToNPC_AnnounceMessage = Game.GetFormFromFile(0x669116, "SeventySix.esm") as Message
-		EndIf
-	EndIf
-EndFunction
 
 Event OnQuestShutdown()
 	CancelTimer(PROGRESS_TIMER)
@@ -175,6 +150,8 @@ Function ResumeLocalDefendActivity()
 		Return
 	EndIf
 	Int completedCount = CountCompletedLocalActivities()
+	B21:QuestVariables.Show(Self, "SetsCompleted", completedCount)
+	B21:QuestVariables.Show(Self, "SetsTotal", GetLocalDefendGoal())
 	If completedCount >= GetLocalDefendGoal() && GetLocalDefendGoal() > 0
 		CompleteLocalDefendModule()
 		Return
@@ -206,7 +183,7 @@ Function PrepareCurrentLocalDefendActivity()
 		SetStage(CurrentActivity.StageToSetOnThisActivityStarted)
 	EndIf
 	If !CurrentActivity.WaveStarted && EWS_Script != None && CurrentActivity.WaveToStart >= 0
-		EWS_Script.StartLocalEncounterWave(CurrentActivity.WaveToStart)
+		EWS_Script.StartEncounterWave(CurrentActivity.WaveToStart)
 		CurrentActivity.WaveStarted = True
 	EndIf
 	EnableLocalDefendLinkedRef(CurrentActivity.ActivityIdleMarker_Refr, XPD_ObjMod_DefendNPC_LinkEnableOnStart_Keyword)
@@ -223,6 +200,7 @@ Function CompleteCurrentLocalDefendActivity()
 	EnableLocalDefendLinkedRef(CurrentActivity.ActivityIdleMarker_Refr, XPD_ObjMod_DefendNPC_LinkEnableOnCompletion_Keyword)
 	EnableLocalDefendLinkedRef(CurrentActivity.ActivityFurniture_Refr, XPD_ObjMod_DefendNPC_LinkEnableOnCompletion_Keyword)
 	Int completedCount = CountCompletedLocalActivities()
+	B21:QuestVariables.Show(Self, "SetsCompleted", completedCount)
 	If SetsCompletedStages != None && completedCount > 0 && completedCount <= SetsCompletedStages.Length
 		Int completedStage = SetsCompletedStages[completedCount - 1]
 		If completedStage >= 0 && !IsStageDone(completedStage)
@@ -266,8 +244,11 @@ Function ApplyLocalDefendThresholds(Float oldProgress, Float newProgress)
 			If thresholdData.MissionQuestStageToSet >= 0 && !IsStageDone(thresholdData.MissionQuestStageToSet)
 				SetStage(thresholdData.MissionQuestStageToSet)
 			EndIf
+			If EWS_Script != None && thresholdData.WaveToStop >= 0
+				EWS_Script.StopEncounterWave(thresholdData.WaveToStop)
+			EndIf
 			If EWS_Script != None && thresholdData.WaveToStart >= 0
-				EWS_Script.StartLocalEncounterWave(thresholdData.WaveToStart)
+				EWS_Script.StartEncounterWave(thresholdData.WaveToStart)
 			EndIf
 		EndIf
 		thresholdIndex += 1

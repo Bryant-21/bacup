@@ -45,7 +45,7 @@ $bundled = @(
     # B21_Vehicles ships data/ packed only: its horns' licence forbids loose sound files (Build-Mod packs the BA2).
     # Conversion patches stay in BACUP even when players download the base mod separately.
     @{ Name = 'B21_Vehicles'; Dirs = @('F4SE'); Files = @('B21_Vehicles.esp', 'B21_Vehicles.toml', 'B21_Vehicles - Main.ba2', 'B21_Vehicles - Textures.ba2')
-       Patches = @('B21_Vehicles76', 'B21_VehiclesNV', 'B21_VehiclesLondon') }
+       Patches = @('B21_Vehicles76', 'B21_VehiclesNV', 'B21_VehiclesLondon', 'B21_VehiclesStarfield') }
     @{ Name = 'B21_Trains'; PatchesOnly = $true; Patches = @('B21_Trains76') }
     @{ Name = 'B21_DualWield'; Dirs = @('F4SE', 'data'); Files = @('B21_DualWield.toml') }
     @{ Name = 'B21_Holsters'; NativeOnly = $true; Dirs = @('F4SE'); Files = @('B21_Holsters.toml') }
@@ -76,9 +76,8 @@ function Assert-NoLocalPaths([string[]]$paths) {
 # What tools/xmake/sccache.lua sets for the plugins, for the shipped Rust programs and the C++ their crates compile.
 function Set-TrimmedCargoPaths([string]$repo) {
     $roots = @($repo, $env:USERPROFILE | Where-Object { $_ -and $_ -notmatch ' ' } | ForEach-Object { $_.TrimEnd('\') })
-    $env:_CL_ = ($roots | ForEach-Object { "/d1trimfile:$_\" }) -join ' '
+    $env:_CL_ = ($roots | ForEach-Object { "-d1trimfile:$_\" }) -join ' '
     $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = ($roots | ForEach-Object { "--remap-path-prefix=$_=." }) -join ' '
-    $env:SCCACHE_C_CUSTOM_CACHE_BUSTER = 'b21-trimmed'
     $env:B21_SHIP = '1' # dev_manifest_dir! in crates/mk_core/src/paths.rs
 }
 

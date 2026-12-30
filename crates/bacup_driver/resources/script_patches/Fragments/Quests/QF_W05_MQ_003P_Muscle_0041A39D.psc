@@ -75,6 +75,20 @@ EndFunction
 
 Function Fragment_Stage_0100_Item_00()
     SetObjectiveDisplayed(100)
+    Actor playerRef = Alias_owningPlayer.GetActorReference()
+    If playerRef
+        playerRef.SetValue(W05_MQ_003P_Muscle_GauleyMineSolOn_Permanent, 1.0)
+        playerRef.SetValue(W05_MQ_003P_Muscle_GauleyMinePollyOn_Permanent, 1.0)
+    EndIf
+    ; A marker that switched itself off on an earlier visit to the mine never loads again to read the values.
+    W05_InstSwapEnableState solMarker = Alias_Sol_GauleyMine_EnableMarker.GetReference() as W05_InstSwapEnableState
+    W05_InstSwapEnableState pollyMarker = Alias_Polly_GauleyMine_EnableMarker.GetReference() as W05_InstSwapEnableState
+    If solMarker
+        solMarker.EvaluateSwapCriteria()
+    EndIf
+    If pollyMarker
+        pollyMarker.EvaluateSwapCriteria()
+    EndIf
     If W05_MQ_003P_Muscle_0100_StartScene
         W05_MQ_003P_Muscle_0100_StartScene.Start()
     ElseIf !IsStageDone(150)
@@ -102,9 +116,6 @@ Function Fragment_Stage_0200_Item_00()
     SetObjectiveCompleted(125)
     SetObjectiveCompleted(150)
     SetObjectiveDisplayed(200)
-    If TEMP_W05_MQ_003P_ArriveAtFightPOI
-        TEMP_W05_MQ_003P_ArriveAtFightPOI.Show()
-    EndIf
 EndFunction
 
 Function Fragment_Stage_0300_Item_00()
@@ -139,6 +150,11 @@ EndFunction
 Function Fragment_Stage_0700_Item_00()
     SetObjectiveCompleted(600)
     SetObjectiveDisplayed(700)
+    Actor playerRef = Alias_owningPlayer.GetActorReference()
+    ObjectReference headRef = Alias_PollyHead.GetReference()
+    If playerRef && headRef && playerRef.GetItemCount(W05_MQ_003P_Muscle_PollyAssaultronHead) == 0
+        playerRef.AddItem(headRef)
+    EndIf
     If !IsStageDone(710)
         SetStage(710)
     EndIf
@@ -296,6 +312,13 @@ Function Fragment_Stage_0710_Item_00()
 EndFunction
 
 Function Fragment_Stage_0715_Item_00()
+    ; Not when the player takes her: she has one more line to say.
+    Actor playerRef = Alias_owningPlayer.GetActorReference()
+    ObjectReference pollyMarker = Alias_Polly_GauleyMine_EnableMarker.GetReference()
+    If playerRef && pollyMarker
+        playerRef.SetValue(W05_MQ_003P_Muscle_GauleyMinePollyOn_Permanent, 0.0)
+        pollyMarker.Disable()
+    EndIf
     RefCollectionAlias spawnedScorched = GetAlias(17) as RefCollectionAlias
     If (spawnedScorched == None || spawnedScorched.GetCount() == 0) && !IsStageDone(725)
         SetStage(725)
@@ -381,6 +404,7 @@ Function Fragment_Stage_1025_Item_00()
 EndFunction
 
 Function Fragment_Stage_1224_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_003P_Muscle_SkinnerResultValue, 4.0)
     Actor playerRef = Alias_owningPlayer.GetActorReference()
     If playerRef
         playerRef.AddItem(W05_MQ_003P_Muscle_AssaultronRoomCard, 1, False)
@@ -388,6 +412,7 @@ Function Fragment_Stage_1224_Item_00()
 EndFunction
 
 Function Fragment_Stage_1225_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_003P_Muscle_SkinnerResultValue, 3.0)
     Actor playerRef = Alias_owningPlayer.GetActorReference()
     If playerRef
         playerRef.AddItem(W05_MQ_003P_Muscle_HandyRoomKey, 1, False)
@@ -408,6 +433,7 @@ Function Fragment_Stage_1226_Item_00()
 EndFunction
 
 Function Fragment_Stage_1229_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_003P_Muscle_SkinnerResultValue, 2.0)
     Actor playerRef = Alias_owningPlayer.GetActorReference()
     If playerRef
         If Caps001 && playerRef.GetItemCount(Caps001) > 0
@@ -439,6 +465,7 @@ Function Fragment_Stage_1230_Item_00()
 EndFunction
 
 Function Fragment_Stage_1232_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_003P_Muscle_SkinnerResultValue, 1.0)
     Actor playerRef = Alias_owningPlayer.GetActorReference()
     If playerRef
         If W05_MQ_003P_Muscle_AssaultronRoomKey && playerRef.GetItemCount(W05_MQ_003P_Muscle_AssaultronRoomKey) == 0

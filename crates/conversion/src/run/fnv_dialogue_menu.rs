@@ -6,7 +6,7 @@ use super::*;
 use conv_core::converter_ids::ConverterKey;
 use conv_core::error::ConversionError;
 use conv_core::plugin::{Rec, Sub};
-use conv_rules_skyrim::translate::dialogue_menu::{self, B, MenuNames, MenuOutput, MenuSource, Parent};
+use conv_rules_skyrim::translate::dialogue_menu::{self, B, MenuNames, MenuOutput, MenuSource, Parent, SharedAnswer};
 use conv_rules_skyrim::translate::talk_scenes;
 use conv_translate::site::FormKey as MenuKey;
 use serde_json::Value;
@@ -338,6 +338,23 @@ impl ConversionRun {
         speakers
     }
 
+    /// A New Vegas topic's shared answers as (quest, response, place in the topic's answers for that quest).
+    fn fnv_shared_infos(&self, topic: FormKey) -> Vec<(u32, u32, usize)> {
+        let subrecords = encode_form_key_for_handle(self.source_handle_id, topic, &self.interner).ok()
+            .and_then(|raw| runtime::plugin_handle_record_subrecords_no_py(self.source_handle_id, raw).ok().flatten()).unwrap_or_default();
+        let (mut quest, mut info, mut shared) = (0, 0, Vec::new());
+        for (signature, data, _) in subrecords {
+            let Some(value) = data.get(..4).map(|raw| u32::from_le_bytes(raw.try_into().unwrap())) else { continue };
+            match signature.as_str() {
+                "QSTI" => quest = value,
+                "INFC" => info = value,
+                "INFX" => shared.push((quest, info, value as usize)),
+                _ => {}
+            }
+        }
+        shared
+    }
+
     fn fnv_menu_source(&self, written: &[LegacyRecordIdentity]) -> MenuSource {
         let Some(state) = self.mapper_state.as_ref() else { return MenuSource::default() };
         let read = |key: FormKey, sig: &str| {
@@ -372,6 +389,7 @@ impl ConversionRun {
             infos.get(&state.options.source_form_key_for_raw_formid(raw, &self.interner)?).copied()
         };
         let mut linked_from = Vec::new();
+        let mut own_choices = rustc_hash::FxHashMap::<u32, (bool, Vec<u32>)>::default();
         for identity in written.iter().filter(|identity| identity.signature == "INFO") {
             let LegacyRecordTopology::TopicChild { target_parent, .. } = identity.topology else { continue };
             let info = identity.target_form_key.local;
@@ -390,7 +408,7 @@ impl ConversionRun {
             }
             let goodbye = data.first().and_then(|data| data.get(2)).is_some_and(|flags| flags & GOODBYE != 0);
             let choices = tclt.iter().flat_map(|raw| topics(raw)).collect();
-            source.links.insert(info, (goodbye, choices));
+            own_choices.insert(info, (goodbye, choices));
             let follow_ups: Vec<u32> = tcfu.iter().filter_map(|raw| info_of(raw)).collect();
             if !follow_ups.is_empty() {
                 source.follow_ups.insert(info, follow_ups);
@@ -405,6 +423,25 @@ impl ConversionRun {
             let scoped: Vec<u32> = from.iter().copied().filter(|topic| quest.is_some() && quest_of.get(topic) == quest.as_ref()).collect();
             linked_from.extend(if scoped.is_empty() { from } else { scoped }.into_iter().map(|from| (from, target_parent.local)));
         }
+        for identity in written.iter().filter(|identity| identity.signature == "DIAL") {
+            let topic = identity.target_form_key.local;
+            for (quest, info, position) in self.fnv_shared_infos(identity.source_form_key) {
+                let owner = state.options.source_form_key_for_raw_formid(quest, &self.interner);
+                let splits = &topics_of[&identity.source_form_key];
+                if splits.len() > 1 && quest_of.get(&topic) != owner.as_ref() {
+                    continue;
+                }
+                let Some(info) = info_of(&info.to_le_bytes()) else { continue };
+                let (goodbye, mut links) = own_choices.get(&info).cloned().unwrap_or_default();
+                for &(_, choice) in linked_from.iter().filter(|(from, _)| *from == topic) {
+                    if !links.contains(&choice) {
+                        links.push(choice);
+                    }
+                }
+                source.shared.push(SharedAnswer { topic, position, info, goodbye, links });
+            }
+        }
+        source.links = own_choices;
         // Written order is the source topic's response order, which the talk scenes keep (first passing wins).
         for (from, choice) in linked_from {
             for info in source.infos_by_topic.get(&from).into_iter().flatten() {
@@ -750,6 +787,11 @@ mod tests {
             record(*b"DIAL", 0x003B70, topic("MS11LucasMore")),
             record(*b"DIAL", 0x003B71, topic("AnotherChoice")),
             record(*b"DIAL", 0x003B72, topic("NoUsableLink")),
+            record(*b"DIAL", 0x003B73, [topic("AnswersOfOthers"), vec![
+                (*b"QSTI", 0x900u32.to_le_bytes().to_vec()),
+                (*b"INFC", 0x003B7Du32.to_le_bytes().to_vec()), (*b"INFX", 0u32.to_le_bytes().to_vec()),
+                (*b"INFC", 0x03DA01u32.to_le_bytes().to_vec()), (*b"INFX", 1u32.to_le_bytes().to_vec()),
+            ]].concat()),
             record(*b"INFO", 0x003B7D, vec![
                 (*b"DATA", vec![0, 0, GOODBYE, 0]),
                 (*b"TCLT", 0x003B71u32.to_le_bytes().to_vec()),
@@ -789,6 +831,7 @@ mod tests {
                 written("DIAL", 0x003B70, 0x802, None),
                 written("DIAL", 0x003B71, 0x806, None),
                 written("DIAL", 0x003B72, 0x807, None),
+                written("DIAL", 0x003B73, 0x80A, None),
                 written("INFO", 0x003B7E, 0x812, Some((0x003B7C, 0x800))),
                 written("INFO", 0x003B7D, 0x803, Some((0x003B7C, 0x800))),
                 written("INFO", 0x003B7E, 0x813, Some((0x003B7C, 0x810))),
@@ -806,6 +849,10 @@ mod tests {
             assert_eq!(source.links[&0x803], (true, vec![0x806, 0x802, 0x806]), "explicit choices retain occurrence order, with goodbye and no failure choice");
             assert_eq!(source.links[&0x813].1, [0x806], "a missing owner retains all link-from topic splits");
             assert_eq!(source.links[&0x809], (false, Vec::new()), "an unusable TCLF still retains the INFO");
+            assert_eq!(source.shared, [
+                SharedAnswer { topic: 0x80A, position: 0, info: 0x803, goodbye: true, links: vec![0x806, 0x802, 0x806] },
+                SharedAnswer { topic: 0x80A, position: 1, info: 0x805, goodbye: false, links: vec![] },
+            ], "a topic offers the answers other topics hold, without what follows only those topics");
             assert_eq!(source.infos_by_topic[&0x800], [0x812, 0x803], "written response order is retained rather than sorting by FormID");
             Ok::<_, RunError>(())
         }).unwrap();

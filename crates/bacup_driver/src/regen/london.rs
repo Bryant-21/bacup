@@ -42,6 +42,21 @@ const COMPANION_SCRIPTS: [&str; 2] = [
     "scripts/fragments/scenes/sf_folon_workshoprecsheff_012e51d1.pex",
 ];
 
+/// London's changed copy of a Fallout 4 file is only recognized by reading Fallout 4's own: with one of its archives
+/// unread, London's menus would pass as London-only files and ship over Fallout 4's.
+fn require_fallout4_files(fo4: &TargetAssetStore) -> Result<(), RegenError> {
+    let unread = if !fo4.warnings().is_empty() {
+        fo4.warnings().join("; ")
+    } else if fo4.size("interface/hudmenu.swf").is_none() {
+        "Fallout4 - Interface.ba2 is missing".to_string()
+    } else {
+        return Ok(());
+    };
+    Err(RegenError::Invalid(format!(
+        "Fallout 4's own files could not all be read ({unread}). Have Steam or GOG verify Fallout 4's files, then convert London again."
+    )))
+}
+
 /// Its caller deploys the companion B21_LondonImmigration (new game start, runtime additions) afterwards.
 pub fn run(paths: &RegenPaths, options: &RegenOptions, runner: &Runner) -> Result<RegenResult, RegenError> {
     let started = Instant::now();
@@ -51,24 +66,27 @@ pub fn run(paths: &RegenPaths, options: &RegenOptions, runner: &Runner) -> Resul
         paths.mount_target_archives()?;
     }
     let paths = &paths;
+    if let Some(fo4) = &paths.target_archives.0 {
+        require_fallout4_files(fo4)?;
+    }
     let plugin = get_pair(PairId::FolonFo4).output_plugin_name();
     let stem = plugin.trim_end_matches(".esm");
     let data = paths.output_root.join("data");
     let debug = paths.output_root.join("debug");
     // a cold run starts without the last run's loose files and archives: everything below data/ is packed
     if data.exists() {
-        std::fs::remove_dir_all(&data)?;
+        crate::util::named_fs::remove_dir_all(&data)?;
     }
     remove_archives(&paths.output_root, stem)?;
-    std::fs::create_dir_all(&data)?;
-    std::fs::create_dir_all(&debug)?;
+    crate::util::named_fs::create_dir_all(&data)?;
+    crate::util::named_fs::create_dir_all(&debug)?;
     let mut ids = ConverterIds::shipped(plugin);
     let mut report = phase(runner, &mut timing, "Decouple London", plugin, || {
         let fallout4 = open_fallout4(paths)?;
         let report = conversion_native::decouple::decouple_plugin(&paths.source_data_dir.join(plugin), &fallout4, &data.join(plugin), EID_PREFIX, &mut ids)
             .map_err(RegenError::Native)?;
         let text = serde_json::to_string_pretty(&report).map_err(|e| RegenError::Invalid(e.to_string()))?;
-        std::fs::write(debug.join("decouple_report.json"), text)?;
+        crate::util::named_fs::write(debug.join("decouple_report.json"), text)?;
         Ok(report)
     })?;
     runner.emit_log(
@@ -163,7 +181,7 @@ fn remove_archives(dir: &Path, stem: &str) -> Result<(), RegenError> {
     for entry in listing.filter_map(Result::ok) {
         let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
         if name.starts_with(&prefix) && name.ends_with(".ba2") {
-            std::fs::remove_file(entry.path())?;
+            crate::util::named_fs::remove_file(entry.path())?;
         }
     }
     Ok(())
@@ -173,7 +191,7 @@ fn loose_files(dir: &Path) -> Result<Vec<PathBuf>, RegenError> {
     let mut found = Vec::new();
     let mut pending = vec![dir.to_path_buf()];
     while let Some(dir) = pending.pop() {
-        for entry in std::fs::read_dir(&dir)? {
+        for entry in crate::util::named_fs::read_dir(&dir)? {
             let path = entry?.path();
             if path.is_dir() { pending.push(path) } else { found.push(path) }
         }
@@ -200,7 +218,7 @@ fn pad(paths: &RegenPaths, plugin: &str, report: &DecoupleReport, ids: &mut Conv
         .get("01ED3D:Fallout4.esm")
         .and_then(|(clone, _)| london_pad::object_id(clone))
         .ok_or_else(|| RegenError::NotFound("London's PipboyAA override (01ED3D:Fallout4.esm) was not cloned".into()))?;
-    let mut london: Vec<PathBuf> = std::fs::read_dir(&paths.source_data_dir)?
+    let mut london: Vec<PathBuf> = crate::util::named_fs::read_dir(&paths.source_data_dir)?
         .filter_map(Result::ok)
         .map(|entry| entry.path())
         .filter(|path| path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("LondonWorldSpace - ") && n.ends_with(".ba2")))
@@ -218,9 +236,9 @@ fn pad(paths: &RegenPaths, plugin: &str, report: &DecoupleReport, ids: &mut Conv
         london_pad::add_records(plugin, addon, &moved_keys, &template, ids)
     })?;
     let catalog = paths.output_root.join(CATALOG_ROOT).join(format!("{plugin}.json"));
-    std::fs::create_dir_all(catalog.parent().unwrap_or(&paths.output_root))?;
+    crate::util::named_fs::create_dir_all(catalog.parent().unwrap_or(&paths.output_root))?;
     let text = serde_json::to_string_pretty(&london_pad::catalog(plugin, &forms)).map_err(|e| RegenError::Invalid(e.to_string()))?;
-    std::fs::write(&catalog, text + "\n")?;
+    crate::util::named_fs::write(&catalog, text + "\n")?;
     let source = DataSource::new(Some(&data), &[animations]).map_err(|e| RegenError::Invalid(e.to_string()))?;
     let anim_text = emit_subgraph(&paths.output_root, london_pad::arm_subgraph(), &source, &mut |_| {})
         .map_err(|e| RegenError::Invalid(format!("London arm AnimTextData: {e}")))?;
@@ -245,7 +263,7 @@ fn pad(paths: &RegenPaths, plugin: &str, report: &DecoupleReport, ids: &mut Conv
 /// line and the files London's archives must not ship.
 fn scripts(paths: &RegenPaths, plugin: &str, report: &DecoupleReport, pad_forms: london_pad::PadForms) -> Result<(String, Vec<String>), RegenError> {
     let ba2s = |dir: &Path, keep: fn(&str) -> bool| -> Result<Vec<PathBuf>, RegenError> {
-        let mut found: Vec<PathBuf> = std::fs::read_dir(dir)?
+        let mut found: Vec<PathBuf> = crate::util::named_fs::read_dir(dir)?
             .filter_map(Result::ok)
             .map(|entry| entry.path())
             .filter(|path| path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.to_ascii_lowercase().ends_with(".ba2") && keep(n)))
@@ -263,7 +281,7 @@ fn scripts(paths: &RegenPaths, plugin: &str, report: &DecoupleReport, pad_forms:
         london_scripts::convert(plugin, &london, &vanilla, &report.clones, pad_forms, &data, &debug.join("london_scripts"))
     })?;
     let text = serde_json::to_string_pretty(&scripts).map_err(|e| RegenError::Invalid(e.to_string()))?;
-    std::fs::write(debug.join("london_scripts.json"), text + "\n")?;
+    crate::util::named_fs::write(debug.join("london_scripts.json"), text + "\n")?;
     let summary = format!(
         "London scripts: {} F4SE copies and {} unchanged vanilla names dropped, {} changed ones no London record attaches dropped, \
          {} moved into {}: ({} changed by London), {} of London's own recompiled, {} .pex written below {}",
@@ -319,7 +337,9 @@ fn assets(
         pool(options, || assets::scan_materials(fo4.as_ref(), &london, &fates, &map).map_err(RegenError::Native))
     })?;
     map.extend(scan.copies.iter().map(|key| (key.clone(), assets::relocated(key))));
-    let rewriter = Rewriter::new(map);
+    let nodes = conv_core::plugin::Plugin::open(&data.join(plugin)).map_err(|e| RegenError::Invalid(e.to_string()))?;
+    let nodes = assets::addon_nodes(&nodes).map_err(RegenError::Native)?;
+    let rewriter = Rewriter::new(map).with_addon_nodes(nodes);
 
     let fallout4 = open_fallout4(paths)?;
     let mut files = Files::new(&rewriter, fo4.as_ref(), &london, &fates, &scan.direct_textures);
@@ -343,7 +363,7 @@ fn assets(
     })?;
     drop(files);
     let saved = paths.output_root.join(plugin);
-    std::fs::rename(data.join(plugin), &saved)?;
+    crate::util::named_fs::rename(data.join(plugin), &saved)?;
     runner.emit_log(
         LogLevel::Info,
         &format!(
@@ -358,11 +378,11 @@ fn assets(
         LogLevel::Info,
         &format!("{} London lines a Commonwealth speaker could match now need a voice with a recording of them", guard.guarded.values().sum::<usize>()),
     );
-    std::fs::write(debug.join("london_voice_guard.json"), json_text(&guard)?)?;
+    crate::util::named_fs::write(debug.join("london_voice_guard.json"), json_text(&guard)?)?;
     decoupled.asset_cloned = cloned.asset_cloned;
     decoupled.clones.extend(cloned.clones);
     decoupled.form_ids_rewritten += cloned.form_ids_rewritten;
-    std::fs::write(debug.join("decouple_report.json"), json_text(decoupled)?)?;
+    crate::util::named_fs::write(debug.join("decouple_report.json"), json_text(decoupled)?)?;
     super::london_catalogs::write_form_lists(paths, &saved, &fallout4, &decoupled.clones, runner)?;
     drop(fallout4);
 
@@ -371,6 +391,7 @@ fn assets(
     assets::assign_keyed(&london, &mut fates, &clones, plugin);
     let keyed_copies = assets::clone_copies(fo4.as_ref(), &london, &fates, &clones, plugin);
     let mut map = rewriter.map().clone();
+    let nodes = rewriter.addon_nodes().clone();
     drop(rewriter);
     for (file, fate) in london.files.iter().zip(&fates) {
         if let Fate::Relocate(new_key) = fate {
@@ -385,10 +406,11 @@ fn assets(
     // XDI reads Data/XDI/*.ini from disk; without London's, its scenes never see the chosen option and loop
     let xdi_ini = paths.source_data_dir.join("XDI").join(format!("{plugin}.ini"));
     if xdi_ini.is_file() {
-        std::fs::create_dir_all(data.join("XDI"))?;
-        std::fs::copy(&xdi_ini, data.join("XDI").join(format!("{plugin}.ini")))?;
+        crate::util::named_fs::create_dir_all(data.join("XDI"))?;
+        crate::util::named_fs::write(data.join("XDI").join(format!("{plugin}.ini")), public_xdi_ini(&crate::util::named_fs::read_to_string(&xdi_ini)?))?;
     }
-    let rewriter = Rewriter::new(map);
+    let rewriter = Rewriter::new(map).with_addon_nodes(nodes);
+    let moved_files_only = Rewriter::new(rewriter.map().clone());
 
     let not_shipped: HashSet<String> = not_from_archives
         .iter()
@@ -443,20 +465,25 @@ fn assets(
     let mut pack_stats = PackStats::default();
     let packed = phase(runner, timing, "Pack London's archives", stem, || {
         pool(options, || {
-            let source = PackSource { london: &london, vanilla: fo4.as_ref(), rewriter: &rewriter };
+            let source = PackSource { london: &london, vanilla: fo4.as_ref(), rewriter: &rewriter, moved_files_only: &moved_files_only };
             pack(&paths.output_root, stem, &entries, &source, options, &mut pack_stats)
         })
     })?;
     for sidecar in mk_build::archive_plan::precombine_sidecar_names(plugin).iter().take(2) {
         let from = paths.source_data_dir.join(sidecar);
         if from.is_file() {
-            std::fs::copy(&from, paths.output_root.join(sidecar))?;
+            crate::util::named_fs::copy(&from, paths.output_root.join(sidecar))?;
         }
     }
 
     let summary = summary(&london, &fates, &scan.copies, &keyed_copies, &records, &pack_stats, &packed, decoupled, not_shipped.len(), loose);
-    std::fs::write(debug.join("london_assets.json"), json_text(&summary)?)?;
+    crate::util::named_fs::write(debug.join("london_assets.json"), json_text(&summary)?)?;
     Ok(format!("London assets: {}", summary["counts"]))
+}
+
+/// London's own XDI.dll reads the section `[LondonWorldSpace]`; the public XDI reads `[XDI]` alone and skips any other file.
+fn public_xdi_ini(london: &str) -> String {
+    london.replacen("[LondonWorldSpace]", "[XDI]", 1)
 }
 
 /// London's videos, loose in its `Data/Video` (Bink plays loose files only; the deploy lists `data/Video` as always
@@ -484,8 +511,8 @@ fn videos(source_data: &Path, fo4_data: &Path, data: &Path) -> Result<(Vec<(Stri
             relative
         };
         let to = data.join("Video").join(target);
-        std::fs::create_dir_all(to.parent().unwrap_or(data))?;
-        std::fs::copy(&path, &to)?;
+        crate::util::named_fs::create_dir_all(to.parent().unwrap_or(data))?;
+        crate::util::named_fs::copy(&path, &to)?;
         copied += 1;
     }
     Ok((moved, copied))
@@ -493,10 +520,10 @@ fn videos(source_data: &Path, fo4_data: &Path, data: &Path) -> Result<(Vec<(Stri
 
 fn same_bytes(a: &Path, b: &Path) -> Result<bool, RegenError> {
     use std::io::Read;
-    if std::fs::metadata(a)?.len() != std::fs::metadata(b)?.len() {
+    if crate::util::named_fs::metadata(a)?.len() != crate::util::named_fs::metadata(b)?.len() {
         return Ok(false);
     }
-    let (mut a, mut b) = (std::io::BufReader::new(std::fs::File::open(a)?), std::io::BufReader::new(std::fs::File::open(b)?));
+    let (mut a, mut b) = (std::io::BufReader::new(crate::util::named_fs::open(a)?), std::io::BufReader::new(crate::util::named_fs::open(b)?));
     let (mut left, mut right) = (vec![0u8; 1 << 20], vec![0u8; 1 << 20]);
     loop {
         let read = a.read(&mut left)?;
@@ -520,6 +547,8 @@ struct PackSource<'a> {
     london: &'a LondonArchives,
     vanilla: &'a TargetAssetStore,
     rewriter: &'a Rewriter,
+    /// For Fallout 4's models: their addon nodes are Fallout 4's.
+    moved_files_only: &'a Rewriter,
 }
 
 #[derive(Default)]
@@ -551,8 +580,8 @@ impl PackSource<'_> {
 
     /// The entry for `key`: London's stored bytes as they are unless the file names a moved file, else encoded.
     fn prepare(&self, writer: &IncrementalFo4Writer, key: &str, source: &Source, stats: &Counters) -> Result<PreparedIncrementalFo4Entry, String> {
-        let encode = |bytes: Vec<u8>| {
-            let entry = match self.rewriter.rewrite_file(key, &bytes) {
+        let encode = |bytes: Vec<u8>, rewriter: &Rewriter| {
+            let entry = match rewriter.rewrite_file(key, &bytes) {
                 Some(rewritten) => {
                     stats.rewritten(key);
                     writer.prepare_entry(key, &rewritten)
@@ -580,10 +609,10 @@ impl PackSource<'_> {
                         return Ok(entry);
                     }
                 }
-                encode(self.london.read(file)?)
+                encode(self.london.read(file)?, self.rewriter)
             }
-            Source::Vanilla(vanilla) => encode(self.vanilla.read(vanilla)?),
-            Source::Loose(path) => encode(std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?),
+            Source::Vanilla(vanilla) => encode(self.vanilla.read(vanilla)?, self.moved_files_only),
+            Source::Loose(path) => encode(std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?, self.rewriter),
         }
     }
 }
@@ -659,7 +688,7 @@ fn pack(out_dir: &Path, stem: &str, entries: &BTreeMap<String, Source>, source: 
         let rels: Vec<&str> = plan.entries.iter().map(|entry| entry.relative_path.as_str()).collect();
         writer.seal(&rels).map_err(native)?;
         drop(writer);
-        written.push((plan.output_name.clone(), std::fs::metadata(&path)?.len()));
+        written.push((plan.output_name.clone(), crate::util::named_fs::metadata(&path)?.len()));
     }
     stats.raw_copies = counters.raw.into_inner();
     stats.reencoded = counters.reencoded.into_inner();
@@ -773,6 +802,29 @@ mod tests {
         assert_eq!(written.lines().filter(|l| l.contains("	LondonWorldSpace.esm	")).count(), 7, "{written}");
         let mut second = ConverterIds::new(std::sync::Arc::new(Registry::parse(&written).unwrap()));
         assert_eq!(pad(&mut second), forms);
+    }
+
+    #[test]
+    fn london_is_not_converted_against_an_incomplete_fallout_4() {
+        let dir = tempfile::tempdir().unwrap();
+        let archive = |data: &Path, name: &str, file: &str| {
+            let staging = data.join(format!("staging {name}"));
+            let path = staging.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, b"fo4").unwrap();
+            bsarchive_native::archive_api::pack_archive_impl(&staging, &data.join(name), "fo4", true, 6, false, None, None, vec![], vec![]).unwrap();
+        };
+        let check = |name: &str, interface: &dyn Fn(&Path)| {
+            let data = dir.path().join(name);
+            archive(&data, "Fallout4 - Meshes.ba2", "meshes/a.nif");
+            interface(&data);
+            let store = TargetAssetStore::open_shared(&data, &dir.path().join(format!("{name} mount"))).unwrap();
+            require_fallout4_files(&store).map_err(|error| error.to_string())
+        };
+        assert_eq!(check("whole", &|data| archive(data, "Fallout4 - Interface.ba2", "interface/hudmenu.swf")), Ok(()));
+        assert!(check("missing", &|_| ()).unwrap_err().contains("Fallout4 - Interface.ba2 is missing"));
+        let broken = check("broken", &|data| std::fs::write(data.join("Fallout4 - Interface.ba2"), b"BTDX cut short").unwrap());
+        assert!(broken.unwrap_err().contains("Fallout4 - Interface.ba2: "));
     }
 
     #[test]

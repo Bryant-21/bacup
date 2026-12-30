@@ -209,6 +209,9 @@ Event OnStageSet(int auiStageID, int auiItemID)
         ; The gangers follow the treasure hunter on their own clock; without this
         ; only killing the hunter (525) ever reached stage 600.
         StartTimer(Utility.RandomInt(iSecondEncTimerLengthMin, iSecondEncTimerLengthMax), iSecondEncTimerID)
+    ElseIf (auiStageID == 505 || auiStageID == 510) && !IsStageDone(iGangersSpawnedStage)
+        ; The treasure hunter is done talking (stage 515's note: start the second encounter now).
+        StartTimer(Utility.RandomInt(iSecondEncTimerLengthMinRestart, iSecondEncTimerLengthMaxRestart), iSecondEncTimerID)
     ElseIf auiStageID == iGangersSpawnedStage
         SpawnSecondEncounter()
     ElseIf auiStageID == 745 && !IsStageDone(iRadGangersPlayerEnemyStage)

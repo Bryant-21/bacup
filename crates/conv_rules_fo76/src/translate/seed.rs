@@ -23,6 +23,11 @@ const FORCED_RACES: &[(u32, &str, u32)] = &[
 ];
 const FORCED_BASE_OBJECTS: &[(u32, u32)] = &[(0x003B_D4F4, 0x000C_1AEB)]; // WorkshopWorkbenchPublic -> WorkshopWorkbench
 const FORCED_LOCATION_REF_TYPES: &[(u32, u32)] = &[(0x0000_3956, 0x0000_3956)]; // LocationClearActor -> Boss
+/// AmmoSyringer: FO4 opens its syringe container for any weapon fed by this record, its default object. FO76's
+/// syringers fire plain ammunition, so on FO4's record they can never be loaded.
+const SYRINGER_AMMO: u32 = 0x18_506B;
+/// RadStormSpell: FO4's asks for the Commonwealth's own rad storm, so another land's storm never gives radiation.
+const RAD_STORM_SPELL: u32 = 0x1C_5E7B;
 const HUMAN_RACE: u32 = 0x01_3746;
 const POWER_ARMOR_RACE: u32 = 0x01_D31E;
 
@@ -226,7 +231,9 @@ pub fn seed(world: &mut World, state: &mut MapperState, preflight: &[PreflightRo
         let lights = light_model_skips(world, &entries, preflight);
         seeded.light_model_skips = lights.len();
         // Blocked, not just skipped: the translator's EditorID lookup would remap them later anyway.
-        state.options.blocked_sources.extend(swaps.into_iter().chain(lights));
+        let plugin = world.names.intern(FO76_MASTER);
+        let own = [SYRINGER_AMMO, RAD_STORM_SPELL].map(|local| FormKey { plugin, local });
+        state.options.blocked_sources.extend(swaps.into_iter().chain(lights).chain(own));
         for (s, t) in preflight_mappings(state, &entries, preflight, &skips) {
             if let std::collections::hash_map::Entry::Vacant(v) = world.mapper.entry(s) {
                 v.insert(t);
@@ -277,6 +284,7 @@ mod tests {
             &[],
             &[
                 rec(b"KYWD", 0x001A_001E, &[(b"EDID", eid("ap_melee_Appearance"))]),
+                rec(b"AMMO", SYRINGER_AMMO, &[(b"EDID", eid("AmmoSyringer"))]),
                 rec(b"MISC", 0x0000_0900, &[(b"EDID", eid("Wrench"))]),
                 rec(b"WEAP", 0x0000_0901, &[(b"EDID", eid("crDeathclawClaw"))]),
                 rec(b"WEAP", 0x0000_0902, &[(b"EDID", eid("zzz_Unknown"))]),
@@ -294,6 +302,7 @@ mod tests {
         let fo4 = world.names.get(FO4).unwrap();
         let k = |local| FormKey { plugin: fo4, local };
         let rows: Vec<PreflightRow> = vec![
+            ("AmmoSyringer".into(), k(SYRINGER_AMMO), *b"AMMO"),
             ("wrench".into(), k(0x10), *b"MISC"),
             ("DeathclawClaw".into(), k(0x11), *b"WEAP"),
             ("Something".into(), k(0x902), *b"WEAP"),

@@ -72,6 +72,7 @@ mod tests {
                 enable_ba2: true,
                 spill_dir: Some(mod_root.join(".spill")),
                 stream_archives: None,
+                lz4_frames: false,
                 asset_cache: regen_core::CacheMode::Off,
             })
             .unwrap()

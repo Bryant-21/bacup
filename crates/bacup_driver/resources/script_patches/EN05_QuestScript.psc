@@ -34,8 +34,10 @@ Function EN05Basic_ProcessCourseCompletion()
         Return
     EndIf
     EN05Basic_FillSceneActors()
-    If EN05_Basic_0050_ProcessCourseCompletion != None && !EN05_Basic_0050_ProcessCourseCompletion.IsPlaying()
-        EN05_Basic_0050_ProcessCourseCompletion.ForceStart()
+    ; The game leaves the scene property empty, and only this scene's last line opens the Live Fire part (100 or 135).
+    Scene courseReport = Game.GetFormFromFile(0x004E8A98, "SeventySix.esm") as Scene
+    If courseReport != None && !courseReport.IsPlaying()
+        courseReport.ForceStart()
     EndIf
 EndFunction
 

@@ -23,7 +23,7 @@ use havok_native::starfield_anim::afx::{AfxAudio, parse_afx_str};
 use regen_core::{AssetJob, DataPath, ItemFailure, JobCx, JobKey, JobKind, Jobs};
 
 use crate::phase::animations::starfield_weapons::anim_set;
-use crate::phase::{LogLevel, Phase, PhaseCtx, PhaseError, PhaseEvent, PhaseReport};
+use crate::phase::{file_in_roots, LogLevel, Phase, PhaseCtx, PhaseError, PhaseEvent, PhaseReport};
 use crate::source_read::read_record_relayout_by_form_key;
 use crate::target_write::{add_record_native, replace_records_native};
 use crate::wwise::encode::guid_string_to_bytes;
@@ -579,6 +579,13 @@ impl MediaOut {
     }
 }
 
+/// A Wwise source name without its extension, backslashes.
+fn media_stem(short_name: &str) -> String {
+    let name = short_name.replace('/', "\\");
+    let name = name.trim_start_matches('\\');
+    name.rsplit_once('.').map_or(name, |(stem, _)| stem).to_string()
+}
+
 /// One output per media id. Music-bank media go to `Music\Starfield` and media of music or looping events
 /// become xWMA; the rest are 16-bit WAV. Two ids with one Wwise source name keep the name for the lower id.
 pub fn plan_media(catalog: &WwiseCatalog, sounds: &BTreeSet<SoundKey>) -> BTreeMap<u32, MediaOut> {
@@ -596,9 +603,7 @@ pub fn plan_media(catalog: &WwiseCatalog, sounds: &BTreeSet<SoundKey>) -> BTreeM
     let mut out = BTreeMap::new();
     for (id, (short, music, xwm)) in wanted {
         let root = if music { MUSIC_ROOT } else { SOUND_ROOT };
-        let stem = short.replace('/', "\\");
-        let stem = stem.trim_start_matches('\\');
-        let stem = stem.rsplit_once('.').map_or(stem, |(s, _)| s);
+        let stem = media_stem(&short);
         let ext = if xwm { "xwm" } else { "wav" };
         let mut rel = format!("{root}\\{stem}");
         if !taken.insert(rel.to_ascii_lowercase()) {
@@ -606,6 +611,51 @@ pub fn plan_media(catalog: &WwiseCatalog, sounds: &BTreeSet<SoundKey>) -> BTreeM
             taken.insert(rel.to_ascii_lowercase());
         }
         out.insert(id, MediaOut { at: format!("{rel}.{ext}").replace('\\', "/"), xwm });
+    }
+    out
+}
+
+/// Where the converted base plays each of `ids`, for a user mod that replaces the game's own files. Read off the base's records
+/// (an SNDR is named after its event, a MUST keeps its EditorID), so a file lands where that conversion put it. `games`: the
+/// source game's plugins. A name two media share belongs to the lower id, as [`plan_media`] gives it out.
+pub fn replaced_media(catalog: &WwiseCatalog, base: &Plugin, games: &[Plugin], ids: &BTreeSet<u32>) -> BTreeMap<u32, MediaOut> {
+    let text = |data: &[u8]| String::from_utf8_lossy(data.split(|&b| b == 0).next().unwrap_or_default()).into_owned();
+    let named = |sig: &[u8; 4]| -> Vec<(String, Vec<String>)> {
+        let records = base.form_ids(sig).iter().filter_map(|&id| base.read(id));
+        records.filter_map(|rec| Some((text(rec.first(b"EDID")?), rec.subs.iter().filter(|sub| &sub.sig == b"ANAM").map(|sub| text(&sub.data)).collect()))).collect()
+    };
+    let mut by_name: FxHashMap<&str, Vec<&Event>> = FxHashMap::default();
+    for event in catalog.events.values() {
+        by_name.entry(&event.name).or_default().push(event);
+    }
+    let mut plays: Vec<(&Event, Vec<String>)> = Vec::new();
+    for (editor_id, files) in named(b"SNDR") {
+        let Some(name) = editor_id.strip_prefix("SF_") else { continue };
+        let events = by_name.get(name).or_else(|| by_name.get(name.strip_suffix("_2D")?));
+        plays.extend(events.into_iter().flatten().map(|event| (*event, files.clone())));
+    }
+    let tracks: FxHashMap<String, Vec<String>> = named(b"MUST").into_iter().collect();
+    for rec in games.iter().flat_map(|game| game.form_ids(b"MUST").iter().filter_map(|&id| game.read(id))) {
+        let event = rec.first(b"MTSH").and_then(|data| start_guid(data, 0)).and_then(|guid| catalog.events.get(&guid));
+        let files = rec.first(b"EDID").and_then(|data| tracks.get(&text(data)));
+        plays.extend(event.zip(files).map(|(event, files)| (event, files.clone())));
+    }
+    let mut out = BTreeMap::new();
+    for (event, files) in &plays {
+        for media in event.media.iter().filter(|media| ids.contains(&media.id)) {
+            let stem = media_stem(&media.short_name);
+            let file = [format!("{stem}_{}", media.id), stem].iter().find_map(|stem| {
+                files.iter().find(|file| {
+                    let file = file.strip_prefix("Data\\").unwrap_or(file);
+                    let below = [SOUND_ROOT, MUSIC_ROOT].iter().find_map(|root| file.strip_prefix(root)?.strip_prefix('\\'));
+                    below.and_then(|name| name.rsplit_once('.')).is_some_and(|(name, _)| name.eq_ignore_ascii_case(stem))
+                })
+            });
+            if let Some(file) = file {
+                let at = file.strip_prefix("Data\\").unwrap_or(file).replace('\\', "/");
+                out.entry(media.id).or_insert_with(|| MediaOut { xwm: at.to_ascii_lowercase().ends_with(".xwm"), at });
+            }
+        }
     }
     out
 }
@@ -911,12 +961,13 @@ impl Phase for StarfieldSoundsPhase {
         };
         let internal = |e: String| PhaseError::Internal(format!("{PHASE}: {e}"));
         let soundbanks = ctx.source_extracted_dir.join("sound").join("soundbanks");
+        let bank_dirs: Vec<PathBuf> = ctx.source_roots().iter().map(|root| root.join("sound").join("soundbanks")).collect();
         let info = soundbanks.join("soundbanksinfo.json");
         let Ok(json) = source_vfs::read_to_string(&info) else {
             log(ctx, LogLevel::Warn, format!("{PHASE}: {} is missing; no sounds converted", info.display()));
             return Ok(PhaseReport { warnings: 1, ..Default::default() });
         };
-        let mut bank_infos: Vec<PathBuf> = source_vfs::read_dir(&soundbanks).unwrap_or_default();
+        let mut bank_infos: Vec<PathBuf> = bank_dirs.iter().flat_map(|dir| source_vfs::read_dir(dir).unwrap_or_default()).collect();
         bank_infos.retain(|path| {
             path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
                 && path.file_stem().and_then(|stem| stem.to_str()).is_some_and(|stem| stem.bytes().all(|b| b.is_ascii_digit()))
@@ -924,14 +975,23 @@ impl Phase for StarfieldSoundsPhase {
         bank_infos.sort();
         let mut jsons = vec![json];
         for path in &bank_infos {
-            jsons.push(source_vfs::read_to_string(path).map_err(|e| internal(format!("{}: {e}", path.display())))?);
+            let json = source_vfs::read_to_string(path).map_err(|e| e.to_string());
+            if path.starts_with(&soundbanks) {
+                jsons.push(json.map_err(|e| internal(format!("{}: {e}", path.display())))?);
+                continue;
+            }
+            match json.and_then(|json| WwiseCatalog::parse(&json).map(|_| json)) {
+                Ok(json) => jsons.push(json),
+                Err(e) => log(ctx, LogLevel::Warn, format!("{PHASE}: {}: {e}; the sounds it lists are skipped", path.display())),
+            }
         }
         let jsons: Vec<&str> = jsons.iter().map(String::as_str).collect();
         let mut catalog = WwiseCatalog::parse_all(&jsons).map_err(|e| internal(format!("{}: {e}", info.display())))?;
         catalog.apply_overrides();
-        let (blended, repeating) = match HircIndex::load_dir(&soundbanks) {
+        let (blended, repeating) = match HircIndex::load_dirs(&bank_dirs) {
             Ok(hirc) => {
-                let blended = catalog.apply_blend_layers(&hirc, |id| wem_len(&soundbanks.join(format!("{id}.wem"))).unwrap_or(0));
+                // The game's own file first: a mod's replacement must not change which layer the base conversion kept.
+                let blended = catalog.apply_blend_layers(&hirc, |id| bank_dirs.iter().rev().find_map(|dir| wem_len(&dir.join(format!("{id}.wem")))).unwrap_or(0));
                 (blended, catalog.apply_repeat_delays(&hirc))
             }
             Err(e) => {
@@ -954,6 +1014,21 @@ impl Phase for StarfieldSoundsPhase {
         sounds.extend(kssms.iter().flat_map(Kssm::sounds));
         sounds.extend(foley.iter().copied());
         let media = plan_media(&catalog, &sounds);
+        let mod_media: BTreeSet<u32> = bank_dirs
+            .iter()
+            .take(bank_dirs.len() - 1)
+            .flat_map(|dir| source_vfs::read_dir(dir).unwrap_or_default())
+            .filter(|path| path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("wem")))
+            .filter_map(|path| path.file_stem()?.to_str()?.parse().ok())
+            .collect();
+        let mut replaced = BTreeMap::new();
+        if let Some(base) = ctx.run.config.converted_master_plugins.first().filter(|_| !mod_media.is_empty()) {
+            let open = |path: &PathBuf| Plugin::open(path).map_err(|e| internal(format!("{}: {e}", path.display())));
+            let games = ctx.run.config.user_mod_base_masters.iter().map(open).collect::<Result<Vec<_>, _>>()?;
+            replaced = replaced_media(&catalog, &open(base)?, &games, &mod_media);
+            let mut taken: BTreeSet<String> = media.values().map(|out| out.at.to_ascii_lowercase()).collect();
+            replaced.retain(|_, out| taken.insert(out.at.to_ascii_lowercase()));
+        }
 
         // Wwise Vorbis needs the codebook table in the game executable beside `Data\`.
         let exe = ctx.params.get("codebook_executable").and_then(JsonValue::as_str).map(PathBuf::from).or_else(|| source_path.parent()?.parent().map(|game| game.join("Starfield.exe")));
@@ -969,8 +1044,8 @@ impl Phase for StarfieldSoundsPhase {
         let mut jobs = Vec::with_capacity(media.len());
         let mut job_ids = Vec::with_capacity(media.len());
         let mut failures: Vec<String> = Vec::new();
-        for (id, out) in &media {
-            let wem = soundbanks.join(format!("{id}.wem"));
+        for (id, out) in media.iter().chain(&replaced) {
+            let wem = file_in_roots(&bank_dirs, format!("{id}.wem"));
             let Some(input_bytes) = wem_len(&wem) else {
                 failures.push(format!("{} is missing", wem.display()));
                 continue;
@@ -983,10 +1058,12 @@ impl Phase for StarfieldSoundsPhase {
         let runner = Jobs { workers: ctx.run.config.conversion_workers, budget: &core.budget, sink: &core.sink, gpu: None, cancel: ctx.cancel };
         let results = runner.run_with(&jobs, || {});
         let mut converted: BTreeSet<u32> = BTreeSet::new();
+        let mut written = 0u32;
         for (id, result) in job_ids.iter().zip(results) {
             match result {
                 Ok(()) => {
                     converted.insert(*id);
+                    written += 1;
                 }
                 Err(ItemFailure::Cancelled) => return Err(PhaseError::Cancelled),
                 Err(ItemFailure::Failed(message)) => failures.push(message),
@@ -996,10 +1073,15 @@ impl Phase for StarfieldSoundsPhase {
         for message in failures.iter().take(20) {
             log(ctx, LogLevel::Warn, format!("{PHASE}: {message}"));
         }
+        let unplayed: Vec<String> = mod_media.iter().filter(|id| !media.contains_key(id) && !replaced.contains_key(id)).map(|id| format!("{id}.wem")).collect();
+        if !unplayed.is_empty() {
+            let names = unplayed.iter().take(20).cloned().collect::<Vec<_>>().join(", ");
+            log(ctx, LogLevel::Warn, format!("{PHASE}: {} of the mod's sound file(s) are not converted, nothing converted plays them: {names}", unplayed.len()));
+        }
         ctx.check_cancel()?;
 
         let files_of = |guid: &[u8; 16]| -> Vec<String> {
-            catalog.events[guid].media.iter().filter(|m| converted.contains(&m.id)).map(|m| media[&m.id].record_path()).collect()
+            catalog.events[guid].media.iter().filter(|m| converted.contains(&m.id)).filter_map(|m| Some(media.get(&m.id)?.record_path())).collect()
         };
 
         // One SNDR per event that kept a file; field uses only (a MUST names its file directly).
@@ -1168,18 +1250,19 @@ impl Phase for StarfieldSoundsPhase {
             ctx,
             LogLevel::Info,
             format!(
-                "{PHASE}: events={} weapon_foley={} media={} converted={} failed={} blend_events={blended} repeating_events={repeating} records_added={records_added} records_wired={records_changed} unwired={unwired} kssm={kssm_built} kssm_unresolved={kssm_unresolved} fire_one_shots={fire_one_shots} actor_sounds={actor_sounds} world_music={world_music}",
+                "{PHASE}: events={} weapon_foley={} media={} converted={} failed={} blend_events={blended} repeating_events={repeating} records_added={records_added} records_wired={records_changed} unwired={unwired} kssm={kssm_built} kssm_unresolved={kssm_unresolved} fire_one_shots={fire_one_shots} actor_sounds={actor_sounds} world_music={world_music} replaced={}",
                 sounds.len(),
                 foley.len(),
                 media.len(),
-                converted.len(),
-                failures.len()
+                written,
+                failures.len(),
+                replaced.len()
             ),
         );
         Ok(PhaseReport {
             records_added,
             records_changed,
-            assets_written: converted.len() as u32,
+            assets_written: written,
             warnings: failures.len() as u32 + unwired,
             items_failed: failures.len() as u32,
             ..Default::default()

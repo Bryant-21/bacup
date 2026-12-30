@@ -92,10 +92,26 @@ Function Fragment_Stage_1000_Item_00()
     If playerRef && RSVP01_Quest && !RSVP01_Quest.IsRunning() && !RSVP01_Quest.IsCompleted() && questStartKeyword
         questStartKeyword.SendStoryEventAndWait(None, playerRef, playerRef)
     EndIf
-    If RSVP01_Quest && (RSVP01_Quest.IsRunning() || RSVP01_Quest.IsCompleted()) && !IsStageDone(9000)
+    CompleteWhenTrainingRuns()
+EndFunction
+
+; The kiosk sends the same start event itself, so the training quest may only come up after this stage.
+Function CompleteWhenTrainingRuns()
+    If !IsRunning() || IsStageDone(9000)
+        Return
+    EndIf
+    If RSVP01_Quest && (RSVP01_Quest.IsRunning() || RSVP01_Quest.IsCompleted())
         SetStage(9000)
+    Else
+        StartTimer(5.0, 1000)
     EndIf
 EndFunction
+
+Event OnTimer(Int aiTimerID)
+    If aiTimerID == 1000
+        CompleteWhenTrainingRuns()
+    EndIf
+EndEvent
 
 ; Stage 1100 is the record's "special start up stage that only fires if the player's done
 ; everything but listen to the Overseer's tape". It is the preReqStage of the alias script

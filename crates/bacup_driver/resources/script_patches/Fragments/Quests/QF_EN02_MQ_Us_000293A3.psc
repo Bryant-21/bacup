@@ -5,6 +5,27 @@ Function EN02_MarkPlayer(ReferenceAlias akAlias)
     EndIf
 EndFunction
 
+; MODUS' tape, the decrypter instructions and the uplink module are created in a holding cell no player can enter;
+; FO76's server moved each one to the player when its dispenser was used.
+Function EN02_GiveAliasItem(ReferenceAlias akItemAlias)
+    Actor playerRef = Game.GetPlayer()
+    ObjectReference itemRef = akItemAlias.GetRef()
+    If playerRef != None && itemRef != None && playerRef.GetItemCount(itemRef.GetBaseObject()) <= 0
+        playerRef.AddItem(itemRef, 1, False)
+    EndIf
+EndFunction
+
+Function EN02_TakeAliasItem(ReferenceAlias akItemAlias)
+    Actor playerRef = Game.GetPlayer()
+    ObjectReference itemRef = akItemAlias.GetRef()
+    If playerRef != None && itemRef != None
+        Form itemBase = itemRef.GetBaseObject()
+        If itemBase != None && playerRef.GetItemCount(itemBase) > 0
+            playerRef.RemoveItem(itemBase, 1, True, None)
+        EndIf
+    EndIf
+EndFunction
+
 Function Fragment_Stage_0400_Item_00()
     Actor playerRef = Game.GetPlayer()
     If playerRef != None
@@ -174,7 +195,10 @@ EndFunction
 Function Fragment_Stage_0170_Item_00()
     SetObjectiveCompleted(140, True)
     SetObjectiveCompleted(145, True)
-    SetObjectiveDisplayed(170, True, True)
+    ; The questionnaire can still be taken after the talk with MODUS.
+    If !IsStageDone(186)
+        SetObjectiveDisplayed(170, True, True)
+    EndIf
 EndFunction
 
 Function Fragment_Stage_0185_Item_00()
@@ -203,6 +227,7 @@ Function Fragment_Stage_0190_Item_00()
 EndFunction
 
 Function Fragment_Stage_0200_Item_00()
+    EN02_GiveAliasItem(Alias_MODUSHolotape)
     EN02_MarkPlayer(Alias_PlayerCanUploadTape)
     SetObjectiveCompleted(185, True)
     SetObjectiveCompleted(190, True)
@@ -211,14 +236,7 @@ Function Fragment_Stage_0200_Item_00()
 EndFunction
 
 Function Fragment_Stage_0230_Item_00()
-    Actor playerRef = Game.GetPlayer()
-    ObjectReference tapeRef = Alias_MODUSHolotape.GetRef()
-    If playerRef != None && tapeRef != None
-        Form tapeBase = tapeRef.GetBaseObject()
-        If tapeBase != None && playerRef.GetItemCount(tapeBase) > 0
-            playerRef.RemoveItem(tapeBase, 1, True, None)
-        EndIf
-    EndIf
+    EN02_TakeAliasItem(Alias_MODUSHolotape)
     Utility.Wait(1.0)
     If !IsStageDone(240)
         SetStage(240)
@@ -289,6 +307,9 @@ Function Fragment_Stage_0247_Item_00()
 EndFunction
 
 Function Fragment_Stage_0260_Item_00()
+    ; The terminal hands the loaded tape back when the player closes it, after stage 230 took it.
+    EN02_TakeAliasItem(Alias_MODUSHolotape)
+    EN02_GiveAliasItem(Alias_DecrypterInstructions)
     SetObjectiveCompleted(240, True)
     SetObjectiveDisplayed(260, True, True)
     EN02_MQ_Us_0260_ReturnInstructions.Start()
@@ -309,6 +330,7 @@ Function Fragment_Stage_0270_Item_00()
 EndFunction
 
 Function Fragment_Stage_0280_Item_00()
+    EN02_TakeAliasItem(Alias_DecrypterInstructions)
     SetObjectiveCompleted(270, True)
     SetObjectiveDisplayed(290, True, True)
     EN02_MQ_Us_0280_InstructionProvided.Start()
@@ -320,6 +342,7 @@ Function Fragment_Stage_0290_Item_00()
 EndFunction
 
 Function Fragment_Stage_0300_Item_00()
+    EN02_GiveAliasItem(Alias_OverrideModule)
     ObjectReference consoleRef = Alias_RadarConsole.GetRef()
     If consoleRef != None && Alias_RadarConsoleActive.GetRef() == None
         Alias_RadarConsoleActive.ForceRefTo(consoleRef)
@@ -331,6 +354,7 @@ Function Fragment_Stage_0300_Item_00()
 EndFunction
 
 Function Fragment_Stage_0315_Item_00()
+    EN02_TakeAliasItem(Alias_OverrideModule)
     EN02_MarkPlayer(Alias_PlayerCanActivateRadarArray)
     EN02_MQ_Us_0310_OverrideComplete.Start()
 EndFunction

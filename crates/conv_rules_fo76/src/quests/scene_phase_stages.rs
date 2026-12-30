@@ -2,7 +2,7 @@
 //! fragments and no `SCQS` in the client plugin, so after conversion nothing sets those stages. The quest's
 //! per-stage `SCFC` note still names the producer ("Set by Phase 9 of the
 //! Storm_MQ07_OberlinPt1_DwellersReturn_Hub scene"), and FO4 phases take `SCQS` natively, so each such note
-//! becomes the phase's `SCQS` On Start, or the scene's On End. The scene name must belong to the same quest:
+//! becomes the phase's `SCQS` On Start, or the scene's On End unless an answer in that talk sets the stage itself. The scene name must belong to the same quest:
 //! exactly, else uniquely as a whole-segment prefix with at most one wrong letter inside the quest's own name
 //! (MQ08's notes say `Storm_M808_...` for `Storm_MQ08_...`). A note that mentions an option or a choice, and
 //! a phase or end two stages claim, depends on the player's choice, which `SCQS` cannot see.
@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 
 use conv_core::error::ConversionError;
 use regex::Regex;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use conv_core::engine::{Report, RuleFactory, RuleSet};
 use conv_core::plugin::{Rec, Sub};
@@ -23,6 +23,7 @@ use super::u16_at;
 pub const FACTORY: RuleFactory = RuleFactory { name: "restore_scene_phase_stages", build };
 
 const QUEST_CHILDREN: i32 = 10;
+const TOPIC_CHILDREN: i32 = 7;
 const NO_STAGE: i16 = -1;
 
 static PHASE_OF_SCENE: LazyLock<Regex> =
@@ -65,6 +66,8 @@ impl RuleSet for Rules {
             }
         }
 
+        let line_stages = stages_set_by_lines(world);
+
         let mut plans: FxHashMap<u32, FxHashMap<Moment, Vec<i16>>> = FxHashMap::default();
         for (quest, source_fk) in quests_with_source(world) {
             let (Some(scenes), Some(source), Some(target)) = (quest_scenes.get(&quest), world.source_record(source_fk), world.target_record(quest)) else { continue };
@@ -86,6 +89,7 @@ impl RuleSet for Rules {
                 continue;
             }
             let native_stages = native_scene_stages(&rec);
+            let answers = topics_of_a_talk_with_choices(&rec);
             let mut moments: Vec<_> = moments.into_iter().collect();
             moments.sort_by_key(|(moment, _)| *moment);
             let mut edited = false;
@@ -94,6 +98,7 @@ impl RuleSet for Rules {
                 stages.dedup();
                 match (moment, &stages[..]) {
                     (_, [stage]) if native_stages.contains(stage) => continue,
+                    (Moment::End, [stage]) if answers.iter().any(|topic| line_stages.contains(&(*topic, *stage))) => continue,
                     (Moment::Phase(phase), &[stage]) => edited |= set_phase_start_stage(&mut rec.subs, phase, stage),
                     (Moment::End, &[stage]) => edited |= set_scene_end_stage(&mut rec.subs, stage),
                     _ => report.diagnostic(FACTORY.name, format!("scene {scene:08X} {moment:?}: stages {stages:?} share it, left unset")),
@@ -107,6 +112,28 @@ impl RuleSet for Rules {
         world.commit(changed);
         report
     }
+}
+
+/// `(topic, stage)` that a spoken line sets itself (`TIQS`). The end of a talk with choices would also set it
+/// for a player who leaves before that line.
+fn stages_set_by_lines(world: &World) -> FxHashSet<(u32, i16)> {
+    let mut set = FxHashSet::default();
+    for raw in world.target_form_ids(b"INFO") {
+        let Some(info) = world.target_record(raw) else { continue };
+        let Some(stages) = info.first(b"TIQS").filter(|d| d.len() >= 4) else { continue };
+        if let Some(topic) = world.group_path(raw).last().filter(|g| g.kind == TOPIC_CHILDREN).map(|g| u32::from_le_bytes(g.label)) {
+            set.extend([0, 2].map(|at| (topic, u16_at(stages, at) as i16)).into_iter().filter(|(_, stage)| *stage != NO_STAGE));
+        }
+    }
+    set
+}
+
+fn topics_of_a_talk_with_choices(scene: &Rec) -> Vec<u32> {
+    if scene.first(b"PTOP").is_none() {
+        return Vec::new();
+    }
+    let topics = scene.subs.iter().filter(|s| matches!(&s.sig, b"DATA" | b"PTOP" | b"NTOP" | b"NETO" | b"QTOP" | b"NPOT" | b"NNGT" | b"NNUT" | b"NQUT"));
+    topics.filter_map(|s| Some(u32::from_le_bytes(s.data[..].try_into().ok()?))).collect()
 }
 
 fn stage_notes(quest: &Rec) -> Vec<(i16, Moment, String)> {
@@ -474,5 +501,39 @@ mod tests {
         assert_eq!(end(overlap), [(-1, 2600)]);
         assert_eq!(end(hugo), [(-1, 610)], "the prose table");
         assert_eq!(report.total_changed(), 4, "Intercom02 has no scene and never falls back to Intercom01");
+    }
+
+    #[test]
+    fn a_stage_that_an_answer_sets_is_not_set_by_leaving_the_talk() {
+        let (quest, talk, elsewhere, speech, topic) = (OWN | 0x648280, OWN | 0x64F91D, OWN | 0x64F91E, OWN | 0x64F91F, OWN | 0x65FF7D);
+        let mut world = world_with(vec![(
+            0x0064_8280,
+            vec![
+                stage(1820), (b"SCFC", zstring("Set by scene Mission_Pitt_Collars")),
+                stage(1900), (b"SCFC", zstring("Set by scene Mission_Pitt_Farewell")),
+                stage(2000), (b"SCFC", zstring("Set by scene Mission_Pitt_Speech")),
+            ],
+        )]);
+        let uses = |sig, id: u32| vec![(sig, id.to_le_bytes().to_vec())];
+        for (scene, name, topics) in [
+            (talk, "Mission_Pitt_Collars", [uses(b"PTOP", 1), uses(b"NNGT", topic)].concat()),
+            (elsewhere, "Mission_Pitt_Farewell", uses(b"PTOP", 1)),
+            (speech, "Mission_Pitt_Speech", uses(b"DATA", topic)),
+        ] {
+            let mut act = action();
+            act.splice(3..3, topics);
+            add_scene(&mut world, quest, scene, [vec![(b"EDID", zstring(name))], phase("Talk"), act].concat());
+        }
+        for (info, line_stage) in [(0x65FF85, 1820i16), (0x65FF86, 1900), (0x65FF87, 2000)] {
+            world.add_in_group(
+                rec(b"INFO", OWN | info, vec![(b"TIQS", [(-1i16).to_le_bytes(), line_stage.to_le_bytes()].concat())]),
+                vec![GroupKey { label: *b"QUST", kind: 0 }, GroupKey { label: quest.to_le_bytes(), kind: QUEST_CHILDREN }, GroupKey { label: topic.to_le_bytes(), kind: TOPIC_CHILDREN }],
+            );
+        }
+        Rules.run(&mut world);
+        let end = |id| scene_end_stages(&world.target_record(id).unwrap());
+        assert!(end(talk).is_empty());
+        assert_eq!(end(elsewhere), [(-1, 1900)]);
+        assert_eq!(end(speech), [(-1, 2000)]);
     }
 }

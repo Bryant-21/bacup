@@ -1,7 +1,8 @@
 use conv_core::error::ConversionError;
 use super::*;
+use super::own_heads::BeardFit;
 use conv_legacy_model::ids::SubrecordSig;
-use nif_core_native::model::{NifFile, NifValue};
+use nif_core_native::model::{NifBlock, NifFile, NifValue};
 use nif_core_native::skinning::SkinData;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
@@ -69,7 +70,7 @@ impl SharedFaceInputs {
         });
     }
 
-    fn nif(&self, path: PathBuf) -> Arc<Result<NifFile, String>> {
+    pub(super) fn nif(&self, path: PathBuf) -> Arc<Result<NifFile, String>> {
         self.nifs.get(path.clone(), || NifFile::load(path).map_err(|error| error.to_string()))
     }
 
@@ -154,8 +155,8 @@ fn beard_texture_slots(
 }
 
 /// `anim` is the run's facial animation tris and the NPC's source head tri, which brows and facial
-/// hair follow. `scalp` sets an unmorphed part on FO4's runtime head ([`ScalpFit`]), `face` an unmorphed beard
-/// ([`FaceFit`]). `name` is the part's EditorID, NIF and shape name; its Hat cut takes `{name}_Hat`.
+/// hair follow. `scalp` sets hair on FO4's head ([`ScalpFit`]), `beard` a beard on
+/// its wearer's ([`BeardFit`]). `name` is the part's EditorID, NIF and shape name; its Hat cut takes `{name}_Hat`.
 pub(super) fn convert_part(
     source: &Record,
     name: &str,
@@ -165,7 +166,7 @@ pub(super) fn convert_part(
     reference_spec: &HeadPartSpec,
     frame: Option<&HeadFrame>,
     scalp: Option<&ScalpFit>,
-    face: Option<&FaceFit>,
+    beard: Option<&BeardFit>,
     morph: Option<&[f32]>,
     source_roots: &[&Path],
     target_extracted: &Path,
@@ -174,6 +175,7 @@ pub(super) fn convert_part(
     inputs: &SharedFaceInputs,
     anim: Option<(&anim_tri::AnimTris, &Path)>,
     use_beard_textures: bool,
+    palette: Option<&str>,
 ) -> Result<(FacePartAsset, Vec<Record>), ConversionError> {
     let source_model = source
         .fields
@@ -233,8 +235,8 @@ pub(super) fn convert_part(
     if split {
         shapes = no_hat;
     }
-    // FNV/FO3 hair is a NoHat shell plus a short Hat cut. FO4 hides a Hair part under Hair Top (slot 30) but keeps its
-    // extra parts, so the Hat cut is one: without it a converted NPC is bald under a brimmed hat.
+    // FNV/FO3 hair is a NoHat shell plus a short Hat cut. The shell hides under Hair Top (`hide_under_hair_top`) and the Hat cut, an extra part
+    // without segments, stays: without it a converted NPC is bald under a brimmed hat.
     let hat = if kind == HDPT_TYPE_HAIR && hat_key.is_some() && split { hat } else { Vec::new() };
     if shapes.is_empty() {
         return Err(ConversionError::InvalidData(format!("no head-part geometry in {source_model}")));
@@ -270,10 +272,10 @@ pub(super) fn convert_part(
             transform_shape_vertices(&mut source_nif, *shape, |vertex| apply_head_frame(frame, vertex));
         }
     }
-    if let Some(face) = face {
+    if let Some(beard) = beard {
         let (ids, shells) = part_shells(&source_nif, &shapes);
         for (shape, shell) in ids.into_iter().zip(&shells) {
-            let mut placed = face.place_shell(shell).into_iter();
+            let mut placed = beard.place_shell(shell).into_iter();
             transform_shape_vertices(&mut source_nif, shape, |vertex| placed.next().unwrap_or(vertex));
         }
     }
@@ -330,7 +332,7 @@ pub(super) fn convert_part(
         ),
         None => (reference, reference_shape),
     };
-    let assemble = |parts: &[usize], name: &str| -> Result<(NifFile, Vec<usize>, String), ConversionError> {
+    let assemble = |parts: &[usize], name: &str, under_hat: bool| -> Result<(NifFile, Vec<usize>, String), ConversionError> {
         let mut output = reference.clone();
         remove_shapes_with_properties(&mut output, &schema);
         let root = output
@@ -371,6 +373,16 @@ pub(super) fn convert_part(
             if kind == HDPT_TYPE_HAIR {
                 use_anisotropic_hair_highlight(&mut output, *shape, LEGACY_HAIR_SPECULAR_STRENGTH);
             }
+            if !under_hat {
+                hide_under_hair_top(&mut output.blocks[*shape]);
+            }
+            if let Some(palette) = palette
+                && let Some(set) = shape_texture_set(&output, *shape)
+                && let Some(NifValue::Array(slots)) = output.blocks[set].get_field_mut("Textures")
+                && let Some(slot) = slots.get_mut(PALETTE_SLOT)
+            {
+                *slot = NifValue::String(format!("textures\\{}", palette.replace('/', "\\")));
+            }
         }
         let relative = format!("{namespace}/HeadParts/{name}.nif");
         let path = mod_path.join("data/Meshes").join(&relative);
@@ -379,12 +391,12 @@ pub(super) fn convert_part(
         output.save(Some(path)).map_err(ConversionError::external)?;
         Ok((output, shape_ids, relative))
     };
-    let (output, shape_ids, relative) = assemble(&shapes, name)?;
+    let (output, shape_ids, relative) = assemble(&shapes, name, hat.is_empty())?;
     let mut record = head_part_record(target_key, name, &relative, race, kind, interner);
     let (mut extra, mut extra_record) = (None, None);
     if let Some(hat_key) = hat_key.filter(|_| !hat.is_empty()) {
         let hat_name = format!("{name}_Hat");
-        let (nif, shape_ids, relative) = assemble(&hat, &hat_name)?;
+        let (nif, shape_ids, relative) = assemble(&hat, &hat_name, true)?;
         let mut hat_record = head_part_record(hat_key, &hat_name, &relative, race, HDPT_TYPE_MISC, interner);
         for field in hat_record.fields.iter_mut().filter(|field| field.sig.0 == *b"DATA") {
             if let FieldValue::Uint(flags) = &mut field.value {
@@ -394,7 +406,7 @@ pub(super) fn convert_part(
         let at = record.fields.iter().position(|field| field.sig.0 == *b"PNAM").map_or(record.fields.len(), |i| i + 1);
         record.fields.insert(at, FieldEntry { sig: SubrecordSig(*b"HNAM"), value: FieldValue::FormKey(hat_key) });
         let spec = HeadPartSpec { plugin: plugin.to_string(), local: hat_key.local, model_path: format!("Meshes/{relative}"), source_model_path: None, shape_name: hat_name };
-        extra = Some(Arc::new(FacePartAsset { spec, nif, shape_ids, skin_reference: None, extra: None }));
+        extra = Some(Arc::new(FacePartAsset { spec, nif, shape_ids, skin_reference: None, color_index: None, extra: None }));
         extra_record = Some(hat_record);
     }
     // Vanilla facial hair moves with the face through its Tri part; hair has none.
@@ -430,10 +442,59 @@ pub(super) fn convert_part(
             nif: output,
             shape_ids,
             skin_reference: None,
+            color_index: None,
             extra,
         },
         std::iter::once(record).chain(extra_record).collect(),
     ))
+}
+
+/// Puts all of a hair shape in a sub-segment of Hair Top. `TESObjectREFR::FixDisplayedHeadParts` hides a hair for each worn slot, Hair Top (30) and then
+/// Hair Long (31): in a shape without the slot's sub-segment the whole shape, which the free one of the two then shows again.
+fn hide_under_hair_top(shape: &mut NifBlock) {
+    use nif_core_native::operations::access::structure;
+    const HAIR_TOP: u64 = 30;
+    const NONE: u64 = 0xFFFF_FFFF;
+    let head_bone = u64::from(materials_native::cdb::bethesda_crc32(b"head"));
+    let count = nif_triangles(shape.get_field("Triangles")).len() as u64;
+    let segment = |count: u64, children: Vec<NifValue>| {
+        structure([
+            ("Start Index", NifValue::UInt(0)),
+            ("Num Primitives", NifValue::UInt(count)),
+            ("Parent Array Index", NifValue::UInt(NONE)),
+            ("Num Sub Segments", NifValue::UInt(children.len() as u64)),
+            ("Sub Segment", NifValue::Array(children)),
+        ])
+    };
+    let all = structure([
+        ("Start Index", NifValue::UInt(0)),
+        ("Num Primitives", NifValue::UInt(count)),
+        ("Parent Array Index", NifValue::UInt(1)),
+        ("Unused", NifValue::UInt(0)),
+    ]);
+    let shared = [(0, NONE), (1, NONE), (HAIR_TOP, head_bone)].map(|(user, bone)| {
+        structure([
+            ("User Index", NifValue::UInt(user)),
+            ("Bone ID", NifValue::UInt(bone)),
+            ("Num Cut Offsets", NifValue::UInt(0)),
+            ("Cut Offsets", NifValue::Array(Vec::new())),
+        ])
+    });
+    let (segments, total) = (NifValue::UInt(2), NifValue::UInt(shared.len() as u64));
+    shape.set_field("Num Primitives", NifValue::UInt(count));
+    shape.set_field("Num Segments", segments.clone());
+    shape.set_field("Total Segments", total.clone());
+    shape.set_field("Segment", NifValue::Array(vec![segment(0, Vec::new()), segment(count, vec![all])]));
+    shape.set_field(
+        "Segment Data",
+        structure([
+            ("Num Segments", segments),
+            ("Total Segments", total),
+            ("Segment Starts", NifValue::Array(vec![NifValue::UInt(0), NifValue::UInt(1)])),
+            ("Per Segment Data", NifValue::Array(shared.to_vec())),
+            ("SSF File", NifValue::String(String::new())),
+        ]),
+    );
 }
 
 /// Morphs a head part with the NPC's FaceGen coefficients through the part's own EGM (`<model>.egm`, or
@@ -470,7 +531,9 @@ fn apply_part_facegen_morph(nif: &mut NifFile, shape: usize, model: &Path, coeff
 }
 
 /// FNV/FO3 RACE face-part slots (INDX under NAM0's MNAM/FNAM), their part suffix, and the FO4 HDPT type each becomes
-/// (1 Face, 2 Eyes, 8 Teeth, 0 Misc). The engine looks head parts up by type, so ears, the second eye and extra mouth pieces are Misc.
+/// (1 Face, 2 Eyes, 8 Teeth, 9 HeadRear, 0 Misc). The engine looks head parts up by type, so ears, the second eye and extra mouth pieces are Misc.
+/// On load it gives an NPC the FO4 race's own part of each of types 1-4, 6, 8 and 9 it has none of (`TESNPC::InitItemImpl`). The FNV/FO3 head is closed,
+/// and FO4's rear head stands around it as an orange cap; the tongue, which every race has, takes that type to keep it out.
 pub(super) const FACE_SLOTS: [(u64, &str, u64); 8] = [
     (0, "Head", 1),
     (1, "Ears", 0),
@@ -479,7 +542,7 @@ pub(super) const FACE_SLOTS: [(u64, &str, u64); 8] = [
     (2, "Mouth", 8),
     (3, "TeethLower", 0),
     (4, "TeethUpper", 0),
-    (5, "Tongue", 0),
+    (5, "Tongue", 9),
 ];
 
 #[derive(Clone, Debug)]
@@ -1037,6 +1100,37 @@ fn tangent_to_model_normal_map(tangent: &[f32], width: u32, height: u32, frames:
     out
 }
 
+/// The diffuse of an FNV/FO3 hair or head part, or of that piece of a `composite` beard (`collect_beard_textures`).
+pub(super) fn part_texture(
+    part: &Record, composite: bool, roots: &[&Path], inputs: &SharedFaceInputs, interner: &StringInterner,
+) -> Result<PathBuf, ConversionError> {
+    let named = if composite {
+        let shapes = inputs.beard_textures.get(&part.form_key).into_iter().flatten();
+        shapes.min_by_key(|(shape, _)| **shape).and_then(|(_, [diffuse, _])| diffuse.as_deref())
+    } else {
+        (part.sig.0 == *b"HAIR").then(|| field_strings(part, "ICON", interner).next()).flatten()
+    };
+    let texture = match named {
+        Some(named) => named.replace('\\', "/"),
+        None => {
+            let model = field_strings(part, "MODL", interner).next().ok_or_else(|| ConversionError::Missing("model".into()))?;
+            let path = source_file(roots, Path::new("Meshes").join(legacy_model_relative(model)));
+            let nif = inputs.nif(path.clone());
+            let nif = nif.as_ref().as_ref().map_err(|error| ConversionError::context(format!("load {}: {error}", path.display()), error.clone()))?;
+            let diffuse = |block: &nif_core_native::model::NifBlock| match block.get_field("Textures") {
+                Some(NifValue::Array(textures)) => match textures.first() {
+                    Some(NifValue::String(texture)) => Some(texture.replace('\\', "/")),
+                    _ => None,
+                },
+                _ => None,
+            };
+            nif.blocks.iter().find_map(diffuse).ok_or_else(|| ConversionError::Missing(format!("texture of {}", path.display())))?
+        }
+    };
+    let relative = if texture.to_ascii_lowercase().starts_with("textures/") { &texture["textures/".len()..] } else { &texture };
+    find_source_texture(roots, relative).ok_or_else(|| ConversionError::Missing(texture.clone()))
+}
+
 /// FNV HAIR.ICON replaces the shared model's diffuse.
 fn apply_hair_texture_override(nif: &mut NifFile, icon: &str, source_roots: &[&Path]) {
     // An icon naming a texture that was never shipped leaves the model its own, instead of failing the NPC's whole bake.
@@ -1072,6 +1166,8 @@ const BEARD_MATERIAL_REFERENCE: &str = "Meshes/Actors/Character/CharacterAssets/
 pub(super) const PALETTE_HAIR_REFERENCES: [&str; 3] =
     [HAIR_MATERIAL_REFERENCE, BEARD_MATERIAL_REFERENCE, "Meshes/Actors/Character/CharacterAssets/Beards/HumanBeard10.nif"];
 const HDPT_TYPE_EYEBROWS: u64 = 6;
+/// The texture slot of the hair color palette.
+const PALETTE_SLOT: usize = 3;
 const HDPT_FLAG_MALE: u64 = 2;
 const HDPT_FLAG_FEMALE: u64 = 4;
 const HDPT_FLAG_USE_SOLID_TINT: u64 = 16;
@@ -1225,8 +1321,14 @@ pub(super) fn mirror_reference_material(
         // The vanilla male iris has a color stream and its flag; FNV eyes have neither, like the female iris.
         output.blocks[shader].set_field("Shader Flags 2", NifValue::UInt(flags & !VERTEX_COLORS));
     }
-    if let Some(NifValue::Array(vertices)) = output.blocks[shape].get_field_mut("Vertex Data") {
-        // FNV vertex colors are baked shading, not FO4 tint; white lets the palette carry the color.
+    // FNV vertex colors are baked shading, not FO4 tint; white lets the palette carry the color.
+    whiten_vertex_colors(output, shape);
+    Ok(())
+}
+
+/// Keeps the vertex alpha.
+pub(super) fn whiten_vertex_colors(nif: &mut NifFile, shape: usize) {
+    if let Some(NifValue::Array(vertices)) = nif.blocks[shape].get_field_mut("Vertex Data") {
         for vertex in vertices {
             if let NifValue::Struct(fields) = vertex
                 && let Some(color) = fields.get_mut("Vertex Colors")
@@ -1244,7 +1346,6 @@ pub(super) fn mirror_reference_material(
             }
         }
     }
-    Ok(())
 }
 
 /// Face-region sliders reach a head part only through its `<model>_faceBones.nif`: the engine skins that copy with the posed face
@@ -1423,32 +1524,56 @@ fn transform_shape_vertices(nif: &mut NifFile, shape: usize, mut map: impl FnMut
     }
 }
 
-/// An unmorphed FNV/FO3 part on FO4's runtime head (face-morph NPCs). FO4's cranium stands up to ~1.5 units taller than the part's own head,
-/// so each vertex moves out from the head's centre by FO4's scalp height over the source scalp and keeps its height over the scalp. The outermost
-/// shell then keeps clear of FO4's scalp ([`Self::fit_shells`]): FNV tucks hair under its scalp, but FO4's scalp is bare skin.
+/// An FNV/FO3 part on FO4's runtime head (face-morph NPCs). FO4's cranium stands up to ~1.5 units taller than the part's own head, so each vertex
+/// moves out from the head's centre by FO4's scalp height over the source scalp and keeps its height over the scalp. What shows on the source head
+/// then keeps clear of FO4's scalp ([`Self::fit_shells`]).
 pub(super) struct ScalpFit {
     centre: [f32; 3],
     source: Surface,
     target: Surface,
+    level: bool,
 }
 
 impl ScalpFit {
-    /// `source`: the source head's triangles in FO4's frame; `target`: FO4's face and rear head. The centre is the
-    /// centroid of the target's upper half, inside both craniums.
+    /// `source`: the source head's triangles in FO4's frame; `target`: FO4's face and rear head. The centre is about the
+    /// middle of the target's upper half, inside both craniums.
     pub(super) fn new(source: Vec<[[f32; 3]; 3]>, target: Vec<[[f32; 3]; 3]>) -> Self {
-        let (low, high) = target.iter().flatten().fold((f32::MAX, f32::MIN), |(low, high), p| (low.min(p[2]), high.max(p[2])));
+        let bounds = |axis: usize, points: &mut dyn Iterator<Item = &[f32; 3]>| points.fold((f32::MAX, f32::MIN), |(low, high), p| (low.min(p[axis]), high.max(p[axis])));
+        let (low, high) = bounds(2, &mut target.iter().flatten());
         let upper: Vec<&[f32; 3]> = target.iter().flatten().filter(|p| p[2] > (low + high) / 2.0).collect();
-        let centre = std::array::from_fn(|axis| upper.iter().map(|p| p[axis]).sum::<f32>() / upper.len().max(1) as f32);
-        ScalpFit { centre, source: Surface::new(source, centre), target: Surface::new(target, centre) }
+        let mut centre: [f32; 3] = std::array::from_fn(|axis| upper.iter().map(|p| p[axis]).sum::<f32>() / upper.len().max(1) as f32);
+        // Most vertices are around the eyes: from their mean, close behind the forehead, its hairline moved up instead of out.
+        const CROWDED: f32 = 0.3;
+        let (back, front) = bounds(1, &mut upper.iter().copied());
+        centre[1] = CROWDED * centre[1] + (1.0 - CROWDED) * (back + front) / 2.0;
+        ScalpFit { centre, source: Surface::new(source, centre), target: Surface::new(target, centre), level: false }
     }
 
-    /// A vertex whose ray misses a head (the neck opening, a seam) takes the nearest hit vertex's height.
+    /// Rays to points below the centre start level with them, on the axis under it: from the centre to the nape they would run along the neck, where a
+    /// small gap between two different heads pulls hair out in spikes.
+    pub(super) fn level_at_the_neck(self) -> Self {
+        ScalpFit { level: true, ..self }
+    }
+
+    /// Whether moving `p` out `by` this much would take it over the rim the neck widens to where the body starts. The rim reaches out as far as long hair
+    /// does and pulled single strands with it; hair that ends above it dips in only a little.
+    fn over_the_rim(&self, p: [f32; 3], by: f32) -> bool {
+        const NAPE: f32 = 5.0;
+        const DIP: f32 = 0.6;
+        self.level && p[2] < self.centre[2] - NAPE && by.abs() > DIP
+    }
+
+    /// A vertex whose ray misses a head (the neck opening, a seam) or meets the rim under the neck takes the nearest hit vertex's height.
     pub(super) fn apply(&self, vertices: &[[f32; 3]]) -> Vec<[f32; 3]> {
+        // Hair that hangs beside the neck does not follow it: next to the jaw's edge, which two heads have at different heights, it would jump.
+        let hanging = |p: [f32; 3], off: f32| if self.level { ((self.centre[2] - p[2]) / 2.0).clamp(0.0, 1.0) * ((off - 0.5) / 2.0).clamp(0.0, 1.0) } else { 0.0 };
         let heights: Vec<Option<f32>> = vertices
             .iter()
             .map(|&p| {
-                let (dir, _) = self.ray(p)?;
-                Some(self.target.farthest_hit(dir)? - self.source.farthest_hit(dir)?)
+                let (from, dir, length) = self.ray(p)?;
+                let scalp = self.source.farthest_hit(from, dir)?;
+                let height = (self.target.farthest_hit(from, dir)? - scalp) * (1.0 - hanging(p, length - scalp));
+                (!self.over_the_rim(p, height)).then_some(height)
             })
             .collect();
         let distance = |a: [f32; 3], b: [f32; 3]| (0..3).map(|axis| (a[axis] - b[axis]).powi(2)).sum::<f32>();
@@ -1467,10 +1592,10 @@ impl ScalpFit {
             .collect()
     }
 
-    /// One part's shapes ([`Self::apply`]), then its outermost shell lifted to `SCALP_CLEARANCE` over FO4's scalp, and its triangles that still dip
-    /// into the scalp lifted until their middles clear it (coarse FNV triangles cut into FO4's rounder cranium). Hair under other hair comes up to
-    /// `INNER_CLEARANCE`, still under the outer shell; its triangles stay as they are, since lifting cap triangles that span the head balloons the
-    /// hair. Seam copies of a vertex move as one.
+    /// One part's shapes ([`Self::apply`]), then what shows of them on the source head lifted clear of FO4's scalp: its outermost vertices to
+    /// `SCALP_CLEARANCE`, those under other hair to `INNER_CLEARANCE`, and triangles until their middles clear it (coarse FNV triangles cut into FO4's
+    /// rounder cranium). What lies in the source head stays inside: the ends of a cap, or a human haircut under a ghoul's skull. Seam copies of a
+    /// vertex move as one.
     pub(super) fn fit_shells(&self, shells: &[Shell]) -> Vec<Vec<[f32; 3]>> {
         let starts: Vec<usize> = shells.iter().scan(0, |at, (vertices, _)| Some(std::mem::replace(at, *at + vertices.len()))).collect();
         let vertices: Vec<[f32; 3]> = shells.iter().flat_map(|(vertices, _)| vertices.iter().copied()).collect();
@@ -1484,47 +1609,56 @@ impl ScalpFit {
         let mut first = HashMap::new();
         let weld: Vec<usize> = vertices.iter().enumerate().map(|(vertex, p)| *first.entry(p.map(f32::to_bits)).or_insert(vertex)).collect();
         let height = |p: [f32; 3]| {
-            let (dir, length) = self.ray(p)?;
-            Some(length - self.target.farthest_hit(dir)?)
+            let (from, dir, length) = self.ray(p)?;
+            Some(length - self.target.farthest_hit(from, dir)?)
         };
-        let hair = Surface::new(triangles.iter().map(|t| t.map(|i| moved[i])).collect(), self.centre);
+        let hair = Surface::new(triangles.iter().map(|t| t.map(|i| vertices[i])).collect(), self.centre);
+        // On the source head: whether hair other than `own` lies over a point, and how far that is off the scalp.
+        let covered = |p: [f32; 3], own: &dyn Fn(usize) -> bool| {
+            self.ray(p).is_some_and(|(from, dir, length)| hair.hits(from, dir).enumerate().any(|(t, hit)| hit.is_some_and(|hit| hit > length + 1e-3) && !own(t)))
+        };
+        let off = |p: [f32; 3]| self.ray(p).and_then(|(from, dir, length)| Some(length - self.source.farthest_hit(from, dir)?)).unwrap_or(0.0);
         let mut outer = vec![true; moved.len()];
         for vertex in 0..moved.len() {
-            let alone = self.ray(moved[vertex]).is_some_and(|(dir, length)| {
-                !hair.hits(dir).zip(&triangles).any(|(hit, t)| hit.is_some_and(|hit| hit > length + 1e-3) && !t.contains(&vertex))
-            });
-            outer[weld[vertex]] &= alone;
+            outer[weld[vertex]] &= !covered(vertices[vertex], &|t| triangles[t].contains(&vertex));
         }
         let outer: Vec<bool> = weld.iter().map(|&copy| outer[copy]).collect();
+        let split = |moved: Vec<[f32; 3]>| starts.iter().zip(shells).map(|(&start, (vertices, _))| moved[start..start + vertices.len()].to_vec()).collect();
+        // A human haircut on a ghoul lies mostly in the skull: lifting what sticks out of it pulled the buried hair around it out as well.
+        let outermost: Vec<f32> = (0..moved.len()).filter(|&vertex| outer[vertex]).map(|vertex| off(vertices[vertex])).collect();
+        if outermost.iter().filter(|off| **off < 0.0).count() * 2 > outermost.len() {
+            return split(moved);
+        }
         let mut heights: Vec<Option<f32>> = moved.iter().map(|&p| height(p)).collect();
-        for vertex in 0..moved.len() {
+        for vertex in (0..moved.len()).filter(|vertex| off(vertices[*vertex]) > -SCALP_CLEARANCE) {
             let clearance = if outer[vertex] { SCALP_CLEARANCE } else { INNER_CLEARANCE };
-            if let Some(below) = heights[vertex].filter(|height| *height < clearance) {
+            if let Some(below) = heights[vertex].filter(|height| *height < clearance && !self.over_the_rim(moved[vertex], clearance - height)) {
                 moved[vertex] = self.lift(moved[vertex], clearance - below);
                 heights[vertex] = Some(clearance);
             }
         }
+        let middles = |[a, b, c]: [[f32; 3]; 3]| {
+            let middle = |p: [f32; 3], q: [f32; 3]| std::array::from_fn(|axis| (p[axis] + q[axis]) / 2.0);
+            [std::array::from_fn(|axis| (a[axis] + b[axis] + c[axis]) / 3.0), middle(a, b), middle(b, c), middle(c, a)]
+        };
         // Lifting a vertex only raises its triangles, so a pass checks only the triangles the last one lifted.
-        let mut dipping: Vec<[usize; 3]> = triangles
+        let mut dipping: Vec<([usize; 3], [bool; 4])> = triangles
             .iter()
-            .copied()
-            .filter(|t| t.iter().all(|&i| outer[i]) && t.iter().any(|&i| heights[i].is_some_and(|height| height < SAG_REACH)))
+            .enumerate()
+            .filter(|(_, t)| t.iter().any(|&i| heights[i].is_some_and(|height| height < SAG_REACH)))
+            .map(|(own, t)| (*t, middles(t.map(|i| vertices[i])).map(|p| off(p) >= 0.0 && !covered(p, &|t| t == own))))
             .collect();
         for _ in 0..SAG_PASSES {
             let mut lifts = vec![0.0f32; moved.len()];
-            dipping.retain(|t| {
-                let [a, b, c] = t.map(|i| moved[i]);
-                let middle = |p: [f32; 3], q: [f32; 3]| std::array::from_fn(|axis| (p[axis] + q[axis]) / 2.0);
-                let centroid = std::array::from_fn(|axis| (a[axis] + b[axis] + c[axis]) / 3.0);
-                let deficit = [centroid, middle(a, b), middle(b, c), middle(c, a)]
+            dipping.retain(|(t, seen)| {
+                let deficit = middles(t.map(|i| moved[i]))
                     .into_iter()
-                    .filter_map(height)
-                    .map(|height| SCALP_CLEARANCE / 2.0 - height)
+                    .zip(seen)
+                    .filter(|(_, seen)| **seen)
+                    .filter_map(|(p, _)| Some((p, SCALP_CLEARANCE / 2.0 - height(p)?)))
+                    .filter(|(p, deficit)| !self.over_the_rim(*p, *deficit))
+                    .map(|(_, deficit)| deficit)
                     .fold(0.0, f32::max);
-                // A chord following the head dips a fraction of its length; one dipping a quarter of it spans the head, and lifting it
-                // would balloon the hair.
-                let longest = [(a, b), (b, c), (c, a)].into_iter().map(|(p, q)| dot(sub(p, q), sub(p, q)).sqrt()).fold(0.0, f32::max);
-                let deficit = if deficit > longest / 4.0 { 0.0 } else { deficit };
                 for &i in t {
                     lifts[weld[i]] = lifts[weld[i]].max(deficit);
                 }
@@ -1535,7 +1669,7 @@ impl ScalpFit {
                 moved[vertex] = self.lift(moved[vertex], by);
             }
         }
-        starts.iter().zip(shells).map(|(&start, (vertices, _))| moved[start..start + vertices.len()].to_vec()).collect()
+        split(moved)
     }
 
     /// FNV/FO3 drew a hair's Hat cut only under a hat; FO4 always draws it as an extra part, so it goes under the hair it stands in for: each
@@ -1553,8 +1687,8 @@ impl ScalpFit {
         // A Hat-cut vertex on the shared hairline can sit just past the hair's edge or slip through a seam between hair
         // triangles: a miss looks for hair within [`HAIRLINE_REACH`] before hiding the vertex, else the hairline triangles go
         // with it. A ring a thousandth off comes first, because inside the hair a ray wants the depth right there.
-        let outer_hit = |dir: [f32; 3], length: f32| {
-            hair.farthest_hit(dir).or_else(|| {
+        let outer_hit = |from: [f32; 3], dir: [f32; 3], length: f32| {
+            hair.farthest_hit(from, dir).or_else(|| {
                 let side = cross(dir, if dir[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] });
                 let side = side.map(|c| c / dot(side, side).sqrt());
                 let up = cross(dir, side);
@@ -1565,29 +1699,34 @@ impl ScalpFit {
                             let off: [f32; 3] = std::array::from_fn(|i| dir[i] + (side[i] * cos + up[i] * sin) * reach / length);
                             off.map(|c| c / dot(off, off).sqrt())
                         })
-                        .filter_map(|off| hair.farthest_hit(off))
+                        .filter_map(|off| hair.farthest_hit(from, off))
                         .reduce(f32::max)
                 })
             })
         };
         let tuck = |p: [f32; 3]| {
-            let Some((dir, length)) = self.ray(p) else { return p };
-            let Some(outer) = outer_hit(dir, length) else { return self.centre };
-            let floor = self.target.farthest_hit(dir).map_or(0.0, |scalp| scalp + INNER_CLEARANCE);
+            let Some((from, dir, length)) = self.ray(p) else { return p };
+            let Some(outer) = outer_hit(from, dir, length) else { return self.centre };
+            let floor = self.target.farthest_hit(from, dir).map_or(0.0, |scalp| scalp + INNER_CLEARANCE);
             let cap = (outer - HAT_TUCK).max(floor);
-            if length > cap { std::array::from_fn(|axis| self.centre[axis] + dir[axis] * cap) } else { p }
+            if length > cap { std::array::from_fn(|axis| from[axis] + dir[axis] * cap) } else { p }
         };
         hat.iter().map(|(vertices, _)| vertices.iter().map(|&p| tuck(p)).collect()).collect()
     }
 
-    fn ray(&self, p: [f32; 3]) -> Option<([f32; 3], f32)> {
-        let d = sub(p, self.centre);
+    /// Where the ray out to `p` starts, its direction and the distance.
+    fn ray(&self, p: [f32; 3]) -> Option<([f32; 3], [f32; 3], f32)> {
+        let mut from = self.centre;
+        if self.level {
+            from[2] = from[2].min(p[2]);
+        }
+        let d = sub(p, from);
         let length = dot(d, d).sqrt();
-        (length > 1e-6).then(|| (d.map(|c| c / length), length))
+        (length > 1e-6).then(|| (from, d.map(|c| c / length), length))
     }
 
     fn lift(&self, p: [f32; 3], by: f32) -> [f32; 3] {
-        self.ray(p).map_or(p, |(dir, _)| std::array::from_fn(|axis| p[axis] + dir[axis] * by))
+        self.ray(p).map_or(p, |(_, dir, _)| std::array::from_fn(|axis| p[axis] + dir[axis] * by))
     }
 }
 
@@ -1642,20 +1781,20 @@ impl Surface {
         Surface { centre, triangles, cones }
     }
 
-    /// Where the ray from the centre crosses each triangle, in triangle order.
-    fn hits(&self, dir: [f32; 3]) -> impl Iterator<Item = Option<f32>> + '_ {
-        // A cone wider than a hemisphere is not convex: such a triangle is always tested.
-        let inside = move |axis: [f32; 3], cos: f32| cos < 0.0 || dot(axis, dir) >= cos;
-        self.triangles.iter().zip(&self.cones).map(move |(&triangle, &(axis, cos))| inside(axis, cos).then(|| ray_hit(triangle, self.centre, dir)).flatten())
+    /// Where the ray crosses each triangle, in triangle order.
+    fn hits(&self, from: [f32; 3], dir: [f32; 3]) -> impl Iterator<Item = Option<f32>> + '_ {
+        // The cones are seen from the centre, and one wider than a hemisphere is not convex: else a triangle is always tested.
+        let inside = move |axis: [f32; 3], cos: f32| from != self.centre || cos < 0.0 || dot(axis, dir) >= cos;
+        self.triangles.iter().zip(&self.cones).map(move |(&triangle, &(axis, cos))| inside(axis, cos).then(|| ray_hit(triangle, from, dir)).flatten())
     }
 
-    fn farthest_hit(&self, dir: [f32; 3]) -> Option<f32> {
-        self.hits(dir).flatten().reduce(f32::max)
+    fn farthest_hit(&self, from: [f32; 3], dir: [f32; 3]) -> Option<f32> {
+        self.hits(from, dir).flatten().reduce(f32::max)
     }
 }
 
 /// Where the ray crosses the triangle, ahead of its origin (Möller-Trumbore).
-fn ray_hit([a, b, c]: [[f32; 3]; 3], origin: [f32; 3], dir: [f32; 3]) -> Option<f32> {
+pub(super) fn ray_hit([a, b, c]: [[f32; 3]; 3], origin: [f32; 3], dir: [f32; 3]) -> Option<f32> {
     let (e1, e2) = (sub(b, a), sub(c, a));
     let p = cross(dir, e2);
     let det = dot(e1, p);
@@ -1735,14 +1874,16 @@ fn head_part_record(
     record
 }
 
+/// The brightness vanilla FO4 hair textures have on average.
+pub(super) const HAIR_TEXTURE_MEAN: f32 = 150.0 / 255.0;
+
 /// FO4 hair shaders look up the HCLF palette row by diffuse luminance; FNV hair diffuses are darker tinted maps, so they
 /// become greyscale at vanilla FO4 hair brightness.
 fn palette_greyscale(rgba: &mut [f32]) {
-    const TARGET_MEAN: f32 = 150.0 / 255.0;
     let luminance = |pixel: &[f32]| 0.2126 * pixel[0] + 0.7152 * pixel[1] + 0.0722 * pixel[2];
     let opaque = rgba.chunks_exact(4).filter(|pixel| pixel[3] > 90.0 / 255.0);
     let (sum, count) = opaque.fold((0.0f64, 0usize), |(sum, count), pixel| (sum + luminance(pixel) as f64, count + 1));
-    let scale = if count == 0 || sum <= 0.0 { 1.0 } else { TARGET_MEAN / (sum / count as f64) as f32 };
+    let scale = if count == 0 || sum <= 0.0 { 1.0 } else { HAIR_TEXTURE_MEAN / (sum / count as f64) as f32 };
     for pixel in rgba.chunks_exact_mut(4) {
         let grey = (luminance(pixel) * scale).min(1.0);
         pixel[..3].fill(grey);
@@ -1996,6 +2137,29 @@ mod tests {
         assert!((r as i32 - 153).abs() <= 2 && (g as i32 - i32::from(VANILLA_HAIR_SPEC[1])).abs() <= 2, "spec {r} gloss {g}");
     }
 
+    #[test]
+    fn all_of_a_hair_with_a_hat_cut_hides_under_hair_top() {
+        use nif_core_native::operations::access::triangle_value;
+        let mut nif = NifFile::new("fo4");
+        let shape = nif.add_block("BSSubIndexTriShape", None);
+        nif.blocks[shape].set_field("Triangles", NifValue::Array(vec![triangle_value([0, 1, 2]), triangle_value([2, 1, 3])]));
+        hide_under_hair_top(&mut nif.blocks[shape]);
+        let field = |value: &NifValue, name: &str| match value {
+            NifValue::Struct(fields) => fields[name].clone(),
+            other => panic!("{other:?}"),
+        };
+        let list = |value: NifValue| match value {
+            NifValue::Array(values) => values,
+            other => panic!("{other:?}"),
+        };
+        let segments = list(nif.blocks[shape].get_field("Segment").unwrap().clone());
+        let hair = &list(field(&segments[1], "Sub Segment"))[0];
+        assert_eq!(field(hair, "Num Primitives"), NifValue::UInt(2));
+        let users = list(field(nif.blocks[shape].get_field("Segment Data").unwrap(), "Per Segment Data"));
+        assert_eq!(users.iter().map(|user| field(user, "User Index")).collect::<Vec<_>>(), [0, 1, 30].map(NifValue::UInt));
+        assert_eq!(field(&users[2], "Bone ID"), NifValue::UInt(2_260_150_656), "vanilla hair's Bone ID");
+    }
+
     fn lit_shape(nif: &mut NifFile, alpha: Option<(u64, u64)>) -> usize {
         let shader = nif.add_block("BSLightingShaderProperty", None);
         let shape = nif.add_block("BSSubIndexTriShape", None);
@@ -2143,6 +2307,14 @@ mod tests {
         let female = race_face_models(&race, true, &interner);
         assert_eq!(female.len(), 1);
         assert_eq!(female[0].model, "Characters\\Head\\HeadFemale.NIF");
+    }
+
+    #[test]
+    fn a_baked_face_fills_every_head_slot_fo4_would_fill_from_the_race() {
+        // Hair, beards and brows are the NPC's own parts; these four every FO4 race has a default for.
+        for kind in [1, 2, 8, 9] {
+            assert_eq!(FACE_SLOTS.iter().filter(|slot| slot.2 == kind).count(), 1, "head part type {kind}");
+        }
     }
 
     #[test]
@@ -2311,8 +2483,8 @@ mod tests {
         let up = [0.3f32, 0.2, 0.93];
         let length = dot(up, up).sqrt();
         let up = up.map(|c| c / length);
-        let source = fit.source.farthest_hit(up).unwrap();
-        let target = fit.target.farthest_hit(up).unwrap();
+        let source = fit.source.farthest_hit(fit.centre, up).unwrap();
+        let target = fit.target.farthest_hit(fit.centre, up).unwrap();
         let along = |t: f32| std::array::from_fn(|axis| fit.centre[axis] + up[axis] * t);
         let below = [0.0, 0.0, -5.4];
         let moved = fit.apply(&[along(source + 0.5), along(source - 0.2), below, [0.0, 0.0, -5.6]]);
@@ -2320,13 +2492,30 @@ mod tests {
         assert!(target > source + 0.5, "the target scalp stands taller");
         assert!(close(moved[0], along(target + 0.5)), "{:?} vs {:?}", moved[0], along(target + 0.5));
         assert!(close(moved[1], along(target - 0.2)), "an inner shell stays under the scalp by its own depth");
-        assert!(fit.target.farthest_hit([0.0, 0.0, -1.0]).is_none());
+        assert!(fit.target.farthest_hit(fit.centre, [0.0, 0.0, -1.0]).is_none());
         assert!(moved[2][0].abs() < 1e-3 && moved[2][1].abs() < 1e-3, "{:?}", moved[2]);
         assert!((moved[2][2] - moved[3][2] - (below[2] - -5.6)).abs() < 1e-3, "both misses take the same nearest height");
     }
 
     #[test]
-    fn the_outer_hair_shell_keeps_clear_of_the_scalp() {
+    fn hair_at_the_nape_moves_by_the_gap_between_the_necks() {
+        // A skull on a neck that widens at `rim`, open below.
+        let head = |skull: f32, neck: f32, rim: f32| -> Vec<[[f32; 3]; 3]> {
+            let rows: Vec<(f32, f32)> = (0..=12).map(|i| std::f32::consts::PI * 0.75 * i as f32 / 12.0).map(|a| (skull * a.sin(), skull * a.cos())).chain([(neck, -4.5), (neck, rim), (neck + 6.0, rim - 1.0)]).collect();
+            let at = |(radius, z): (f32, f32), j: usize| {
+                let turn = std::f32::consts::TAU * j as f32 / 48.0;
+                [radius * turn.cos(), radius * turn.sin(), z]
+            };
+            rows.windows(2).flat_map(|r| (0..48).flat_map(move |j| [[at(r[0], j), at(r[1], j), at(r[1], j + 1)], [at(r[0], j), at(r[1], j + 1), at(r[0], j + 1)]])).collect()
+        };
+        let fit = ScalpFit::new(head(5.0, 3.0, -9.4), head(5.2, 3.4, -9.0)).level_at_the_neck();
+        let [moved, over_the_rim] = fit.apply(&[[0.0, -3.1, -6.0], [0.0, -3.1, -9.3]])[..] else { panic!() };
+        assert!((moved[1] - -3.5).abs() < 0.01 && moved[2] == -6.0, "{moved:?}");
+        assert!((over_the_rim[1] - -3.5).abs() < 0.01, "{over_the_rim:?}");
+    }
+
+    #[test]
+    fn hair_that_shows_on_its_own_head_shows_on_fo4s() {
         let sphere = |radius: f32, rings: usize, segments: usize, reach: f32| -> Shell {
             let mut vertices = vec![[0.0, 0.0, radius]];
             for ring in 1..=rings {
@@ -2350,28 +2539,29 @@ mod tests {
         };
         let faces = |(vertices, triangles): &Shell| triangles.iter().map(|t| t.map(|i| vertices[i])).collect::<Vec<_>>();
         let pi = std::f32::consts::PI;
-        let fit = ScalpFit::new(faces(&sphere(5.0, 32, 48, pi)), faces(&sphere(6.0, 32, 48, pi)));
+        // FNV's head is as coarse as its hair, FO4's is round.
+        let fit = ScalpFit::new(faces(&sphere(5.0, 9, 8, pi)), faces(&sphere(6.0, 32, 48, pi)));
         let over = |surface: &Surface, p: [f32; 3]| {
-            let (dir, length) = fit.ray(p).unwrap();
-            length - surface.farthest_hit(dir).unwrap()
+            let (from, dir, length) = fit.ray(p).unwrap();
+            length - surface.farthest_hit(from, dir).unwrap()
         };
         let nudge = |(vertices, triangles): Shell| -> Shell { (vertices.iter().map(|p| [p[0] + 0.013, p[1] + 0.007, p[2]]).collect(), triangles) };
         let mut outer = nudge(sphere(5.05, 3, 8, pi / 3.0));
         let tucked = 1 + 2 * 8 + 2;
-        outer.0[tucked] = outer.0[tucked].map(|c| c * 4.6 / 5.05);
+        outer.0[tucked] = outer.0[tucked].map(|c| c * 4.0 / 5.05);
         let seam = outer.0.len();
         outer.0.push(outer.0[1 + 8 + 7]);
         for t in outer.1.iter_mut().filter(|t| t.contains(&(1 + 8 + 7)) && t.iter().any(|&i| i > 0 && (i - 1) % 8 == 0)) {
             t.iter_mut().filter(|i| **i == 1 + 8 + 7).for_each(|i| *i = seam);
         }
-        let inner = nudge(sphere(4.8, 4, 24, pi / 7.0));
+        let inner = nudge(sphere(4.95, 2, 8, pi / 4.5));
         let fitted = fit.fit_shells(&[outer.clone(), inner.clone()]);
         assert_eq!([fitted[0].len(), fitted[1].len()], [outer.0.len(), inner.0.len()]);
-        assert!(over(&fit.source, outer.0[tucked]) < -0.3, "the tucked vertex starts under the source scalp");
-        for (vertex, &p) in fitted[0].iter().enumerate() {
+        assert!(over(&fit.target, fitted[0][tucked]) < -0.2, "what is tucked under the source scalp stays inside");
+        for (vertex, &p) in fitted[0].iter().enumerate().filter(|(vertex, _)| *vertex != tucked) {
             assert!(over(&fit.target, p) > SCALP_CLEARANCE - 1e-3, "outer vertex {vertex} {:.3} over the scalp", over(&fit.target, p));
         }
-        for t in &outer.1 {
+        for t in outer.1.iter().filter(|t| !t.contains(&tucked)) {
             let [a, b, c] = t.map(|i| fitted[0][i]);
             let centroid = std::array::from_fn(|axis| (a[axis] + b[axis] + c[axis]) / 3.0);
             assert!(over(&fit.target, centroid) > SCALP_CLEARANCE / 2.0 - 0.01, "{t:?}: middle {:.3} over the scalp", over(&fit.target, centroid));
@@ -2386,6 +2576,12 @@ mod tests {
         let fitted = fit.fit_shells(&[outer, inner]);
         for (vertex, (&p, height)) in fitted.concat().iter().zip(heights).enumerate() {
             assert!(height > SCALP_CLEARANCE && (over(&fit.target, p) - height).abs() < 1e-3, "vertex {vertex} keeps its height {height:.3}");
+        }
+        let mut sunk = nudge(sphere(4.95, 3, 8, pi / 3.0));
+        sunk.0[tucked] = sunk.0[tucked].map(|c| c * 5.2 / 4.95);
+        let fitted = fit.fit_shells(&[sunk.clone()]).remove(0);
+        for (vertex, (&from, &to)) in sunk.0.iter().zip(&fitted).enumerate() {
+            assert!((over(&fit.target, to) - over(&fit.source, from)).abs() < 1e-3, "vertex {vertex} of hair sunk in the head keeps its depth");
         }
     }
 
@@ -2414,10 +2610,10 @@ mod tests {
         let along = |dir: [f32; 3], t: f32| -> [f32; 3] { std::array::from_fn(|axis| fit.centre[axis] + dir[axis] * t) };
         let close = |a: [f32; 3], b: [f32; 3]| (0..3).all(|axis| (a[axis] - b[axis]).abs() < 1e-3);
         let (up, side) = (unit([0.05, 0.03, 1.0]), unit([1.0, 0.1, -0.3]));
-        let scalp = fit.target.farthest_hit(up).unwrap();
+        let scalp = fit.target.farthest_hit(fit.centre, up).unwrap();
         for (hair_radius, tucked_to) in [(6.15, None), (6.03, Some(scalp + INNER_CLEARANCE))] {
             let hair = sphere(hair_radius, 8, 32, pi / 4.0);
-            let outer = Surface::new(faces(&hair), fit.centre).farthest_hit(up).unwrap();
+            let outer = Surface::new(faces(&hair), fit.centre).farthest_hit(fit.centre, up).unwrap();
             let tucked_to = tucked_to.unwrap_or(outer - HAT_TUCK);
             let cut: Shell = (vec![along(up, outer + 0.05), along(up, tucked_to - 0.01), along(side, 7.0)], vec![[0, 1, 2]]);
             let moved = fit.tuck_under(&[hair], &[cut.clone()]).remove(0);

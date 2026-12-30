@@ -29,7 +29,7 @@ pub fn build_catalog(reader: &Reader, source_root: &Path) -> Result<Value> {
     if rel.split('/').any(|part| part == "..") || Path::new(&rel).has_root() || rel.contains(':') {
         return invalid("Luck critical curve escapes the source root");
     }
-    let table: Value = serde_json::from_str(&source_vfs::read_to_string(&path)?)
+    let table: Value = serde_json::from_str(&crate::util::named_fs::source::read_to_string(&path)?)
         .map_err(|error| CatalogError::Invalid(error.to_string()))?;
     let mut points: Vec<(f64, f64)> = Vec::new();
     for point in table["curve"].as_array().into_iter().flatten() {

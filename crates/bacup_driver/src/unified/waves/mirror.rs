@@ -105,6 +105,6 @@ fn write_atomic(path: &Path, state: &serde_json::Value) -> std::io::Result<()> {
     state.serialize(&mut serde_json::Serializer::with_formatter(&mut text, formatter))?;
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".tmp");
-    std::fs::write(&tmp, text)?;
+    crate::util::named_fs::write(&tmp, text)?;
     std::fs::rename(&tmp, path)
 }

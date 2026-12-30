@@ -63,7 +63,13 @@ EndEvent
 ; Called by the boss-kill stage before it ends the quest.
 Function RewardHunter()
     Actor player = Game.GetPlayer()
-    player.AddItem(PrimeMeat, 3)
+    Int meatCount = 3
+    If IsStageDone(103)
+        meatCount = 5
+    ElseIf IsStageDone(102)
+        meatCount = 4
+    EndIf
+    player.AddItem(PrimeMeat, meatCount)
     ; E02A_MeatWeek_LL_Quest_Rewards_Good: the Meat Week plans, weapons and mods.
     player.AddItem(Game.GetFormFromFile(0x005566C9, "SeventySix.esm"), 1)
 EndFunction

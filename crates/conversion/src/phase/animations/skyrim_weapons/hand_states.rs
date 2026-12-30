@@ -243,6 +243,8 @@ pub(crate) struct NewState {
 pub(crate) struct Surgery {
     /// Clip stem -> clip stem: every clip generator playing the first plays the second.
     pub renames: Vec<(&'static str, String)>,
+    /// Events the renamed clips no longer send. With any, those clips loop until the graph is told to leave them.
+    pub held: Vec<&'static str>,
     /// Annotation events the graph must know so the clips' cues are raised.
     pub events: Vec<String>,
     pub states: Vec<NewState>,
@@ -264,6 +266,7 @@ pub(crate) fn dual_wield_surgery(first: bool, dagger: bool) -> Surgery {
     };
     Surgery {
         renames: vec![("Idle", "DW_Idle".into())],
+        held: Vec::new(),
         events: vec!["weaponLeftSwing".into()],
         states: vec![
             attack("B21DW_AttackLeft", "DW_AttackLeft"),
@@ -291,6 +294,7 @@ pub(crate) fn magic_surgery(variant: &str) -> Surgery {
             ("EquipFast", format!("MAG_Equip{variant}")),
             ("UnEquip", format!("MAG_UnEquip{variant}")),
         ],
+        held: Vec::new(),
         ..casting_surgery(&MAGIC_VARIANTS)
     }
 }
@@ -335,6 +339,7 @@ pub(crate) fn casting_surgery(hands: &[&str]) -> Surgery {
     }
     Surgery {
         renames: Vec::new(),
+        held: Vec::new(),
         events: extra_events(Kind::Magic).iter().map(|event| event.to_string()).collect(),
         states,
         wildcards,
@@ -418,6 +423,7 @@ pub(crate) fn add_states(xml: &str, first: bool, surgery: &Surgery) -> Result<St
     let event_id = |event: &str| names.iter().position(|name| name == event).expect("event registered above");
 
     let mut renamed = 0;
+    let mut held_triggers = std::collections::BTreeSet::new();
     for animation in doc.descendants().filter(|node| node.attribute("name") == Some("animationName")) {
         let Some(name) = animation.text() else { continue };
         let start = name.rfind(['/', '\\']).map_or(0, |index| index + 1);
@@ -425,10 +431,27 @@ pub(crate) fn add_states(xml: &str, first: bool, surgery: &Surgery) -> Result<St
         if let Some((_, to)) = surgery.renames.iter().find(|(from, _)| from.eq_ignore_ascii_case(stem)) {
             edits.push((animation.range(), field("animationName", &format!("{}{to}.hkx", &name[..start]))));
             renamed += 1;
+            if !surgery.held.is_empty() {
+                let clip = animation.parent().ok_or(ConversionError::InvalidData("clip has no generator".into()))?;
+                let mode = param(clip, "mode").ok_or(ConversionError::InvalidData("clip has no mode".into()))?;
+                edits.push((mode.range(), field("mode", "MODE_LOOPING")));
+                held_triggers.insert(text(clip, "triggers"));
+            }
         }
     }
     if !surgery.renames.is_empty() && renamed == 0 {
         return Err(ConversionError::InvalidData("melee graph plays none of the renamed clips".into()));
+    }
+    let dropped: Vec<String> = surgery.held.iter().filter_map(|event| names.iter().position(|name| name == event)).map(|id| id.to_string()).collect();
+    for id in held_triggers.iter().filter(|id| *id != "null") {
+        let rows = param(named(id)?, "triggers").ok_or(ConversionError::InvalidData("clip triggers are absent".into()))?;
+        let kept: Vec<_> = rows
+            .children()
+            .filter(roxmltree::Node::is_element)
+            .filter(|row| !row.descendants().any(|node| node.attribute("name") == Some("id") && node.text().is_some_and(|id| dropped.contains(&id.trim().to_string()))))
+            .map(|row| &xml[row.range()])
+            .collect();
+        edits.push((rows.range(), format!("<hkparam name=\"triggers\" numelements=\"{}\">{}</hkparam>", kept.len(), kept.concat())));
     }
 
     let (machine_name, _, _, _) = anchors(first);
@@ -635,9 +658,28 @@ mod tests {
 </hksection></hkpackfile>"##;
 
     #[test]
+    fn a_held_clip_loops_and_keeps_only_its_other_events() {
+        let row = |event: usize| format!("<hkobject><hkparam name=\"localTime\">0.667</hkparam><hkparam name=\"event\"><hkobject><hkparam name=\"id\">{event}</hkparam></hkobject></hkparam></hkobject>");
+        let graph = GRAPH
+            .replace("<hkparam name=\"animationName\">Animations\\1HM\\Idle.hkt</hkparam>", "<hkparam name=\"animationName\">Animations\\1HM\\Block.hkt</hkparam><hkparam name=\"triggers\">#0008</hkparam><hkparam name=\"mode\">MODE_SINGLE_PLAY</hkparam>")
+            .replace("</hksection>", &format!("<hkobject name=\"#0008\" class=\"hkbClipTriggerArray\"><hkparam name=\"triggers\" numelements=\"2\">{}{}</hkparam></hkobject></hksection>", row(0), row(1)));
+        let surgery = Surgery {
+            renames: vec![("Block", "Shield_Block".into())],
+            held: vec!["attackStop"],
+            events: Vec::new(),
+            states: Vec::new(),
+            wildcards: Vec::new(),
+        };
+        let output = add_states(&graph, true, &surgery).unwrap();
+        assert!(output.contains("MODE_LOOPING") && !output.contains("MODE_SINGLE_PLAY"));
+        assert!(output.contains(&format!("<hkparam name=\"triggers\" numelements=\"1\">{}</hkparam>", row(1))), "{output}");
+    }
+
+    #[test]
     fn dual_wield_surgery_adds_states_events_and_wildcards() {
         let surgery = Surgery {
             renames: vec![("Idle", "DW_Idle".into())],
+            held: Vec::new(),
             events: vec!["weaponLeftSwing".into()],
             states: vec![NewState {
                 name: "B21DW_AttackLeft".into(),

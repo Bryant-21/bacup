@@ -127,7 +127,7 @@ impl Builder<'_> {
             return invalid(format!("Curve {raw:06X} names no file"));
         };
         let name = String::from_utf8_lossy(name).trim_end_matches('\0').replace('\\', "/").to_ascii_lowercase();
-        let text = source_vfs::read_to_string(&self.root.join("misc/curvetables/json").join(&name))?;
+        let text = crate::util::named_fs::source::read_to_string(&self.root.join("misc/curvetables/json").join(&name))?;
         let document: Value = serde_json::from_str(&text).map_err(|error| CatalogError::Invalid(format!("Curve {name}: {error}")))?;
         let mut points: Vec<(f64, f64)> = document["curve"]
             .as_array()

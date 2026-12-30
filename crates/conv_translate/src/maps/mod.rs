@@ -65,6 +65,8 @@ pub struct PairMap {
     /// Target masters that are another pair's converted output (FO3.esm's FNV.esm): not FO4 settings.
     pub converted_masters: Vec<String>,
     fo4_setting_names: OnceLock<FxHashSet<String>>,
+    /// The face tint layers of each FO4 race, by the race's object id.
+    fo4_race_tints: OnceLock<FxHashMap<u32, FxHashSet<u16>>>,
 }
 
 /// Fallout4.exe's GameSettingCollection settings; the masters' `GMST` records are added per run.
@@ -118,12 +120,6 @@ impl PairMap {
                 }
             }
         }
-        if source_game == "fo76" && target_game == "fo4"
-            && let Some(npc) = map.recs.get_mut(b"NPC_")
-        {
-            // NPC tint layers depend on RACE tint tables that are not carried into FO4.
-            npc.drops.extend([*b"TETI", *b"TEND"]);
-        }
         Ok(map)
     }
 
@@ -142,6 +138,31 @@ impl PairMap {
                 exe.map(str::to_owned).chain(masters).map(|n| n.to_ascii_lowercase()).collect()
             })
             .contains(&editor_id.to_ascii_lowercase())
+    }
+
+    /// Skin tone, brows and makeup name layers of the race's table. Races FO4 has (humans, ghouls) keep FO4's table, which
+    /// shares nearly all layer numbers with FO76's; the tables of other races are not carried over.
+    fn keep_known_tints(&self, world: &World, c: &mut Cand) {
+        let layers = self.fo4_race_tints.get_or_init(|| {
+            let races = world.masters.iter().flat_map(|m| m.form_ids(b"RACE").iter().filter_map(|&id| m.read(id)));
+            races.map(|r| (r.form_id & 0xFF_FFFF, r.subs.iter().filter(|s| s.sig == *b"TETI").filter_map(|s| tint_layer(&s.data)).collect())).collect()
+        });
+        let race = c.rec.position(b"RNAM").and_then(|at| {
+            c.rec.sites_in(at).find_map(|site| match &site.kind {
+                crate::site::SiteKind::FormRef(key) => Some(key.local),
+                _ => None,
+            })
+        });
+        let known = race.and_then(|race| layers.get(&race));
+        let mut keep = false;
+        retain(c, |s| match &s.sig {
+            b"TETI" => {
+                keep = tint_layer(&s.data).is_some_and(|layer| known.is_some_and(|known| known.contains(&layer)));
+                keep
+            }
+            b"TEND" => keep,
+            _ => true,
+        });
     }
 
     pub fn apply(&self, world: &World, c: &mut Cand) -> Outcome {
@@ -194,6 +215,9 @@ impl PairMap {
         if !m.drops.is_empty() {
             retain(c, |s| !m.drops.contains(&s.sig));
         }
+        if self.pair(&["fo76"]) && &sig == b"NPC_" {
+            self.keep_known_tints(world, c);
+        }
         for (from, to) in &m.renames {
             if let Some(at) = c.rec.position(from) {
                 c.rec.subs[at].sig = *to;
@@ -224,6 +248,7 @@ impl PairMap {
                 m.renames.iter().any(|(a, b)| a != b && (a == sub || b == sub))
                     || m.transforms.iter().any(|(f, t)| f == sub && t.acts_on(kind))
                     || m.drops.contains(sub)
+                    || (self.pair(&["fo76"]) && rec == b"NPC_" && matches!(sub, b"TETI" | b"TEND"))
                     || (self.pair(&["fnv", "fo3"]) && sub == b"DATA" && m.target_sig.unwrap_or(*rec) == *b"MISC")
             }
             None => self.routes.get(rec) == Some(&Route::TargetProjection),
@@ -254,6 +279,11 @@ fn rec_map(val: &Value) -> RecMap {
         m.delegate = Some(Deferred::FnvLegacyScripting);
     }
     m
+}
+
+/// `TETI`: data type u16, layer number u16.
+fn tint_layer(teti: &[u8]) -> Option<u16> {
+    Some(u16::from_le_bytes(teti.get(2..4)?.try_into().ok()?))
 }
 
 fn is_quest_runtime(sig: &Sig) -> bool {
@@ -325,7 +355,7 @@ pub(crate) fn zstr(text: &str) -> Vec<u8> {
 mod tests {
     use std::sync::Arc;
 
-    use conv_core::plugin::Plugin;
+    use conv_core::plugin::{Plugin, Rec};
     use rustc_hash::FxHashMap;
 
     use super::*;
@@ -401,11 +431,7 @@ mod tests {
         map.apply(&w, &mut c);
         assert_eq!((c.rec.subs[0].sig, c.rec.subs[0].data.as_slice()), (*b"VENV", &[8, 0, 20, 0, 0xB0, 4, 0, 0, 1, 0, 1, 0][..]));
 
-        // NPC_ tint layers go; MISC CVPA rows become (component, count) with sites.
-        let mut c = cand(b"NPC_", &[(b"EDID", b"N\0", Kind::Str), (b"TETI", &[1, 0], Kind::Bytes), (b"TEND", &[2], Kind::Bytes)]);
-        map.apply(&w, &mut c);
-        assert_eq!(c.rec.subs.iter().map(|s| s.sig).collect::<Vec<_>>(), [*b"EDID"]);
-        assert_eq!(c.kinds, [Kind::Str]);
+        // MISC CVPA rows become (component, count) with sites.
         let rows = [0x34, 0x12, 0, 0x01, 0x25, 0xC7, 0x11, 0, 0, 0, 0, 0, 0x3D, 0x0F, 0x71, 0];
         let mut c = cand(b"MISC", &[(b"MCQP", &rows, Kind::Bytes)]);
         map.apply(&w, &mut c);
@@ -419,6 +445,32 @@ mod tests {
         assert!(matches!(map.apply(&w, &mut c).verdict, Verdict::Drop(d) if d.kind == "skip_records"));
         c.ignore_skip = true;
         assert_eq!(map.apply(&w, &mut c).verdict, Verdict::Keep);
+    }
+
+    #[test]
+    fn fo76_people_keep_the_face_tints_their_fo4_race_knows() {
+        let sub = |sig: &Sig, data: &[u8]| Sub { sig: *sig, data: data.to_vec() };
+        let human = Rec { sig: *b"RACE", form_id: 0x01_3746, flags: 0, version_control: 0, form_version: 131, version2: 0, subs: vec![sub(b"TETI", &[12, 0, 0x84, 4])] };
+        let masters = vec![Arc::new(Plugin::from_records("Fallout4.esm", &[], &[human]).unwrap())];
+        let config = RunConfig { source_game: "fo76".into(), target_game: "fo4".into(), output_plugin: "Out.esm".into(), target_localized: false };
+        let w = World::new(config, Arc::new(Plugin::from_records("SeventySix.esm", &[], &[]).unwrap()), false, FxHashMap::default(), Vec::new(), masters).unwrap();
+        let map = PairMap::for_pair("fo76", "fo4").unwrap();
+        let tints = |race: u32| {
+            let layers: [(&Sig, &[u8], Kind); 5] = [
+                (b"RNAM", &[0; 4], Kind::Bytes),
+                (b"TETI", &[2, 0, 0x90, 7], Kind::Bytes),
+                (b"TEND", &[50], Kind::Bytes),
+                (b"TETI", &[1, 0, 0x84, 4], Kind::Bytes),
+                (b"TEND", &[100, 231, 211, 203, 0, 0x87, 4], Kind::Bytes),
+            ];
+            let mut c = cand(b"NPC_", &layers);
+            c.rec.set_form_ref(0, 0, FormKey { plugin: 0, local: race });
+            map.apply(&w, &mut c);
+            assert_eq!(c.kinds.len(), c.rec.subs.len());
+            c.rec.subs[1..].iter().map(|s| s.data.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(tints(0x01_3746), [vec![1, 0, 0x84, 4], vec![100, 231, 211, 203, 0, 0x87, 4]]);
+        assert!(tints(0x40_0000).is_empty());
     }
 
     #[test]

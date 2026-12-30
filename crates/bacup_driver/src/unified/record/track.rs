@@ -411,11 +411,11 @@ impl<'a> UnifiedDriver<'a> {
         let mod_path = resolved_mod_root(req)?;
 
         let setup_started = Instant::now();
-        std::fs::create_dir_all(&mod_path)?;
-        std::fs::write(mod_path.join(".game"), req.target_game.as_str())?;
-        std::fs::write(mod_path.join(".source_game"), req.source_game.as_str())?;
-        std::fs::write(mod_path.join(".source_plugin"), name)?;
-        std::fs::create_dir_all(mod_path.join("yaml"))?;
+        crate::util::named_fs::create_dir_all(&mod_path)?;
+        crate::util::named_fs::write(mod_path.join(".game"), req.target_game.as_str())?;
+        crate::util::named_fs::write(mod_path.join(".source_game"), req.source_game.as_str())?;
+        crate::util::named_fs::write(mod_path.join(".source_plugin"), name)?;
+        crate::util::named_fs::create_dir_all(mod_path.join("yaml"))?;
 
         let built = bodies.build_context(source_plugin, name, &mod_path, runner)?;
         let ctx: &mut UnifiedCtx = ctx_slot.insert(built);
@@ -1395,6 +1395,7 @@ impl<'a> NativeRecordBodies<'a> {
             source_extracted_dir: source_extracted,
             terrain_graft_source: graft.as_deref(),
             source_archive_dirs: &ctx.conversion.source_archive_dirs,
+            user_mod: request.user_mod,
         };
         let phase = RecordPhase { run, runner, failures };
         let outcome = phase.run_body_with_ctx(ctx, spec.phase_no, spec.label, |progress| {
@@ -1869,6 +1870,8 @@ impl RecordPhaseBodies for NativeRecordBodies<'_> {
             inventory,
             creature_corpus_policy_present: ctx.policies.creature_corpus_policy.is_some(),
             converted_master_archives: super::setup::converted_master_archives(&ctx.target_master_plugin_paths, &request.converted_masters),
+            user_mod_asset_roots: request.user_mod_asset_roots.clone(),
+            user_mod_base_masters: request.user_mod_base_masters.clone(),
         })
     }
 

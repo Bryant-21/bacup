@@ -45,6 +45,8 @@ pub struct DeployPostArgs {
     /// `None` is the full deploy; `Some` swaps only the named archive families.
     pub swap_labels: Option<Vec<String>>,
     pub deploy_loose: bool,
+    /// The run builds no plugin on purpose (an assets-only mod): only its loose files deploy.
+    pub no_plugin: bool,
 }
 
 impl Default for DeployPostArgs {
@@ -55,6 +57,7 @@ impl Default for DeployPostArgs {
             register_runtime_archives: true,
             swap_labels: None,
             deploy_loose: false,
+            no_plugin: false,
         }
     }
 }
@@ -128,10 +131,20 @@ pub fn remove_mod_named_archives(
     }
     for directory in [output_root, game_data_dir] {
         for stale in discover_mod_archives(directory, output_root_name, &extensions)? {
-            fs::remove_file(&stale)?;
+            crate::util::named_fs::remove_file(&stale)?;
             log::info!(target: "regen", "removed legacy mod-named archive: {}", stale.display());
         }
     }
+    Ok(())
+}
+
+fn deploy_loose(args: &OutputDeploy) -> Result<(), RegenError> {
+    let mut options = LooseDeployOptions::new("fo4", args.game_data_dir, args.project_root);
+    options.skip_build = true;
+    options.skip_papyrus_compile = true;
+    options.skip_validation = true;
+    options.no_plugin = args.no_plugin;
+    deploy_loose_assets(args.mod_name, &options, &DeployHooks, &mut loose_deploy_line)?;
     Ok(())
 }
 
@@ -144,6 +157,7 @@ struct OutputDeploy<'a> {
     deploy_archives: bool,
     plugin_only: bool,
     deploy_loose: bool,
+    no_plugin: bool,
 }
 
 fn deploy_output_mods(args: &OutputDeploy) -> Result<Vec<PathBuf>, RegenError> {
@@ -151,6 +165,10 @@ fn deploy_output_mods(args: &OutputDeploy) -> Result<Vec<PathBuf>, RegenError> {
     let mod_dir = args.project_root.join("mods").join(mod_name);
     let mut verified_plugins = Vec::new();
     remove_legacy_tales_catalogs(&mod_dir);
+    if args.no_plugin {
+        deploy_loose(args)?;
+        return Ok(verified_plugins);
+    }
     for plugin_name in args.plugin_names {
         // Without it the deployer falls back to an authoring-dir `<mod>.esp` and reports that path instead.
         let built = crate::regen::lod::built_plugin_path(&mod_dir, plugin_name);
@@ -168,11 +186,7 @@ fn deploy_output_mods(args: &OutputDeploy) -> Result<Vec<PathBuf>, RegenError> {
         crate::unified::post::lighting::prune_deployed_bake(&mod_dir, args.game_data_dir, plugin_name)?;
         let alias = expose_plugin_mod_dir(mod_name, plugin_name, args.project_root)?;
         if args.deploy_loose {
-            let mut options = LooseDeployOptions::new("fo4", args.game_data_dir, args.project_root);
-            options.skip_build = true;
-            options.skip_papyrus_compile = true;
-            options.skip_validation = true;
-            deploy_loose_assets(mod_name, &options, &DeployHooks, &mut loose_deploy_line)?;
+            deploy_loose(args)?;
         } else {
             let options = DeployOptions {
                 game: "fo4".into(),
@@ -223,7 +237,7 @@ fn deploy_output_mods(args: &OutputDeploy) -> Result<Vec<PathBuf>, RegenError> {
                     deployed_alias.display()
                 )));
             }
-            fs::rename(&deployed_alias, args.game_data_dir.join(plugin_name))?;
+            crate::util::named_fs::rename(&deployed_alias, args.game_data_dir.join(plugin_name))?;
         }
     }
     Ok(verified_plugins)
@@ -242,7 +256,7 @@ fn copy_prisma_ui(mod_dir: &Path, game_data_dir: &Path) -> Result<(), RegenError
         let relative = source.strip_prefix(&source_root).unwrap_or(&source);
         let destination = game_data_dir.join("PrismaUI_F4").join(relative);
         if let Some(parent) = destination.parent() {
-            fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
         copy2_fast(&source, &destination)?;
     }
@@ -265,7 +279,7 @@ pub fn swap_deploy_archives(
     }
     for stale in &stale_paths {
         if source_vfs::is_file(&stale) {
-            fs::remove_file(stale)?;
+            crate::util::named_fs::remove_file(stale)?;
         }
     }
     let packed = generated_archive_names(output_root, plugin_names)?;
@@ -333,6 +347,7 @@ pub fn deploy_post_steps(
         deploy_archives: !args.deploy_loose && !args.archives_already_deployed && args.swap_labels.is_none(),
         plugin_only: args.swap_labels.is_some() && !args.deploy_loose,
         deploy_loose: args.deploy_loose,
+        no_plugin: args.no_plugin,
     })?;
     if args.deploy_loose {
         save_deployed_loose_manifest(&paths.output_root, deploy_data_dir, &paths.mod_name)?;
@@ -573,6 +588,7 @@ pub fn deploy_existing_with_pack(
         register_runtime_archives,
         swap_labels: None,
         deploy_loose,
+        no_plugin: false,
     };
     deploy_post_steps(paths, &names, &mut timing.lock().unwrap_or_else(|e| e.into_inner()), &args, backend)?;
     Ok(RegenResult {
@@ -590,6 +606,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_run_without_a_plugin_deploys_its_loose_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let texture = tmp.path().join("mods/Apple_Textures_FO4/data/Textures/fnv/clutter/apple.dds");
+        fs::create_dir_all(texture.parent().unwrap()).unwrap();
+        fs::write(&texture, b"dds").unwrap();
+        let data = tmp.path().join("Data");
+        fs::create_dir_all(&data).unwrap();
+        let verified = deploy_output_mods(&OutputDeploy {
+            mod_name: "Apple_Textures_FO4",
+            plugin_names: &["Apple Textures.esp".to_owned()],
+            project_root: tmp.path(),
+            game_data_dir: &data,
+            resource_dir: tmp.path().join("resource"),
+            deploy_archives: false,
+            plugin_only: false,
+            deploy_loose: true,
+            no_plugin: true,
+        })
+        .unwrap();
+        assert!(verified.is_empty());
+        assert_eq!(fs::read(data.join("Textures/fnv/clutter/apple.dds")).unwrap(), b"dds");
+        let output = tmp.path().join("mods/Apple_Textures_FO4");
+        save_deployed_loose_manifest(&output, &data, "Apple_Textures_FO4").unwrap();
+        let removed = remove_tracked_loose_deployment(&data, "Apple_Textures_FO4").unwrap();
+        assert_eq!(removed, ["Textures/fnv/clutter/apple.dds"], "the next deploy can remove them again");
+    }
+
+    #[test]
     fn missing_built_plugin_is_named_instead_of_an_authoring_esp() {
         let tmp = tempfile::tempdir().unwrap();
         fs::create_dir_all(tmp.path().join("mods/SeventySix/yaml")).unwrap();
@@ -604,6 +648,7 @@ mod tests {
             deploy_archives: true,
             plugin_only: false,
             deploy_loose: false,
+            no_plugin: false,
         })
         .unwrap_err()
         .to_string();

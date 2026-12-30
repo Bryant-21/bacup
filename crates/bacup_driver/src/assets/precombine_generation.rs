@@ -87,7 +87,7 @@ pub fn remove_existing_precombines(mod_data_dir: &Path, plugin_path: &Path) -> R
     let mut removed = 0;
     for meshes in child_dirs_named(mod_data_dir, "meshes") {
         for combined in child_dirs_named(&meshes, "precombined") {
-            for candidate in std::fs::read_dir(&combined).map_err(|e| e.to_string())?.filter_map(Result::ok).map(|e| e.path()) {
+            for candidate in crate::util::named_fs::read_dir(&combined).map_err(|e| e.to_string())?.filter_map(Result::ok).map(|e| e.path()) {
                 if is_dir_named(&candidate, &plugin_name) {
                     remove_generated(&candidate)?;
                     removed += 1;
@@ -97,7 +97,7 @@ pub fn remove_existing_precombines(mod_data_dir: &Path, plugin_path: &Path) -> R
     }
     // Stamping clears every previs stamp, so earlier UVDs are orphaned.
     for vis in child_dirs_named(mod_data_dir, "vis") {
-        for candidate in std::fs::read_dir(&vis).map_err(|e| e.to_string())?.filter_map(Result::ok).map(|e| e.path()) {
+        for candidate in crate::util::named_fs::read_dir(&vis).map_err(|e| e.to_string())?.filter_map(Result::ok).map(|e| e.path()) {
             if is_dir_named(&candidate, &plugin_name) {
                 remove_generated(&candidate)?;
                 removed += 1;
@@ -110,10 +110,10 @@ pub fn remove_existing_precombines(mod_data_dir: &Path, plugin_path: &Path) -> R
         directories.push(plugin_path.parent().unwrap().to_path_buf());
     }
     for directory in directories.iter().filter(|d| source_vfs::is_dir(&d)) {
-        for candidate in std::fs::read_dir(directory).map_err(|e| e.to_string())?.filter_map(Result::ok).map(|e| e.path()) {
+        for candidate in crate::util::named_fs::read_dir(directory).map_err(|e| e.to_string())?.filter_map(Result::ok).map(|e| e.path()) {
             let name = candidate.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
             if source_vfs::is_file(&candidate) && stale.contains(&name) {
-                std::fs::remove_file(&candidate).map_err(|e| e.to_string())?;
+                crate::util::named_fs::remove_file(&candidate).map_err(|e| e.to_string())?;
                 removed += 1;
             }
         }

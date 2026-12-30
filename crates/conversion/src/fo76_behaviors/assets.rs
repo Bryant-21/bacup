@@ -1,6 +1,6 @@
 use conv_core::error::ConversionError;
 use super::*;
-use crate::hkx_post::normalize_weapon_behavior_contracts::{BehaviorContract, merge_contract, read_contract};
+use crate::hkx_post::normalize_weapon_behavior_contracts::{BehaviorContract, GraphNames, appended_names, merge_contract, read_contract};
 use havok_native::convert::fo76::{Fo76MigrationOptions, Fo76RigBones};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
@@ -42,6 +42,11 @@ const STEPS: [&str; 9] =
 type StepSeconds = crate::phase::WorkerSeconds<9>;
 
 const CLIP_ROOT: &str = "actors/B21_FO76/Source";
+
+/// The projects of the player and human NPCs. Other mods replace their main graphs, so the output leaves those files alone and
+/// lists the names converted graphs need, which Fusion Framework adds to whichever copy the game loads.
+const HUMAN_PROJECTS: [&str; 4] =
+    ["actors/character", "actors/character/_1stperson", "actors/powerarmor", "actors/powerarmor/_1stperson"];
 
 /// One clip to convert, planned in route order and converted on the pool; clips need nothing from each other.
 struct Clip {
@@ -229,6 +234,8 @@ impl Drop for Writer {
 #[derive(Default)]
 pub struct BehaviorGenerationReport {
     pub assets_written: u32,
+    /// Project folder below `Meshes` to the names its main graph needs.
+    pub graph_names: BTreeMap<String, GraphNames>,
     /// Wall seconds of each stage, in run order.
     pub stages: Vec<(&'static str, f64)>,
     /// Seconds per step of [`STEPS`], summed over the threads that ran it.
@@ -776,7 +783,7 @@ fn append_property_values(
     source: &HkxFile,
     bone_order: Option<&[Option<usize>]>,
     restored: &[usize],
-) -> Result<(), ConversionError> {
+) -> Result<bool, ConversionError> {
     let data_index = |f: &HkxFile| {
         f.objects()
             .iter()
@@ -800,6 +807,7 @@ fn append_property_values(
     let mut target_names = array(&target.objects()[target_strings], "characterPropertyNames");
     let mut target_infos = array(&target.objects()[target_data], "characterPropertyInfos");
     let mut target_words = array(&target.objects()[target_values], "wordVariableValues");
+    let original_words = target_words.clone();
     let mut target_variants = array(&target.objects()[target_values], "variantVariableValues");
     let target_aim_source = target_names
         .iter()
@@ -927,6 +935,7 @@ fn append_property_values(
             target_words.push(word);
         }
     }
+    let changed = target_words != original_words;
     set(
         &mut target.objects_mut()[target_strings],
         "characterPropertyNames",
@@ -947,7 +956,15 @@ fn append_property_values(
         "variantVariableValues",
         HkxValue::Array(target_variants),
     );
-    Ok(())
+    Ok(changed)
+}
+
+/// Removes a file that an earlier conversion wrote and this one leaves to the game.
+fn leave_to_game(output: &Path, relative: &str) -> Result<(), ConversionError> {
+    match std::fs::remove_file(output.join(relative)) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(ConversionError::external(error)),
+        _ => Ok(()),
+    }
 }
 
 fn remove_shredder_swing_events(animation: &mut HkxFile, origin: &str) {
@@ -1087,6 +1104,7 @@ fn build_with_profile(
     let mut motions = super::locomotion::ClipMotions::default();
     let mut shipped_rigs = BTreeSet::new();
     let mut contracts: BTreeMap<String, Vec<BehaviorContract>> = BTreeMap::new();
+    let mut graph_names: BTreeMap<String, GraphNames> = BTreeMap::new();
     for route in &plan.routes {
         let project = &plan.projects[&route.project];
         let bow_retarget = if project.vanilla && super::bow::power_armor_route(route) {
@@ -1195,6 +1213,10 @@ fn build_with_profile(
             }
             super::furniture::repair_gas_pump_exit(&mut graph, origin, &target)?;
             super::draw::repair(&mut graph, origin)?;
+            if project.vanilla {
+                super::draw::report_equip_ready(&mut graph, origin)?;
+                super::draw::draw_on_ready(&mut graph, origin)?;
+            }
             super::jump::repair(&mut graph, origin)?;
             super::charge::repair(&mut graph, origin);
             super::sneak::repair(&mut graph)?;
@@ -1234,7 +1256,8 @@ fn build_with_profile(
             if let Some(retarget) = &bow_retarget {
                 let destination = animation_destination(origin);
                 if written.insert(destination.clone()) {
-                    let clip = if retarget.is_identity() {
+                    // The graph also borrows clips that are on the power armor rig already.
+                    let clip = if retarget.is_identity() || clean(origin).starts_with("actors/powerarmor/") {
                         inputs.plan_conversion(&source, &target, origin, destination)
                     } else {
                         Clip {
@@ -1266,15 +1289,22 @@ fn build_with_profile(
             } else {
                 (None, vec![])
             };
+            let human = HUMAN_PROJECTS.contains(&project.source.as_str());
             for relative in project_roots(&target, &project.source)? {
                 let path = target.join(&relative);
                 let mut root = inputs.read(&path)?;
                 let merge_started = Instant::now();
+                let known = human.then(|| read_contract(&root)).transpose()?;
                 for graph in graphs {
                     merge_contract(&mut root, graph)?;
                 }
                 inputs.seconds.add("merge", merge_started.elapsed());
                 let destination = relative.replacen(&project.source, &project.destination, 1);
+                if let Some(known) = known {
+                    graph_names.entry(project.source.replace('/', "\\")).or_default().extend(appended_names(&root, &known)?);
+                    leave_to_game(&output, &destination)?;
+                    continue;
+                }
                 inputs.write(&output, &destination, root)?;
                 written.insert(destination);
             }
@@ -1298,7 +1328,11 @@ fn build_with_profile(
                     remap_masks(&mut donor, order);
                 }
                 let mut character = inputs.read(&path)?;
-                append_property_values(&mut character, &donor, order.as_deref(), &restored)?;
+                let changed = append_property_values(&mut character, &donor, order.as_deref(), &restored)?;
+                if human && !changed {
+                    leave_to_game(&output, &relative)?;
+                    continue;
+                }
                 inputs.write(&output, &relative, character)?;
                 written.insert(relative);
             }
@@ -1428,6 +1462,7 @@ fn build_with_profile(
     stage("manifest");
     Ok(BehaviorGenerationReport {
         assets_written: report["files"].as_array().unwrap().len() as u32,
+        graph_names,
         stages,
         steps: inputs.seconds.seconds().collect(),
         parsed_inputs: inputs.parsed_inputs,
@@ -1447,6 +1482,43 @@ mod tests {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, havok_native::test_support::fo76_character_tag0()).unwrap();
         (source, relative)
+    }
+
+    #[test]
+    fn the_players_main_graph_stays_the_games_and_its_missing_names_are_listed() {
+        use crate::hkx_post::normalize_weapon_behavior_contracts::tests::contract_file;
+        let temp = tempfile::tempdir().unwrap();
+        let [source, target, output] = ["source", "target", "output"].map(|name| temp.path().join(name));
+        let put = |path: PathBuf, bytes: Vec<u8>| {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, bytes).unwrap();
+        };
+        let project = "actors/character/_1stperson";
+        let graph = |events: &[&str], variables: &[(&str, i32, i32)]| contract_file(events, variables, &[], vec![]).save();
+        put(source.join(format!("Meshes/{project}/behaviors/gun.hkx")), graph(&["attackStart", "FireBurst"], &[("fKick", 4, 0x3F80_0000)]));
+        put(target.join(format!("Meshes/{project}/behaviors/rootbehavior.hkx")), graph(&["attackStart"], &[]));
+        put(target.join("Meshes/actors/character/behaviors/weaponbehavior.hkx"), graph(&[], &[]));
+        std::fs::create_dir_all(target.join(format!("Meshes/{project}/characters"))).unwrap();
+        let earlier = output.join(format!("data/Meshes/{project}/behaviors/rootbehavior.hkx"));
+        put(earlier.clone(), b"an earlier conversion's".to_vec());
+        let gun = format!("{project}/behaviors/b21_gun.hkx");
+        let plan = serde_json::json!({
+            "projects": {project: {"source": project, "destination": project, "vanilla": true}},
+            "routes": [{
+                "source": format!("{project}/behaviors/gun.hkx"), "destination": gun, "project": project,
+                "dependencies": {format!("{project}/behaviors/gun.hkx"): gun}, "animations": {}, "draw_event": null
+            }]
+        });
+        put(output.join(PLAN_PATH), serde_json::to_vec(&plan).unwrap());
+
+        let report = build_profiled(&output, &source, &target).unwrap();
+
+        assert!(!earlier.exists());
+        assert!(output.join("data/Meshes").join(&gun).exists());
+        assert_eq!(
+            serde_json::to_value(&report.graph_names).unwrap(),
+            serde_json::json!({"actors\\character\\_1stperson": {"events": ["FireBurst"], "variables": [["fKick", 4, 0x3F80_0000]], "properties": []}})
+        );
     }
 
     #[test]

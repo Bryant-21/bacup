@@ -186,7 +186,8 @@ pub fn rewrite_legacy_sound_descriptor(world: &World, c: &mut Cand) {
             .filter_map(|e| e.text())
             .flat_map(|text| folder_slot_paths(&text, game).unwrap_or_else(|| canonical_fo4_sound_path(&text, root).into_iter().collect()))
             .collect();
-        let data = read_sound_data(entries, oblivion);
+        let mut data = read_sound_data(entries, oblivion);
+        data.static_attenuation_db = radio_song_attenuation(&paths, data.static_attenuation_db);
         let ui = editor_id.as_deref().is_some_and(|e| e.to_ascii_lowercase().starts_with("ui"))
             || paths.iter().any(|p| {
                 let lower = p.to_ascii_lowercase();
@@ -212,6 +213,19 @@ fn is_radio_song(paths: &[String]) -> bool {
     paths.iter().any(|p| p.to_ascii_lowercase().contains("\\songs\\radio"))
 }
 
+/// Radio New Vegas' files are mastered about 10 dB below Diamond City Radio's (-31 dB against -21 dB), and the Enclave songs
+/// carry 6 dB more attenuation than every other station: both were nearly silent beside vanilla's stations.
+fn radio_song_attenuation(paths: &[String], attenuation: u16) -> u16 {
+    let in_folder = |folder: &str| paths.iter().any(|p| p.to_ascii_lowercase().contains(folder));
+    if in_folder("\\songs\\radionv\\") {
+        attenuation.saturating_sub(1_050)
+    } else if in_folder("\\songs\\radio\\enclave\\") {
+        attenuation.min(1_233)
+    } else {
+        attenuation
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -228,6 +242,15 @@ mod tests {
             let data = SoundData { max_attenuation: 31, frequency_adjustment: 0, flags: ENVELOPE_FAST, static_attenuation_db: 1762, priority: 128, hours: (0, 0) };
             assert_eq!(output_model(data, false), 0x0ABEF3, "SOMMono03000");
         }
+    }
+
+    #[test]
+    fn quiet_stations_play_as_loud_as_vanilla_ones() {
+        let at = |path: &str, attenuation| radio_song_attenuation(&[path.to_string()], attenuation);
+        assert_eq!(at("data\\Sound\\fnv\\songs\\RadioNV\\MUS_Big_Iron.mp3", 1_233), 183);
+        assert_eq!(at("data\\Sound\\fnv\\songs\\radionv\\mus_newvegasvalley.mp3", 0), 0);
+        assert_eq!(at("data\\Sound\\fo3\\songs\\radio\\enclave\\mus_enclave_dixie.mp3", 1_850), 1_233);
+        assert_eq!(at("data\\Sound\\fo3\\songs\\radio\\licensed\\mus_roybrown_butcher.mp3", 1_233), 1_233);
     }
 
     #[test]

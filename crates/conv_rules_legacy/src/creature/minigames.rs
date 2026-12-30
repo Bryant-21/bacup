@@ -147,6 +147,10 @@ pub fn prepare(out: &Out) -> Option<MinigamesOutput> {
             "cardBack": ship(&back),
             "cardFaces": faces,
         });
+        // The game starts this quest at each new winnings level; its script hands out the reward and stops it.
+        if let Some(quest) = target_of(u32_at(data, 48), b"QUST") {
+            casino["winningsQuest"] = json!(catalog_key(out, quest));
+        }
         if let Some(&(_, raw)) = globals.iter().find(|(global, _)| global.starts_with("B21_") && global.ends_with(&name)) {
             casino["winningsGlobal"] = json!(catalog_key(out, out.target_key(raw)));
         }

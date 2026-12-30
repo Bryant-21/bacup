@@ -1,4 +1,4 @@
-//! The converted games' vehicles B21_Vehicles drives. Their assets cannot ship with the mod, so the fo76:fo4, fnv:fo4 and fo3:fo4
+//! The converted games' vehicles B21_Vehicles drives. Their assets cannot ship with the mod, so the fo76:fo4, fnv:fo4, fo3:fo4 and starfield:fo4
 //! regens cut the drivable models on the user's machine: each spec entry (`nif_core::vehicle_cut`) cuts the converted model into
 //! `spec.output` and its `wreck` into `wreck.output`, once the stage's jobs are done. Specs name meshes by pre-relocation paths.
 
@@ -7,19 +7,21 @@ use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 use indexmap::IndexMap;
-use nif_core_native::vehicle_cut::{Extra, Spec, cut, parse_specs, wreck};
+use nif_core_native::vehicle_cut::{Assembly, Extra, Spec, cut, parse_specs, thin, wreck};
 use rayon::prelude::*;
 use regen_core::{DataPath, JobKey, JobKind, JobRef, Sink};
 
 const FO76: &str = include_str!("fo76_vehicles.json");
 const FNV: &str = include_str!("fnv_vehicles.json");
 const FO3: &str = include_str!("fo3_vehicles.json");
+/// Written by B21_Vehicles' `tools/make_starfield_ships.py`: each ship's modules, as the game places them.
+const STARFIELD: &str = include_str!("starfield_vehicles.json");
 /// London's (folon:fo4): its meshes are Fallout 4's already, so London's asset stage cuts them from its own archives
 /// (`london_assets::cut_vehicles`).
 const FOLON: &str = include_str!("folon_vehicles.json");
 
 pub(crate) struct Vehicles {
-    /// "FO76", "FNV" or "FO3", for the log lines and job keys.
+    /// "FO76", "FNV", "FO3" or "Starfield", for the log lines and job keys.
     game: &'static str,
     specs: IndexMap<String, Spec>,
     captured: Mutex<HashMap<String, Vec<u8>>>,
@@ -50,6 +52,7 @@ impl Vehicles {
             "fo76" => ("FO76", FO76),
             "fnv" => ("FNV", FNV),
             "fo3" => ("FO3", FO3),
+            "starfield" => ("Starfield", STARFIELD),
             "folon" => ("London", FOLON),
             _ => return None,
         };
@@ -63,7 +66,7 @@ impl Vehicles {
     fn names(&self, wanted: &str) -> bool {
         self.specs.values().any(|spec| {
             let hulk = spec.wreck.as_ref().and_then(|wreck| wreck.source.as_deref());
-            std::iter::once(spec.source.as_str()).chain(spec.extra.iter().map(Extra::source)).chain(hulk).any(|path| key(path) == wanted)
+            meshes(spec).chain(hulk).any(|path| key(path) == wanted)
         })
     }
 
@@ -106,9 +109,38 @@ impl Vehicles {
             return vec![(false, format!("{} vehicles: none of their meshes were converted in this stage", self.game))];
         }
         let mesh = |path: &str| captured.get(&key(path)).cloned().ok_or_else(|| format!("{path} was not converted"));
+        let specs: Vec<&Spec> = self.specs.values().collect();
+        // The ships share most of their modules, and thinning one costs far more than joining it.
+        let mut modules: Vec<(String, u64, u64)> = specs
+            .iter()
+            .filter_map(|spec| spec.assembly.as_ref().map(|plan| (spec, thinning(plan))))
+            .flat_map(|(spec, (ratio, error))| meshes(spec).map(move |path| (key(path), ratio, error)))
+            .collect();
+        modules.sort_unstable();
+        modules.dedup();
+        let thinned = crate::worker_pool::install(workers, || {
+            modules
+                .into_par_iter()
+                .map(|module| {
+                    let bytes = mesh(&module.0).and_then(|bytes| guarded(|| thin(&bytes, f64::from_bits(module.1), f64::from_bits(module.2))));
+                    (module, bytes)
+                })
+                .collect::<HashMap<_, _>>()
+        });
+        let thinned = match thinned {
+            Ok(thinned) => thinned,
+            Err(error) => return vec![(true, format!("{} vehicles skipped: worker pool: {error}", self.game))],
+        };
         let made = |spec: &Spec| -> Result<Made, String> {
-            let source = mesh(&spec.source)?;
-            let extras = spec.extra.iter().map(|extra| mesh(extra.source())).collect::<Result<Vec<_>, _>>()?;
+            let ready = |path: &str| match &spec.assembly {
+                Some(plan) => {
+                    let (ratio, error) = thinning(plan);
+                    thinned[&(key(path), ratio, error)].clone()
+                }
+                None => mesh(path),
+            };
+            let source = ready(&spec.source)?;
+            let extras = spec.extra.iter().map(|extra| ready(extra.source())).collect::<Result<Vec<_>, _>>()?;
             let model = guarded(|| cut(&source, &extras, spec))?;
             let parts: Vec<String> = model.parts.iter().map(|(part, triangles)| format!("{part} {triangles}")).collect();
             let at = DataPath::new(&spec.output).map_err(|error| error.to_string())?;
@@ -119,7 +151,6 @@ impl Vehicles {
             });
             Ok(Made { at, model: model.bytes, parts: parts.join(", "), wreck })
         };
-        let specs: Vec<&Spec> = self.specs.values().collect();
         let models: Vec<_> = match crate::worker_pool::install(workers, || specs.par_iter().map(|spec| made(spec)).collect()) {
             Ok(models) => models,
             Err(error) => return vec![(true, format!("{} vehicles skipped: worker pool: {error}", self.game))],
@@ -148,6 +179,15 @@ impl Vehicles {
         }
         lines
     }
+}
+
+/// An assembly's `ratio` and `max_error`, as a key.
+fn thinning(plan: &Assembly) -> (u64, u64) {
+    (plan.ratio.to_bits(), plan.max_error.to_bits())
+}
+
+fn meshes(spec: &Spec) -> impl Iterator<Item = &str> {
+    std::iter::once(spec.source.as_str()).chain(spec.extra.iter().map(Extra::source))
 }
 
 /// `work`, with a panic on an odd mesh made an error: it skips that vehicle or wreck, never the regen.
@@ -307,13 +347,14 @@ mod tests {
 
     const FNV_CONVERTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../extracted/fnv_converted_vehicles");
     const FO3_CONVERTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../extracted/fo3_converted_vehicles");
+    const STARFIELD_CONVERTED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../extracted/starfield_converted_vehicles");
     const FOLON_MESHES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../extracted/folon_vehicles");
 
     /// Every shipped spec cuts its game's real converted mesh; its wreck reads back hung under the turn node, with collision and
     /// none on the root.
     #[test]
     fn every_shipped_spec_cuts_its_converted_mesh() {
-        for (game, converted) in [("fo76", CONVERTED), ("fnv", FNV_CONVERTED), ("fo3", FO3_CONVERTED), ("folon", FOLON_MESHES)] {
+        for (game, converted) in [("fo76", CONVERTED), ("fnv", FNV_CONVERTED), ("fo3", FO3_CONVERTED), ("folon", FOLON_MESHES), ("starfield", STARFIELD_CONVERTED)] {
             let vehicles = Vehicles::load(game).expect(game).unwrap_or_else(|error| panic!("{game}: {error}"));
             if !source_vfs::is_dir(&Path::new(converted)) {
                 println!("skipped: {converted} is absent");
@@ -326,8 +367,12 @@ mod tests {
     fn cut_every_spec(vehicles: &Vehicles, converted: &str) {
         for (name, spec) in &vehicles.specs {
             let read = |path: &str| source_vfs::read(Path::new(converted).join(key(path))).unwrap_or_else(|error| panic!("{name}: {path}: {error}"));
-            let extras: Vec<Vec<u8>> = spec.extra.iter().map(|extra| read(extra.source())).collect();
-            let model = cut(&read(&spec.source), &extras, spec).unwrap_or_else(|error| panic!("{name}: {error}"));
+            let ready = |path: &str| match &spec.assembly {
+                Some(plan) => thin(&read(path), plan.ratio, plan.max_error).unwrap_or_else(|error| panic!("{name}: {path}: {error}")),
+                None => read(path),
+            };
+            let extras: Vec<Vec<u8>> = spec.extra.iter().map(|extra| ready(extra.source())).collect();
+            let model = cut(&ready(&spec.source), &extras, spec).unwrap_or_else(|error| panic!("{name}: {error}"));
             let nif = NifFile::from_bytes(&model.bytes, None).unwrap_or_else(|error| panic!("{name}: output does not read back: {error}"));
             let named = |wanted: &str| nif.blocks.iter().any(|b| matches!(b.get_field("Name"), Some(NifValue::String(n)) if n == wanted));
             for node in spec.node_names() {

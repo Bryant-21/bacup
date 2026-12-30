@@ -7,9 +7,11 @@
 #           manager installs it into can have any name
 #   needed  the conversions that need it, by source game: "all", "fo76", "fnv", "fo3", "skyrimse", "oblivion",
 #           "starfield", "folon"; empty when the player picks it
+#   version the oldest version of the marker DLL that conversions work with; leave it out when any does
+#   released  false while its Nexus page is not public: players are never asked for it, a copy they have is still used
 #
 # Before converting, BACUP looks for each needed Nexus mod in the game's Data folder and the other MO2/Vortex mod
-# folders, and links to Nexus for any that are missing. An installed one is used instead of the bundled copy, and
+# folders (and in a mods folder the player picks), and links to Nexus for any that are missing. An installed one is used instead of the bundled copy, and
 # BACUP writes only its settings into the converted mod. "zip" mods are not checked: BACUP installs its own copy.
 # Moving a "zip" mod to Nexus also needs its deploy step to skip the copy (`from_nexus` in
 # crates/bacup_driver/src/real_driver/companions.rs); the Nexus mods below already do. An optional mod (needed = [])
@@ -21,6 +23,9 @@ label = "Fusion Framework"
 nexus = "https://www.nexusmods.com/fallout4/mods/111399"
 marker = "F4SE/Plugins/FusionFramework.dll"
 needed = ["all"]
+# The first with GraphNames (converted Fallout 76 weapons do not fire without it) and a reader for the LZ4 archives
+# BACUP can pack.
+version = "4.1.0"
 
 [[companion]]
 name = "fusion-papyrus-fo4"
@@ -49,6 +54,7 @@ label = "Fusion Shaders"
 nexus = "https://www.nexusmods.com/fallout4/mods/112139"
 marker = "F4SE/Plugins/F4FS.dll"
 needed = []
+released = false
 
 [[companion]]
 name = "fusion-tools-fo4"
@@ -60,9 +66,9 @@ needed = []
 [[companion]]
 name = "B21_VertibirdTravel"
 label = "Vertibird Travel"
-nexus = "zip"
+nexus = "https://www.nexusmods.com/fallout4/mods/113255"
 marker = "B21_VertibirdTravel.esp"
-needed = ["all"]
+needed = []
 
 [[companion]]
 name = "B21_TalesFromAppalachia"
@@ -128,6 +134,7 @@ label = "Fusion Trains – Appalachia"
 # Only the Appalachian light plugin ships with BACUP. The base mod is installed separately.
 nexus = "zip"
 marker = "B21_Trains76.esp"
+released = false
 needed = ["fo76"]
 
 [[companion]]

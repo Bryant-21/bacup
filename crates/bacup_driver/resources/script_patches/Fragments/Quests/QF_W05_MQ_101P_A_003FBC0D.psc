@@ -411,6 +411,10 @@ Function Fragment_Stage_1210_Item_00()
 EndFunction
 
 Function Fragment_Stage_1300_Item_00()
+    ; A talk with Meg that an attack breaks up ends here without 1220. Her old greeting would then hide the one at the Crater.
+    If !IsStageDone(1220)
+        SetStage(1220)
+    EndIf
     SetObjectiveCompleted(1200)
     SetObjectiveDisplayed(1300)
     ObjectReference playerRef = Alias_currentPlayer.GetReference()

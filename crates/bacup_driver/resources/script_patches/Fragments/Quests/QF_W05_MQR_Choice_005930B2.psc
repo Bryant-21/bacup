@@ -34,6 +34,8 @@ Function Fragment_Stage_9000_Item_00()
     If W05_MQR_204P_QuestStart_Keyword != None
         W05_MQR_204P_QuestStart_Keyword.SendStoryEvent(None, playerRef, playerRef)
     EndIf
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction
 
 Function Fragment_Stage_9999_Item_00()

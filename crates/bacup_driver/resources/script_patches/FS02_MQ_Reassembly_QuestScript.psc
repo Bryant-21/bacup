@@ -74,7 +74,5 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
 	If auiStageID == 200 || (auiStageID >= 210 && auiStageID <= 260)
 		RecountUpgradedDetectors()
 		RestoreCheckpointInventory()
-	ElseIf auiStageID == 410 && FS02_MQ_Reassembly_UplinkScene != None && !FS02_MQ_Reassembly_UplinkScene.IsPlaying()
-		FS02_MQ_Reassembly_UplinkScene.Start()
 	EndIf
 EndEvent

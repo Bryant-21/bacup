@@ -1,6 +1,5 @@
 //! Returns the `RegenResult` of `deploy_existing` with `deployed` false.
 
-use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -64,19 +63,19 @@ pub fn undeploy_output_mod_files(plugin_stem: &str, game_data_dir: &Path) -> Res
         let name = format!("{plugin_stem}.{extension}");
         let path = game_data_dir.join(&name);
         if source_vfs::is_file(&path) {
-            fs::remove_file(&path)?;
+            crate::util::named_fs::remove_file(&path)?;
             removed.push(name);
         }
     }
     for archive in discover_mod_archives(game_data_dir, plugin_stem, &["ba2", "bsa"])? {
-        fs::remove_file(&archive)?;
+        crate::util::named_fs::remove_file(&archive)?;
         removed.push(archive.file_name().unwrap_or_default().to_string_lossy().into_owned());
     }
     let strings_dir = game_data_dir.join("Strings");
     if source_vfs::is_dir(&strings_dir) {
         let prefix = format!("{}_", plugin_stem.to_lowercase());
         let mut matches = Vec::new();
-        for entry in fs::read_dir(&strings_dir)? {
+        for entry in crate::util::named_fs::read_dir(&strings_dir)? {
             let path = entry?.path();
             let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
             if source_vfs::is_file(&path) && name.to_lowercase().starts_with(&prefix) {
@@ -85,7 +84,7 @@ pub fn undeploy_output_mod_files(plugin_stem: &str, game_data_dir: &Path) -> Res
         }
         matches.sort();
         for name in matches {
-            fs::remove_file(strings_dir.join(&name))?;
+            crate::util::named_fs::remove_file(strings_dir.join(&name))?;
             removed.push(format!("Strings/{name}"));
         }
     }
@@ -111,7 +110,7 @@ fn undeploy_output_mods(
     let mut removed = Vec::new();
     let id_maps = crate::regen::user_mod::id_map_file_name(output_root_name);
     if source_vfs::is_file(&game_data_dir.join(&id_maps)) {
-        fs::remove_file(game_data_dir.join(&id_maps))?;
+        crate::util::named_fs::remove_file(game_data_dir.join(&id_maps))?;
         removed.push(id_maps);
     }
     for plugin_name in plugin_names {
@@ -172,7 +171,7 @@ fn undeploy_main(paths: &RegenPaths, plugin_names: &[String], timing: &mut Timin
     for plugin in plugin_names {
         let kept_overlay = lodgen_native::input::persisted_object_lod_overlay(&game_data_dir.join(plugin));
         if source_vfs::is_file(&kept_overlay) {
-            std::fs::remove_file(&kept_overlay)?;
+            crate::util::named_fs::remove_file(&kept_overlay)?;
             removed_files.push(kept_overlay.file_name().unwrap_or_default().to_string_lossy().into_owned());
         }
     }

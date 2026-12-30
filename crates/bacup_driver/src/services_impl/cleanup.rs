@@ -5,6 +5,8 @@ use mk_core::settings::{SettingsOptions, ToolkitSettings};
 
 use crate::api::DriverError;
 use crate::assets::skyrim_runtime_assets::resolve;
+use crate::real_driver::request_map::regen_paths;
+use crate::regen::chain;
 use crate::services::{CleanupContext, CleanupResult, CleanupTarget};
 
 const TEMP_DIR_PREFIXES: [&str; 5] = ["bacup-", "bacup_", "behavior_render_", "hkxunpack_", "weapon_combo_"];
@@ -18,6 +20,12 @@ pub struct CleanupRoots {
     pub game_roots: Vec<PathBuf>,
     pub temp_root: PathBuf,
     pub legacy_local_data_root: PathBuf,
+    /// The project's own `mods/<name>` folders.
+    pub work_dirs: Vec<PathBuf>,
+    /// Where the project's archives are installed, with the archive base name.
+    pub install_dirs: Vec<(PathBuf, String)>,
+    /// One subfolder of reports per run.
+    pub run_logs_dir: Option<PathBuf>,
 }
 
 fn home_dir() -> PathBuf {
@@ -119,7 +127,57 @@ pub fn discover_targets(roots: &CleanupRoots) -> Vec<CleanupTarget> {
             vec![roots.legacy_local_data_root.clone()],
         ));
     }
+    // BACUP may sit inside a game's folder, so its own folders are only kept from holding a game or the app.
+    let holds_nothing_else: Vec<PathBuf> = roots.forbidden_roots.iter().chain(&roots.game_roots).cloned().collect();
+    let safe = |path: &Path| safe_standalone_directory(path, &holds_nothing_else, &[]);
+    for dir in roots.work_dirs.iter().filter(|dir| safe(dir)) {
+        let name = dir.file_name().unwrap_or_default().to_string_lossy();
+        targets.push(target(
+            &format!("work_{name}"),
+            &format!("Converted files of {name}"),
+            "Work folder of the last conversion, finished or not. An installed mod keeps working without it, but resuming, \
+             installing again and upgrading need it. If you did not install the mod, this is its only copy.",
+            vec![dir.clone()],
+        ));
+    }
+    let abandoned = abandoned_paths(roots, &safe);
+    if !abandoned.is_empty() {
+        targets.push(target(
+            "abandoned_files",
+            "Unfinished files of stopped conversions",
+            "Half-written archives and temporary folders of a conversion that was closed or crashed.",
+            abandoned,
+        ));
+    }
+    if let Some(dir) = roots.run_logs_dir.as_ref().filter(|dir| safe(dir)) {
+        targets.push(target("run_logs", "Reports of earlier conversions", "Logs and reports, about 1 GB per run. Keep them while you report a problem.", vec![dir.clone()]));
+    }
     targets
+}
+
+/// Only names BACUP gives its own unfinished files, beside the work folder and in the install folder.
+fn abandoned_paths(roots: &CleanupRoots, safe: &dyn Fn(&Path) -> bool) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mods_dirs: std::collections::BTreeSet<&Path> = roots.work_dirs.iter().filter_map(|dir| dir.parent()).collect();
+    for entry in mods_dirs.into_iter().filter_map(|dir| std::fs::read_dir(dir).ok()).flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let removing = roots.work_dirs.iter().filter_map(|dir| dir.file_name()).any(|work| name.starts_with(&format!("{}.bacup-removing-", work.to_string_lossy())));
+        if (removing || name.starts_with("bacup-pack-preflight-")) && safe(&entry.path()) {
+            found.push(entry.path());
+        }
+    }
+    for (dir, base) in &roots.install_dirs {
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let unfinished = name.strip_prefix(&format!("{base} - ")).is_some_and(|rest| rest.ends_with(".ba2.spill") || rest.ends_with(".ba2.tmp"));
+            if unfinished && entry.file_type().is_ok_and(|kind| kind.is_file()) {
+                found.push(entry.path());
+            }
+        }
+    }
+    found.sort();
+    found.dedup();
+    found
 }
 
 fn path_size_bytes(path: &Path) -> u64 {
@@ -150,6 +208,13 @@ pub fn measure_targets(mut targets: Vec<CleanupTarget>) -> Vec<CleanupTarget> {
 }
 
 pub fn cleanup_discover(context: &CleanupContext) -> Result<Vec<CleanupTarget>, DriverError> {
+    let (app, app_settings) = super::open_context();
+    let runs: Vec<_> = context
+        .request
+        .pairs()
+        .into_iter()
+        .filter_map(|pair| regen_paths(&app, &app_settings, &chain::step_request(&context.request, pair)).ok())
+        .collect();
     let settings = ToolkitSettings::open(SettingsOptions::default());
     let game_dir = |game: &str, key: &str| {
         settings.get_game_paths(game).get(key).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(PathBuf::from)
@@ -166,6 +231,12 @@ pub fn cleanup_discover(context: &CleanupContext) -> Result<Vec<CleanupTarget>, 
         game_roots: fo4_root.into_iter().chain(fo76_root).collect(),
         temp_root: std::env::temp_dir(),
         legacy_local_data_root: legacy_local_data_dir(),
+        work_dirs: runs.iter().map(|paths| paths.output_root.clone()).collect(),
+        install_dirs: runs
+            .iter()
+            .map(|paths| (paths.deploy_data_dir.clone().unwrap_or_else(|| paths.target_data_dir.clone()), paths.archive_base_name.clone()))
+            .collect(),
+        run_logs_dir: Some(app.logs_dir().join("conversion")),
     };
     Ok(measure_targets(discover_targets(&roots)))
 }

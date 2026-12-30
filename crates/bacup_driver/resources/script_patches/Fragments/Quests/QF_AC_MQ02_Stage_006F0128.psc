@@ -341,6 +341,8 @@ Function Fragment_Stage_1600_Item_00()
     If controller != None
         controller.BeginShowMusic()
     EndIf
+    ; The microphone answers from here on. The announcer's introduction would set this, but it has no speaker.
+    SetStage(1650)
 EndFunction
 
 Function Fragment_Stage_1650_Item_00()

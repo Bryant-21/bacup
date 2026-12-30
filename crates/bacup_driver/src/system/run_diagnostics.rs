@@ -21,7 +21,7 @@ pub fn create_run_diagnostics_dir(logs_root: &Path, mod_name: &str) -> io::Resul
         let suffix = if index == 0 { String::new() } else { format!("-{index}") };
         let dir = base.join(format!("{stem}{suffix}"));
         if let Some(parent) = dir.parent() {
-            std::fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
         match std::fs::create_dir(&dir) {
             Ok(()) => return Ok(dir),
@@ -230,7 +230,7 @@ pub fn full_logging_scope_with_drop_trace<R: RunnerSink, T>(
     drop_trace_filter: Option<&str>,
     body: impl FnOnce(&LoggedRunner<R>) -> T,
 ) -> io::Result<T> {
-    std::fs::create_dir_all(diagnostics_root)?;
+    crate::util::named_fs::create_dir_all(diagnostics_root)?;
     let file = OpenOptions::new().create(true).write(true).truncate(true).open(diagnostics_root.join("regen.log"))?;
     *REGEN_LOG.lock().unwrap_or_else(|e| e.into_inner()) = Some(BufWriter::new(file));
     let previous_max_level = log::max_level();
@@ -268,7 +268,7 @@ pub fn full_logging_scope_with_drop_trace<R: RunnerSink, T>(
 /// still passing it through to the real stderr.
 pub fn native_stderr_tee<T>(log_path: &Path, body: impl FnOnce() -> T) -> io::Result<T> {
     if let Some(parent) = log_path.parent() {
-        std::fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
     let sink = OpenOptions::new().create(true).append(true).open(log_path)?;
     Ok(tee::run(sink, body))

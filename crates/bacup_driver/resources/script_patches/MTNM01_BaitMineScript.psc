@@ -40,12 +40,13 @@ Event OnTimer(Int aiTimerID)
         Return
     EndIf
 
-    ObjectReference[] nearby = FindAllReferencesOfType(MTNM01_BaitMine_ActorKeywordList, ExplosionCheckRadius)
+    ; The authored list names a scent keyword that Fallout 4's own animals lack; ActorTypeCreature is on all of them.
+    ObjectReference[] nearby = FindAllReferencesWithKeyword(Game.GetFormFromFile(0x00013795, "Fallout4.esm"), ExplosionCheckRadius)
     Int i = 0
     Bool triggered = False
     While i < nearby.Length && !triggered
         Actor creature = nearby[i] as Actor
-        If creature && !creature.IsDead()
+        If creature && !creature.IsDead() && !creature.IsPlayerTeammate()
             triggered = True
         EndIf
         i += 1
@@ -61,6 +62,7 @@ Event OnTimer(Int aiTimerID)
         If !MTNM01_Mayhem.IsStageDone(600)
             MTNM01_Mayhem.SetStage(600)
         EndIf
+        Delete()
     Else
         StartTimer(ExplosionCheckTimerSeconds, 1)
     EndIf

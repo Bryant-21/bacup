@@ -2,7 +2,6 @@
 //! B21_Teams reads with WIC. B21_Teams ships none.
 
 use std::collections::BTreeMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 pub const ICON_DIR: &str = "F4SE/Plugins/B21_Teams/Icons/FO76";
@@ -64,8 +63,8 @@ pub fn copy(roots: &[PathBuf], deploy: &Path, deployed: &mut Vec<String>) -> std
         };
         match dds.and_then(|bytes| png(&bytes)) {
             Ok(bytes) => {
-                fs::create_dir_all(&folder)?;
-                fs::write(folder.join(&name), bytes)?;
+                crate::util::named_fs::create_dir_all(&folder)?;
+                crate::util::named_fs::write(folder.join(&name), bytes)?;
                 deployed.push(format!("{ICON_DIR}/{name}"));
                 written += 1;
             }
@@ -77,6 +76,8 @@ pub fn copy(roots: &[PathBuf], deploy: &Path, deployed: &mut Vec<String>) -> std
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
 
     #[test]

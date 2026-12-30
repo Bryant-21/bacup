@@ -335,9 +335,7 @@ fn smooth_speed(file: &mut HkxFile, blends: &[usize], vanilla: &HkxFile) -> Resu
     let data = pointer(&file.objects()[graph], "data").ok_or(ConversionError::Missing("missing locomotion graph data".into()))?;
     let strings =
         pointer(&file.objects()[data], "stringData").ok_or(ConversionError::Missing("missing locomotion strings".into()))?;
-    let values = pointer(&file.objects()[data], "variableInitialValues")
-        .ok_or(ConversionError::Missing("missing locomotion values".into()))?;
-    let mut names = array(&file.objects()[strings], "variableNames");
+    let names = array(&file.objects()[strings], "variableNames");
     let speed = names
         .iter()
         .position(|v| text(v) == Some("Speed"))
@@ -345,36 +343,7 @@ fn smooth_speed(file: &mut HkxFile, blends: &[usize], vanilla: &HkxFile) -> Resu
     let locomotion = names
         .iter()
         .position(|v| text(v) == Some("iSyncIdleLocomotion"));
-    let mut infos = array(&file.objects()[data], "variableInfos");
-    let mut initial = array(&file.objects()[values], "wordVariableValues");
-    if names.len() != infos.len() || names.len() != initial.len() {
-        return Err(ConversionError::InvalidData("locomotion variable tables differ in length".into()));
-    }
-    let smoothed = names.len();
-    names.push(HkxValue::String {
-        value: "B21_LocomotionSpeed".into(),
-        is_null: false,
-    });
-    infos.push(infos[speed].clone());
-    initial.push(HkxValue::Object(vec![HkxMember {
-        name: "value".into(),
-        value: HkxValue::I32(0),
-    }]));
-    set(
-        &mut file.objects_mut()[strings],
-        "variableNames",
-        HkxValue::Array(names),
-    );
-    set(
-        &mut file.objects_mut()[data],
-        "variableInfos",
-        HkxValue::Array(infos),
-    );
-    set(
-        &mut file.objects_mut()[values],
-        "wordVariableValues",
-        HkxValue::Array(initial),
-    );
+    let smoothed = add_variable(file, "B21_LocomotionSpeed", speed, 0)?;
     let source_binding = pointer(&file.objects()[blends[0]], "variableBindingSet")
         .ok_or(ConversionError::Missing("missing locomotion speed binding".into()))?;
     let binding_template = file.objects()[source_binding].clone();

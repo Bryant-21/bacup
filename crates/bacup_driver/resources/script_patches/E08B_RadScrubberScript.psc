@@ -38,8 +38,21 @@ Event OnActivate(ObjectReference akActionRef)
 EndEvent
 
 Event OnDestructionStageChanged(Int aiOldStage, Int aiCurrentStage)
-	; The scrubber's damage stage 1 caps its health at 1% and swaps in the hulk model: that is "broken".
-	If aiOldStage == 0 && aiCurrentStage > 0
+	; The engine reports how many damage lines were passed: 1 is any scratch, 2 the hulk at 1% health, 3 destroyed.
+	Quest owner = GetOwningQuest()
+	ObjectReference scrubber = GetReference()
+	If aiCurrentStage < 2 || owner == None || scrubber == None || !owner.IsRunning() || IsEventOver(owner)
+		Return
+	EndIf
+	If !owner.IsStageDone(250)
+		scrubber.ClearDestruction()
+		Return
+	EndIf
+	If aiCurrentStage > 2
+		; A destroyed object cannot be activated, so nobody could repair it.
+		scrubber.SetDestroyed(False)
+	EndIf
+	If aiOldStage < 2
 		BreakScrubber()
 	EndIf
 EndEvent
@@ -86,7 +99,7 @@ EndFunction
 
 Bool Function NeedsRepair()
 	ObjectReference scrubber = GetReference()
-	Return scrubber != None && scrubber.GetCurrentDestructionStage() > 0
+	Return scrubber != None && scrubber.GetCurrentDestructionStage() > 1
 EndFunction
 
 Function SetRadiationLevel(Quest akOwner, Int aiLevel)

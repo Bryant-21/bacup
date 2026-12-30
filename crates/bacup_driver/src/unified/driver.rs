@@ -106,10 +106,10 @@ impl Default for UnifiedOptions<'_> {
 
 impl UnifiedOptions<'_> {
     /// The sink archives every write as it lands (loose copy kept) and the pack join finalizes from the spills.
-    /// LZ4, custom compression levels, the Starfield tail and Delete While Packing pack from the loose tree (spills
+    /// Starfield LZ4, custom compression levels, the Starfield tail and Delete While Packing pack from the loose tree (spills
     /// hold every file twice); stream mode has its own in-place archives.
     pub fn spill_archives(&self, target_game: Game) -> bool {
-        self.enable_ba2 && self.delete_while_packing.is_none() && !self.stream_archives && !self.ba2_lz4 && !self.ba2_faster_archives && self.ba2_compression_level.is_none() && target_game == Game::Fo4
+        self.enable_ba2 && self.delete_while_packing.is_none() && !self.stream_archives && !self.ba2_lz4 && self.ba2_compression_level.is_none() && target_game == Game::Fo4
     }
 }
 
@@ -372,7 +372,6 @@ pub fn run_unified_with(
             || opts.archive_output_dir.is_some()
             || opts.ba2_compression_level.is_some()
             || opts.ba2_lz4
-            || opts.ba2_faster_archives
             || (request.source_game, request.target_game) != (Game::Fo76, Game::Fo4))
     {
         return Err(UnifiedError::Invalid(
@@ -392,9 +391,9 @@ pub fn run_unified_with(
     }
     let toggles = toggles_from_options(&request.options);
     let mod_root = resolved_mod_root(request)?;
-    std::fs::create_dir_all(&mod_root)?;
+    crate::util::named_fs::create_dir_all(&mod_root)?;
     let diagnostics_root = request.diagnostics_root.clone().unwrap_or_else(|| mod_root.clone());
-    std::fs::create_dir_all(&diagnostics_root)?;
+    crate::util::named_fs::create_dir_all(&diagnostics_root)?;
     if opts.asset_cache != regen_core::CacheMode::Off || opts.remove_stale_outputs {
         regen_core::cache::begin_run(&mod_root)?;
     }
@@ -411,7 +410,7 @@ pub fn run_unified_with(
     let stream_config = if opts.stream_archives {
         // Tells repack/upgrade paths that data/ is not the whole output.
         let marker = json!({"streamed": STREAM_PREFIXES, "loose": STREAM_LOOSE_PREFIXES});
-        std::fs::write(mod_root.join(STREAM_ARCHIVES_MARKER), marker.to_string())?;
+        crate::util::named_fs::write(mod_root.join(STREAM_ARCHIVES_MARKER), marker.to_string())?;
         Some(StreamArchivesConfig {
             gnrl_archive: stream_files[0].clone(),
             dx10_archive: stream_files[1].clone(),
@@ -442,6 +441,7 @@ pub fn run_unified_with(
         emit_loose: true,
         enable_ba2: opts.spill_archives(request.target_game),
         stream_archives: stream_config,
+        lz4_frames: opts.ba2_faster_archives,
         asset_cache: opts.asset_cache,
     })?;
     let sink_elapsed = sink_started.elapsed().as_secs_f64();

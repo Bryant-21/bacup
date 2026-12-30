@@ -271,10 +271,11 @@ Function RemoveGoldenEyebot()
     ; Clearing the alias first keeps a late kill from paying the bonus after it closed.
     Alias_Actor_GoldenEyebot2.Clear()
     If eyebot != None
+        ; The dead keep their loot; the game removes them when the cell resets.
         If !eyebot.IsDead()
             eyebot.DisableNoWait(True)
+            eyebot.Delete()
         EndIf
-        eyebot.Delete()
     EndIf
 EndFunction
 

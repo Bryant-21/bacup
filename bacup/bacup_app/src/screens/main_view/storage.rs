@@ -16,27 +16,15 @@ use crate::format::format_gb;
 const GIB: u64 = 1 << 30;
 const FO76_INSTALL_REFERENCE_BYTES: u64 = 180 * GIB;
 const UPGRADE_FO4_MATERIALS_BYTES: u64 = 20 * GIB;
-const NATIVE_ASSETS_BYTES: u64 = 40 * GIB;
 
 /// `(loose workspace, packed mod)` peak estimates; a chained run keeps every pair's output, so it needs the sum.
 pub fn space_estimates(settings: &PanelSettings) -> (u64, u64) {
-    let (loose, packed) = settings.pairs().into_iter().map(pair_estimates).fold((0, 0), |(l, p), (a, b)| (l + a, p + b));
-    let mut extra = if settings.upgrade_fo4_materials_effective() { UPGRADE_FO4_MATERIALS_BYTES } else { 0 };
-    if settings.native_assets && settings.pair == PairId::Fo76Fo4 {
-        extra += NATIVE_ASSETS_BYTES;
-    }
-    (loose + extra, packed + extra)
-}
-
-fn pair_estimates(pair: PairId) -> (u64, u64) {
-    match pair {
-        PairId::Fo76Fo4 => (160 * GIB, 95 * GIB),
-        // Estimates: the combined FNV+FO3 allowance split ~60/40 (matches `real_driver::space`).
-        PairId::FnvFo4 => (15 * GIB, 6 * GIB),
-        PairId::Fo3Fo4 => (10 * GIB, 4 * GIB),
-        PairId::SkyrimSeFo4 => (25 * GIB, 15 * GIB),
-        _ => (75 * GIB, 45 * GIB),
-    }
+    let upgrade = settings.upgrade_fo4_materials_effective();
+    settings
+        .pairs()
+        .into_iter()
+        .filter_map(|pair| bacup_driver::real_driver::space::space_estimates(pair, settings.native_assets, upgrade).ok())
+        .fold((0, 0), |(l, p), (a, b)| (l + a, p + b))
 }
 
 /// Footprint text and the ring tooltips' first lines; `None` check = still measuring.
@@ -137,6 +125,9 @@ pub fn rings(detail: &str, check: Option<&SpaceCheck>) -> Vec<Ring> {
             }
             if measured.is_some() {
                 tip += &format!("\nAdditional conversion reserve: {}", format_gb(v.required_bytes));
+            }
+            for note in &v.notes {
+                tip += &format!("\n{note}");
             }
         }
         if multiple {
@@ -277,7 +268,10 @@ pub fn draw(ui: &Ui, cx: &mut Cx, state: &mut StorageState, audit: &mut AuditSta
 }
 
 pub fn open_cleanup(cx: &mut Cx, settings: &PanelSettings) {
-    let state = CleanupState::new(settings.build_request(RunMode::Full), cx.project);
+    let mut request = settings.build_request(RunMode::Full);
+    // Leftovers of a game that is switched off now are listed too.
+    request.chain = settings.full_chain.to_vec();
+    let state = CleanupState::new(request, cx.project);
     cx.actions.push(Action::OpenModal(Modal::Cleanup(Box::new(state))));
 }
 
@@ -293,6 +287,8 @@ fn volume(key: &str, free_gb: u64, total_gb: u64, required_gb: u64, labels: &[&s
         required_bytes: required_gb * GIB,
         total_bytes: total_gb * GIB,
         free_bytes: Some(free_gb * GIB),
+        notes: Vec::new(),
+        blocked: false,
     }
 }
 

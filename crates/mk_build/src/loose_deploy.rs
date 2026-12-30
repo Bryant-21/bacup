@@ -37,6 +37,8 @@ pub struct LooseDeployOptions<'a> {
     pub skip_build: bool,
     pub skip_validation: bool,
     pub skip_papyrus_compile: bool,
+    /// The mod has no plugin and ships only its loose files.
+    pub no_plugin: bool,
     pub preserve_xse_inis: bool,
     pub source: Option<&'a Path>,
     pub pc_max_res: u32,
@@ -56,6 +58,7 @@ impl<'a> LooseDeployOptions<'a> {
             skip_build: false,
             skip_validation: false,
             skip_papyrus_compile: false,
+            no_plugin: false,
             preserve_xse_inis: false,
             source: None,
             pc_max_res: 0,
@@ -189,21 +192,13 @@ fn pack_behavior_xmls(hooks: &dyn BuildHooks, mod_dir: &Path, emit: Emit) -> Res
     Ok(())
 }
 
-/// Builds the plugin and copies all mod assets to Data as loose files, writing `<mod>/.loose_manifest.json`.
-pub fn deploy_loose_assets(
-    mod_name: &str,
+fn build_loose_plugin(
+    mod_dir: &Path,
     opts: &LooseDeployOptions,
     hooks: &dyn BuildHooks,
     emit: Emit,
-) -> Result<LooseDeployResult, BuildError> {
-    let mod_dir = opts.project_root.join("mods").join(mod_name);
-    if !source_vfs::is_dir(&mod_dir) {
-        return Err(BuildError::Message(format!("Mod directory not found: {}", mod_dir.display())));
-    }
-    let target_data_dir = opts.deploy_data_dir.unwrap_or(opts.game_data_dir);
-    let mut result = LooseDeployResult::default();
-
-    let (authoring_source, esp) = resolve_plugin_source(&mod_dir, opts.source, hooks)?;
+) -> Result<PathBuf, BuildError> {
+    let (authoring_source, esp) = resolve_plugin_source(mod_dir, opts.source, hooks)?;
 
     match (opts.skip_build, &authoring_source) {
         (false, Some(authoring)) => {
@@ -225,6 +220,29 @@ pub fn deploy_loose_assets(
     if !source_vfs::is_file(&esp) {
         return Err(BuildError::Message(format!("{} not found. Build the mod first.", esp.display())));
     }
+    Ok(esp)
+}
+
+/// Builds the plugin and copies all mod assets to Data as loose files, writing `<mod>/.loose_manifest.json`.
+pub fn deploy_loose_assets(
+    mod_name: &str,
+    opts: &LooseDeployOptions,
+    hooks: &dyn BuildHooks,
+    emit: Emit,
+) -> Result<LooseDeployResult, BuildError> {
+    let mod_dir = opts.project_root.join("mods").join(mod_name);
+    if !source_vfs::is_dir(&mod_dir) {
+        return Err(BuildError::Message(format!("Mod directory not found: {}", mod_dir.display())));
+    }
+    let target_data_dir = opts.deploy_data_dir.unwrap_or(opts.game_data_dir);
+    let mut result = LooseDeployResult::default();
+
+    let esp = if opts.no_plugin {
+        emit("[1/4] No plugin in this mod");
+        None
+    } else {
+        Some(build_loose_plugin(&mod_dir, opts, hooks, emit)?)
+    };
 
     pack_behavior_xmls(hooks, &mod_dir, emit)?;
 
@@ -296,27 +314,29 @@ pub fn deploy_loose_assets(
         copy_jobs = retained;
     }
 
-    let esp_name = esp.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    let dest_esp = target_data_dir.join(&esp_name);
-    copy2_fast(&esp, &dest_esp).map_err(io_err(&dest_esp))?;
-    deployed.push(manifest_entry(&esp_name, "", &relative_to_mod(&esp, &mod_dir)?, &dest_esp)?);
-    result.plugin = esp_name.clone();
-    emit(&format!("  Copied plugin: {esp_name}"));
+    if let Some(esp) = &esp {
+        let esp_name = esp.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let dest_esp = target_data_dir.join(&esp_name);
+        copy2_fast(esp, &dest_esp).map_err(io_err(&dest_esp))?;
+        deployed.push(manifest_entry(&esp_name, "", &relative_to_mod(esp, &mod_dir)?, &dest_esp)?);
+        result.plugin = esp_name.clone();
+        emit(&format!("  Copied plugin: {esp_name}"));
 
-    for sidecar_name in precombine_sidecar_names(&esp_name) {
-        let beside = mod_dir.join(&sidecar_name);
-        let (source, src_rel) = if source_vfs::is_file(&beside) {
-            (beside, sidecar_name.clone())
-        } else {
-            (mod_dir.join("data").join(&sidecar_name), format!("data/{sidecar_name}"))
-        };
-        if !source_vfs::is_file(&source) {
-            continue;
+        for sidecar_name in precombine_sidecar_names(&esp_name) {
+            let beside = mod_dir.join(&sidecar_name);
+            let (source, src_rel) = if source_vfs::is_file(&beside) {
+                (beside, sidecar_name.clone())
+            } else {
+                (mod_dir.join("data").join(&sidecar_name), format!("data/{sidecar_name}"))
+            };
+            if !source_vfs::is_file(&source) {
+                continue;
+            }
+            let sidecar_dest = target_data_dir.join(&sidecar_name);
+            copy2_fast(&source, &sidecar_dest).map_err(io_err(&sidecar_dest))?;
+            deployed.push(manifest_entry(&sidecar_name, "", &src_rel, &sidecar_dest)?);
+            emit(&format!("  Copied: {sidecar_name}"));
         }
-        let sidecar_dest = target_data_dir.join(&sidecar_name);
-        copy2_fast(&source, &sidecar_dest).map_err(io_err(&sidecar_dest))?;
-        deployed.push(manifest_entry(&sidecar_name, "", &src_rel, &sidecar_dest)?);
-        emit(&format!("  Copied: {sidecar_name}"));
     }
 
     if !copy_jobs.is_empty() {

@@ -19,6 +19,9 @@ pub trait Services: Send + Sync {
     ) -> Result<UpgradePlan, DriverError>;
     fn install_audit(&self, request: &RunRequest) -> Result<AuditReport, DriverError>;
     fn install_repair(&self, request: &RunRequest) -> Result<Vec<String>, DriverError>;
+    fn vortex_state(&self, request: &RunRequest) -> VortexState;
+    fn vortex_add(&self, request: &RunRequest) -> Result<bool, DriverError>;
+    fn vortex_check(&self, request: &RunRequest) -> Result<Vec<VortexCheck>, DriverError>;
     fn cleanup_discover(&self, context: &CleanupContext) -> Result<Vec<CleanupTarget>, DriverError>;
     fn cleanup_delete(&self, targets: &[CleanupTarget]) -> Result<CleanupResult, DriverError>;
     fn is_elevated(&self) -> bool;
@@ -63,19 +66,22 @@ impl Services for CannedServices {
 
     fn deploy_state(&self, _: &RunRequest) -> Result<DeployState, DriverError> {
         Ok(DeployState {
-            fusion_shaders_dll: None,
+            fusion_shaders_available: false,
             esm_exists: true,
             can_convert: true,
+            convert_blocker: None,
             can_deploy_existing: true,
             can_deploy_companions: true,
             can_undeploy: true,
+            can_add_fallout3: false,
             undeploy_targets: vec!["SeventySix.esm".into(), "Tales From Appalachia".into()],
             path_error: None,
             hint: String::new(),
         })
     }
 
-    fn install_information(&self, _: PairId) -> Result<InstallInformation, DriverError> {
+    fn install_information(&self, pair: PairId) -> Result<InstallInformation, DriverError> {
+        let source = bacup_driver::model::source_pairs::get_pair(pair).source_install_game;
         let status = |game: &str| StoreInstallStatus {
             game: game.into(),
             ok: true,
@@ -85,7 +91,7 @@ impl Services for CannedServices {
         Ok(InstallInformation {
             games: vec![
                 InstallGame { display_name: "Fallout 4".into(), status: status("fo4") },
-                InstallGame { display_name: "Fallout 76".into(), status: status("fo76") },
+                InstallGame { display_name: crate::screens::setup::paths::game_label(source).into(), status: status(source) },
             ],
             extracted_dir: Some(PathBuf::from(r"C:\BACUP\extracted\fo76")),
             target_root: Some(PathBuf::from(r"C:\Games\Fallout 4\Data")),
@@ -120,6 +126,26 @@ impl Services for CannedServices {
 
     fn install_repair(&self, _: &RunRequest) -> Result<Vec<String>, DriverError> {
         Ok(vec!["Registered 2 archives".into()])
+    }
+
+    fn vortex_state(&self, _: &RunRequest) -> VortexState {
+        let staging = PathBuf::from(r"D:\Vortex Mods\fallout4");
+        let mod_name = "BACUP - Tales From Appalachia".to_owned();
+        VortexState { mod_folder: Some(staging.join(&mod_name)), staging: Some(staging), mod_name }
+    }
+
+    fn vortex_add(&self, _: &RunRequest) -> Result<bool, DriverError> {
+        Ok(true)
+    }
+
+    fn vortex_check(&self, _: &RunRequest) -> Result<Vec<VortexCheck>, DriverError> {
+        let line = |ok: bool, text: &str| VortexCheck { ok, text: text.into() };
+        Ok(vec![
+            line(true, "The converted mod is in the game (24 files)."),
+            line(false, "Fusion Papyrus is in Vortex but not in the game. Enable it under Mods and press Deploy Mods."),
+            line(true, "9 of the needed mods are in the game."),
+            line(false, "Turned off: SeventySix.esm. Turn them on in Vortex under Plugins."),
+        ])
     }
 
     fn cleanup_discover(&self, _: &CleanupContext) -> Result<Vec<CleanupTarget>, DriverError> {
@@ -252,6 +278,15 @@ impl Services for RealServices {
     }
     fn install_repair(&self, request: &RunRequest) -> Result<Vec<String>, DriverError> {
         install_repair(request)
+    }
+    fn vortex_state(&self, request: &RunRequest) -> VortexState {
+        vortex_state(request)
+    }
+    fn vortex_add(&self, request: &RunRequest) -> Result<bool, DriverError> {
+        vortex_add(request)
+    }
+    fn vortex_check(&self, request: &RunRequest) -> Result<Vec<VortexCheck>, DriverError> {
+        vortex_check(request)
     }
     fn cleanup_discover(&self, context: &CleanupContext) -> Result<Vec<CleanupTarget>, DriverError> {
         cleanup_discover(context)

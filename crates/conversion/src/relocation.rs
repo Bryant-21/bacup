@@ -614,6 +614,18 @@ pub(crate) fn build_relocation_member_set_with_target_store_uncached(
     }
 }
 
+/// A source material can name a texture only the target game ships. Nothing is written for it under the namespace, so the slot
+/// has to keep the shared path. An `_s` map counts as the source's when it ships the `_r` or `_l` it is baked from.
+pub fn drop_target_only_textures(members: &mut HashSet<String>, source_dir: &Path, target_has: impl Fn(&str) -> bool) {
+    let ships = |member: &str| source_vfs::is_file(&source_dir.join(member.replace('/', std::path::MAIN_SEPARATOR_STR)));
+    members.retain(|member| {
+        !member.starts_with("textures/")
+            || ships(member)
+            || member.strip_suffix("_s.dds").is_some_and(|stem| ships(&format!("{stem}_r.dds")) || ships(&format!("{stem}_l.dds")))
+            || !target_has(member)
+    });
+}
+
 pub fn extend_with_changed_decal_assets(
     members: &mut HashSet<String>,
     decal_materials: &[String],
@@ -969,10 +981,56 @@ pub const FO76_FO4_DEFAULT_RELOCATION_MESH_PATHS: &[&str] = &[
     "meshes/setdressing/minutemen/flagwallminutemen01.nif",
     "meshes/setdressing/metalbarrel/metalbarrel01staticfiregrating.nif",
     "meshes/vehicles/automotive/busschool01empty.nif",
+    // Signs, posters, papers and boxcars whose text or picture differs between the games (Boston in FO4, Appalachia in FO76).
+    // Every shared model naming one of those materials is here: one left out would keep FO4's picture.
+    "meshes/architecture/airport/airportsign01.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcar_03a.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcar_03b.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcar_03c.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcar_03d.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcar_door01.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcarmid_01a.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcarmid_01b.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcarmid_01c.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcarmid_01d.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcarmid_02a.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcarmid_02b.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcarmid_02c.nif",
+    "meshes/dlc05/setdressing/workshop/boxcars/dlc05_boxcarmid_02d.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posteraframe01.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posteraframe02.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posteraframe03.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posteraframe04.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posteraframe05.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posteraframe06.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posterbframe01.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posterbframe02.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posterbframe03.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posterbframe04.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posterbframe05.nif",
+    "meshes/dlc05/setdressing/workshop/posterframes/dlc05_posterbframe06.nif",
+    "meshes/props/newspaperlowpoly.nif",
+    "meshes/setdressing/playerhouseclutterclean/newspaperclean01.nif",
+    "meshes/setdressing/railroad/rrboxcar01.nif",
+    "meshes/setdressing/railroad/rrboxcardoor01.nif",
+    "meshes/setdressing/signage/advertsposter01.nif",
+    "meshes/setdressing/signage/advertsposter02.nif",
+    "meshes/setdressing/signage/advertsposter04.nif",
+    "meshes/setdressing/signage/advertsposter05.nif",
+    "meshes/setdressing/signage/advertsposter06.nif",
+    "meshes/setdressing/signage/billboardbldgverticalsm01.nif",
+    "meshes/setdressing/signage/billboardbldgverticalsm02.nif",
+    "meshes/setdressing/signage/signclutterf01b.nif",
+    "meshes/setdressing/signage/signclutterg01c.nif",
+    "meshes/setdressing/signage/signclutterg01d.nif",
+    "meshes/setdressing/signage/signclutterk05.nif",
+    "meshes/setdressing/signage/signclutterk06.nif",
+    "meshes/setdressing/signage/signclutterk07.nif",
+    "meshes/setdressing/signage/signclutterk08.nif",
 ];
 
 /// FO76 to FO4 same-path meshes whose FO4 copy has no collision object while FO76's does, so falling through to the FO4 mesh
-/// leaves them walk-through. They relocate for geometry and collision only.
+/// leaves them walk-through, or has one that is wrong for FO76's places. They relocate for geometry and collision only.
 /// `collision_only_relocation_list_matches_real_data` keeps the list in sync with the extracted data.
 pub const FO76_FO4_COLLISION_ONLY_RELOCATION_MESH_PATHS: &[&str] = &[
     "meshes/animobjects/holotape01.nif",
@@ -1050,6 +1108,8 @@ pub const FO76_FO4_COLLISION_ONLY_RELOCATION_MESH_PATHS: &[&str] = &[
     "meshes/props/lab/animmicroscope.nif",
     "meshes/setdressing/acducts/acductlgsplit01.nif",
     "meshes/setdressing/acducts/acductmedend03.nif",
+    // FO4's board is a solid box that hides whatever is pinned to it from the crosshair; FO76's has a recessed panel.
+    "meshes/setdressing/building/bulletinboard01.nif",
     "meshes/setdressing/corpses/corpsemolerat01.nif",
     "meshes/setdressing/corpses/corpseyaoguai01.nif",
     "meshes/setdressing/flag/flagpolenoflag.nif",
@@ -1084,6 +1144,29 @@ pub const FO76_FO4_DEFAULT_RELOCATION_MATERIAL_PATHS: &[&str] = &[
     "materials/interiors/vault/vltconduitsvents01.bgsm",
     "materials/interiors/vault/vltutilpipes01.bgsm",
     "materials/landscape/roads/roadrailings01.bgsm",
+    // The same pictures where only a material swap names them.
+    "materials/dlc05/setdressing/workshop/dlc05_glowposter03.bgsm",
+    "materials/dlc05/setdressing/workshop/dlc05_glowposter04.bgsm",
+    "materials/setdressing/railroad/boxcar02orange.bgsm",
+    "materials/setdressing/railroad/boxcar02orangealpha.bgsm",
+    "materials/setdressing/railroad/boxcardecals01orange.bgsm",
+    "materials/setdressing/signage/advertsposters03.bgsm",
+    "materials/setdressing/signage/advertsposters04.bgsm",
+    "materials/setdressing/signage/billboardslrgtall_reportred01.bgsm",
+    "materials/setdressing/signage/billboardsmtallbaseball01.bgsm",
+    "materials/setdressing/signage/billboardsmtallbaseball02.bgsm",
+    "materials/setdressing/signage/billboardsmtallblank01.bgsm",
+    "materials/setdressing/signage/billboardsmtallblastradiusl.bgsm",
+    "materials/setdressing/signage/billboardsmtallbostonbugle.bgsm",
+    "materials/setdressing/signage/billboardsmtallgalaxynews.bgsm",
+    "materials/setdressing/signage/billboardsmtallgreytortoise.bgsm",
+    "materials/setdressing/signage/billboardsmtalljukenjive.bgsm",
+    "materials/setdressing/signage/billboardsmtallmaddengym.bgsm",
+    "materials/setdressing/signage/billboardsmtallmassfusion.bgsm",
+    "materials/setdressing/signage/billboardsmtallmiltongeneralhospital.bgsm",
+    "materials/setdressing/signage/billboardsmtallnukacola06.bgsm",
+    "materials/setdressing/signage/billboardsmtallnukacola07_2.bgsm",
+    "materials/setdressing/signage/billboardsmtallslocumjoe01.bgsm",
 ];
 
 /// Returns the meshes newly added. A mesh the closure already relocated in full stays a full member.
@@ -1297,6 +1380,25 @@ mod tests {
         assert!(!set.contains("meshes/landscape/rocks/uniquerock.nif"));
         assert!(!set.contains("meshes/clutter/can01.nif"));
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_texture_only_the_target_ships_keeps_its_shared_path() {
+        let source = tempfile::tempdir().unwrap();
+        touch(&source.path().join("textures/effects/both.dds"));
+        touch(&source.path().join("textures/effects/baked_r.dds"));
+        let mut members: HashSet<String> = [
+            "textures/effects/both.dds",
+            "textures/effects/target_only.dds",
+            "textures/effects/baked_s.dds",
+            "textures/effects/nowhere.dds",
+            "materials/effects/target_only.bgem",
+        ]
+        .map(String::from)
+        .into();
+        drop_target_only_textures(&mut members, source.path(), |member| !member.contains("nowhere"));
+        assert!(!members.contains("textures/effects/target_only.dds"));
+        assert_eq!(members.len(), 4);
     }
 
     #[test]

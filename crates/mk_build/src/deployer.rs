@@ -54,7 +54,7 @@ pub struct DeployOptions<'a> {
     pub archive_workers: usize,
     pub fo4_ba2_target: String,
     pub lz4: bool,
-    pub faster_archives: bool,
+    pub faster_archives: Option<bool>,
     /// `"copy"` or `"move"`.
     pub archive_transfer_mode: String,
     pub pack_archives_to_deploy_target: bool,
@@ -93,7 +93,7 @@ impl Default for DeployOptions<'_> {
             archive_workers: 0,
             fo4_ba2_target: "og".to_string(),
             lz4: false,
-            faster_archives: false,
+            faster_archives: None,
             archive_transfer_mode: "copy".to_string(),
             pack_archives_to_deploy_target: false,
             deploy_archives: true,
@@ -650,5 +650,27 @@ mod tests {
         assert!(data.join("M_A.esp").is_file() && data.join("M_A - Main.ba2").is_file());
         assert!(!data.join("M - Main.ba2").exists());
         assert_eq!(fs::read(data.join("M_A - Main.ba2")).unwrap()[4], 1, "OG 1.10.163 reads only v1 BA2s");
+    }
+
+    #[test]
+    fn patches_only_mod_with_built_plugins_releases_one_zip_per_patch() {
+        use crate::native_release::{ReleaseOptions, StageOptions, release};
+        let tmp = tempfile::tempdir().unwrap();
+        let mod_dir = tmp.path().join("mods/M");
+        for patch in ["M_A", "M_B"] {
+            fs::create_dir_all(mod_dir.join("patches").join(patch).join("yaml")).unwrap();
+            fs::write(mod_dir.join(format!("{patch}.esp")), b"built before").unwrap();
+        }
+        fs::write(mod_dir.join(".version"), "1.0.0\n").unwrap();
+        let data = tmp.path().join("Game/Data");
+        let options = ReleaseOptions {
+            stage: StageOptions { project_root: tmp.path(), mod_name: "M", game: "fo4", game_data_dir: &data },
+            version: Some("1.1.0".into()),
+            commit: false,
+            per_patch: true,
+        };
+        let mut zips = release(&options, &Recorder::default(), &mut |_: &str| {}).unwrap();
+        zips.sort();
+        assert_eq!(zips, ["M_A-1.1.0.zip", "M_B-1.1.0.zip"].map(|zip| mod_dir.join("release").join(zip)));
     }
 }

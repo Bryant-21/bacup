@@ -36,6 +36,7 @@ const FO4_FOLLOW_TEMPLATE_LOCAL: u32 = 0x023D_36;
 const FO4_ESCORT_TEMPLATE_LOCAL: u32 = 0x1E43_AF;
 const FO4_SANDBOX_TEMPLATE_LOCAL: u32 = 0x002C_B1;
 const FO4_FORCE_GREET_TEMPLATE_LOCAL: u32 = 0x017B_AB;
+pub const FO4_FORCE_GREET_FROM_SITTING_TEMPLATE_LOCAL: u32 = 0x0919_D1;
 const FO4_ACTIVATE_TEMPLATE_LOCAL: u32 = 0x0797_6C;
 const FO4_USE_IDLE_MARKER_TEMPLATE_LOCAL: u32 = 0x004D_F6;
 const FO4_SIT_TEMPLATE_LOCAL: u32 = 0x0038_96;
@@ -48,6 +49,8 @@ const FO4_USE_WEAPON_TEMPLATE_LOCAL: u32 = 0x01_D6B3;
 pub const GREET_FROM_LOCATION: &str = "B21_ForceGreetFromLocation";
 pub const GREET_IN_AREA: &str = "B21_ForceGreetInArea";
 const GREET_TEMPLATES_PLUGIN: &str = "__b21_force_greet_from_location__";
+const FOLLOW_PLAYER: &str = "B21_FollowPlayer";
+const FOLLOW_TEMPLATE_PLUGIN: &str = "__b21_follow_player__";
 const LEGACY_ALWAYS_RUN: u32 = 0x2000;
 const ALWAYS_SNEAK: u32 = 0x2_0000;
 const LEGACY_AMBUSH_HIDE: u16 = 0x1;
@@ -89,6 +92,7 @@ enum Policy {
     Travel,
     Patrol,
     DialogueForceGreet,
+    GreetFromSeat,
     Follow,
     Escort,
     Sandbox,
@@ -117,12 +121,40 @@ pub fn seed_greet_templates(world: &mut World, state: &mut MapperState, out: &mu
     let plugin = world.names.intern(GREET_TEMPLATES_PLUGIN);
     for (local, editor_id, from_location) in [(1, GREET_FROM_LOCATION, true), (2, GREET_IN_AREA, false)] {
         let subs = greet_template(&vanilla, editor_id, from_location).ok_or(ConversionError::InvalidData("Fallout4.esm's ForceGreet template has an unknown tree".into()))?;
-        let name = editor_id.trim_start_matches("B21_");
-        let target = Mapper { state, map: &mut world.mapper }.allocate_keyed(FormKey { plugin, local }, &ConverterKey::new("PACK.template", name))?;
-        let head = TRec { sig: *b"PACK", key: target, flags: 0, version_control: 0, form_version: 131, version2: 0, subs: Vec::new(), sites: Vec::new(), warnings: Vec::new() };
-        out.try_add(emitter.bind(&world.names, &head, subs, &[]))?;
+        add_template(world, state, out, emitter, FormKey { plugin, local }, editor_id, subs)?;
     }
     Ok(true)
+}
+
+/// Seeds the template for Follow packages: FO4's FollowNPC does nothing when its target is the player, as it is for every
+/// GECK escort quest. Returns `false` when there is no Fallout4.esm.
+pub fn seed_follow_template(world: &mut World, state: &mut MapperState, out: &mut conv_core::world::World, emitter: &mut Emitter) -> Result<bool, ConversionError> {
+    let vanilla = conv_core::world::FormKey { plugin: out.intern(FO4_MASTER), local: FO4_FOLLOW_TEMPLATE_LOCAL };
+    let Some(vanilla) = out.record(vanilla).map(|record| record.subs.clone()) else { return Ok(false) };
+    let subs = follow_template(&vanilla).ok_or(ConversionError::InvalidData("Fallout4.esm's FollowNPC template has an unknown tree".into()))?;
+    let plugin = world.names.intern(FOLLOW_TEMPLATE_PLUGIN);
+    add_template(world, state, out, emitter, FormKey { plugin, local: 1 }, FOLLOW_PLAYER, subs)?;
+    Ok(true)
+}
+
+fn add_template(world: &mut World, state: &mut MapperState, out: &mut conv_core::world::World, emitter: &mut Emitter, source: FormKey, editor_id: &str, subs: Vec<Sub>) -> Result<(), ConversionError> {
+    let name = editor_id.trim_start_matches("B21_");
+    let target = Mapper { state, map: &mut world.mapper }.allocate_keyed(source, &ConverterKey::new("PACK.template", name))?;
+    let head = TRec { sig: *b"PACK", key: target, flags: 0, version_control: 0, form_version: 131, version2: 0, subs: Vec::new(), sites: Vec::new(), warnings: Vec::new() };
+    Ok(out.try_add(emitter.bind(&world.names, &head, subs, &[]))?)
+}
+
+fn follow_template(vanilla: &[Sub]) -> Option<Vec<Sub>> {
+    const GET_IS_ID: u16 = 72;
+    let mut subs = vanilla.to_vec();
+    let not_player = subs.iter().position(|s| {
+        s.sig == *b"CTDA" && s.data.len() >= 16 && u16::from_le_bytes([s.data[8], s.data[9]]) == GET_IS_ID && u32_at(&s.data, 12) == LEGACY_PLAYER
+    })?;
+    let count = subs[..not_player].iter().rposition(|s| s.sig == *b"CITC")?;
+    subs[count].data = u32_at(&subs[count].data, 0).checked_sub(1)?.to_le_bytes().to_vec();
+    subs.remove(not_player);
+    subs.iter_mut().find(|s| s.sig == *b"EDID")?.data = [FOLLOW_PLAYER.as_bytes(), &[0]].concat();
+    Some(subs)
 }
 
 fn greet_template(vanilla: &[Sub], editor_id: &str, from_location: bool) -> Option<Vec<Sub>> {
@@ -247,7 +279,7 @@ pub fn lower_generic_legacy_package(world: &World, c: &mut Cand, family: Family,
         out.push(Entry::bytes(b"PSDT", &schedule));
         out.extend(entries.iter().filter(|e| is_condition(e)).cloned().map(|e| if e.is(b"CTDT") { Entry { sig: *b"CTDA", ..e } } else { e }));
         // The list's idles are standing clips: they would lift an actor out of its chair or bed.
-        let seated = matches!(proof.policy, Policy::Sit | Policy::SitFound | Policy::Eat | Policy::Sleep);
+        let seated = matches!(proof.policy, Policy::Sit | Policy::SitFound | Policy::GreetFromSeat | Policy::Eat | Policy::Sleep);
         if !seated {
             out.extend(idle_lists.get(&source).map(IdleList::entries).into_iter().flatten());
         }
@@ -265,6 +297,7 @@ pub fn lower_generic_legacy_package(world: &World, c: &mut Cand, family: Family,
                 Policy::Travel => p.travel(inv),
                 Policy::Patrol => p.patrol(inv),
                 Policy::DialogueForceGreet => p.force_greet(inv, &view),
+                Policy::GreetFromSeat => p.greet_from_seat(inv, &view),
                 Policy::Follow => p.follow(inv, &view),
                 Policy::Escort => p.escort(inv, &view),
                 Policy::Sandbox => p.sandbox(inv),
@@ -916,7 +949,14 @@ fn classify_force_greet(world: &World, inv: &Inventory, view: &PackView, r: &mut
     if raw_topic != 0 && raw_key(world, raw_topic).is_none() {
         r.push("legacy_pack_force_greet_topic_unresolved");
     }
-    Some(Proof::of(inv, Policy::DialogueForceGreet))
+    // Without a trigger area the actor leaves the seat for the player anyway.
+    let seated = !says_to(inv, view) && trigger_area(inv).is_some() && usable_furniture_target(world, inv).is_some();
+    Some(Proof::of(inv, if seated { Policy::GreetFromSeat } else { Policy::DialogueForceGreet }))
+}
+
+/// Say To is the dialogue type at +16: FO3's 12- and 16-byte PKDDs stop before it, and a Find's PKDD is a leftover.
+fn says_to(inv: &Inventory, view: &PackView) -> bool {
+    inv.package_type != LegacyPackType::Find && unique_bytes(view, b"PKDD").is_some_and(|pkdd| pkdd.len() >= 20 && u32_at(pkdd, 16) == 1)
 }
 
 /// FO3 writes PKDD in 12, 16, 20 or 24 bytes, the topic always at +4. A Find says the greeting: a PKDD it carries is
@@ -1227,26 +1267,15 @@ impl Out<'_> {
         let target = unique_union(inv, b"PTDT").ok_or(ConversionError::InvalidData("legacy_pack_force_greet_requires_one_target".into()))?;
         let distance = target.radius_or_distance;
         let target = target_reference(&target.payload, "force_greet_target")?;
-        let raw_topic = greet_topic(inv, view).ok_or(ConversionError::InvalidData("legacy_pack_force_greet_pkdd_not_bytes".into()))?;
         let wait_at = unique_union(inv, b"PLDT");
-        // Say To is the dialogue type at +16: FO3's 12- and 16-byte PKDDs stop before it, and a Find's PKDD is a leftover.
-        let say_to = inv.package_type != LegacyPackType::Find && unique_bytes(view, b"PKDD").is_some_and(|pkdd| pkdd.len() >= 20 && u32_at(pkdd, 16) == 1);
         let own_template = match (wait_at, trigger_area(inv)) {
-            (Some(_), _) if !say_to => Some(1),
+            (Some(_), _) if !says_to(inv, view) => Some(1),
             (_, Some(_)) => Some(2),
             _ => None,
         };
         let own_template = own_template.and_then(|local| Some(FormKey { plugin: self.world.names.get(GREET_TEMPLATES_PLUGIN)?, local }));
         self.counter_of(24, own_template.unwrap_or_else(|| key(self.world, FO4_MASTER, FO4_FORCE_GREET_TEMPLATE_LOCAL)), 11);
-        self.s(b"ANAM", "Topic");
-        let topic = (raw_topic != 0).then(|| raw_key(self.world, raw_topic).ok_or(ConversionError::InvalidData("legacy_pack_force_greet_topic_unresolved".into()))).transpose()?;
-        match topic {
-            // No topic or the shared GREETING (C8 in both games) is the speaker's greeting. FO4 splits GREETING per quest, so only
-            // the Greeting subtype reaches the owning quest's copy.
-            None => self.fit(b"PDTO", &[("type", u32v(1)), ("data", N::Bytes(b"GREE".to_vec()))]),
-            Some(topic) if topic.local == LEGACY_GREETING_TOPIC => self.fit(b"PDTO", &[("type", u32v(1)), ("data", N::Bytes(b"GREE".to_vec()))]),
-            Some(topic) => self.fit(b"PDTO", &[("type", u32v(0)), ("data", N::Fk(topic))]),
-        }
+        self.greeting_topic(inv, view)?;
         self.s(b"ANAM", "Location");
         match wait_at {
             Some(wait_at) => self.location_union(wait_at)?,
@@ -1285,13 +1314,44 @@ impl Out<'_> {
         Ok(())
     }
 
+    fn greeting_topic(&mut self, inv: &Inventory, view: &PackView) -> Result<(), ConversionError> {
+        let raw_topic = greet_topic(inv, view).ok_or(ConversionError::InvalidData("legacy_pack_force_greet_pkdd_not_bytes".into()))?;
+        self.s(b"ANAM", "Topic");
+        let topic = (raw_topic != 0).then(|| raw_key(self.world, raw_topic).ok_or(ConversionError::InvalidData("legacy_pack_force_greet_topic_unresolved".into()))).transpose()?;
+        match topic {
+            // No topic or the shared GREETING (C8 in both games) is the speaker's greeting. FO4 splits GREETING per quest, so only
+            // the Greeting subtype reaches the owning quest's copy.
+            None => self.fit(b"PDTO", &[("type", u32v(1)), ("data", N::Bytes(b"GREE".to_vec()))]),
+            Some(topic) if topic.local == LEGACY_GREETING_TOPIC => self.fit(b"PDTO", &[("type", u32v(1)), ("data", N::Bytes(b"GREE".to_vec()))]),
+            Some(topic) => self.fit(b"PDTO", &[("type", u32v(0)), ("data", N::Fk(topic))]),
+        }
+        Ok(())
+    }
+
+    /// FNV/FO3's walk to the wait location ends in the seat there. FO4's Travel stops in front of it, so the actor greets
+    /// on vanilla's `ForceGreetFromSitting`, laid out as `MS13MarowskiForcegreetOfferPlayerJobSitting` (0919D3).
+    fn greet_from_seat(&mut self, inv: &Inventory, view: &PackView) -> Result<(), ConversionError> {
+        let unresolved = || ConversionError::InvalidData("legacy_pack_greeting_seat_unresolved".into());
+        let seat = usable_furniture_target(self.world, inv).ok_or_else(unresolved)?;
+        self.counter(4, FO4_FORCE_GREET_FROM_SITTING_TEMPLATE_LOCAL, 0);
+        self.greeting_topic(inv, view)?;
+        self.s(b"ANAM", "Location");
+        self.location_union(trigger_area(inv).ok_or_else(unresolved)?)?;
+        self.s(b"ANAM", "SingleRef");
+        self.single_ref(seat, 0);
+        self.bool(false);
+        self.unam(&[0, 1, 2, 4], 0x05);
+        Ok(())
+    }
+
     fn follow(&mut self, inv: &Inventory, view: &PackView) -> Result<(), ConversionError> {
         let target = unique_union(inv, b"PTDT").ok_or(ConversionError::InvalidData("legacy_pack_follow_requires_one_target".into()))?;
         let end_distance = unique_number(view, b"PKFD").unwrap_or(0.0);
         let distance = target.radius_or_distance as f32;
         // The GECK pair is a trigger and a stop distance in either order; FO4 wants Min Radius, Max Radius, a band.
         let (min_radius, max_radius) = (end_distance.min(distance), end_distance.max(distance));
-        self.counter(5, FO4_FOLLOW_TEMPLATE_LOCAL, 0);
+        let own_template = self.world.names.get(FOLLOW_TEMPLATE_PLUGIN).map(|plugin| FormKey { plugin, local: 1 });
+        self.counter_of(5, own_template.unwrap_or_else(|| key(self.world, FO4_MASTER, FO4_FOLLOW_TEMPLATE_LOCAL)), 0);
         self.s(b"ANAM", "SingleRef");
         self.actor_target(target)?;
         for radius in [min_radius, if max_radius > 0.0 { max_radius } else { 256.0 }] {
@@ -2058,6 +2118,20 @@ mod tests {
         assert!(greet_template(&[root, greet(&[DETECTED]), inputs].concat(), GREET_IN_AREA, false).is_none());
     }
 
+    #[test]
+    fn the_follow_template_drops_the_refusal_to_follow_the_player() {
+        let sub = |sig: &[u8; 4], data: &[u8]| Sub { sig: *sig, data: data.to_vec() };
+        let not_player = sub(b"CTDA", &hex("00000000000000004800000007000000000000000600000000000000ffffffff"));
+        let pack = |eid: &[u8], rows: &[Sub]| [&[sub(b"EDID", eid), sub(b"ANAM", b"Procedure\0"), sub(b"CITC", &(rows.len() as u32).to_le_bytes())], rows, &[sub(b"PNAM", b"Follow\0")]].concat();
+        let vanilla = pack(b"FollowNPC\0", &[not_player]);
+        assert_eq!(follow_template(&vanilla).unwrap(), pack(b"B21_FollowPlayer\0", &[]));
+        assert!(follow_template(&pack(b"FollowNPC\0", &[])).is_none());
+        let mut seeded = world();
+        seeded.names.intern(FOLLOW_TEMPLATE_PLUGIN);
+        let follow = lower_subs(&seeded, &[(b"PKDT", "001040140100000000100000"), (b"PSDT", "FFFF00FF00000000"), (b"PTDT", "00000000140000000001000000000000"), (b"PKFD", "00000000")]);
+        assert_eq!((template(&follow), targets(&follow, &seeded)), (1, vec![("Fallout4.esm".to_string(), 0x14)]));
+    }
+
     const EMPTY_SCRIPT: [(&[u8; 4], &str); 3] = [(b"INAM", "00000000"), (b"SCHR", "0000000000000000000000000000000000000100"), (b"TNAM", "00000000")];
 
     #[test]
@@ -2094,6 +2168,16 @@ mod tests {
         assert_eq!(template(&lower_subs(&seeded, &say_to)), 2, "from where he stands, and still only in the area");
         say_to.retain(|(sig, _)| *sig != b"PLD2");
         assert_eq!(template(&lower_subs(&seeded, &say_to)), FO4_FORCE_GREET_TEMPLATE_LOCAL);
+        // MS11MisterBurkeForceGreet waits in his chair (FO3 003B6B).
+        let mut at_chair = world_with(&[rec(b"REFR", 0x3B6B, &[(b"NAME", &CHAIR.to_le_bytes())])]);
+        at_chair.names.intern(GREET_TEMPLATES_PLUGIN);
+        let seated = lower_subs(&at_chair, &subs);
+        assert_eq!(template(&seated), 0x09_19D1, "vanilla ForceGreetFromSitting");
+        assert_eq!(input_types(&seated), ["Topic", "Location", "SingleRef", "Bool"]);
+        assert_eq!(sigs(&seated, b"UNAM").iter().map(|d| d[0]).collect::<Vec<_>>(), [0, 1, 2, 4]);
+        assert_eq!(pldt(&seated, 0), (0, 150), "greets within 150 of the chair");
+        assert_eq!(targets(&seated, &at_chair)[..2], [("FalloutNV.esm".to_string(), 0x3B6B), ("FalloutNV.esm".to_string(), 0x3B6B)], "the area, then the chair");
+        assert_eq!(template(&lower_subs(&at_chair, &subs.iter().filter(|(sig, _)| *sig != b"PLD2").copied().collect::<Vec<_>>())), 1, "no area: he walks to the player");
         // V22WilliamsTalkToPlayerPackage (FNV 17AF93): a radius-0 area around a reference keeps Near Self.
         let williams = lower_subs(&w, &[
             (b"PKDT", "043000010F00000000000000"),

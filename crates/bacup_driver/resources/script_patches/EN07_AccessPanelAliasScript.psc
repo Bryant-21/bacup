@@ -33,9 +33,10 @@ Event OnActivate(ObjectReference akActionRef)
     If accessPanel != None
         invisibleDoor = accessPanel.GetLinkedRef(EN07_LinkInvisibleDoorKeyword)
     EndIf
-    If invisibleDoor != None
-        invisibleDoor.Lock(False, False)
-        invisibleDoor.SetOpen(True)
-    EndIf
     MSiloPermitEntryKeyword.SendStoryEventAndWait(player.GetCurrentLocation(), player, accessPanel)
+    If invisibleDoor != None
+        ; The door has no model to use, and opening a load door moves nobody.
+        invisibleDoor.Lock(False, False)
+        invisibleDoor.Activate(player)
+    EndIf
 EndEvent

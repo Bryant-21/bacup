@@ -6,6 +6,10 @@ using System.IO.Compression;
 
 internal static class VirtualTexture
 {
+    /// <summary>Tiles across and down a UDIM sheet; a UV unit covers one tile of it.</summary>
+    internal static uint[] UdimTiles(UTexture2D texture) =>
+        texture.PlatformData.VTData is { } vt ? [Math.Max(vt.WidthInBlocks, 1), Math.Max(vt.HeightInBlocks, 1)] : [1, 1];
+
     internal static byte[] ReadTopMip(UTexture2D texture, out int width, out int height, bool decode = true)
     {
         var vt = texture.PlatformData.VTData ?? throw new NotSupportedException("No virtual texture data");

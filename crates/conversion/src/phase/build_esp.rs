@@ -73,6 +73,9 @@ impl Phase for BuildEspPhase {
             target_handle_id,
             ctx.run.target.as_str(),
         )
+        .and_then(|()| {
+            crate::plugin_header::list_quest_children_for_scripts(target_handle_id, ctx.run.target.as_str())
+        })
         .map_err(|e| {
             PhaseError::Internal(format!("build_esp: header normalization failed: {e}"))
         })?;

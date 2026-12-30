@@ -1,9 +1,9 @@
 display_name: "Starfield Humanoid to Fallout 4 Humanoid"
 
 bones:
-  # Apparel binds FO4's core bones, not the `_skin` helpers HumanRace scales by NPC weight (BSMB/BSMS):
-  # Starfield apparel has no FO4 weight shapes, so a thin NPC's legs shrank under a full-size jacket
-  # (11-16). The neck keeps Neck_skin/Neck1_skin so FaceGen necks still meet the body's.
+  # Core bones only, not the `_skin` helpers HumanRace scales by NPC weight: Starfield's helper bones match just some of
+  # them, so legs would change width without the jacket. `SkinContext::follow_build` shares the weights out to all of them.
+  # The neck keeps Neck_skin/Neck1_skin so FaceGen necks still meet the body's.
   HumanExportRoot: Root
   Root: Root
   COM: COM

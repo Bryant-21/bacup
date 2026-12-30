@@ -32,9 +32,12 @@ pub fn run(world: &mut World<'_>, _: &Ctx) -> Result<Tally, ConversionError> {
 
     let mut skins: BTreeMap<(u32, Vec<u8>), Vec<Rec>> = BTreeMap::new();
     for &raw in source.form_ids(b"OMOD") {
-        let Some(model) = source.read(raw).and_then(|omod| layout_model_form(omod.first(b"DATA")?)).and_then(|arto| {
-            let arto = world.source_record(world.source_key(arto)).filter(|r| r.sig == *b"ARTO")?;
-            model_path(arto.first(b"MODL")?)
+        let Some(model) = source.read(raw).and_then(|omod| {
+            let own = omod.first(b"MODL").and_then(model_path);
+            layout_model_forms(omod.first(b"DATA")?).into_iter().find_map(|arto| {
+                let arto = world.source_record(world.source_key(arto)).filter(|r| r.sig == *b"ARTO")?;
+                model_path(arto.first(b"MODL")?).filter(|model| !own.as_ref().is_some_and(|own| own.eq_ignore_ascii_case(model)))
+            })
         }) else {
             continue;
         };
@@ -100,16 +103,15 @@ pub fn run(world: &mut World<'_>, _: &Ctx) -> Result<Tally, ConversionError> {
     Ok(tally)
 }
 
-fn layout_model_form(data: &[u8]) -> Option<u32> {
-    if form_type(data) != Some(ARMO_FORM_TYPE) {
-        return None;
-    }
-    let l = layout(data)?;
+/// The models a skin's worn art objects name. A skin can list its own mesh before its layout.
+fn layout_model_forms(data: &[u8]) -> Vec<u32> {
+    let Some(l) = layout(data).filter(|_| form_type(data) == Some(ARMO_FORM_TYPE)) else { return Vec::new() };
     data[l.properties_start..l.properties_end]
         .chunks_exact(PROPERTY_ROW_LEN)
         .map(PropertyRow::from_bytes)
-        .find(|row| row.property == LAYOUT_MODEL_PROPERTY && row.value1 != 0)
+        .filter(|row| row.property == LAYOUT_MODEL_PROPERTY && row.value1 != 0)
         .map(|row| row.value1)
+        .collect()
 }
 
 /// A NUL-terminated mesh path in the output's backslash spelling.
@@ -284,10 +286,14 @@ mod tests {
         let source = plugin(SOURCE, &[], &[
             rec(b"OMOD", 0x0000_0820, vec![sub(b"DATA", omod_data(&[property(LAYOUT_MODEL_PROPERTY, 0x0000_0840)]))]),
             rec(b"OMOD", 0x0000_0821, vec![sub(b"DATA", omod_data(&[property(LAYOUT_MODEL_PROPERTY, 0x0000_0841)]))]),
-            rec(b"OMOD", 0x0000_0822, vec![sub(b"DATA", omod_data(&[property(LAYOUT_MODEL_PROPERTY, 0x0000_0842)]))]),
+            rec(b"OMOD", 0x0000_0822, vec![
+                sub(b"MODL", *b"atx/BackPacks/Skippy/Skippy.nif\0"),
+                sub(b"DATA", omod_data(&[property(LAYOUT_MODEL_PROPERTY, 0x0000_0843), property(LAYOUT_MODEL_PROPERTY, 0x0000_0842)])),
+            ]),
             rec(b"ARTO", 0x0000_0840, vec![sub(b"MODL", *b"ATX/BackPacks/ForagersRucksack/BP_Attachment_Layout27_straps.nif\0")]),
             rec(b"ARTO", 0x0000_0841, vec![sub(b"MODL", *b"atx/BackPacks/Backpack_04/backpack_04_go.nif\0")]),
             rec(b"ARTO", 0x0000_0842, vec![sub(b"MODL", *b"atx/backpacks/_attachment_layouts/bp_attachment_layout27.nif\0")]),
+            rec(b"ARTO", 0x0000_0843, vec![sub(b"MODL", *b"ATX/BackPacks/Skippy/Skippy.nif\0")]),
         ]);
         let mut world = World::new(target, vec![], Some(Arc::new(source)));
         for local in [0x820, 0x821, 0x822] {

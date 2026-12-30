@@ -9,7 +9,7 @@ use materials_native::texture_convert::{
     GamebryoSpecParams, TextureConversionParams, TextureConversionParamsPayload, TexturePathInput,
     TexturePathOutput, TextureSetPathRequest, TextureSetPathResult, convert_texture_set_paths,
     fo76_bundle_to_fo4_pixels_with_diffuse, fo76_reflectivity_lighting_to_fo4_specgloss_pixels,
-    gamebryo_normal_envmask_to_fo4_specgloss_pixels, is_named_glow_lighting_path,
+    gamebryo_normal_envmask_to_fo4_specgloss_pixels,
     output_format_for_path, starfield_pbr_to_fo4_pixels,
 };
 
@@ -374,8 +374,7 @@ pub(crate) fn execute_bundle(
     let d = directxtex_native::read_dds_float_rgba_image(&diffuse.path)?;
     let r = directxtex_native::read_dds_float_rgba_image(&reflectivity.path)?;
     let l = directxtex_native::read_dds_float_rgba_image(&lighting.path)?;
-    let mut params: TextureConversionParams = conv_params.into();
-    params.preserve_lighting_rgb_for_glow = is_named_glow_lighting_path(&lighting.path);
+    let params: TextureConversionParams = conv_params.into();
     let mut outputs = fo76_bundle_to_fo4_pixels_with_diffuse(
         std::borrow::Cow::Owned(d.rgba),
         &r.rgba,

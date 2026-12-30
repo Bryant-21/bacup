@@ -22,14 +22,48 @@ Function RemoveDeadActors()
 		Actor spawnedActor = spawnedRef as Actor
 		If spawnedRef == None || (spawnedActor != None && spawnedActor.IsDead())
 			If spawnedRef != None
-				spawnedRef.Disable(False)
-				spawnedRef.Delete()
 				RespawnCollection.RemoveRef(spawnedRef)
+				DeleteSpawned(spawnedRef)
 			EndIf
 		EndIf
 		index -= 1
 	EndWhile
 EndFunction
+
+; Delete takes a body away at once, with everything on it, so a body stays until nobody can see it. The refills
+; never end while the player stays, so past twenty bodies the oldest goes.
+Function DeleteSpawned(ObjectReference akSpawned)
+	Actor spawnedActor = akSpawned as Actor
+	If spawnedActor != None && spawnedActor.IsDead() && spawnedActor.Is3DLoaded()
+		RegisterForRemoteEvent(akSpawned, "OnUnload")
+		If B21Bodies == None
+			B21Bodies = New ObjectReference[0]
+		EndIf
+		B21Bodies.Add(akSpawned)
+		If B21Bodies.Length > 20
+			ObjectReference oldest = B21Bodies[0]
+			B21Bodies.Remove(0)
+			If oldest != None
+				UnregisterForRemoteEvent(oldest, "OnUnload")
+				oldest.Delete()
+			EndIf
+		EndIf
+	Else
+		akSpawned.Disable(False)
+		akSpawned.Delete()
+	EndIf
+EndFunction
+
+Event ObjectReference.OnUnload(ObjectReference akSender)
+	UnregisterForRemoteEvent(akSender, "OnUnload")
+	If B21Bodies != None
+		Int body = B21Bodies.Find(akSender)
+		If body >= 0
+			B21Bodies.Remove(body)
+		EndIf
+	EndIf
+	akSender.Delete()
+EndEvent
 
 Bool Function SpawnMissingActors()
 	If respawnLock || !CanSpawnActors() || RespawnCollection == None || SpawnArea == None
@@ -57,7 +91,8 @@ Bool Function SpawnMissingActors()
 	While currentCount < desiredCount && attemptCount < desiredCount
 		ActorBase actorToSpawn = ActorsToSpawn[attemptCount % ActorsToSpawn.Length]
 		If actorToSpawn != None
-			Actor spawnedActor = spawnMarker.PlaceAtMe(actorToSpawn, 1, True, False, True) as Actor
+			; Not persistent: the collection holds the living, and a body the quest forgot must leave with its cell.
+			Actor spawnedActor = spawnMarker.PlaceAtMe(actorToSpawn, 1, False, False, True) as Actor
 			If spawnedActor != None
 				RespawnCollection.AddRef(spawnedActor)
 				currentCount += 1
@@ -104,8 +139,7 @@ Function StopSpawning(Bool abCleanUp = True)
 		While index >= 0
 			ObjectReference spawnedRef = RespawnCollection.GetAt(index)
 			If spawnedRef != None
-				spawnedRef.Disable(False)
-				spawnedRef.Delete()
+				DeleteSpawned(spawnedRef)
 			EndIf
 			index -= 1
 		EndWhile
@@ -141,13 +175,9 @@ Event OnTimer(Int aiTimerID)
 		Return
 	EndIf
 
-	Bool spawnedAny = SpawnMissingActors()
-	If spawnedAny
-		RespawnTimerResetCount += 1
-	EndIf
-	If RespawnTimerMaxResetCount < 0 || RespawnTimerResetCount < RespawnTimerMaxResetCount
-		ArmRespawnTimer()
-	EndIf
+	; No refill limit: the objectives fed by these spawns stay open until StopSpawningStage or the quest ends.
+	SpawnMissingActors()
+	ArmRespawnTimer()
 EndEvent
 
 Event OnQuestShutdown()

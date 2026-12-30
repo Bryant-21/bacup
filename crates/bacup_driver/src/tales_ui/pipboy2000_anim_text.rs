@@ -50,7 +50,7 @@ impl DataSource {
                 if entry.file_type().is_file() {
                     let relative = entry.path().strip_prefix(data_dir).unwrap_or(entry.path());
                     let key = relative.to_string_lossy().replace('\\', "/").to_lowercase();
-                    found.insert(key, source_vfs::read(entry.path())?);
+                    found.insert(key, crate::util::named_fs::source::read(entry.path())?);
                 }
             }
         }
@@ -79,8 +79,8 @@ fn stage(
                 continue;
             }
             let path = root.join(&name);
-            fs::create_dir_all(path.parent().unwrap())?;
-            fs::write(path, data)?;
+            crate::util::named_fs::create_dir_all(path.parent().unwrap())?;
+            crate::util::named_fs::write(path, data)?;
             count += 1;
         }
     }
@@ -139,7 +139,7 @@ pub fn emit(
 
 fn remove_stale(output_mod: &Path, id: u64) -> Result<()> {
     for stale in owned_files(&output_mod.join("data").join("Meshes"), id) {
-        fs::remove_file(stale)?;
+        crate::util::named_fs::remove_file(stale)?;
     }
     Ok(())
 }
@@ -149,15 +149,15 @@ fn generate(output_mod: &Path, subgraph: SubgraphInput, temp: &Path, log: &mut d
     // Everything is staged as base data, leaving the source tree empty, so the generator
     // resolves the graph across the whole SAPT chain.
     let (src, staged, out) = (temp.join("src"), temp.join("staged"), temp.join("out"));
-    fs::create_dir_all(src.join("meshes"))?;
+    crate::util::named_fs::create_dir_all(src.join("meshes"))?;
     generate_anim_text_data_for_subgraphs(vec![subgraph], &src.join("meshes"), &out, Some(&staged.join("meshes")), log)
         .map_err(|error| TalesUiError::Invalid(error.to_string()))?;
     let out_meshes = output_mod.join("data").join("Meshes");
     let mut written = Vec::new();
     for path in owned_files(&out, id) {
         let target = out_meshes.join(path.strip_prefix(&out).unwrap());
-        fs::create_dir_all(target.parent().unwrap())?;
-        source_vfs::copy(&path, &target)?;
+        crate::util::named_fs::create_dir_all(target.parent().unwrap())?;
+        crate::util::named_fs::source::copy(&path, &target)?;
         written.push(target);
     }
     if !written.iter().any(|path| path.parent().and_then(Path::file_name).is_some_and(|n| n == "AnimationFileData")) {

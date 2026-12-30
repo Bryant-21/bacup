@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use materials_native::unreal::PBRM_VERSION;
 use nif_core_native::model::{NifFile, NifValue};
 use nif_core_native::operations::access::{structure, triangle_value, vec3_value};
 use serde::{Deserialize, Serialize};
@@ -106,6 +107,22 @@ impl MeshTransform {
     fn normal(&self, normal: [f32; 3]) -> [f32; 3] {
         self.normal_matrix.map(|row| (0..3).map(|i| row[i] * normal[i]).sum())
     }
+
+    /// Unreal winds a face the other way round than Fallout 4, which hides the back of a face and collides only with its
+    /// front. A mirrored part comes out right by itself.
+    fn outward<T>(&self, mut triangle: [T; 3]) -> [T; 3] {
+        if self.determinant > 0.0 { triangle.swap(1, 2); }
+        triangle
+    }
+}
+
+/// Half floats step by one unit from 1024 on, which mangles fine geometry: a part that reaches that far from the model's
+/// origin is stored around its own middle. Whole units keep neighbouring parts on the same grid.
+fn shape_offset(points: impl Iterator<Item = [f32; 3]>) -> [f32; 3] {
+    let (mut min, mut max) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
+    for point in points { for i in 0..3 { min[i] = min[i].min(point[i]); max[i] = max[i].max(point[i]); } }
+    if min.iter().chain(&max).all(|v| v.abs() < 1024.0) { return [0.0; 3]; }
+    std::array::from_fn(|i| ((min[i] + max[i]) * 0.5).round())
 }
 
 pub struct BuiltMesh {
@@ -120,6 +137,8 @@ pub struct MeshMaterial {
     pub requires_unreal_surface: bool,
     pub two_sided: bool,
     pub alpha_test: Option<u8>,
+    /// The mesh UV set the material's textures were made for.
+    pub uv_set: usize,
 }
 
 fn unreal_surface_data(uv0: &[[f64; 2]], values: &[[f32; 8]], triangles: &[[u16; 3]]) -> Result<Vec<u8>, String> {
@@ -201,11 +220,19 @@ fn build_mesh(mesh: &Mesh, materials: &[Option<MeshMaterial>], transform: &MeshT
         if material.requires_unreal_surface && mesh.uv_sets.get(1).is_none_or(|uv| uv.len() != mesh.positions.len() || uv.iter().flatten().any(|v| !v.is_finite())) {
             return Err("Unreal surface requires finite UV1 for every vertex".into());
         }
+        // Unreal reads the last UV set where a mesh has fewer than its material asks for.
+        let uvs = &mesh.uv_sets[material.uv_set.min(mesh.uv_sets.len() - 1)];
+        if uvs.len() != mesh.positions.len() || uvs.iter().flatten().any(|v| !v.is_finite() || v.abs() > 65504.0) {
+            return Err(format!("Mesh UV set {} is invalid", material.uv_set));
+        }
         let mut remap = BTreeMap::new();
         let mut vertices = Vec::new();
         let mut triangles = Vec::new();
         let mut surface_values = Vec::new();
         let mut surface_triangles = Vec::new();
+        let offset = if material.requires_unreal_surface { [0.0; 3] } else {
+            shape_offset(mesh.indices[range.clone()].iter().map(|&i| transform.point(mesh.positions[i as usize])))
+        };
         let mut min = [f32::INFINITY; 3];
         let mut max = [f32::NEG_INFINITY; 3];
         for triangle in mesh.indices[range].chunks_exact(3) {
@@ -215,12 +242,13 @@ fn build_mesh(mesh: &Mesh, materials: &[Option<MeshMaterial>], transform: &MeshT
                 let index = *remap.entry(source).or_insert(next);
                 if index == vertices.len() {
                     let point = transform.point(mesh.positions[source as usize]);
+                    let point: [f32; 3] = std::array::from_fn(|i| point[i] - offset[i]);
                     if point.iter().any(|v| !v.is_finite() || v.abs() > 65504.0) { return Err("Mesh position exceeds half-float range".into()); }
                     let normal = transform.normal(mesh.normals[source as usize]);
                     let length = normal.iter().map(|v| v * v).sum::<f32>().sqrt();
                     if !length.is_finite() || length < 1e-6 { return Err("Mesh contains an invalid normal".into()); }
                     for i in 0..3 { min[i] = min[i].min(point[i]); max[i] = max[i].max(point[i]); }
-                    let uv = mesh.uv_sets[0][source as usize];
+                    let uv = uvs[source as usize];
                     if material.requires_unreal_surface {
                         let uv1 = mesh.uv_sets[1][source as usize];
                         surface_values.push([uv1[0], uv1[1], point[0], point[1], point[2], normal[0] / length, normal[1] / length, normal[2] / length]);
@@ -233,7 +261,7 @@ fn build_mesh(mesh: &Mesh, materials: &[Option<MeshMaterial>], transform: &MeshT
                 }
                 mapped[corner] = index as i64;
             }
-            if transform.determinant < 0.0 { mapped.swap(1, 2); }
+            let mapped = transform.outward(mapped);
             if material.requires_unreal_surface { surface_triangles.push(mapped.map(|i| i as u16)); }
             triangles.push(triangle_value(mapped));
         }
@@ -246,7 +274,8 @@ fn build_mesh(mesh: &Mesh, materials: &[Option<MeshMaterial>], transform: &MeshT
         nif.blocks[texture_set].set_field("Textures", NifValue::Array(textures));
         let shader = nif.add_block("BSLightingShaderProperty", None);
         for (field, value) in [
-            ("Name", NifValue::String(material.path.clone())), ("Shader Type", NifValue::UInt(0)),
+            // FO4 finds no material behind "Materials/...": the shape would draw magenta.
+            ("Name", NifValue::String(material.path.replace('/', "\\"))), ("Shader Type", NifValue::UInt(0)),
             ("Shader Flags 1:FO4", NifValue::UInt(0x80400201)), ("Shader Flags 2:FO4", NifValue::UInt(1 | if material.two_sided { 1 << 4 } else { 0 })),
             ("Texture Set", NifValue::Ref(texture_set as i32)), ("Alpha", NifValue::Float(1.0)),
             ("Rimlight Power", NifValue::Float(f32::MAX as f64)),
@@ -263,6 +292,7 @@ fn build_mesh(mesh: &Mesh, materials: &[Option<MeshMaterial>], transform: &MeshT
         let radius = (0..3).map(|i| (max[i] - center[i]).powi(2)).sum::<f32>().sqrt();
         for (field, value) in [
             ("Name", NifValue::String(format!("section_{section_id}_{batch_id}"))), ("Flags", NifValue::UInt(14)),
+            ("Translation", vec3_value(offset.map(f64::from))),
             ("Scale", NifValue::Float(1.0)), ("Skin", NifValue::Ref(-1)), ("Shader Property", NifValue::Ref(shader as i32)),
             ("Alpha Property", NifValue::Ref(alpha)), ("Vertex Desc", NifValue::UInt(0x1b00000430205)),
             ("Bounding Sphere", structure([("Center", vec3_value(center.map(f64::from))), ("Radius", NifValue::Float(radius as f64))])),
@@ -287,14 +317,13 @@ fn build_mesh(mesh: &Mesh, materials: &[Option<MeshMaterial>], transform: &MeshT
         let vertices: Vec<_> = mesh.positions.iter().map(|&v| transform.point(v)).collect();
         let physics_vertices: Vec<_> = vertices.iter().map(|v| v.map(|x| x / havok_scale)).collect();
         let triangles: Vec<[i32; 3]> = solid_indices.chunks_exact(3).enumerate().filter_map(|(index, t)| {
-            let mut triangle = [t[0], t[1], t[2]];
+            let triangle = [t[0], t[1], t[2]];
             // Havok discards sub-tolerance slivers; retain them in the visual mesh.
             if validate_compressed_triangle(&physics_vertices, &triangle, index).is_err() {
                 collision_triangles_skipped += 1;
                 return None;
             }
-            if transform.determinant < 0.0 { triangle.swap(1, 2); }
-            Some(triangle.map(|i| i as i32))
+            Some(transform.outward(triangle).map(|i| i as i32))
         }).collect();
         // A part with nothing collision-sized adds none; import_mesh still requires it per model.
         if !triangles.is_empty() {
@@ -424,7 +453,8 @@ pub fn scene_parts(scene: &Value, weapon: bool) -> Result<Vec<MeshPart>, String>
     }
     let mut parts = Vec::new();
     for component in components {
-        if component["visible"] != true { continue; }
+        // An emissive light plane lights the room or street from behind a window; it is not a part of the model.
+        if component["visible"] != true || component["type"] == "EmissiveLightComponent" { continue; }
         let Some(package) = component["mesh"].as_str() else { continue };
         if component["skeletal"] == true && !weapon {
             return Err(format!("Skeletal mesh is only baked at its reference pose for WEAP models: {}", component["name"]));
@@ -496,8 +526,10 @@ fn append_part(assembly: &mut NifFile, bytes: &[u8]) -> Result<(), String> {
 pub(crate) fn baked_model_bounds(nif: &NifFile) -> Result<[i16; 6], String> {
     let (mut min, mut max) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
     for shape in nif.blocks.iter().filter(|b| b.type_name == "BSTriShape") {
+        let offset = nif_core_native::operations::access::vec3_lenient(shape.get_field("Translation"));
         for vertex in nif_core_native::operations::access::vertex_positions(shape).ok_or("Model has no vertex positions")? {
             if vertex.iter().any(|v| !v.is_finite()) { return Err("Nonfinite model bounds".into()); }
+            let vertex: [f32; 3] = std::array::from_fn(|i| vertex[i] + offset[i] as f32);
             for i in 0..3 { min[i] = min[i].min(vertex[i]); max[i] = max[i].max(vertex[i]); }
         }
     }
@@ -525,7 +557,7 @@ pub(crate) fn requires_unreal_surface(path: &std::path::Path) -> Result<bool, St
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         Err(error) => return Err(error.to_string()),
     };
-    if bytes.len() < 12 || &bytes[..4] != b"PBRM" || u32::from_le_bytes(bytes[4..8].try_into().unwrap()) != 5
+    if bytes.len() < 12 || &bytes[..4] != b"PBRM" || u32::from_le_bytes(bytes[4..8].try_into().unwrap()) != PBRM_VERSION
         || u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize != bytes.len() - 12 {
         return Err(format!("Invalid mesh PBRM envelope: {}", path.display()));
     }
@@ -621,10 +653,11 @@ pub fn import_mesh(params: &UnrealMeshParams, mesh: &MeshImport, output: &std::p
                 // The material import's recipe evidence says whether its shader reads mesh vertex colours.
                 let recipe = source_vfs::read(output.join("debug/unreal").join(&material.prefix).join("normalized.json")).ok()
                     .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
-                vertex_colors_used |= recipe.is_none_or(|recipe| recipe["vertex_colors"] != "unused");
+                vertex_colors_used |= recipe.as_ref().is_none_or(|recipe| recipe["vertex_colors"] != "unused");
+                let uv_set = recipe.as_ref().and_then(|recipe| recipe["uv_set"].as_u64()).unwrap_or(0) as usize;
                 materials[index] = Some(MeshMaterial {
                     path, diffuse: bgsm.DiffuseTexture, normal: bgsm.NormalTexture, requires_unreal_surface,
-                    two_sided: bgsm.header.two_sided, alpha_test: bgsm.header.alpha_test.then_some(bgsm.header.alpha_test_ref),
+                    two_sided: bgsm.header.two_sided, alpha_test: bgsm.header.alpha_test.then_some(bgsm.header.alpha_test_ref), uv_set,
                 });
             }
             if mesh.tree {
@@ -665,7 +698,7 @@ pub fn import_mesh(params: &UnrealMeshParams, mesh: &MeshImport, output: &std::p
         std::fs::write(evidence, serde_json::to_vec_pretty(&serde_json::json!({
             "status":"experimental-static-mesh", "import":mesh, "part_sources":sources,
             "collision_triangles_skipped":collision_triangles_skipped,
-            "limitations":["Optional static collision uses render triangles, not source physics", "Only trees use Nanite geometry", "Uses UV0; transforms require source-specific calibration"]
+            "limitations":["Optional static collision uses render triangles, not source physics", "Only trees and meshes with a collapsed stand-in use Nanite geometry", "Uses one UV set per material; transforms require source-specific calibration"]
         })).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     }
     Ok(())
@@ -702,7 +735,7 @@ fn import_tree(params: &UnrealMeshParams, mesh: &MeshImport, part: &MeshPart, in
         let prefix = format!("{}_{kind}{index}", mesh.prefix);
         materials_native::unreal::write_foliage_cards(&data, &prefix, two_sided, atlas.size as u32, &atlas.base, &atlas.normal, &atlas.rmaos).map_err(|e| e.to_string())?;
         Ok::<_, String>(Some(MeshMaterial { path: format!("Materials/{prefix}.bgsm"), diffuse: format!("{prefix}_d.dds"), normal: format!("{prefix}_n.dds"),
-            requires_unreal_surface: false, two_sided, alpha_test: Some(materials_native::unreal::FOLIAGE_ALPHA_TEST) }))
+            requires_unreal_surface: false, two_sided, alpha_test: Some(materials_native::unreal::FOLIAGE_ALPHA_TEST), uv_set: 0 }))
     };
     let transform = mesh.transform(part)?;
     let (distant, atlas) = &tree.distant;
@@ -752,19 +785,26 @@ mod tests {
     }
 
     #[test]
-    fn unreal_surface_preserves_uv1_position_normals_and_mirrored_triangle_order() {
+    fn unreal_surface_preserves_uv1_position_and_normals_and_turns_faces_outward() {
         let mut export = json!({"schema":"bethesda-unreal-export-v1", "operation":"mesh", "payload":{
             "coordinate_space":"unreal-local", "positions":[[0,0,0],[2,0,0],[0,4,0]],
             "normals":[[0,0,1],[0,0,1],[0,0,1]],
             "uv_sets":[[[0.1,0.2],[1.1,0.2],[0.1,1.2]],[[2,3],[6,3],[2,9]]],
-            "indices":[0,1,2], "sections":[{"MaterialIndex":0,"FirstIndex":0,"NumTriangles":1}]}});
-        let materials = [Some(MeshMaterial { path:"Materials/Test.bgsm".into(), diffuse:"d.dds".into(), normal:"n.dds".into(), requires_unreal_surface:true, two_sided:false, alpha_test:None })];
+            "indices":[0,2,1], "sections":[{"MaterialIndex":0,"FirstIndex":0,"NumTriangles":1}]}});
+        let materials = [Some(MeshMaterial { path:"Materials/Test.bgsm".into(), diffuse:"d.dds".into(), normal:"n.dds".into(), requires_unreal_surface:true, two_sided:false, alpha_test:None, uv_set:0 })];
         let transform = MeshTransform::new([[-1.0,0.0,0.0,10.0],[0.0,1.0,0.0,20.0],[0.0,0.0,1.0,30.0]]).unwrap();
         let built = build_visual_nif(&export, &materials, &transform, false).unwrap();
         let nif = NifFile::from_bytes(&built.bytes, None).unwrap();
         let shape = nif.blocks.iter().position(|b| b.type_name == "BSTriShape").unwrap();
-        use nif_core_native::operations::access::{array, field, field_num, triangle_indices};
-        assert_eq!(triangle_indices(&nif.blocks[shape]).unwrap(), [[0,2,1]]);
+        use nif_core_native::operations::access::{array, field, field_num, triangle_indices, vec3};
+        let upright = MeshTransform::new([[1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0]]).unwrap();
+        for transform in [&transform, &upright] {
+            let nif = NifFile::from_bytes(&build_visual_nif(&export, &materials, transform, false).unwrap().bytes, None).unwrap();
+            let shape = nif.blocks.iter().find(|b| b.type_name == "BSTriShape").unwrap();
+            let corners: Vec<_> = triangle_indices(shape).unwrap()[0].iter().map(|&i| vec3(field(&array(shape.get_field("Vertex Data"))[i as usize], "Vertex").unwrap()).unwrap()).collect();
+            let [a, b] = [1, 2].map(|i| [0, 1].map(|axis| corners[i][axis] - corners[0][axis]));
+            assert!(a[0] * b[1] - a[1] * b[0] > 0.0, "the face must look the way its normal points");
+        }
         let bytes = surface_payload(&nif, shape);
         let rows: Vec<Vec<f32>> = bytes[32..].chunks_exact(16).map(|row| row.chunks_exact(4).map(|v| f32::from_le_bytes(v.try_into().unwrap())).collect()).collect();
         let vertices = array(nif.blocks[shape].get_field("Vertex Data"));
@@ -791,7 +831,7 @@ mod tests {
         assert!(!requires_unreal_surface(&path).unwrap());
         let payload = serde_json::to_vec(&json!({"requirements":{"standard.unrealLayerStack":1}})).unwrap();
         let mut bytes = b"PBRM".to_vec();
-        bytes.extend_from_slice(&5u32.to_le_bytes());
+        bytes.extend_from_slice(&PBRM_VERSION.to_le_bytes());
         bytes.extend_from_slice(&(payload.len() as u32).to_le_bytes());
         bytes.extend_from_slice(&payload);
         std::fs::write(&path, &bytes).unwrap();
@@ -842,6 +882,26 @@ mod tests {
     }
 
     #[test]
+    fn a_material_made_for_the_second_uv_set_gets_it() {
+        use nif_core_native::operations::access::{array, field, field_num};
+        let mut export = json!({"schema":"bethesda-unreal-export-v1", "operation":"mesh", "payload":{
+            "coordinate_space":"unreal-local", "positions":[[0,0,0],[1,0,0],[0,1,0]],
+            "normals":[[0,0,1],[0,0,1],[0,0,1]], "uv_sets":[[[4,0],[5,0],[4,1]],[[0.25,0.5],[0.75,0.5],[0.25,1]]],
+            "indices":[0,1,2], "sections":[{"MaterialIndex":0,"FirstIndex":0,"NumTriangles":1}]}});
+        let materials = [Some(MeshMaterial { path:"Materials/Test.bgsm".into(), diffuse:"d.dds".into(), normal:"n.dds".into(),
+            requires_unreal_surface:false, two_sided:false, alpha_test:None, uv_set:1 })];
+        let transform = MeshTransform::new(identity_transform()).unwrap();
+        let uvs = |export: &Value| -> Vec<[f64; 2]> {
+            let nif = NifFile::from_bytes(&build_visual_nif(export, &materials, &transform, false).unwrap().bytes, None).unwrap();
+            let shape = nif.blocks.iter().find(|b| b.type_name == "BSTriShape").unwrap();
+            array(shape.get_field("Vertex Data")).iter().map(|v| field(v, "UV").map(|uv| [field_num(uv, "u").unwrap(), field_num(uv, "v").unwrap()]).unwrap()).collect()
+        };
+        assert_eq!(uvs(&export), [[0.25, 0.5], [0.75, 0.5], [0.25, 1.0]]);
+        export["payload"]["uv_sets"].as_array_mut().unwrap().pop();
+        assert_eq!(uvs(&export), [[4.0, 0.0], [5.0, 0.0], [4.0, 1.0]]);
+    }
+
+    #[test]
     fn unused_null_material_slot_is_accepted_but_used_null_is_rejected() {
         let mut export = json!({"schema":"bethesda-unreal-export-v1", "operation":"mesh", "payload":{
             "coordinate_space":"unreal-local", "positions":[[0,0,0],[1,0,0],[0,1,0]],
@@ -849,7 +909,7 @@ mod tests {
             "indices":[0,1,2], "materials":[null,"/Game/Material"],
             "sections":[{"MaterialIndex":1,"FirstIndex":0,"NumTriangles":1}]}});
         let materials = [None, Some(MeshMaterial {
-            path:"Materials/Test.bgsm".into(), diffuse:"test_d.dds".into(), normal:"test_n.dds".into(), requires_unreal_surface: false, two_sided:false, alpha_test:None,
+            path:"Materials/Test.bgsm".into(), diffuse:"test_d.dds".into(), normal:"test_n.dds".into(), requires_unreal_surface: false, two_sided:false, alpha_test:None, uv_set:0,
         })];
         let transform = MeshTransform::new(identity_transform()).unwrap();
         assert_eq!(used_material_slots(&export).unwrap(), BTreeSet::from([1]));
@@ -879,7 +939,7 @@ mod tests {
             "coordinate_space":"unreal-local", "positions":positions, "normals":vec![[0.0,0.0,1.0];count],
             "uv_sets":[uv.clone(),uv], "indices":(0..count as u32).collect::<Vec<_>>(),
             "sections":[{"MaterialIndex":0,"FirstIndex":0,"NumTriangles":count/3}]}});
-        let material = MeshMaterial { path:"Materials/Test.bgsm".into(), diffuse:"test_d.dds".into(), normal:"test_n.dds".into(), requires_unreal_surface: true, two_sided:false, alpha_test:None };
+        let material = MeshMaterial { path:"Materials/Test.bgsm".into(), diffuse:"test_d.dds".into(), normal:"test_n.dds".into(), requires_unreal_surface: true, two_sided:false, alpha_test:None, uv_set:0 };
         let built = build_visual_nif(&export, &[Some(material)], &MeshTransform::new(identity_transform()).unwrap(), false).unwrap();
         let nif = NifFile::from_bytes(&built.bytes, None).unwrap();
         let shapes: Vec<_> = nif.blocks.iter().filter(|b| b.type_name == "BSTriShape").collect();
@@ -901,7 +961,9 @@ mod tests {
             {"name":"root", "parent":null, "mesh":null, "component_transform":[[0,-2,0,10],[3,0,0,20],[0,0,4,30]]},
             {"name":"instance", "parent":"root", "visible":true, "mesh":"/Game/Mesh.0",
                 "component_transform":[[1,0,0,1],[0,1,0,2],[0,0,1,3]],
-                "material_overrides":[null,{"ObjectPath":"/Game/Material.0"}]}
+                "material_overrides":[null,{"ObjectPath":"/Game/Material.0"}]},
+            {"name":"window light", "type":"EmissiveLightComponent", "parent":"root", "visible":true, "mesh":"/Engine/BasicShapes/Plane.2",
+                "component_transform":[[1,0,0,0],[0,1,0,0],[0,0,1,0]], "material_overrides":[]}
         ]});
         let parts = scene_parts(&scene, false).unwrap();
         assert_eq!(parts.len(), 1);
@@ -967,6 +1029,7 @@ mod tests {
             requires_unreal_surface: false,
             two_sided: true,
             alpha_test: Some(173),
+            uv_set: 0,
         })];
         let transform = MeshTransform::new([[0.0, 0.7, 0.0, 2.0], [0.7, 0.0, 0.0, 3.0], [0.0, 0.0, 0.7, 4.0]]).unwrap();
         let built = build_visual_nif(&export, &materials, &transform, true).unwrap();
@@ -974,6 +1037,7 @@ mod tests {
         let nif = NifFile::from_bytes(&built.bytes, None).unwrap();
         assert_eq!(nif.header.bs_version, 130);
         let shader = nif.blocks.iter().find(|b| b.type_name == "BSLightingShaderProperty").unwrap();
+        assert_eq!(shader.get_field("Name"), Some(&NifValue::String(r"Materials\B21_ImperialCity\test.bgsm".into())));
         assert_ne!(shader.get_field("Shader Flags 2:FO4").unwrap().as_i64() & (1 << 4), 0);
         // FO4 only consumes the serialized Backlight Power when Rimlight Power is FLT_MAX.
         assert_eq!(shader.get_field("Rimlight Power"), Some(&NifValue::Float(f32::MAX as f64)));
@@ -1029,12 +1093,33 @@ mod tests {
             "normals":[[0,0,1],[0,0,1],[0,0,1]], "uv_sets":[[[0,0],[1,0],[0,1]]], "indices":[0,1,2],
             "sections":[{"MaterialIndex":0,"FirstIndex":0,"NumTriangles":1}]}});
         let materials = [Some(MeshMaterial { path:"Materials/Test.bgsm".into(), diffuse:String::new(), normal:String::new(),
-            requires_unreal_surface:false, two_sided:false, alpha_test:None })];
+            requires_unreal_surface:false, two_sided:false, alpha_test:None, uv_set:0 })];
         let built = build_visual_nif(&export, &materials, &MeshTransform::new(identity_transform()).unwrap(), true).unwrap();
         assert_eq!(built.collision_triangles_skipped, 1);
         let nif = NifFile::from_bytes(&built.bytes, None).unwrap();
         assert!(nif.blocks.iter().any(|b| b.type_name == "BSTriShape"));
         assert!(!nif.blocks.iter().any(|b| b.type_name == "bhkNPCollisionObject"));
+    }
+
+    #[test]
+    fn a_part_far_from_the_model_origin_keeps_its_detail() {
+        let export = json!({"schema":"bethesda-unreal-export-v1", "operation":"mesh", "payload":{
+            "coordinate_space":"unreal-local", "positions":[[0,0,0],[10.25,0,0],[0,10.25,0]],
+            "normals":[[0,0,1],[0,0,1],[0,0,1]], "uv_sets":[[[0,0],[1,0],[0,1]]], "indices":[0,1,2],
+            "sections":[{"MaterialIndex":0,"FirstIndex":0,"NumTriangles":1}]}});
+        let materials = [Some(MeshMaterial { path:"Materials/Test.bgsm".into(), diffuse:String::new(), normal:String::new(),
+            requires_unreal_surface:false, two_sided:false, alpha_test:None, uv_set:0 })];
+        let far = MeshTransform::new([[1.0, 0.0, 0.0, -2777.0], [0.0, 1.0, 0.0, 589.0], [0.0, 0.0, 1.0, 40.0]]).unwrap();
+        let nif = NifFile::from_bytes(&build_visual_nif(&export, &materials, &far, false).unwrap().bytes, None).unwrap();
+        let shape = nif.blocks.iter().find(|b| b.type_name == "BSTriShape").unwrap();
+        use nif_core_native::operations::access::{array, field, vec3_lenient};
+        let offset = vec3_lenient(shape.get_field("Translation"));
+        let corners: Vec<[f64; 3]> = array(shape.get_field("Vertex Data")).iter().map(|vertex| {
+            let local = vec3_lenient(field(vertex, "Vertex"));
+            std::array::from_fn(|i| offset[i] + local[i])
+        }).collect();
+        assert_eq!(corners, [[-2777.0, 589.0, 40.0], [-2766.75, 589.0, 40.0], [-2777.0, 599.25, 40.0]]);
+        assert_eq!(baked_model_bounds(&nif).unwrap(), [-2777, 589, 40, -2766, 600, 40]);
     }
 
     #[test]

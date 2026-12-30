@@ -77,6 +77,11 @@ fn is_human(world: &World, race: Option<FormKey>) -> bool {
     race.is_some_and(|k| k.local == 0x013746 && fo4_or_fo76(world, k))
 }
 
+/// Mannequins wear FO4's own armor rack parts, whose head fills slot 55.
+fn is_armor_rack(world: &World, race: Option<FormKey>) -> bool {
+    race.is_some_and(|k| matches!((world.names.name(k.plugin).to_ascii_lowercase().as_str(), k.local), ("dlcworkshop02.esm", 0x0008AB) | ("seventysix.esm", 0x111C04)))
+}
+
 fn mask(c: &Cand, at: usize) -> Option<u64> {
     let signed = match c.kinds[at] {
         Kind::Uint(_) => false,
@@ -123,6 +128,9 @@ fn armo(world: &World, c: &mut Cand) {
         });
     let Some(at) = c.rec.position(b"BOD2") else { return };
     let Some(m) = mask(c, at) else { return };
+    if is_armor_rack(world, race) {
+        return;
+    }
     let mut out = normalize(m, human, preserve_empty);
     if hand_addon {
         out |= slot(34) | slot(35);
@@ -131,10 +139,12 @@ fn armo(world: &World, c: &mut Cand) {
 }
 
 fn arma(world: &World, c: &mut Cand) {
-    let human = is_human(world, race(c));
+    let race = race(c);
+    let human = is_human(world, race);
     // A raw ARMA has no named `MOD2`/`MOD3` struct, so "has actor model" is always false.
     if let Some(at) = c.rec.position(b"BOD2")
         && let Some(m) = mask(c, at)
+        && !is_armor_rack(world, race)
     {
         set_mask(c, at, normalize(m, human, true));
     }

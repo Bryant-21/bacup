@@ -54,6 +54,7 @@ EndFunction
 Function Fragment_Stage_0600_Item_00()
 	CompleteObjectiveOnce(500)
 	DisplayObjectiveOnce(600)
+	B21:QuestObjects.Refresh(Self)
 EndFunction
 
 Function Fragment_Stage_0650_Item_00()
@@ -229,6 +230,8 @@ Function PopulateRaiderAllies()
 			Actor ally = marker.PlaceAtMe(pWL026_LvlRaider, 1, True, False, False) as Actor
 			If ally
 				Alias_RaiderAllies.AddRef(ally)
+				; Fallout 4's raiders lend them a temper that turns on Beckett and his brother.
+				ally.SetValue(Game.GetAggressionAV(), 1.0)
 				ally.EvaluatePackage()
 			EndIf
 		EndIf

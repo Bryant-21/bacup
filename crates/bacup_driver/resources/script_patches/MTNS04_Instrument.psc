@@ -27,6 +27,14 @@ Function StopPlaying()
 	EndIf
 EndFunction
 
+Event OnAliasInit()
+	; Playing draws the ghouls, and FO4 refuses furniture during combat without this keyword.
+	ObjectReference instrument = GetReference()
+	If instrument != None
+		instrument.AddKeyword(Game.GetFormFromFile(0x0009C06B, "Fallout4.esm") as Keyword)
+	EndIf
+EndEvent
+
 Event OnActivate(ObjectReference akActionRef)
 	Actor playerRef = Game.GetPlayer()
 	MTNS04QuestScript eventScript = EventScript()

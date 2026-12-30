@@ -3,6 +3,9 @@
 //! FO4 has neither the function nor location values. Each (AV, location type) pair therefore becomes a
 //! keyword carried by every location whose subregion gives the AV a chance above 0, and each kept row becomes
 //! `LocationHasKeyword(keyword) == 1`.
+//!
+//! Quests also look for a location by the keyword of its main enemy family, which nothing puts on in FO4, so such
+//! a quest never starts. Where only one family is possible, the location carries it from the start.
 
 use conv_core::converter_ids::ConverterKey;
 use conv_core::plugin::{Rec, Sub};
@@ -14,6 +17,7 @@ use crate::translate::conditions::{FO4_LOCATION_HAS_KEYWORD, FO76_GET_ACTOR_VALU
 
 const RULE: &str = "gate_fo76_encounters_on_location_chances";
 const SYNTHETIC_PLUGIN: &str = "__synth_location_chance__";
+const MAIN_FAMILY_LIST: &[u8] = b"EMSMainKeywordMap";
 const PRPS_ROW: usize = 12;
 const MAX_PARENT_DEPTH: usize = 64;
 /// `==` with the row's own OR / swap flags kept; the global-comparison flag cleared.
@@ -85,11 +89,18 @@ pub fn run(world: &mut World<'_>) -> Report {
         keywords.insert((av, location_type), raw);
     }
 
+    let target_keyword = |world: &World, raw: u32| {
+        let target = source_key(world, raw).and_then(|k| world.map_source(k)).and_then(|k| world.target_raw(k))?;
+        world.target_record(target).filter(|r| r.sig == *b"KYWD").map(|_| target)
+    };
+    let families: Vec<(u32, u32)> =
+        main_families(&source).into_iter().filter_map(|(av, keyword)| Some((av, target_keyword(world, keyword)?))).collect();
     let mut tagged = Vec::new();
     let mut location_raws: Vec<u32> = locations.by_raw.keys().copied().collect();
     location_raws.sort_unstable();
     for raw in location_raws {
-        let wanted: Vec<u32> = pairs.iter().filter(|&&(av, kind)| locations.chance(raw, av, kind) > 0.0).filter_map(|gate| keywords.get(gate).copied()).collect();
+        let mut wanted: Vec<u32> = pairs.iter().filter(|&&(av, kind)| locations.chance(raw, av, kind) > 0.0).filter_map(|gate| keywords.get(gate).copied()).collect();
+        wanted.extend(locations.by_raw[&raw].only_family(&families));
         if wanted.is_empty() {
             continue;
         }
@@ -131,6 +142,21 @@ fn source_editor_id(source: &conv_core::plugin::Plugin, raw: u32) -> String {
     source.read(raw).and_then(|r| editor_id(&r).map(|e| String::from_utf8_lossy(e).into_owned())).unwrap_or_else(|| format!("{:06X}", raw & 0x00FF_FFFF))
 }
 
+/// Each main family's chance AV with the keyword its location gets.
+fn main_families(source: &conv_core::plugin::Plugin) -> Vec<(u32, u32)> {
+    let list = source.form_ids(b"FLST").iter().filter_map(|&raw| source.read(raw)).find(|r| editor_id(r).is_some_and(|e| e == MAIN_FAMILY_LIST));
+    let Some(list) = list else { return Vec::new() };
+    list.subs
+        .iter()
+        .filter(|s| s.sig == *b"LNAM")
+        .filter_map(|s| {
+            let av = u32_le(&s.data, 0);
+            let keyword = u32_le(source.read(av)?.first(b"NAM3")?, 0);
+            (keyword != 0).then_some((av, keyword))
+        })
+        .collect()
+}
+
 #[derive(Default)]
 struct SourceLocation {
     parent: u32,
@@ -167,6 +193,15 @@ impl SourceLocations {
 }
 
 impl SourceLocation {
+    /// The keyword of the one family this location's own chances allow.
+    fn only_family(&self, families: &[(u32, u32)]) -> Option<u32> {
+        let mut possible = families.iter().filter(|(av, _)| self.chances.get(av).is_some_and(|chance| *chance > 0.0));
+        match (possible.next(), possible.next()) {
+            (Some((_, keyword)), None) => Some(*keyword),
+            _ => None,
+        }
+    }
+
     fn from_record(rec: &Rec) -> Self {
         let mut location = SourceLocation { parent: rec.first(b"PNAM").map_or(0, |d| u32_le(d, 0)), ..Default::default() };
         if let Some(kwda) = rec.first(b"KWDA") {
@@ -287,6 +322,14 @@ mod tests {
         assert_eq!(locations.chance(0x30, SCORCHED, SUBREGION), 5.0);
         assert_eq!(locations.chance(0x30, ANGLER, SUBREGION), 0.0, "the subregion gives anglers nothing");
         assert_eq!(locations.chance(0x10, ANGLER, SUBREGION), 0.0, "a region above any subregion has none");
+    }
+
+    #[test]
+    fn only_a_location_with_one_possible_family_carries_its_keyword() {
+        let families = [(SCORCHED, 0xA1), (ANGLER, 0xA2)];
+        assert_eq!(location(0, &[], &[(SCORCHED, 5.0), (ANGLER, 0.0), (0x99, 1.0)]).only_family(&families), Some(0xA1));
+        assert_eq!(location(0, &[], &[(SCORCHED, 5.0), (ANGLER, 1.0)]).only_family(&families), None, "either may be picked");
+        assert_eq!(location(0, &[], &[]).only_family(&families), None);
     }
 
     fn gate_row(av: u32, or: bool) -> Vec<u8> {

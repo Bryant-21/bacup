@@ -62,7 +62,7 @@ pub struct PreparedBa2Batch {
 
 impl Ba2ShardWriter {
     pub fn new(spill_dir: PathBuf) -> Result<Self, ConversionError> {
-        fs::create_dir_all(&spill_dir).map_err(|e| ConversionError::context(format!("spill dir: {e}"), e))?;
+        fs::create_dir_all(&spill_dir).map_err(|e| ConversionError::context(format!("spill dir {}: {e}", spill_dir.display()), e))?;
         // Per-format levels come from bsarchive.
         let gnrl = IncrementalFo4Writer::new(
             spill_dir.join("GNRL.spill"),
@@ -98,7 +98,7 @@ impl Ba2ShardWriter {
             .parent()
             .ok_or_else(|| ConversionError::InvalidData(format!("archive path has no parent: {}", gnrl_archive.display())))?
             .to_path_buf();
-        fs::create_dir_all(&spill_dir).map_err(|e| ConversionError::context(format!("archive dir: {e}"), e))?;
+        fs::create_dir_all(&spill_dir).map_err(|e| ConversionError::context(format!("archive dir {}: {e}", spill_dir.display()), e))?;
         let gnrl = IncrementalFo4Writer::new_in_place(
             gnrl_archive,
             Fo4WriterKind::Gnrl,
@@ -131,6 +131,12 @@ impl Ba2ShardWriter {
             }),
             loose_stamps: Mutex::new(HashMap::new()),
         })
+    }
+
+    pub fn with_lz4_frames(mut self) -> Self {
+        self.gnrl = self.gnrl.with_lz4_frames();
+        self.dx10 = self.dx10.with_lz4_frames();
+        self
     }
 
     pub fn keep_loose(mut self) -> Self {

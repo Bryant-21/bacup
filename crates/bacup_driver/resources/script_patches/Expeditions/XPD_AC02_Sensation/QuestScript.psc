@@ -135,22 +135,22 @@ Bool Function RegisterLocalSensationSelection(Int aiSelectionStage, Bool abReset
 	Int moduleFormID = 0
 	If aiSelectionStage == 11
 		phase = 1
-		moduleFormID = 0x0064BC52
+		moduleFormID = 0x006B359F
 	ElseIf aiSelectionStage == 12
 		phase = 1
-		moduleFormID = 0x0064D26C
+		moduleFormID = 0x006CA76A
 	ElseIf aiSelectionStage == 13
 		phase = 1
-		moduleFormID = 0x006BABB6
+		moduleFormID = 0x006BABC3
 	ElseIf aiSelectionStage == 31
 		phase = 3
-		moduleFormID = 0x0064CD4E
+		moduleFormID = 0x006B2F9D
 	ElseIf aiSelectionStage == 32
 		phase = 3
-		moduleFormID = 0x0064EA14
+		moduleFormID = 0x006CA76D
 	ElseIf aiSelectionStage == 33
 		phase = 3
-		moduleFormID = 0x0064CD4D
+		moduleFormID = 0x006E1D63
 	EndIf
 	If phase == 0
 		Return False

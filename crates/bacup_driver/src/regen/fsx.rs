@@ -30,7 +30,7 @@ pub fn casefold_child_dirs(parent: &Path, name: &str) -> io::Result<Vec<PathBuf>
     }
     let folded = name.to_lowercase();
     let mut found = Vec::new();
-    for entry in fs::read_dir(parent)? {
+    for entry in crate::util::named_fs::read_dir(parent)? {
         let path = entry?.path();
         if source_vfs::is_dir(&path) && path.file_name().is_some_and(|n| n.to_string_lossy().to_lowercase() == folded) {
             found.push(path);

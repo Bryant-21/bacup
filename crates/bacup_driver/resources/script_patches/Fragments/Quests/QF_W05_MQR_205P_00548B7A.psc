@@ -1,4 +1,5 @@
 Function Fragment_Stage_0001_Item_00()
+    B21:QuestObjects.Refresh(Self)
     ObjectReference initMarker = Alias_InitEnableMarker.GetReference()
     If initMarker != None
         initMarker.Enable()
@@ -201,6 +202,10 @@ Function Fragment_Stage_0615_Item_00()
 EndFunction
 
 Function Fragment_Stage_0620_Item_00()
+    ; 615 falls through to here when Garrison saw through Gail.
+    If !IsStageDone(615)
+        Game.GetPlayer().SetValue(W05_MQR_205P_FooledGarrisonValue, 1.0)
+    EndIf
     If IsObjectiveDisplayed(600) && !IsObjectiveCompleted(600)
         SetObjectiveCompleted(600, True)
     EndIf
@@ -448,4 +453,6 @@ Function Fragment_Stage_9000_Item_00()
     If W05_MQA_206P_QuestStart_Keyword != None && playerRef != None
         W05_MQA_206P_QuestStart_Keyword.SendStoryEvent(None, playerRef, playerRef)
     EndIf
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction

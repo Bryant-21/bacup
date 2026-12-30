@@ -101,9 +101,9 @@ fn with_behavior_root<T>(env: &PostEnv, body: impl FnOnce(&Path) -> UnifiedResul
             .ok_or_else(|| invalid(format!("Fallout 4 {asset} is missing from the game's Data and archives")))?;
         let destination = staging.path().join(asset);
         if let Some(parent) = destination.parent() {
-            std::fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
-        source_vfs::copy(source, destination)?;
+        crate::util::named_fs::source::copy(source, destination)?;
     }
     body(staging.path())
 }

@@ -5,7 +5,7 @@ Event OnAliasInit()
     ; StopManagingInventoryFlag set, never evaluates at all).
     ClearRunState()
     ShutdownReferenceCache = GetReference()
-    AddInventoryEventFilter(None)
+    WatchRequiredItems()
     Quest hostQuest = GetOwningQuest()
     If hostQuest != None
         RegisterForRemoteEvent(hostQuest, "OnStageSet")
@@ -22,6 +22,8 @@ EndEvent
 
 Event Actor.OnPlayerLoadGame(Actor akSender)
     If akSender == Game.GetPlayer()
+        B21:QuestObjects.Refresh(GetOwningQuest())
+        WatchRequiredItems()
         EvaluateInventoryState()
     EndIf
 EndEvent
@@ -74,7 +76,32 @@ Function RefreshWatchedReference()
     ObjectReference currentRef = GetReference()
     If currentRef != None && ShutdownReferenceCache != currentRef
         ShutdownReferenceCache = currentRef
+        WatchRequiredItems()
+    EndIf
+EndFunction
+
+; An open filter runs this script for every item the player gains or loses, on every running quest that uses it.
+; The filter matches items, form lists and the keywords of an item's base, but never components. The open filter
+; goes last, so no item slips through between the two; older saves still carry it.
+Function WatchRequiredItems()
+    form[] items = RequiredItemsOverride
+    If items == None
+        items = RequiredItems
+    EndIf
+    Bool everything = items == None || items.Length == 0
+    Int i = 0
+    While !everything && i < items.Length
+        If items[i] == None || items[i] as Component != None
+            everything = true
+        Else
+            AddInventoryEventFilter(items[i])
+        EndIf
+        i += 1
+    EndWhile
+    If everything
         AddInventoryEventFilter(None)
+    Else
+        RemoveInventoryEventFilter(None)
     EndIf
 EndFunction
 
@@ -123,6 +150,7 @@ EndFunction
 
 Function SetRequiredItems(form[] requiredItems)
     RequiredItemsOverride = requiredItems
+    WatchRequiredItems()
     EvaluateInventoryState()
 EndFunction
 
@@ -139,14 +167,17 @@ Function EvaluateInventoryState()
     If playQuest != None && PrereqStage >= 0 && !hostQuest.IsStageDone(PrereqStage)
         Return
     EndIf
-    If TurnOffStage >= 0 && hostQuest.GetStage() >= TurnOffStage
+    ; Read once: a fragment that sets the next stage between two reads skips the turn-off test but passes the
+    ; show test, and the objective of a branch the quest never took appears (A Better Tomorrow, 330 to 600).
+    Int currentStage = hostQuest.GetStage()
+    If TurnOffStage >= 0 && currentStage >= TurnOffStage
         Return
     EndIf
     If RequireActivePlayerToComplete && Game.GetPlayer() == None
         Return
     EndIf
 
-    If Objective > -1 && (StageToShowObjective == -1 || hostQuest.GetStage() >= StageToShowObjective)
+    If Objective > -1 && (StageToShowObjective == -1 || currentStage >= StageToShowObjective)
         hostQuest.SetObjectiveDisplayed(Objective)
     EndIf
     If PrereqStage >= 0 && !hostQuest.IsStageDone(PrereqStage)

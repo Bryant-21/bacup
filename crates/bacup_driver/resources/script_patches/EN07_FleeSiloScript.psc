@@ -3,10 +3,20 @@ Bool Function BeginLocalLaunch(Int aiSiloID, Int aiLaunchID, Location akSiloLoca
         Return False
     EndIf
     If IsRunning() && !IsStageDone(300) && iSiloIndex >= 0
-        Return iSiloIndex == aiSiloID && iLaunchIndex == aiLaunchID
+        If iSiloIndex == aiSiloID
+            Return iLaunchIndex == aiLaunchID
+        EndIf
+        ; Only one strike runs at a time, so the other silo's launch is over and just waits for its cooldown.
+        SetStage(300)
     EndIf
     If IsRunning() && IsStageDone(300)
         Stop()
+        ; The shutdown event cleans up the old silo's objects and must not find the new ones.
+        Int stopPolls = 0
+        While !IsStopped() && stopPolls < 40
+            Utility.Wait(0.25)
+            stopPolls += 1
+        EndWhile
     EndIf
     If IsStageDone(300) || IsCompleted()
         Reset()
@@ -37,6 +47,11 @@ Bool Function BeginLocalLaunch(Int aiSiloID, Int aiLaunchID, Location akSiloLoca
     If !fleeQuest.IsStageDone(10)
         fleeQuest.SetStage(10)
     EndIf
+    ; Not at stage 10: that comes while the quest still starts, and the game refuses its scenes until it runs.
+    Scene countdown = Game.GetFormFromFile(0x002D115A, "SeventySix.esm") as Scene
+    If countdown != None && !countdown.IsPlaying()
+        countdown.Start()
+    EndIf
     Return fleeQuest.IsRunning()
 EndFunction
 
@@ -64,14 +79,10 @@ Function SetDoorsSealed(Bool abSealed)
     EndIf
     Int i = 0
     While i < DoorsToSeal.GetCount()
-        ObjectReference doorRef = DoorsToSeal.GetAt(i)
-        If doorRef != None
-            If abSealed
-                doorRef.SetOpen(False)
-                doorRef.Lock(True, False)
-            Else
-                doorRef.Lock(False, False)
-            EndIf
+        ; Animated activators that start open: they need reopening, a lock means nothing to them.
+        Default2StateActivator door = DoorsToSeal.GetAt(i) as Default2StateActivator
+        If door != None
+            door.SetOpenNoWait(!abSealed)
         EndIf
         i += 1
     EndWhile
@@ -85,10 +96,6 @@ Function HandleStage(Int aiStage)
         iLaunchFailSafeCount = 0
         SetLaunchSoundPhase(1)
         fleeQuest.SetObjectiveDisplayed(iFleeObjID, True, True)
-        Scene countdown = Game.GetFormFromFile(0x002D115A, "SeventySix.esm") as Scene
-        If countdown != None && !countdown.IsPlaying()
-            countdown.Start()
-        EndIf
         ; INFO 05654F promises thirty seconds before the tube is sealed.
         StartTimer(30.0, iLaunchTimerID)
     ElseIf aiStage == 20
@@ -319,7 +326,10 @@ Function CleanupLaunchReferences()
     EndWhile
 EndFunction
 
-Function ResetLocalSilo()
+Function ResetLocalSilo(Int aiSiloID)
+    If iSiloIndex != aiSiloID
+        Return
+    EndIf
     Quest fleeQuest = Self as Quest
     If fleeQuest.IsRunning() && !fleeQuest.IsStageDone(300)
         fleeQuest.SetStage(300)

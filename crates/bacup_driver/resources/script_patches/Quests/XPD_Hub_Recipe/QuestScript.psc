@@ -17,6 +17,10 @@ Event ReferenceAlias.OnActivate(ReferenceAlias akSender, ObjectReference akActio
             XPD_Fuel_Recipe_StirMessage.Show()
         EndIf
         StartTimer(stirCooldown, 2)
+        B21:ObjectiveTimers timers = (Self as Quest) as B21:ObjectiveTimers
+        If timers != None
+            timers.AddObjectiveTime(TimerObjective, incrementTimer)
+        EndIf
     ElseIf XPD_Fuel_Recipe_CantStir != None
         XPD_Fuel_Recipe_CantStir.Show()
     EndIf
@@ -27,6 +31,61 @@ Event OnTimer(Int aiTimerID)
         canStir = true
     EndIf
 EndEvent
+
+Function PlaceIngredients()
+    If Ingredients == None || Markers_Ingredients == None
+        Return
+    EndIf
+    ObjectReference[] freeMarkers = New ObjectReference[0]
+    Int index = 0
+    While index < Markers_Ingredients.GetCount()
+        freeMarkers.Add(Markers_Ingredients.GetAt(index))
+        index += 1
+    EndWhile
+    index = 0
+    While index < Ingredients.Length && freeMarkers.Length > 0
+        ReferenceAlias ingredientAlias = Ingredients[index].Ingredient_Alias
+        If ingredientAlias != None && ingredientAlias.GetReference() == None
+            Int spot = Utility.RandomInt(0, freeMarkers.Length - 1)
+            ingredientAlias.ForceRefTo(freeMarkers[spot].PlaceAtMe(Ingredients[index].Ingredient_Activator, 1, True))
+            freeMarkers.Remove(spot)
+        EndIf
+        index += 1
+    EndWhile
+EndFunction
+
+Function TakeIngredient(Int stageID)
+    Int index = Ingredients.FindStruct("Ingredient_Stage", stageID)
+    If index < 0
+        Return
+    EndIf
+    RemovePlacedIngredient(index)
+    If PlayerRef != None && PlayerRef.GetItemCount(Ingredients[index].Ingredient_QuestObject) == 0
+        PlayerRef.AddItem(Ingredients[index].Ingredient_QuestObject, 1)
+    EndIf
+EndFunction
+
+Function RemovePlacedIngredient(Int index)
+    ObjectReference placed = Ingredients[index].Ingredient_Alias.GetReference()
+    If placed != None
+        Ingredients[index].Ingredient_Alias.Clear()
+        placed.Disable()
+        placed.Delete()
+    EndIf
+EndFunction
+
+Function RemoveIngredients(Bool abPlacedToo)
+    Int index = 0
+    While Ingredients != None && index < Ingredients.Length
+        If abPlacedToo
+            RemovePlacedIngredient(index)
+        EndIf
+        If PlayerRef != None
+            PlayerRef.RemoveItem(Ingredients[index].Ingredient_QuestObject, 99, True)
+        EndIf
+        index += 1
+    EndWhile
+EndFunction
 
 Function AdvanceKitchen()
     If IsStageDone(450) || IsStageDone(380)
@@ -61,6 +120,7 @@ Function CheckSpices()
 EndFunction
 
 Event OnStageSet(Int auiStageID, Int auiItemID)
+    TakeIngredient(auiStageID)
     If auiStageID >= 308 && auiStageID < 370 && (IsStageDone(370) || IsStageDone(375))
         Return
     EndIf
@@ -77,6 +137,7 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
             SetObjectiveDisplayed(28)
         EndIf
     ElseIf auiStageID == 308
+        PlaceIngredients()
         SetObjectiveCompleted(28)
         SetObjectiveDisplayed(TimerObjective)
         SetObjectiveDisplayed(StirObjective)
@@ -109,6 +170,7 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
     ElseIf auiStageID == 360
         SetObjectiveDisplayed(37)
     ElseIf auiStageID == 361
+        RemoveIngredients(False)
         SetObjectiveCompleted(37)
         SetObjectiveDisplayed(40)
         SetObjectiveDisplayed(41)
@@ -127,6 +189,7 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
         EndIf
     ElseIf auiStageID == 370 || auiStageID == 375
         CancelTimer(2)
+        RemoveIngredients(True)
         SetObjectiveCompleted(TimerObjective)
         SetObjectiveCompleted(StirObjective)
         If auiStageID == 375
@@ -148,6 +211,7 @@ EndEvent
 
 Event OnQuestShutdown()
     CancelTimer(2)
+    RemoveIngredients(True)
     If Activator_Ladle != None
         UnregisterForRemoteEvent(Activator_Ladle, "OnActivate")
     EndIf

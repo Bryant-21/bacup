@@ -1,14 +1,21 @@
-Function ApplyNoCraftingProgress()
-	Quest owningQuest = GetOwningQuest()
-	If owningQuest == None || owningQuest.GetStageDone(1000)
+Function ReconcileCrafting(Quest owner)
+	Actor playerRef = GetActorReference()
+	If owner == None || playerRef == None || !owner.IsRunning() || owner.GetStageDone(1000)
 		Return
 	EndIf
-
-	Int currentStage = owningQuest.GetCurrentStageID()
-	If currentStage == 150 && !owningQuest.GetStageDone(200)
-		owningQuest.SetStage(200)
-	ElseIf currentStage >= 600 && currentStage < 700 && !owningQuest.GetStageDone(700)
-		owningQuest.SetStage(700)
+	If owner.GetStageDone(150) && !owner.GetStageDone(200) && playerRef.GetItemCount(FS01_MQ_Warn_UplinkMiscItem) > 0
+		owner.SetStage(200)
+	EndIf
+	If owner.GetStageDone(600) && !owner.GetStageDone(700)
+		Int upgraded = playerRef.GetItemCount(FS01_MQ_Warn_UpgradedTransmitter)
+		B21:QuestVariables variables = owner as B21:QuestVariables
+		If variables != None && upgraded > 0
+			variables.SetVariable("UpgradedTransmitterCount", upgraded as Float)
+			owner.SetObjectiveDisplayed(600, True, True)
+		EndIf
+		If upgraded >= 5
+			owner.SetStage(700)
+		EndIf
 	EndIf
 EndFunction
 
@@ -55,19 +62,25 @@ Function ResumeSearch()
 	Quest owner = GetOwningQuest()
 	RegisterForRemoteEvent(owner, "OnStageSet")
 	AddInventoryEventFilter(FS01_MQ_Warn_BrokenUplinkMiscItem)
+	AddInventoryEventFilter(FS01_MQ_Warn_UplinkMiscItem)
+	AddInventoryEventFilter(FS01_MQ_Warn_UpgradedTransmitter)
 	ReconcileSearch(owner)
-	ApplyNoCraftingProgress()
+	ReconcileCrafting(owner)
 EndFunction
 
 Event Quest.OnStageSet(Quest akSender, Int auiStageID, Int auiItemID)
 	If auiStageID == 100 || auiStageID == 400 || auiStageID == 500
 		ReconcileSearch(akSender)
+	ElseIf auiStageID == 150 || auiStageID == 600
+		ReconcileCrafting(akSender)
 	EndIf
 EndEvent
 
 Event OnItemAdded(Form akBaseItem, Int aiItemCount, ObjectReference akItemReference, ObjectReference akSourceContainer)
 	If akBaseItem == FS01_MQ_Warn_BrokenUplinkMiscItem
 		ReconcileSearch(GetOwningQuest())
+	Else
+		ReconcileCrafting(GetOwningQuest())
 	EndIf
 EndEvent
 

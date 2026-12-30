@@ -135,7 +135,7 @@ pub fn consolidate_legacy_creature_races(families: &mut [CreatureRecordFamilyBat
 /// A FNV/FO3 creature is several NIFs (body, screen, weapons) that all render, but FO4 keeps one ARMA per biped slot and at
 /// equal priority the first stays (`BipedAnim::SetBipedPart`). Each part of a skin needs its own slot. ARMAs are shared
 /// between skins by now, so slots are coloured per ARMA; the part in the most skins takes BODY.
-fn separate_skin_part_slots(records: &mut [&mut Record]) {
+pub(crate) fn separate_skin_part_slots(records: &mut [&mut Record]) {
     const FIRST_FREE_SLOT_BIT: u32 = 3; // 33 BODY, then 34..61, then 30..32
     let skins = records.iter().filter(|record| record.sig.as_str() == "ARMO").map(|skin| {
         skin.fields.iter().filter(|entry| entry.sig.as_str() == "MODL").filter_map(|entry| match entry.value {

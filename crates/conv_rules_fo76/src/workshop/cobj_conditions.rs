@@ -4,8 +4,9 @@
 //! - `strip_crafting_recipe_filters`: FO76 tabs every crafting menu by `RecipeFilter` keywords; FO4 files an
 //!   armour, weapon, power-armour or settlement-workshop recipe with a category under a tab it never builds.
 //!   `FNAM` is removed from recipes at those benches or with no bench, except weapon and armour recipes at
-//!   the FO76 weapon and armour benches (Tales' Craft mode lists those by category) and the recipes
-//!   `apply_fo76_workshop_catalog` places at a settlement-workshop bench.
+//!   the weapon, armour and power-armour benches (Tales' Craft mode lists those by category) and the recipes
+//!   `apply_fo76_workshop_catalog` places at a settlement-workshop bench. A cut power-armour recipe loses it too:
+//!   the X-01 ones craft the same pieces as the Enclave recipes.
 //! - `strip_dead_workshop_conditions`: FO76 gates buildables on the workbench being a C.A.M.P./Shelter and on
 //!   server-set "knows plan" actor values. Only the always-false form `<function>(<dead parameter>) == 1` is
 //!   removed, chain by chain, re-stamping the OR bit on survivors.
@@ -23,6 +24,7 @@ use conv_core::engine::{self, RunContext, Report, RuleFactory, RuleSet};
 use conv_core::plugin::{Rec, Sig};
 use conv_core::world::{FormKey, World};
 
+use super::unteachable::is_cut_editor_id;
 use super::{FO4_WORKSHOP_WORKBENCHES, SchemaOrder, eid_of, fo4_key, form_key_at};
 
 pub const SWEEP: RuleFactory = RuleFactory { name: "sweep@49", build };
@@ -81,6 +83,7 @@ struct CobjConditions {
 struct FilterIndex {
     benches: FxHashSet<FormKey>,
     gear_benches: FxHashSet<FormKey>,
+    power_armor_bench: Option<FormKey>,
     workshop_benches: FxHashSet<FormKey>,
     gear: FxHashSet<FormKey>,
 }
@@ -131,10 +134,9 @@ fn filter_index(world: &World, report: &mut Report) -> FilterIndex {
         })
         .map(|raw| world.target_key(raw))
         .collect();
+    let power_armor_bench = fo4_key(world, FO4_POWER_ARMOR_WORKBENCH);
     let mut benches = gear_benches.clone();
-    if let Some(fk) = fo4_key(world, FO4_POWER_ARMOR_WORKBENCH) {
-        benches.insert(fk);
-    }
+    benches.extend(power_armor_bench);
     let workshop_benches: FxHashSet<FormKey> =
         FO4_WORKSHOP_WORKBENCHES.iter().filter_map(|&local| fo4_key(world, local)).collect();
     benches.extend(workshop_benches.iter().copied());
@@ -153,7 +155,7 @@ fn filter_index(world: &World, report: &mut Report) -> FilterIndex {
             gear.extend(master.form_ids(sig).iter().filter_map(|&raw| super::master_key(world, master, raw)));
         }
     }
-    FilterIndex { benches, gear_benches, workshop_benches, gear }
+    FilterIndex { benches, gear_benches, power_armor_bench, workshop_benches, gear }
 }
 
 fn strip_recipe_filters(world: &World, rec: &mut Rec, index: &FilterIndex, catalogued: &FxHashSet<u32>) -> bool {
@@ -162,7 +164,9 @@ fn strip_recipe_filters(world: &World, rec: &mut Rec, index: &FilterIndex, catal
     }
     let bench = form_key_at(world, rec, b"BNAM");
     let item_crafting = bench.is_none_or(|bench| index.benches.contains(&bench));
-    let crafts_gear = bench.is_some_and(|bench| index.gear_benches.contains(&bench))
+    let lists_gear = bench.is_some_and(|bench| index.gear_benches.contains(&bench))
+        || bench.is_some() && bench == index.power_armor_bench && !eid_of(rec).is_some_and(is_cut_editor_id);
+    let crafts_gear = lists_gear
         && form_key_at(world, rec, b"CNAM").is_some_and(|created| index.gear.contains(&created));
     let menu_placed = bench.is_some_and(|bench| index.workshop_benches.contains(&bench)) && is_catalogued(rec, catalogued);
     if !item_crafting || crafts_gear || menu_placed {
@@ -289,6 +293,32 @@ mod tests {
         assert_eq!(record.subs[0].data, 2u32.to_le_bytes());
         assert_eq!(record.subs[1].data, live.data);
         assert!(!strip_dead_conditions(&mut record));
+    }
+
+    #[test]
+    fn power_armor_pieces_keep_their_category_and_cut_pieces_and_mods_lose_it() {
+        use crate::npc_creature::test_plugin::{plugin, rec, sub};
+        let recipe = |id: u32, eid: &str, created: u32| {
+            rec(b"COBJ", id, vec![
+                sub(b"EDID", format!("{eid}\0").into_bytes()),
+                sub(b"BNAM", FO4_POWER_ARMOR_WORKBENCH.to_le_bytes()),
+                sub(b"FNAM", 0x0100_0900u32.to_le_bytes()),
+                sub(b"CNAM", created.to_le_bytes()),
+            ])
+        };
+        let target = plugin("Out.esm", &["Fallout4.esm"], &[
+            rec(b"ARMO", 0x0100_0800, vec![sub(b"EDID", *b"Armor_Power_T45_ArmLeft\0")]),
+            rec(b"OMOD", 0x0100_0801, vec![sub(b"EDID", *b"mod_T45_ArmLeft\0")]),
+            recipe(0x0100_0810, "co_PowerArmor_T45_ArmLeft", 0x0100_0800),
+            recipe(0x0100_0811, "CUT_co_PowerArmor_X01_ArmLeft_DUPLICATE", 0x0100_0800),
+            recipe(0x0100_0812, "co_mod_PowerArmor_T45_ArmLeft", 0x0100_0801),
+        ]);
+        let world = World::new(target, vec![], None);
+        let index = filter_index(&world, &mut Report::default());
+        let keeps = |id: u32| !strip_recipe_filters(&world, &mut world.target_record(id).unwrap(), &index, &FxHashSet::default());
+        assert!(keeps(0x0100_0810));
+        assert!(!keeps(0x0100_0811));
+        assert!(!keeps(0x0100_0812));
     }
 
     #[test]

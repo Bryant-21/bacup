@@ -7,6 +7,13 @@ Int Property StageToSet = -1 Auto Const
 
 Bool reading = False
 
+; Plans count as learned from the start, and a known plan is never read. The quest needs this one to be read.
+Event OnContainerChanged(ObjectReference akNewContainer, ObjectReference akOldContainer)
+    If akNewContainer == Game.GetPlayer() && Learned != None && ReadQuest != None && ReadQuest.IsRunning() && !ReadQuest.IsStageDone(StageToSet)
+        Learned.SetValue(0.0)
+    EndIf
+EndEvent
+
 Event OnRead()
     If reading
         Return

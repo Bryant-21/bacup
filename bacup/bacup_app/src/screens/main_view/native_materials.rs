@@ -1,6 +1,6 @@
 use bacup_driver::{PairId, RunMode};
 use dear_app::imgui::Ui;
-use ui_kit::widgets::action_button;
+use ui_kit::widgets::{action_button, toggle};
 
 use super::conversion_settings::{ColumnInputs, flag, save, tooltip};
 use super::panel_settings::{Key, PanelSettings};
@@ -30,8 +30,37 @@ pub fn draw_baking(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs: &
     draw_world(ui, cx, settings, inputs);
 }
 
+/// A [`flag`] that needs Fusion Shaders: greyed out and off without it, whatever is saved.
+#[allow(clippy::too_many_arguments)]
+pub fn shaders_flag(
+    ui: &Ui,
+    cx: &mut Cx,
+    settings: &mut PanelSettings,
+    available: bool,
+    key: Key,
+    label: &str,
+    tip: &str,
+    field: fn(&mut PanelSettings) -> &mut bool,
+) {
+    if available {
+        flag(ui, cx, settings, key, label, tip, field);
+        return;
+    }
+    let _unreleased = ui.begin_disabled();
+    toggle(ui, &label.replacen("##", " (needs Fusion Shaders)##", 1), &mut false);
+    tooltip(ui, tip);
+}
+
 fn draw_native(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs: &ColumnInputs) {
-    flag(ui, cx, settings, Key::NativeAssets, "Enabled##native",
+    let found = inputs.deploy.fusion_shaders_available;
+    if !found {
+        flag(ui, cx, settings, Key::PbrWithoutShaders, "Convert to PBR without Fusion Shaders##native",
+            "BACUP did not find Fusion Shaders (coming soon). Fallout 4 crashes on PBR materials without it: turn this \
+             on only if you will have it before you play the conversion.",
+            |s| &mut s.pbr_without_shaders);
+    }
+    let available = found || settings.pbr_without_shaders;
+    shaders_flag(ui, cx, settings, available, Key::NativeAssets, "Enabled##native",
         "Keep FO76 or Starfield materials and PBR textures for Fallout 4 Fusion Shaders, which is then \
          always installed. Meshes are still converted. Starfield needs extracted JSON .mat files and \
          includes parent materials and original DDS textures.",
@@ -41,17 +70,18 @@ fn draw_native(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs: &Colu
     }
     {
         let _off = ui.begin_disabled_with_cond(!settings.native_assets);
-        flag(ui, cx, settings, Key::ReplaceFo4Materials, "Replace FO4 Materials##native",
+        shaders_flag(ui, cx, settings, available, Key::ReplaceFo4Materials, "Replace FO4 Materials##native",
             "Use converted FO76 meshes and matching FO76 materials and textures for shared Fallout 4 paths. \
              Relocated assets, including protected landscape meshes, keep their separate paths. Fallout 4's content needs Fusion Shaders.",
             |s| &mut s.replace_fo4_materials);
-        flag(ui, cx, settings, Key::UpgradeFo4Materials, "Upgrade FO4 Materials (~20 GB) (WIP)##native",
+        shaders_flag(ui, cx, settings, available, Key::UpgradeFo4Materials, "Upgrade FO4 Materials (~20 GB) (WIP)##native",
             "Upgrade Fallout 4's own materials, textures and meshes to BGSM v22+ so Fusion Shaders renders them with \
              PBR lighting. Adds about 20 GB to the workspace and the packed mod, and a long step to the conversion.",
             |s| &mut s.upgrade_fo4_materials);
     }
-    let enabled = inputs.gates.can_deploy_existing && !inputs.run_active;
-    if action_button(ui, "Upgrade to PBR##native", false, 0.0, 0.0, "", enabled) {
+    let enabled = available && inputs.gates.can_deploy_existing && !inputs.run_active;
+    let label = if available { "Upgrade to PBR##native" } else { "Upgrade to PBR (needs Fusion Shaders)##native" };
+    if action_button(ui, label, false, 0.0, 0.0, "", enabled) {
         settings.native_assets = true;
         save(cx, settings, Key::NativeAssets);
         let request = settings.build_request(RunMode::UpgradeToPbr);

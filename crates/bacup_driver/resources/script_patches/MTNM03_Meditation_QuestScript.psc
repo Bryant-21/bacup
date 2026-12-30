@@ -166,7 +166,11 @@ Function ReconcileHubs()
 		EndIf
 		hub += 1
 	EndWhile
-	ApplyZenRank(CountIntactHubs())
+	Int intact = CountIntactHubs()
+	ApplyZenRank(intact)
+	If intact == 0 && HubRef(0) != None && !IsStageDone(300)
+		SetStage(300)
+	EndIf
 EndFunction
 
 Function ResetMeditation()
@@ -179,6 +183,15 @@ Function ResetMeditation()
 	TotalRemaining = 0
 	DispelZenBuffs()
 	SetEnabled(MNTM03_BrazierFlames, False)
+	SetEnabled(MNTM03_BrazierStartTrigger, True)
+	; Hubs broken in the last run would fail this one at once.
+	Int hub = 0
+	While hub < 4
+		If HubRef(hub) != None
+			HubRef(hub).ClearDestruction()
+		EndIf
+		hub += 1
+	EndWhile
 
 	; FO76 players light the brazier through an activation box; standing on it also counts in case the box is not pickable.
 	Actor playerRef = Game.GetPlayer()
@@ -197,6 +210,7 @@ Function StartMeditation()
 		UnregisterForDistanceEvents(playerRef, MNTM03_BrazierStartTrigger.GetReference())
 	EndIf
 	SetEnabled(MNTM03_BrazierFlames, True)
+	SetEnabled(MNTM03_BrazierStartTrigger, False)
 	Int hub = 0
 	While hub < 4
 		ObjectReference hubRef = HubRef(hub)
@@ -324,6 +338,7 @@ Event OnQuestShutdown()
 	UnregisterForAllEvents()
 	DispelZenBuffs()
 	SetEnabled(MNTM03_BrazierFlames, False)
+	SetEnabled(MNTM03_BrazierStartTrigger, False)
 	AreaSetupDone = 0
 	CleanupDone = 1
 	TotalRemaining = 0

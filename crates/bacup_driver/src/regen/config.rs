@@ -115,13 +115,10 @@ fn archive_max_bytes(request: &RunRequest, standard_archives: bool) -> Result<u6
 }
 
 pub fn regen_options(request: &RunRequest) -> Result<RegenOptions, DriverError> {
-    if (request.ba2_lz4 || request.ba2_faster_archives)
+    if request.ba2_lz4
         && (request.stream_archives || request.deploy_loose || request.pair == PairId::Fo4Starfield)
     {
         return Err(DriverError::InvalidRequest("LZ4 requires packed Fallout 4 archives without archive streaming".into()));
-    }
-    if request.ba2_lz4 && request.ba2_faster_archives {
-        return Err(DriverError::InvalidRequest("Pick one BA2 compression: Starfield LZ4 or Faster Archives".into()));
     }
     if request.records_and_land
         && (request.mode != RunMode::Full
@@ -155,7 +152,7 @@ pub fn regen_options(request: &RunRequest) -> Result<RegenOptions, DriverError> 
         archive_max_bytes: archive_max_bytes(request, standard_archives)?,
         ba2_compression_level: request.ba2_compression_level,
         ba2_lz4: request.ba2_lz4,
-        ba2_faster_archives: request.ba2_faster_archives,
+        ba2_faster_archives: request.packs_faster_archives(),
         deploy_loose: request.deploy_loose,
         workers: request.workers.filter(|&n| n > 0).map(|n| n as usize),
         asset_workers: request.asset_workers.filter(|&n| n > 0).map(|n| n as usize),

@@ -13,7 +13,7 @@ use crate::unified::events::Runner;
 use crate::system::target_assets::TargetAssetStore;
 use crate::unified::post::inputs::PostInputs;
 use crate::unified::post::{
-    catalogs, first_person_arms, legacy_pipboy, legacy_weapon_mods, lighting, lodl, materials, menu_media, tales_ui, water_recx, world,
+    catalogs, first_person_arms, legacy_addon_skins, legacy_pipboy, legacy_weapon_mods, lighting, lodl, materials, menu_media, tales_ui, water_recx, world,
 };
 
 pub struct PostEnv<'a> {
@@ -232,6 +232,15 @@ pub fn post_steps() -> Vec<Step> {
             reads: &[StageId::ConvertLegacyPipBoy],
             writes: &[],
         }),
+        // Also edits the written plugin; it reads the converted armor's meshes and materials, loose until the archives are packed.
+        Step::Phase(PostPhase {
+            id: StageId::NameLegacyAddonSkins,
+            label: StageId::NameLegacyAddonSkins.label(),
+            gate: |g| g.has_ctx && g.legacy_fo4 && g.build_esp,
+            body: Run(legacy_addon_skins::name_legacy_addon_skins),
+            reads: &[StageId::ConvertLegacyWeaponMods],
+            writes: &[],
+        }),
         // Also edits the written plugin (the converted races' skin add-ons), so before the stages that open it.
         Step::Phase(PostPhase {
             id: StageId::GenerateFirstPersonArms,
@@ -259,7 +268,7 @@ pub fn post_steps() -> Vec<Step> {
         tales(StageId::ConvertFishingUi, Run(|e| tales_ui::convert_fishing_ui(e).map(drop))),
         tales(StageId::ConvertBarterUi, Run(|e| tales_ui::convert_barter_ui(e).map(drop))),
         // Every pair into FO4; the body checks the games.
-        tales_gated(StageId::GenerateItemIcons, |g| g.has_ctx, Run(|e| tales_ui::generate_item_icons(e).map(drop))),
+        tales_gated(StageId::GenerateItemIcons, |g| g.has_ctx && (g.build_esp || !g.user_mod), Run(|e| tales_ui::generate_item_icons(e).map(drop))),
         // Both rework the game's own files, which the base conversion already ships; a user mod would copy them all.
         phase(StageId::UpgradeFo4Materials, |g| g.has_ctx && g.upgrade_fo4_materials && !g.user_mod, Run(|e| materials::upgrade_fo4_materials(e).map(drop))),
         phase(StageId::RepairFaceHeads, |g| g.has_ctx && g.fo76_fo4 && !g.user_mod, Run(materials::repair_face_heads_for)),
@@ -282,7 +291,7 @@ pub fn post_steps() -> Vec<Step> {
         Step::Phase(PostPhase {
             id: StageId::GenerateAnimText,
             label: StageId::GenerateAnimText.label(),
-            gate: |g| g.anim_text,
+            gate: |g| g.anim_text && (g.build_esp || !g.user_mod),
             body: Driver(AnimText),
             reads: &[StageId::ConvertLegacyWeaponMods],
             writes: &[],
@@ -427,6 +436,13 @@ mod tests {
         assert!(tales.is_empty(), "{tales:?}");
         for id in [StageId::UpgradeFo4Materials, StageId::RepairFaceHeads, StageId::GeneratePipBoy2000AnimText] {
             assert!(!user_mod.contains(&id.label()), "{id:?}");
+        }
+        for id in [StageId::GenerateItemIcons, StageId::GenerateAnimText] {
+            let planned = |build_esp| {
+                planned_labels(&steps, &PostGate { has_ctx: true, user_mod: true, anim_text: true, build_esp, ..PostGate::default() }, &options)
+                    .contains(&id.label())
+            };
+            assert!(planned(true) && !planned(false), "{id:?} opens the plugin, which an assets-only mod has none of");
         }
     }
 

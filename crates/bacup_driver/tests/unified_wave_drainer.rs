@@ -312,6 +312,26 @@ fn wave_report_goldens() {
 }
 
 #[test]
+fn the_textures_run_gets_the_mods_folders_and_the_games_plugins() {
+    use std::path::PathBuf;
+    use bacup_driver::unified::signals::AssetSeed;
+    use bacup_driver::unified::waves::runs::{AssetRuns, WaveRunNeeds};
+    use bacup_driver::unified::waves::track::asset_runs_params;
+
+    let (roots, masters) = (vec![PathBuf::from("mod")], vec![PathBuf::from("Starfield.esm")]);
+    let mut seed = AssetSeed { user_mod: true, user_mod_asset_roots: roots.clone(), user_mod_base_masters: masters.clone(), ..AssetSeed::default() };
+    seed.conversion.source_game = "starfield".into();
+    seed.conversion.target_game = "fo4".into();
+    seed.conversion.output_plugin_name = "Out.esp".into();
+    let needs = WaveRunNeeds { textures_or_materials: true, nifs: true, ..Default::default() };
+    let runs = AssetRuns::create(&asset_runs_params(&seed, Some(1)).unwrap(), needs, None).unwrap();
+    let run = runs.textures.as_ref().unwrap().owned().run.lock().unwrap();
+    assert_eq!((&run.config.user_mod_asset_roots, &run.config.user_mod_base_masters), (&roots, &masters));
+    let nifs = runs.nifs.as_ref().unwrap().owned().run.lock().unwrap();
+    assert_eq!(nifs.config.user_mod_asset_roots, roots, "the model step copies the mod's own .ssf files");
+}
+
+#[test]
 fn asset_runs_create_cancel_drop() {
     use bacup_driver::unified::waves::runs::{AssetRuns, AssetRunsParams, WaveRunNeeds};
     use conversion_native::game::Game;
@@ -332,6 +352,8 @@ fn asset_runs_create_cancel_drop() {
         target_extracted_dir: None,
         additional_source_asset_roots: vec![],
         converted_master_archives: vec![],
+        user_mod_asset_roots: vec![],
+        user_mod_base_masters: vec![],
         source_data_dir: None,
         relocation_from_record_run: false,
         relocation_source_plugin: None,

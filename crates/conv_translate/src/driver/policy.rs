@@ -28,15 +28,18 @@ pub const CROSS_GAME_BLOCKED_SIGS: &[&Sig] = &[
 ];
 
 /// FO76 records whose FO4 namesake is different content: the Charleston Herald, empty range OMODs, the four
-/// `AnimsGrip*` keywords, the combat shotgun family, Automatron's robobrain template, and the random-encounter
-/// skeleton.
+/// `AnimsGrip*` keywords, the combat shotgun family, Automatron's robobrain template, the random-encounter
+/// skeleton, and the artillery recipe, which FO4 allows in the Commonwealth only.
 const FO76_BLOCKED_IDS: &[u32] = &[
     0x01_A4B9, 0x04_98A1, 0x04_98A2, 0x11_14F8, 0x01_F948, 0x01_F947, 0x04_64EF, 0x0A_A937, 0x0B_9560, 0x35_3D54, 0x02_7DE0, 0x02_E4FF,
-    0x02_E500, 0x02_E501, 0x02_E502, 0x04_A600, 0x0A_C4EE, 0x10_27A6,
+    0x02_E500, 0x02_E501, 0x02_E502, 0x04_A600, 0x0A_C4EE, 0x10_27A6, 0x20_BE1A,
 ];
 
 /// RE trigger bases: remap-blocked, and a renamed one keeps its own VMAD (no collision donor).
 const FO76_RE_TRIGGER_BASES: &[u32] = &[0x02_DFE5, 0x02_E503, 0x02_E504, 0x02_E505, 0x02_E507, 0x02_E51B];
+
+/// The smoke of the artillery grenade: FO4's namesake script calls the Minutemen's guns.
+const FO76_ARTILLERY_SMOKE: u32 = 0x0A_133B;
 
 /// HumanRace character presets: inherited ids, different face morphs.
 const FO76_CHARACTER_PRESETS: &[u32] = &[
@@ -155,7 +158,8 @@ impl Pair<'_> {
 
     /// The caller checks the plugin is [`FO76_MASTER`].
     pub fn keeps_source_vmad(self, local: u32) -> bool {
-        self.is_fo76_fo4() && FO76_RE_TRIGGER_BASES.contains(&(local & 0x00FF_FFFF))
+        let local = local & 0x00FF_FFFF;
+        self.is_fo76_fo4() && (local == FO76_ARTILLERY_SMOKE || FO76_RE_TRIGGER_BASES.contains(&local))
     }
 
     pub fn default_namespace(self) -> Option<&'static str> {

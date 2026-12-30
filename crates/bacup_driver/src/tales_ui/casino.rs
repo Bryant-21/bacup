@@ -45,13 +45,13 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
     swf_native::tag_edit::verify_script_only(source_menu, &movie).map_err(TalesUiError::Swf)?;
 
     let output = output_data.join(OUTPUT);
-    std::fs::create_dir_all(&output)?;
+    crate::util::named_fs::create_dir_all(&output)?;
     let mut files = Vec::new();
     let sorted: BTreeMap<&String, &Vec<u8>> = closure.movies.iter().collect();
     for (name, source) in sorted {
         let input = if name.as_str() == MENU { movie.as_slice() } else { source.as_slice() };
         let converted = swf_native::tag_edit::remap_menu_fonts(input).map_err(TalesUiError::Swf)?;
-        std::fs::write(output.join(name), &converted)?;
+        crate::util::named_fs::write(output.join(name), &converted)?;
         files.push(json!({
             "path": format!("{OUTPUT}/{name}"),
             "source_sha256": sha256_bytes(source),

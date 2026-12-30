@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
+use conv_core::legacy_assets::legacy_asset_root;
 use mk_core::game_profiles::get_profile;
 use conversion_native::native_starfield::STARFIELD_MATERIAL_SWAP_TARGETS;
 use conversion_native::phase::PhaseId;
@@ -34,6 +35,11 @@ pub struct WaveA4Inputs {
     /// FNV/FO3 or Skyrim weapon animation sets were staged: their WEAPs name per-weapon NIFs that
     /// `ConvertLegacyWeaponParts` writes.
     pub fnv_weapon_animation_profiles: bool,
+}
+
+/// An effect shader's hole map: the body is cut away where it is transparent, so a flat stand-in could hide all of it.
+fn is_hole_map(asset: &AssetRef) -> bool {
+    asset.provenance.as_ref().is_some_and(|p| p.added_by_record_sig == "EFSH" && p.added_by_field == "NAM7")
 }
 
 /// The native `conversion_starfield_texture_sets`, for `build_starfield_material_and_texture_stages`.
@@ -131,7 +137,12 @@ impl AssetPlanner<'_> {
                     .map(source_file)
                     .collect();
                 let unresolved: Vec<&AssetRef> = texture_assets.iter().filter(|a| resolved(a).is_empty()).collect();
-                if let Some(first) = unresolved.first() {
+                // What a user mod lacks may be another converted mod's: a stand-in here would hide it.
+                let missing = match legacy_asset_root(&shim.ctx.source_game) {
+                    Some(_) if !self.user_mod => unresolved.iter().filter(|a| !is_hole_map(a)).map(|a| a.source_path.clone()).collect(),
+                    _ => Vec::new(),
+                };
+                if let Some(first) = unresolved.first().filter(|_| missing.is_empty()) {
                     self.runner.emit_log(
                         LogLevel::Warn,
                         &format!(
@@ -143,16 +154,23 @@ impl AssetPlanner<'_> {
                 }
                 texture_assets.retain(|a| !resolved(a).is_empty());
                 let textures = self.texture_params(&mut shim, inputs, &texture_assets);
-                let params = TextureStageParams { textures, convert_all: false, nif_paths: Some(nif_paths), terrain_jobs: None };
+                let params = TextureStageParams { textures, convert_all: false, nif_paths: Some(nif_paths), missing, terrain_jobs: None };
                 let node = PlanNode::new(self.wave_plan.texture_phase, run, &source_extracted, NodeParams::Textures(params));
                 stages.push(target_dirs(node, &shim, target_extracted.clone()));
             } else {
-                let mut textures = self.texture_params(&mut shim, inputs, &[]);
+                // Routed textures are the ones collection adds from the base game (Appalachia's Pip-Boy map).
+                let own: Vec<AssetRef> = all_assets
+                    .iter()
+                    .filter(|a| self.user_mod && a.asset_type == "texture" && a.output_subpath.is_none() && !resolved(a).is_empty())
+                    .cloned()
+                    .collect();
+                let mut textures = self.texture_params(&mut shim, inputs, &own);
                 textures.source_extracted = source_extracted.clone();
                 let params = TextureStageParams {
                     textures,
-                    convert_all: true,
+                    convert_all: !self.user_mod,
                     nif_paths: None,
+                    missing: Vec::new(),
                     terrain_jobs: Some(terrain_texture_jobs.to_vec()),
                 };
                 let node = PlanNode::new(PhaseId::ConvertTexturesV2, run, &source_extracted, NodeParams::Textures(params));
@@ -162,7 +180,7 @@ impl AssetPlanner<'_> {
 
         if let (Some(material_phase), true, Some(run)) = (self.wave_plan.material_phase, self.toggles.materials, self.runs.textures) {
             let mut cdb_materials: Vec<AssetRef> =
-                all_assets.iter().filter(|a| a.asset_type == "material" && !is_bgsm_or_bgem_asset(a)).cloned().collect();
+                all_assets.iter().filter(|a| a.asset_type == "material" && (self.user_mod || !is_bgsm_or_bgem_asset(a))).cloned().collect();
             cdb_materials.extend(starfield_swap_targets(inputs.decisions, &cdb_materials));
             let mut summary = std::mem::take(&mut self.planning_summary);
             let input = Self::phase_input(&mut shim, inputs, &mut summary);
@@ -170,7 +188,7 @@ impl AssetPlanner<'_> {
             drop(input);
             self.planning_summary = summary;
             let textures_copied = self.toggles.textures && !self.wave_plan.textures_from_graph;
-            let params = NodeParams::Materials(MaterialStageParams { materials: params, convert_all: true, textures_copied });
+            let params = NodeParams::Materials(MaterialStageParams { materials: params, convert_all: !self.user_mod, textures_copied });
             stages.push(target_dirs(PlanNode::new(material_phase, run, &source_extracted, params), &shim, target_extracted.clone()));
         }
         Ok(stages)
@@ -250,7 +268,7 @@ impl AssetPlanner<'_> {
                 assets: &shim.graph.all_assets,
                 target_behaviors: &target_behaviors,
             };
-            let params = NodeParams::Havok(HavokStageParams { havok: havok_params(&havok_inputs), convert_all: true });
+            let params = NodeParams::Havok(HavokStageParams { havok: havok_params(&havok_inputs), convert_all: !self.user_mod });
             // FO76 clips are remapped onto the FO4 rig skeletons, which the staged contract tree carries.
             let havok_target = if ctx.source_game == "fo76" {
                 let root = fo4_behavior_contracts_root(ctx.target_extracted_dir.as_deref(), store, &mut log).map_err(native)?;

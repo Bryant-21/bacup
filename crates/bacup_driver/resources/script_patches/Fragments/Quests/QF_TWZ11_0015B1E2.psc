@@ -127,6 +127,7 @@ Function Fragment_Stage_1000_Item_00()
 		playerRef = Game.GetPlayer()
 	EndIf
 	If playerRef != None
+		playerRef.SetValue(TWZ11status, 1.0)
 		If TWZ11_ToxicBarrel01 != None && playerRef.GetItemCount(TWZ11_ToxicBarrel01) > 0
 			playerRef.RemoveItem(TWZ11_ToxicBarrel01, playerRef.GetItemCount(TWZ11_ToxicBarrel01), True)
 		EndIf

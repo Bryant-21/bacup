@@ -25,7 +25,8 @@ Function FillPlayerAliases()
         Bool stageManagedAlias = brotherhoodQuest && playerAlias == GetAlias(12)
         If enclaveQuest
             stageManagedAlias = playerAlias == GetAlias(31) || playerAlias == GetAlias(33) || \
-                playerAlias == GetAlias(39) || playerAlias == GetAlias(61) || playerAlias == GetAlias(66) || playerAlias == GetAlias(68) || \
+                playerAlias == GetAlias(39) || playerAlias == GetAlias(61) || playerAlias == GetAlias(62) || playerAlias == GetAlias(66) || playerAlias == GetAlias(68) || \
+                playerAlias == GetAlias(78) || \
                 playerAlias == GetAlias(81) || playerAlias == GetAlias(85) || playerAlias == GetAlias(86) || \
                 playerAlias == GetAlias(87) || playerAlias == GetAlias(88) || playerAlias == GetAlias(108)
         ElseIf fireBreathersQuest

@@ -1,4 +1,5 @@
 Function Fragment_Stage_0002_Item_00()
+    B21:QuestObjects.Refresh(Self)
     ObjectReference disabledMarker = Alias_DisabledForQuestEnableMarker.GetReference()
     ObjectReference enabledMarker = Alias_EnabledForQuestEnableMarker.GetReference()
     ObjectReference entranceMarker = ArenaEntranceMarker.GetReference()
@@ -39,11 +40,9 @@ Function Fragment_Stage_0400_Item_00()
     If IsObjectiveDisplayed(300) && !IsObjectiveCompleted(300)
         SetObjectiveCompleted(300, True)
     EndIf
+    ; Johnny's walk to the guard (42F550), which his greeting starts, sets 405 at its end. Set here, 405 starts the next
+    ; scene at once: neither of the two gets Johnny, and he answers no more.
     SetObjectiveDisplayed(400)
-    ; FO4 lacks the FO76 proximity callback that continued registration.
-    If !IsStageDone(405)
-        SetStage(405)
-    EndIf
 EndFunction
 
 Function Fragment_Stage_0405_Item_00()
@@ -115,6 +114,7 @@ Function Fragment_Stage_0610_Item_00()
 EndFunction
 
 Function Fragment_Stage_0700_Item_00()
+    B21:QuestObjects.Refresh(Self)
     SetObjectiveDisplayed(700)
 EndFunction
 
@@ -155,6 +155,7 @@ Function Fragment_Stage_0810_Item_00()
         SetObjectiveCompleted(800, True)
     EndIf
     SetObjectiveDisplayed(850)
+    Game.GetPlayer().SetValue(W05_MQR_203P_PlacementValue, 1.0)
     ; Round-win XP/caps (B21:QuestRewards 821/1221/1701) were granted server side in FO76.
     If !IsStageDone(821)
         SetStage(821)
@@ -225,6 +226,7 @@ Function Fragment_Stage_0950_Item_00()
 EndFunction
 
 Function Fragment_Stage_1000_Item_00()
+    B21:QuestObjects.SetAliasEnabled(Self, 56, False)
     If IsObjectiveDisplayed(950) && !IsObjectiveCompleted(950)
         SetObjectiveCompleted(950, True)
     EndIf
@@ -240,10 +242,15 @@ Function Fragment_Stage_1050_Item_00()
 EndFunction
 
 Function Fragment_Stage_1100_Item_00()
+    B21:QuestObjects.Refresh(Self)
     If IsObjectiveDisplayed(1000) && !IsObjectiveCompleted(1000)
         SetObjectiveCompleted(1000, True)
     EndIf
     SetObjectiveDisplayed(1100)
+    ; The idle chatter never ends by itself, and in FO4 the announcer's next scene waits for it.
+    If W05_MQR_203P_SargentoPA_001_Idle != None
+        W05_MQR_203P_SargentoPA_001_Idle.Stop()
+    EndIf
     If W05_MQR_203P_SargentoPA_005_Round02CallPlayer != None
         W05_MQR_203P_SargentoPA_005_Round02CallPlayer.Start()
     EndIf
@@ -323,6 +330,7 @@ Function Fragment_Stage_1210_Item_00()
     Int turretIndex = 0
     ObjectReference allyTurret
     SetObjectiveDisplayed(1250)
+    Game.GetPlayer().SetValue(W05_MQR_203P_PlacementValue, 2.0)
     If !IsStageDone(1221)
         SetStage(1221)
     EndIf
@@ -400,6 +408,7 @@ Function Fragment_Stage_1350_Item_00()
 EndFunction
 
 Function Fragment_Stage_1400_Item_00()
+    B21:QuestObjects.SetAliasEnabled(Self, 57, False)
     If IsObjectiveDisplayed(1350) && !IsObjectiveCompleted(1350)
         SetObjectiveCompleted(1350, True)
     EndIf
@@ -415,10 +424,14 @@ Function Fragment_Stage_1450_Item_00()
 EndFunction
 
 Function Fragment_Stage_1500_Item_00()
+    B21:QuestObjects.Refresh(Self)
     If IsObjectiveDisplayed(1400) && !IsObjectiveCompleted(1400)
         SetObjectiveCompleted(1400, True)
     EndIf
     SetObjectiveDisplayed(1500)
+    If W05_MQR_203P_SargentoPA_001_Idle != None
+        W05_MQR_203P_SargentoPA_001_Idle.Stop()
+    EndIf
     If W05_MQR_203P_SargentoPA_007_Round03CallPlayer != None
         W05_MQR_203P_SargentoPA_007_Round03CallPlayer.Start()
     EndIf
@@ -602,6 +615,9 @@ Function Fragment_Stage_1750_Item_00()
 EndFunction
 
 Function Fragment_Stage_1800_Item_00()
+    B21:QuestObjects.SetAliasEnabled(Self, 66, False)
+    B21:QuestObjects.SetAliasEnabled(Self, 58, False)
+    B21:QuestObjects.Refresh(Self)
     If IsObjectiveDisplayed(1700) && !IsObjectiveCompleted(1700)
         SetObjectiveCompleted(1700, True)
     EndIf
@@ -646,6 +662,7 @@ Function Fragment_Stage_2110_Item_00()
     Actor halRef = Alias_Hal.GetActorReference()
     Actor johnnyRef = Alias_JohnnyArena.GetActorReference()
     If halRef != None && !halRef.IsDead()
+        halRef.SetEssential(False)
         halRef.Kill(johnnyRef)
     EndIf
     If !IsStageDone(2200)
@@ -713,6 +730,11 @@ Function Fragment_Stage_5000_Item_00()
 EndFunction
 
 Function Fragment_Stage_5100_Item_00()
+    ObjectReference locker = Alias_Locker.GetReference()
+    ObjectReference blend = Alias_ChemBlend.GetReference()
+    If locker != None && blend != None
+        locker.AddItem(blend, 1, True)
+    EndIf
     SetObjectiveDisplayed(5100)
 EndFunction
 
@@ -811,6 +833,7 @@ Function Fragment_Stage_8000_Item_00()
 EndFunction
 
 Function Fragment_Stage_8100_Item_00()
+    B21:QuestObjects.Refresh(Self)
     W05_MQR_203P_QuestScript questScript = (Self as Quest) as W05_MQR_203P_QuestScript
     Actor playerRef = Game.GetPlayer()
     Int attackerIndex = 0
@@ -929,6 +952,7 @@ Function Fragment_Stage_9999_Item_00()
 EndFunction
 
 Function Fragment_Stage_10000_Item_00()
+    B21:QuestObjects.SetAliasEnabled(Self, 60, False)
     Actor playerRef = Alias_Player.GetActorReference()
     Actor allyTurretActor
     Int collarCount

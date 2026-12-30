@@ -69,7 +69,7 @@ impl NifRecordInputs {
         };
         let path = root.join(RELATIVE_PATH);
         let parent = path.parent().expect("mesh record inputs live under .regen");
-        std::fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
         let mut temp = tempfile::NamedTempFile::new_in(parent)?;
         serde_json::to_writer(temp.as_file_mut(), &inputs).map_err(|error| UnifiedError::Invalid(error.to_string()))?;
         temp.persist(path).map_err(|error| error.error)?;

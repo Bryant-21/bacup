@@ -83,14 +83,14 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
     verify_script_only(source, &converted).map_err(TalesUiError::Swf)?;
 
     let output = output_data.join(OUTPUT);
-    std::fs::create_dir_all(&output)?;
+    crate::util::named_fs::create_dir_all(&output)?;
     let mut entries: Vec<(&String, &Vec<u8>)> = closure.movies.iter().collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));
     let mut files = Vec::with_capacity(entries.len());
     for (name, original) in entries {
         let input = if name.as_str() == MENU { &converted } else { original };
         let artifact = remap_menu_fonts(input).map_err(TalesUiError::Swf)?;
-        std::fs::write(output.join(name), &artifact)?;
+        crate::util::named_fs::write(output.join(name), &artifact)?;
         files.push(json!({
             "path": format!("{OUTPUT}/{name}"),
             "source_sha256": sha256_bytes(original),

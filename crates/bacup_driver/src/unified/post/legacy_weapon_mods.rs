@@ -47,6 +47,8 @@ const FUNCTION_ADD: u32 = 2;
 const IF_TMP_RANDOM: u32 = 0x1642A6;
 const MOD_COLLECTION_FLAGS: &str = "00000080";
 const MOD_COLLECTION_FORM_TYPE: u32 = u32::from_le_bytes(*b"NONE");
+/// FO4 picks one include at random, all equally likely: this many Standards beside the mod leave it on one spawned copy in ten.
+const STANDARDS_PER_MOD: usize = 9;
 const HAS_PERK: u32 = 448;
 /// `GunNut01/02` and `Science01/02`, the ranks vanilla weapon recipes ask from their second tier.
 const GUN_NUT: [u32; 2] = [0x04A0DA, 0x04A0DB];
@@ -527,11 +529,13 @@ pub fn add_records(plugin: &Plugin, game: Game, source: &SourceMods, perks: bool
             let collection_eid = format!("{prefix}_modcol_{}_Mod{}", weapon.editor_id, item_mod.slot);
             let collection = id(&collection_eid, ConverterKey::new("OMOD.legacy_modcol", &by_slot))?;
             let include = |object_id: u32| json!({"Mod": mine(object_id), "MinimumLevel": 0, "Optional": 0, "DontUseAll": 1});
+            let mut includes = vec![include(standard); STANDARDS_PER_MOD];
+            includes.push(include(omod));
             upsert_record(plugin, "OMOD", json!({"form_id": format!("{collection:06X}"), "form_version": 131, "flags": MOD_COLLECTION_FLAGS,
                 "eid": collection_eid, "fields": [
                     {"Description": ""},
                     {"Data": {"UnknownBool1": 0, "UnknownBool2": 0, "FormType": MOD_COLLECTION_FORM_TYPE, "MaxRank": 0, "LevelTierScaledOffset": 0,
-                        "AttachPoint": attach_point, "AttachParentSlots": [], "Items": [{"Value1": 0}], "Includes": [include(standard), include(omod)], "Properties": []}},
+                        "AttachPoint": attach_point, "AttachParentSlots": [], "Items": [{"Value1": 0}], "Includes": includes, "Properties": []}},
                 ]}))?;
             collections.push(mine(collection));
             if parts.model.is_some() {
@@ -753,7 +757,8 @@ mod tests {
         let data = field(&collection, "Data").unwrap();
         assert_eq!((data["FormType"].as_u64(), local(&data["AttachPoint"])), (Some(u64::from(MOD_COLLECTION_FORM_TYPE)), AP_GUN_MAG));
         let picks: Vec<_> = data["Includes"].as_array().unwrap().iter().map(|i| (local(&i["Mod"]), i["DontUseAll"].as_u64())).collect();
-        assert_eq!(picks, [(standard_mag, Some(1)), (0xFF_F000, Some(1))]);
+        assert_eq!(picks[..STANDARDS_PER_MOD], [(standard_mag, Some(1)); STANDARDS_PER_MOD]);
+        assert_eq!(picks[STANDARDS_PER_MOD..], [(0xFF_F000, Some(1))]);
         let misc = plugin.read_authoring_record(own | 0x10C858, false).unwrap().unwrap();
         assert_eq!(field(&misc, "Keywords").unwrap()[0]["reference"]["object_id"], "135C17");
         let (omod_id, omod) = by_eid("FNV_mod_Weap10mmPistol_Imod10C858");

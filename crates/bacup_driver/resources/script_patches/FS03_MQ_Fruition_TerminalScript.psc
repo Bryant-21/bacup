@@ -5,7 +5,7 @@ Event OnActivate(ObjectReference akActionRef)
 	If akActionRef != playerRef || owningQuest == None || terminalRef == None
 		Return
 	EndIf
-	If owningQuest.GetStageDone(475) && !owningQuest.GetStageDone(500) && !owningQuest.GetStageDone(600) && terminalRef.IsLocked()
+	If owningQuest.GetStageDone(475) && !owningQuest.GetStageDone(500) && !owningQuest.GetStageDone(525)
 		owningQuest.SetStage(500)
 	EndIf
 EndEvent

@@ -1,8 +1,8 @@
 //! "Repair Placed-Child Refs" sub-pass `repair_placed_linked_refs` (every `*:fo4` pair): placed-only
-//! FormID slots (`XLKR`, `XPLK`, `XESP`, `XAPR`, `XLOC`, `XNDP`) of own placed refs that skipped the
+//! FormID slots (`XLKR`, `XPLK`, `XESP`, `XAPR`, `XATR`, `XLOC`, `XNDP`) of own placed refs that skipped the
 //! cell-slice remap still carry the source's `0x00` index, which FO4 reads as `Fallout4.esm`. A slot
 //! naming a master record of an allowed kind stays; else (FO76 only) it moves to the output when the output
-//! has an allowed record at that object id; else a nullable slot is nulled and an `XPLK` / `XNDP` row is
+//! has an allowed record at that object id; else a nullable slot is nulled and an `XPLK` / `XATR` / `XNDP` row is
 //! dropped. Raw bytes, no re-encode.
 //!
 //! Only FO76 repairs to the output: its ids are masterless and preserved, so the output's record at that
@@ -18,7 +18,7 @@ pub const FACTORY: RuleFactory = RuleFactory { name: "repair_placed_linked_refs"
 
 const OBJECT_ID: u32 = 0x00FF_FFFF;
 const OWNERS: [Sig; 4] = [*b"REFR", *b"ACHR", *b"PGRE", *b"PHZD"];
-const REPAIRED: [Sig; 6] = [*b"XLKR", *b"XPLK", *b"XESP", *b"XAPR", *b"XLOC", *b"XNDP"];
+const REPAIRED: [Sig; 7] = [*b"XLKR", *b"XPLK", *b"XESP", *b"XAPR", *b"XATR", *b"XLOC", *b"XNDP"];
 const LINKED_REF: &[Sig] = &[*b"PLYR", *b"ACHR", *b"REFR", *b"PGRE", *b"PHZD", *b"PMIS", *b"PARW", *b"PBAR", *b"PBEA", *b"PCON", *b"PFLA"];
 const LINKED_KEYWORD_OR_REF: &[Sig] =
     &[*b"KYWD", *b"PLYR", *b"ACHR", *b"REFR", *b"PGRE", *b"PHZD", *b"PMIS", *b"PARW", *b"PBAR", *b"PBEA", *b"PCON", *b"PFLA"];
@@ -120,9 +120,10 @@ fn repaired(ctx: &Ctx<'_, '_>, kinds: &Kinds<'_>, mut rec: Rec) -> Option<Rec> {
                 changed |= ctx.repair_nullable(&mut sub.data, 4, &kinds.key);
                 true
             }
-            b"XPLK" => {
+            b"XPLK" | b"XATR" => {
                 let Some(raw) = raw else { return true };
-                match ctx.slot(raw, &kinds.spline_target) {
+                let kind = if &sub.sig == b"XATR" { &kinds.linked_ref } else { &kinds.spline_target };
+                match ctx.slot(raw, kind) {
                     Slot::Keep => true,
                     Slot::Rewrite(repaired) => {
                         sub.data[..4].copy_from_slice(&repaired.to_le_bytes());
@@ -225,17 +226,19 @@ mod tests {
                 sub(b"XLKR", pair(0, 0x21)),
                 sub(b"XLKR", pair(0x10, 0)),
                 sub(b"XPLK", 0x40u32.to_le_bytes().to_vec()),
+                sub(b"XATR", 0x0100_0020u32.to_le_bytes().to_vec()),
+                sub(b"XATR", 0x0100_0021u32.to_le_bytes().to_vec()),
                 sub(b"XNDP", pair(0x30, 0)),
             ],
         };
         let out = repaired(&ctx, &kinds, rec.clone()).unwrap();
         let data: Vec<_> = out.subs.iter().map(|s| (s.sig, s.data.clone())).collect();
-        assert_eq!(data, [(*b"XLKR", pair(0x0100_0010, 0x0100_0020)), (*b"XLKR", pair(0x0100_0010, 0)), (*b"XNDP", pair(0x0100_0030, 0))]);
+        assert_eq!(data, [(*b"XLKR", pair(0x0100_0010, 0x0100_0020)), (*b"XLKR", pair(0x0100_0010, 0)), (*b"XATR", 0x0100_0020u32.to_le_bytes().to_vec()), (*b"XNDP", pair(0x0100_0030, 0))]);
 
         // FNV/Skyrim: the output's namesake ids are not the record meant; links to them drop, a keyword nulls.
         let out = repaired(&Ctx { repair: false, ..ctx }, &kinds, rec).unwrap();
         let data: Vec<_> = out.subs.iter().map(|s| (s.sig, s.data.clone())).collect();
-        assert_eq!(data, [(*b"XLKR", pair(0, 0))]);
+        assert_eq!(data, [(*b"XLKR", pair(0, 0)), (*b"XATR", 0x0100_0020u32.to_le_bytes().to_vec())]);
     }
 
     #[test]

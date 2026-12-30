@@ -1,6 +1,6 @@
 //! Texture decode, path resolution, GPU upload and the bounded caches. Includes the `create_default_*` helpers.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -282,6 +282,8 @@ impl<V> Lru<V> {
 
 type ResolveKey = (String, Vec<PathBuf>);
 type DirListing = Option<HashMap<String, OsString>>;
+/// With the names of its members in lower case: the reader scans the whole archive for a name it does not have.
+type OpenArchive = (Arc<ArchiveReader>, HashSet<String>);
 
 pub struct TextureCache {
     textures: Lru<Arc<Texture2d>>,
@@ -289,7 +291,7 @@ pub struct TextureCache {
     resolved: HashMap<ResolveKey, PathBuf>,
     resolved_order: VecDeque<ResolveKey>,
     dir_listings: HashMap<PathBuf, DirListing>,
-    archives: HashMap<PathBuf, Option<Arc<ArchiveReader>>>,
+    archives: HashMap<PathBuf, Option<OpenArchive>>,
     material_sources: HashMap<String, String>,
     default_diffuse: Option<Arc<Texture2d>>,
     default_normal: Option<Arc<Texture2d>>,
@@ -345,6 +347,10 @@ pub fn texture_path_candidates(tex_path: &str) -> Vec<String> {
     out
 }
 
+fn archive_texture_key(path: &str, cubemap: bool) -> String {
+    format!("ba2:{}{path}", if cubemap { "cube:" } else { "" })
+}
+
 fn normalize_tex_path(tex_path: &str) -> String {
     tex_path.replace('\\', "/").trim().trim_end_matches('\0').to_string()
 }
@@ -374,15 +380,23 @@ impl TextureCache {
         source_vfs::is_file(&current).then_some(current)
     }
 
-    fn archive_reader(&mut self, path: &Path) -> Option<Arc<ArchiveReader>> {
+    fn archive(&mut self, path: &Path) -> Option<&OpenArchive> {
         self.archives
             .entry(path.to_path_buf())
-            .or_insert_with(|| ArchiveReader::open(path).ok().map(Arc::new))
-            .clone()
+            .or_insert_with(|| {
+                let reader = ArchiveReader::open(path).ok()?;
+                let names = reader.list_files().iter().map(|name| normalize_tex_path(name).to_ascii_lowercase()).collect();
+                Some((Arc::new(reader), names))
+            })
+            .as_ref()
     }
 
     /// Loose files first (case-insensitive, through every texture dir), then archive members.
     pub fn resolve_texture_path(&mut self, assets: &AssetContext, tex_path: &str) -> Option<ResolvedTexture> {
+        self.resolve_in_dirs(assets, tex_path).or_else(|| self.read_from_archives(assets, tex_path))
+    }
+
+    fn resolve_in_dirs(&mut self, assets: &AssetContext, tex_path: &str) -> Option<ResolvedTexture> {
         if tex_path.is_empty() {
             return None;
         }
@@ -415,9 +429,15 @@ impl TextureCache {
                 }
             }
         }
-        for candidate in &candidates {
+        None
+    }
+
+    fn read_from_archives(&mut self, assets: &AssetContext, tex_path: &str) -> Option<ResolvedTexture> {
+        for candidate in texture_path_candidates(&normalize_tex_path(tex_path)) {
+            let name = candidate.trim_start_matches("./").to_ascii_lowercase();
             for archive in &assets.archives {
-                if let Some(bytes) = self.archive_reader(archive).and_then(|a| a.read_file(candidate).ok()) {
+                let member = self.archive(archive).filter(|(_, names)| names.contains(&name));
+                if let Some(bytes) = member.and_then(|(reader, _)| reader.read_file(&candidate).ok()) {
                     return Some(ResolvedTexture::Bytes(bytes));
                 }
             }
@@ -438,8 +458,7 @@ impl TextureCache {
                 (if cubemap { format!("cube:{s}") } else { s.clone() }, s)
             }
             ResolvedTexture::Bytes(_) => {
-                let cube = if cubemap { "cube:" } else { "" };
-                (format!("ba2:{cube}{archive_key}"), format!("ba2:{archive_key}"))
+                (archive_texture_key(archive_key, cubemap), format!("ba2:{archive_key}"))
             }
         };
         if let Some(hit) = self.textures.get(&key) {
@@ -464,10 +483,16 @@ impl TextureCache {
     }
 
     fn load_path(&mut self, gpu: &Gpu, assets: &AssetContext, path: &str, cubemap: bool) -> Result<Arc<Texture2d>> {
-        let resolved = self
-            .resolve_texture_path(assets, path)
-            .ok_or_else(|| RenderError::Asset(format!("texture not found: {path}")))?;
         let archive_key = normalize_tex_path(path).to_lowercase();
+        let mut resolved = self.resolve_in_dirs(assets, path);
+        if resolved.is_none() {
+            // Before the archives are asked, which would unpack the whole texture again.
+            if let Some(hit) = self.textures.get(&archive_texture_key(&archive_key, cubemap)) {
+                return Ok(hit.clone());
+            }
+            resolved = self.read_from_archives(assets, path);
+        }
+        let resolved = resolved.ok_or_else(|| RenderError::Asset(format!("texture not found: {path}")))?;
         Ok(self.load_resolved(gpu, resolved, &archive_key, cubemap))
     }
 

@@ -97,6 +97,8 @@ iVertibotPatrolChance = 50
 bRandomAirDrops = true
 fRandomAirDropMinutes = 45.0
 iRandomAirDropChance = 40
+# Enemies now and then attack your C.A.M.P. in Appalachia while you are there (from level 6).
+bCampAttacks = true
 # Fallout 76 roaming encounters near you in Appalachia (wandering bosses, hordes, swarms): a chance every
 # fRoamingPulseSeconds, one at a time, never indoors, in combat or during a public event.
 bRoamingEncounters = true
@@ -112,6 +114,9 @@ iRoamingSwarmWavesMin = 2
 iRoamingSwarmWavesMax = 4
 
 [Gameplay]
+# Fallout 76 recipes stay locked until their plan is read. Plans that can't be found stay unlocked. Turned on in a running
+# game it locks every plan not read since this setting exists: older saves don't record it. Off unlocks everything.
+bLearnRecipesFromPlans = false
 # Fallout 76 hunger/thirst outside Survival: eating and drinking give buffs, empty needs cost nothing.
 bSustenance = true
 # Fallout 76 diseases outside Survival (food, water, toxic air, traps, beds, Diseased creatures); needs BACUP's Diseases.json.

@@ -464,8 +464,8 @@ fn recover_candidate(intent: &SkyrimScriptIntent, candidate: &SourceCandidate, w
             Some(path) => path.clone(),
             None => {
                 let path = work_dir.join("pex").join(script_relative_path(&intent.class_name, ".pex"));
-                std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
-                std::fs::write(&path, &raw).map_err(|e| e.to_string())?;
+                crate::util::named_fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+                crate::util::named_fs::write(&path, &raw).map_err(|e| e.to_string())?;
                 path
             }
         };

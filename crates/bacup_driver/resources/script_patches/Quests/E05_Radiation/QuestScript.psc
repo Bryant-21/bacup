@@ -59,7 +59,8 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
 	If OreVein_RefColl != None
 		OreVein_RefColl.RemoveRef(akSender)
 	EndIf
-	If B21HarvestedOreVeins != None && B21HarvestedOreVeins.Find(akSender) < 0
+	; No question for None: Fallout 4 takes a list without members for it.
+	If B21HarvestedOreVeins.Find(akSender) < 0
 		B21HarvestedOreVeins.Add(akSender)
 	EndIf
 EndEvent
@@ -418,10 +419,11 @@ Function CleanupOperation()
 		Actor scavenger = B21Scavengers[index]
 		If scavenger != None
 			UnregisterForRemoteEvent(scavenger, "OnDeath")
+			; The dead keep their loot; the game removes them when the cell resets.
 			If !scavenger.IsDead()
 				scavenger.DisableNoWait()
+				scavenger.Delete()
 			EndIf
-			scavenger.Delete()
 		EndIf
 		index += 1
 	EndWhile

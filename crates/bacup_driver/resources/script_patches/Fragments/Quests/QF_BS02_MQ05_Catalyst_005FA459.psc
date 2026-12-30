@@ -43,6 +43,7 @@ Function Fragment_Stage_0010_Item_00()
 EndFunction
 
 Function Fragment_Stage_0015_Item_00()
+    B21:QuestObjects.Refresh(Self)
     Alias_Actor_Rahmani_FortAtlas.TryToMoveTo(Alias_Marker_RahmaniIntro.GetReference())
     Alias_Actor_Shin_FortAtlas.TryToMoveTo(Alias_Marker_ShinIntro.GetReference())
     Alias_Actor_Valdez.TryToMoveTo(Alias_Marker_ValdezIntro.GetReference())
@@ -56,6 +57,7 @@ Function Fragment_Stage_0020_Item_00()
 EndFunction
 
 Function Fragment_Stage_0100_Item_00()
+    B21:QuestObjects.Refresh(Self)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef != None
         playerRef.SetValue(BS01_RahmaniAwayValue, 1.0)
@@ -91,6 +93,7 @@ Function Fragment_Stage_0200_Item_00()
 EndFunction
 
 Function Fragment_Stage_0250_Item_00()
+    B21:QuestObjects.SetAliasEnabled(Self, 39, False)
     SetObjectiveCompleted(15)
     SetObjectiveDisplayed(20)
 EndFunction
@@ -113,6 +116,7 @@ Function Fragment_Stage_0400_Item_00()
 EndFunction
 
 Function Fragment_Stage_0500_Item_00()
+    B21:QuestObjects.Refresh(Self)
     Alias_EnableMarker_Mercs.TryToDisable()
     ObjectReference mercenaryDoor = Alias_Door_Mercenary.GetReference()
     If mercenaryDoor != None
@@ -199,6 +203,7 @@ Function Fragment_Stage_0975_Item_00()
 EndFunction
 
 Function Fragment_Stage_1000_Item_00()
+    B21:QuestObjects.SetAliasEnabled(Self, 11, False)
     Alias_Actor_Behemoth.TryToMoveTo(Alias_Marker_BossRespawn.GetReference())
     Alias_Actor_Behemoth.TryToEnable()
     Actor bossRef = Alias_Actor_Behemoth.GetActorReference()
@@ -562,6 +567,7 @@ Function Fragment_Stage_1475_Item_00()
 EndFunction
 
 Function Fragment_Stage_1500_Item_00()
+    B21:QuestObjects.Refresh(Self)
     Actor playerRef = Alias_Player.GetActorReference()
     Float finalLeader = 0.0
     If playerRef != None
@@ -710,6 +716,8 @@ Function Fragment_Stage_9000_Item_00()
 EndFunction
 
 Function Fragment_Stage_10000_Item_00()
+    B21:QuestObjects.SetAliasEnabled(Self, 58, False)
+    B21:QuestObjects.SetAliasEnabled(Self, 67, False)
     If BS02_MQ05_Catalyst_PreIntro != None && BS02_MQ05_Catalyst_PreIntro.IsPlaying()
         BS02_MQ05_Catalyst_PreIntro.Stop()
     EndIf

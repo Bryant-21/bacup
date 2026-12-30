@@ -44,7 +44,19 @@ pub fn remove_dir_with_progress(dir: &Path, progress: &mut dyn FnMut(u64, u64)) 
         deleted += batch.len() as u64;
         progress(deleted.min(total), total);
     }
-    fs::remove_dir_all(dir)
+    match fs::remove_dir_all(dir) {
+        // Something else deleted it meanwhile, or the drive reports an emptied folder as missing.
+        Err(error) if error.kind() == io::ErrorKind::NotFound => remove_what_is_left(dir),
+        result => result,
+    }
+}
+
+fn remove_what_is_left(dir: &Path) -> io::Result<()> {
+    for entry in walkdir::WalkDir::new(dir).contents_first(true).into_iter().flatten() {
+        let removed = if entry.file_type().is_dir() { fs::remove_dir(entry.path()) } else { fs::remove_file(entry.path()) };
+        removed.or_else(|error| if error.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(error) })?;
+    }
+    Ok(())
 }
 
 const BATCH: usize = 2048;
@@ -67,6 +79,25 @@ mod tests {
         assert!(!output.exists());
         let total = BATCH as u64 + 5;
         assert_eq!(seen, [(0, total), (BATCH as u64, total), (total, total)]);
+    }
+
+    #[test]
+    fn a_folder_that_vanishes_during_the_delete_counts_as_deleted() {
+        let temp = tempfile::tempdir().unwrap();
+        let output = temp.path().join("FNV");
+        fs::create_dir_all(output.join("data/meshes")).unwrap();
+        fs::write(output.join("data/meshes/a.nif"), b"x").unwrap();
+        remove_dir_with_progress(&output, &mut |done, total| {
+            if done == total {
+                fs::remove_dir_all(&output).unwrap();
+            }
+        })
+        .unwrap();
+
+        fs::create_dir_all(output.join("data/meshes")).unwrap();
+        fs::write(output.join("data/meshes/a.nif"), b"x").unwrap();
+        remove_what_is_left(&output).unwrap();
+        assert!(!output.exists());
     }
 
     #[test]

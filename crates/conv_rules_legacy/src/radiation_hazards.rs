@@ -8,6 +8,9 @@
 //! A FO3/FNV swimmer or wader gains the rads of the water's drink spell (`XNAM`) times `fSwimRadiationDamageMult` /
 //! `fWadeRadiationDamageMult` (0.1) per second. FO4 casts a water's contact spell (`YNAM`) on actors in it, so each
 //! irradiated water gets one cloned from `Fallout4.esm` `WaterRadiationHazard` at that rate, limited to the player.
+//!
+//! FO4's Survival learns that the player drank from a sink, a fountain or a pool only through an effect in the drink spell,
+//! so each drink spell gets the clean or the dirty one.
 
 use conv_core::engine::{Report, RuleFactory, RuleSet, RunContext};
 use conv_core::error::ConversionError;
@@ -25,6 +28,9 @@ const FALLOUT4: &str = "Fallout4.esm";
 /// `Fallout4.esm` `RadiationHazardLight` and `WaterRadiationHazard`: 10 rads/s each.
 const HAZARD_SPELL_TEMPLATE: u32 = 0x09_252C;
 const WATER_SPELL_TEMPLATE: u32 = 0x02_3F1B;
+/// `Fallout4.esm` `HC_DrinkWaterEffect` and `HC_DrinkDirtyWaterEffect`.
+const DRINK_CLEAN_EFFECT: u32 = 0x00_0889;
+const DRINK_DIRTY_EFFECT: u32 = 0x24_9F4D;
 const TEMPLATE_RADS: f32 = 10.0;
 const RADS: u32 = 0x2E1;
 const PLAYER_REF: u32 = 0x14;
@@ -65,6 +71,7 @@ struct Stats {
     spells: FxHashSet<u32>,
     waters: usize,
     water_spells: FxHashSet<u32>,
+    drinks: usize,
 }
 
 impl RuleSet for Rules {
@@ -91,18 +98,20 @@ impl RuleSet for Rules {
         if let Err(error) = irradiate_waters(world, self.game, &water_template, multiplier, &mut stats) {
             return crate::failed(report, name, error);
         }
+        stats.drinks = quench_thirst(world);
         report.added(name, stats.refs + stats.hazards.len() + stats.spells.len() + stats.water_spells.len());
-        report.changed(name, stats.waters);
+        report.changed(name, stats.waters + stats.drinks);
         report.message(
             name,
             format!(
-                "radiation: {} refs -> PHZD ({} HAZD, {} spells), {} without a placed ref; {} irradiated WATR ({} contact spells)",
+                "radiation: {} refs -> PHZD ({} HAZD, {} spells), {} without a placed ref; {} irradiated WATR ({} contact spells), {} drink spells quench thirst",
                 stats.refs,
                 stats.hazards.len(),
                 stats.spells.len(),
                 stats.unplaced,
                 stats.waters,
-                stats.water_spells.len()
+                stats.water_spells.len(),
+                stats.drinks
             ),
         );
         report
@@ -269,6 +278,26 @@ fn irradiate_waters(world: &mut World<'_>, game: &str, template: &Rec, multiplie
     Ok(())
 }
 
+fn quench_thirst(world: &mut World<'_>) -> usize {
+    let target = world.target.name.clone();
+    let drinks: FxHashSet<u32> = world.target_form_ids(b"WATR").into_iter().filter_map(|raw| u32_at(world.target_record(raw)?.first(b"XNAM")?, 0)).collect();
+    let mut changed = Vec::new();
+    for raw in drinks {
+        let Some(mut spell) = world.target_record(raw).filter(|r| r.sig == *b"SPEL") else { continue };
+        let quenches = |s: &conv_core::plugin::Sub| s.sig == *b"EFID" && matches!(u32_at(&s.data, 0), Some(DRINK_CLEAN_EFFECT | DRINK_DIRTY_EFFECT));
+        if spell.subs.iter().any(quenches) {
+            continue;
+        }
+        let effect = if drink_rads(world, &target, raw) > 0.0 { DRINK_DIRTY_EFFECT } else { DRINK_CLEAN_EFFECT };
+        spell.subs.extend([crate::radio::sub(b"EFID", effect.to_le_bytes()), crate::radio::sub(b"EFIT", [0; 12])]);
+        changed.push(spell);
+    }
+    changed.sort_by_key(|spell| spell.form_id);
+    let count = changed.len();
+    world.commit(changed);
+    count
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -397,9 +426,15 @@ mod tests {
         assert!(!world.target_record(OWN | 0x30010).unwrap().has(b"YNAM"), "clean water stays harmless");
         let water_order: Vec<_> = water.subs.iter().map(|s| s.sig).collect();
         assert_eq!(water_order, [*b"EDID", *b"XNAM", *b"YNAM", *b"DNAM"]);
+        let effects = |world: &World<'_>, spell: u32| -> Vec<u32> {
+            world.target_record(OWN | spell).unwrap().subs.iter().filter(|s| s.sig == *b"EFID").map(|s| u32_at(&s.data, 0).unwrap()).collect()
+        };
+        assert_eq!(effects(&world, 0x5656), [OWN | 0x516, OWN | 0x14E, DRINK_DIRTY_EFFECT]);
+        assert_eq!(effects(&world, 0x878F), [OWN | 0x14E, DRINK_CLEAN_EFFECT]);
 
         let again = run(&mut world);
         assert!(again.error().is_none(), "a second run over the target (a DLC's) reuses the records");
+        assert_eq!(effects(&world, 0x878F).len(), 2, "one drink effect, however often the rule runs");
         assert_eq!((all(&world, b"HAZD").len(), all(&world, b"PHZD").len(), all(&world, b"SPEL").len()), (2, 3, 5));
     }
 }

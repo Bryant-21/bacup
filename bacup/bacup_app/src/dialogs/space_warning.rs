@@ -82,6 +82,8 @@ fn resolve_scan(cx: &mut Cx, request: &RunRequest, result: Result<SpaceCheck, St
                     required_bytes: 0,
                     total_bytes: 0,
                     free_bytes: None,
+                    notes: Vec::new(),
+                    blocked: false,
                 }],
                 ..SpaceCheck::default()
             }
@@ -112,21 +114,31 @@ pub fn draw_warning(ui: &Ui, cx: &mut Cx, request: &RunRequest, check: &SpaceChe
     let Some(_popup) = begin_popup(ui, WARNING_POPUP, [640.0, 380.0]) else {
         return DialogResult::Closed;
     };
-    ui.text_wrapped(
+    let blocked = check.volumes.iter().any(|volume| volume.blocked);
+    ui.text_wrapped(if blocked {
+        "There is not enough disk space for this conversion, so it cannot start. Free up space, or put BACUP or the \
+         install folder on a drive with more. The need includes the loose conversion workspace and the packed BA2 output."
+    } else {
         "The conversion may run out of disk space. The estimate includes the loose conversion workspace and the \
-         packed BA2 output. Fallout 76's existing install is not counted again.",
-    );
+         packed BA2 output. Fallout 76's existing install is not counted again."
+    });
     ui.separator();
     for volume in tight_volumes(check) {
         let role = if volume.level() == SpaceLevel::Red { "error" } else { "warning" };
         ui.text_colored(semantic_color(ui, role), volume_line(volume));
         ui.text_disabled(volume.labels.join(" + "));
         ui.text_wrapped(volume.path.display().to_string());
+        for note in &volume.notes {
+            ui.text_wrapped(note);
+        }
         ui.separator();
     }
     if ui.button("Go back") {
         ui.close_current_popup();
         return DialogResult::Closed;
+    }
+    if blocked {
+        return DialogResult::Open;
     }
     ui.same_line();
     if ui.button("Continue anyway") {
@@ -145,6 +157,8 @@ fn volume(key: &str, path: &str, labels: &[&str], required_gb: u64, free_gb: Opt
         required_bytes: required_gb << 30,
         total_bytes: 1000 << 30,
         free_bytes: free_gb.map(|gb| gb << 30),
+        notes: Vec::new(),
+        blocked: false,
     }
 }
 
@@ -159,6 +173,16 @@ pub fn fixture(name: &str) -> Option<App> {
             volume("C:", r"C:\BACUP\SeventySix", &["loose workspace"], 150, Some(140)),
             volume("D:", r"D:\Games\Fallout4\Data", &["packed BA2s"], 40, None),
         ]),
+        "space-warning-blocked" => {
+            let mut short = volume("E:", r"E:\BACUP\mods\SeventySix", &["loose workspace", "packed BA2s"], 980, Some(420));
+            short.notes = vec![
+                "This drive uses blocks of 512 KB, and every file takes at least one. A conversion writes about 1650000 files, \
+                 so it needs about 719 GB more here than on a drive with the usual 4 KB blocks (NTFS)."
+                    .into(),
+            ];
+            short.blocked = true;
+            warning(vec![short])
+        }
         "space-warning-unmeasurable" => {
             warning(vec![volume("E:", r"E:\BACUP\SeventySix", &["loose workspace", "packed BA2s"], 180, None)])
         }

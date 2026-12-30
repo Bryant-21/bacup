@@ -85,8 +85,8 @@ fn stage_output_esm(paths: &RegenPaths, plugin_name: &str, source: PathBuf, runn
         return Ok(None);
     }
     let staged = paths.output_root.join(UPGRADE_PREVIOUS_ESM);
-    std::fs::create_dir_all(&paths.output_root)?;
-    source_vfs::copy(&source, &staged)?;
+    crate::util::named_fs::create_dir_all(&paths.output_root)?;
+    crate::util::named_fs::source::copy(&source, &staged)?;
     runner.emit_log(LogLevel::Info, &format!("upgrade: previous {plugin_name} copied from {}", source.display()));
     Ok(Some(staged))
 }
@@ -166,7 +166,7 @@ pub fn clean_forced_regen_output(paths: &RegenPaths, runner: &Runner) -> Result<
     if source_vfs::is_dir(&output_root) {
         runner.emit_status("Clearing previous conversion output");
         runner.emit_log(LogLevel::Info, &format!("forced regen: clearing local output {}", output_root.display()));
-        std::fs::remove_dir_all(output_root)?;
+        crate::util::named_fs::remove_dir_all(output_root)?;
     }
     Ok(())
 }
@@ -234,7 +234,7 @@ pub fn clean_scripts_output(paths: &RegenPaths, runner: &Runner) -> Result<(), R
             return Err(RegenError::Invalid(format!("refusing to clean symlinked script path: {}", target.display())));
         }
         if source_vfs::is_dir(&target) {
-            std::fs::remove_dir_all(&target)?;
+            crate::util::named_fs::remove_dir_all(&target)?;
             removed.push(relative);
         }
     }

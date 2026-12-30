@@ -2,13 +2,12 @@ Event OnLoad()
     EnsureSiloQuests(Game.GetPlayer().GetCurrentLocation())
 EndEvent
 
+; The way out: nothing else opens the load door this scanner is linked to.
 Event OnActivate(ObjectReference akActionRef)
-    If akActionRef == Game.GetPlayer()
-        EnsureSiloQuests(Game.GetPlayer().GetCurrentLocation())
-        Quest personalQuest = Game.GetFormFromFile(0x003E03AA, "SeventySix.esm") as Quest
-        If personalQuest != None && personalQuest.IsRunning()
-            (personalQuest as MSiloPersonalQuestScript).BeginSilo(Game.GetPlayer().GetCurrentLocation())
-        EndIf
+    ObjectReference exitDoor = GetLinkedRef()
+    If akActionRef == Game.GetPlayer() && exitDoor != None
+        exitDoor.Lock(False, False)
+        exitDoor.Activate(akActionRef)
     EndIf
 EndEvent
 

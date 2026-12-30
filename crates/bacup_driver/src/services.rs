@@ -8,6 +8,7 @@ use mk_core::settings::ToolkitSettings;
 pub use mk_index::extract_job::{ExtractHandle, ExtractJob, ExtractResult};
 
 use crate::api::{DiskUsage, DriverError, InstallTarget, PairId, RunRequest, StoreInstallStatus};
+pub use crate::real_driver::vortex::{VortexCheck, VortexState};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct InstalledVersion {
@@ -18,12 +19,16 @@ pub struct InstalledVersion {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DeployState {
-    pub fusion_shaders_dll: Option<PathBuf>,
+    pub fusion_shaders_available: bool,
     pub esm_exists: bool,
     pub can_convert: bool,
+    /// Why `can_convert` is false, for the first of the request's pairs that cannot run.
+    pub convert_blocker: Option<String>,
     pub can_deploy_existing: bool,
     pub can_deploy_companions: bool,
     pub can_undeploy: bool,
+    /// New Vegas is converted and installed and Fallout 3 is not: Fallout 3 can be converted alone.
+    pub can_add_fallout3: bool,
     pub undeploy_targets: Vec<String>,
     pub path_error: Option<String>,
     pub hint: String,
@@ -147,6 +152,22 @@ pub fn install_audit(request: &RunRequest) -> Result<AuditReport, DriverError> {
 
 pub fn install_repair(request: &RunRequest) -> Result<Vec<String>, DriverError> {
     crate::services_impl::install::install_repair(request)
+}
+
+pub fn vortex_state(request: &RunRequest) -> VortexState {
+    let (_, settings) = crate::services_impl::open_context();
+    crate::real_driver::vortex::state(&settings, request)
+}
+
+/// Has Vortex install BACUP's placeholder mod; false when the player has to install its zip by hand.
+pub fn vortex_add(request: &RunRequest) -> Result<bool, DriverError> {
+    let (app, _) = crate::services_impl::open_context();
+    crate::real_driver::vortex::add(&app, request)
+}
+
+pub fn vortex_check(request: &RunRequest) -> Result<Vec<VortexCheck>, DriverError> {
+    let (app, settings) = crate::services_impl::open_context();
+    crate::real_driver::vortex::check(&app, &settings, request)
 }
 
 pub fn cleanup_discover(context: &CleanupContext) -> Result<Vec<CleanupTarget>, DriverError> {

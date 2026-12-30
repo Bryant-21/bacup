@@ -77,8 +77,9 @@ bStockWidgets = true
 # Seconds the crippled-limb Vault Boy stays up while the same limbs stay crippled; a newly crippled or healed limb shows it
 # again. 0: Fallout 4's own, up until every limb is healed.
 fLimbFigureSeconds = 0
-# Your carry weight and limit by the bottom-right meters in every difficulty. false: only in Survival or with a needs
-# mod other than Tales from Appalachia.
+# Your carry weight and limit by the bottom-right meters in every difficulty (hide it in Survival with [ContextualHUD]
+# sCarryWeight = "hidden"). false: only in Survival or with a needs mod other than
+# Tales from Appalachia.
 bCarryWeightAlways = false
 # The carry weight turns yellow from this percent of your limit, and red once you are over it.
 fCarryWeightWarning = 90
@@ -306,6 +307,8 @@ bNeutrals = false
 # true: a bar appears only once you or your allies hurt that actor, or an ally is hurt, and hides again when the actor is
 # back to full health and out of combat. The top target bar is not affected.
 bOnlyAfterDamage = false
+# true: names over floating healthbars in capital letters, in any language that has them.
+bUppercaseNames = false
 # Your team's healthbars (floating and the main target bar) in their own colour; false follows the HUD colour.
 bTeamColor = false
 # The team colour, 0-255 each.
@@ -353,6 +356,8 @@ bPinQuestItems = true
 bPinLegendary = true
 # Bottle caps follow quest and legendary items, before everything else.
 bPinCaps = true
+# Ammo leads the quick-loot list, after quest items, legendary items and caps when those come first.
+bPinAmmo = false
 # Immersion: no container list at all, Fusion's or the game's; only the name and activate key show, and the key opens the transfer menu.
 bHideCompletely = false
 # Quick loot's order, search and columns (needs [ItemLists] bEnabled).
@@ -476,7 +481,8 @@ bCardFormID = false
 bEnabled = true
 # Keep the "[Tag]" in front of item names.
 bShowTags = false
-# Lists keep each FIS category together, in FIS's order; the chosen column sorts inside each.
+# Lists keep each FIS category together, in FIS's order; sorting by a number column (weight, value, damage ...)
+# sorts the whole list instead.
 bCategorySort = true
 # With FIS installed but no naming plugin (its Light mode), items are tagged from FIS's own rule files
 # (Interface/ItemSorter/FIS/AutoTags), in the game's language.
@@ -501,6 +507,9 @@ iSize = 100
 bEnabled = true
 # Fallout 76's quest category tabs on DATA; off keeps the game's own DATA tabs. Restart to apply.
 bQuestTabs = true
+# With several games' quests loaded (converted games), a heading per game in each DATA quest list; needs bQuestTabs.
+# Which plugin belongs to which game: F4SE/Plugins/FusionHUD/QuestGames/*.json.
+bQuestGames = true
 # How many recent pickups NEW lists (1-100); restart to apply.
 iNewItemCount = 20
 
@@ -524,8 +533,10 @@ bKeyring = true
 # A condition mod's CND as a bar by each resist number on the INV page's paperdoll: the lowest of
 # the worn pieces covering that body part. Works with the game's own list too.
 bPaperDollCondition = true
-# The condition in percent inside the Pip-Boy's condition bars: the selected item's and the paperdoll's.
+# Show condition percentages in the Pip-Boy, repair menu and equipment cards.
 bConditionNumbers = false
+# left|center|right, independent of the bar fill direction.
+sConditionNumberAlign = "center"
 # auto|left|right: the end those bars fill from. auto follows [Status] bReverseBars.
 sConditionDirection = "auto"
 
@@ -698,8 +709,15 @@ bEnabled = true
 # "monitor": on the terminal's own screen, shaped and lit by its model and tinted the Pip-Boy colour as the stock text
 # is; "fullscreen": flat over the whole screen in the HUD colour. Read when a terminal opens.
 sDisplay = "monitor"
+# Terminal color: 0 = the Pip-Boy's on a terminal's own screen and on the Pip-Boy, the HUD's in full screen; 1 = own color
+# below, on every terminal.
+iColorMode = 0
+# Own color, 0-255 per channel.
+iColorR = 18
+iColorG = 255
+iColorB = 21
 # On the monitor: the terminal's own screen effect (scanlines, flicker, the Pip-Boy tint); false draws a clean screen
-# in the HUD colour. Read when a terminal opens.
+# in the HUD colour. A terminal on the Pip-Boy keeps the Pip-Boy's colour. Read when a terminal opens.
 bScreenEffect = true
 # Activating a terminal opens it full screen where the player stands: no walk-up, seat or camera move, so power armor
 # and terminals with a chair always work, and closing it leaves the player in place. Locks, hacking, holotapes and
@@ -818,6 +836,8 @@ bEnabled = true
 sSaveList = "extended"
 # A converted game's title theme: "fnv", "fo3" or "skyrim" (a theme the install has), "random", or empty for the conversion's own default.
 sMenuMusic = ""
+# The converted game's title picture and logo; false shows Fallout 4's title video instead and keeps the music.
+bTitlePicture = true
 # Hides the news message ("Fallout 4 Updates" or "Creation Club News") at the title menu's top right, with bEnabled off too.
 bHideNews = true
 

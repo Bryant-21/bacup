@@ -30,10 +30,10 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
             ; Keep its target and count deaths only in this parade's owned list.
             counter.GoToState("StopCounting")
             B21ParadeAttackers = New Actor[0]
+            If !IsStageDone(6250)
+                SetStage(6250)
+            EndIf
             SpawnParadeAttackers()
-        EndIf
-        If ParadeAttackActive() && !IsStageDone(6250)
-            SetStage(6250)
         EndIf
     ElseIf auiStageID == Wave2DoneStage
         CancelTimer(AttackerTimerID)
@@ -146,8 +146,9 @@ Function StartWaveByIndex(Int aiWaveIndex)
     EndIf
 EndFunction
 
+; B21ParadeAttackers can't tell: Fallout 4 takes a list without members for None.
 Bool Function ParadeAttackActive()
-    Return B21ParadeAttackers != None && IsRunning() && !IsStopping() && IsStageDone(Wave2StartStage) && !IsStageDone(Wave2DoneStage)
+    Return IsRunning() && !IsStopping() && IsStageDone(Wave2StartStage) && !IsStageDone(Wave2DoneStage)
 EndFunction
 
 Function SpawnParadeAttackers()
@@ -279,10 +280,11 @@ Function ClearParadeAttackers()
     While owned != None && index < owned.Length
         Actor waveActor = owned[index]
         If waveActor != None
+            ; The dead keep their loot; the game removes them when the cell resets.
             If !waveActor.IsDead()
                 waveActor.DisableNoWait()
+                waveActor.Delete()
             EndIf
-            waveActor.Delete()
         EndIf
         index += 1
     EndWhile

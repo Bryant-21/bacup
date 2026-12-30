@@ -1,5 +1,5 @@
 ; Each of up to three contributions of NumMeatPerActivate Prime Meat sets the personal stage 100/200/300 and
-; deepens the Meat Sweats (level 1, 2, 3).
+; deepens the Meat Sweats (level 1, 2, 3). Each one fills a tenth of the event's meter.
 Event OnActivate(ObjectReference akActionRef)
     PlayerRef = Game.GetPlayer()
     OwningQuest = GetOwningQuest()
@@ -28,6 +28,10 @@ Event OnActivate(ObjectReference akActionRef)
     EndIf
     PlayerRef.RemoveItem(E02A_Meat_PrimeMeat, NumMeatPerActivate)
     OwningQuest.SetStage(contribution * 100)
+    myQIScript = E02A_Meat_BBQ as Quests:_Default:ProgressBar:MasterScript
+    If myQIScript != None
+        myQIScript.ModProgress(10.0)
+    EndIf
     PlayerRef.RemoveSpell(MeatSweats_Lvl1)
     PlayerRef.RemoveSpell(MeatSweats_Lvl2)
     If contribution == 1

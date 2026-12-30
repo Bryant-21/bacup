@@ -31,8 +31,12 @@ Function Fragment_Stage_0200_Item_00()
     SetObjectiveDisplayed(20, True)
 EndFunction
 
+; The Baker's egg clusters are placed initially disabled.
 Function Fragment_Stage_0300_Item_00()
     SetObjectiveDisplayed(30, True)
+    If FrogEggClusters != None
+        FrogEggClusters.EnableAll()
+    EndIf
 EndFunction
 
 Function Fragment_Stage_0400_Item_00()

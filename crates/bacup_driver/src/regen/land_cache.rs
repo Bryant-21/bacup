@@ -52,7 +52,7 @@ fn is_btd4(path: &Path) -> bool {
 
 fn copy_into(src: &Path, dst: &Path, link: bool) -> io::Result<()> {
     if let Some(parent) = dst.parent() {
-        fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
     if link { link_or_copy(src, dst) } else { copy2_fast(src, dst) }
 }
@@ -61,7 +61,7 @@ pub fn snapshot_land_cache_assets(output_root: &Path) -> io::Result<usize> {
     let cache_root = land_cache_asset_root(output_root);
     let tmp = with_tmp_suffix(&cache_root);
     if source_vfs::exists(&tmp) {
-        fs::remove_dir_all(&tmp)?;
+        crate::util::named_fs::remove_dir_all(&tmp)?;
     }
 
     let mut copied = 0;
@@ -80,7 +80,7 @@ pub fn snapshot_land_cache_assets(output_root: &Path) -> io::Result<usize> {
     }
     for terrain_root in casefold_child_dirs(output_root, "terrain")? {
         let mut sidecars: Vec<PathBuf> =
-            fs::read_dir(&terrain_root)?.filter_map(Result::ok).map(|e| e.path()).filter(|p| source_vfs::is_file(&p) && is_btd4(p)).collect();
+            crate::util::named_fs::read_dir(&terrain_root)?.filter_map(Result::ok).map(|e| e.path()).filter(|p| source_vfs::is_file(&p) && is_btd4(p)).collect();
         sidecars.sort_by_key(|p| p.file_name().unwrap().to_string_lossy().to_lowercase());
         for path in sidecars {
             copy_into(&path, &tmp.join("Terrain").join(path.file_name().unwrap()), true)?;
@@ -89,12 +89,12 @@ pub fn snapshot_land_cache_assets(output_root: &Path) -> io::Result<usize> {
     }
 
     if source_vfs::exists(&cache_root) {
-        fs::remove_dir_all(&cache_root)?;
+        crate::util::named_fs::remove_dir_all(&cache_root)?;
     }
     if copied > 0 {
-        fs::rename(&tmp, &cache_root)?;
+        crate::util::named_fs::rename(&tmp, &cache_root)?;
     } else if source_vfs::exists(&tmp) {
-        fs::remove_dir_all(&tmp)?;
+        crate::util::named_fs::remove_dir_all(&tmp)?;
     }
     Ok(copied)
 }
@@ -138,7 +138,7 @@ pub fn restore_land_cache_terrain_assets_through(output_root: &Path, sink: &rege
                 let at = regen_core::DataPath::new(&data_rel.to_string_lossy()).map_err(sink_error)?;
                 match sink.receipt(&at) {
                     Some(prev) => {
-                        sink.rewrite(&at, &prev, &source_vfs::read(&path)?, prev.by).map_err(sink_error)?;
+                        sink.rewrite(&at, &prev, &crate::util::named_fs::source::read(&path)?, prev.by).map_err(sink_error)?;
                     }
                     None => {
                         let key = regen_core::JobKey::new(regen_core::JobKind::Stage, format!("land_cache|{}", at.key()).as_bytes(), &[]);
@@ -191,7 +191,7 @@ fn write_marker(
     // Python's text-mode write_text turns "\n" into "\r\n" on Windows.
     let text = if cfg!(windows) { text.replace('\n', "\r\n") } else { text };
     let tmp = with_tmp_suffix(cache_marker);
-    fs::write(&tmp, text)?;
+    crate::util::named_fs::write(&tmp, text)?;
     fs::rename(&tmp, cache_marker)
 }
 
@@ -202,7 +202,7 @@ fn finish_snapshot(output_root: &Path, plugin_names: &[String], data_dir: Option
     log::info!(
         target: "regen",
         "regen: refreshed --re-use-land cache ({LAND_CACHE_PLUGIN}, {:.1} GB, terrain assets={assets})",
-        fs::metadata(&cache_plugin)?.len() as f64 / 1024f64.powi(3)
+        crate::util::named_fs::metadata(&cache_plugin)?.len() as f64 / 1024f64.powi(3)
     );
     Ok(())
 }
@@ -222,8 +222,8 @@ pub fn snapshot_land_cache(
     let (cache_plugin, _) = land_cache_paths(output_root);
     let tmp = with_tmp_suffix(&cache_plugin);
     let _ = fs::remove_file(&tmp);
-    source_vfs::copy(&esm_path, &tmp)?;
-    fs::rename(&tmp, &cache_plugin)?;
+    crate::util::named_fs::source::copy(&esm_path, &tmp)?;
+    crate::util::named_fs::rename(&tmp, &cache_plugin)?;
     finish_snapshot(output_root, plugin_names, data_dir, extracted_dir)?;
     Ok(true)
 }
@@ -236,7 +236,7 @@ pub fn snapshot_land_cache_from_run(
     extracted_dir: &Path,
 ) -> Result<bool, RegenError> {
     let (cache_plugin, _) = land_cache_paths(output_root);
-    fs::create_dir_all(output_root)?;
+    crate::util::named_fs::create_dir_all(output_root)?;
     let tmp = with_tmp_suffix(&cache_plugin);
     let _ = fs::remove_file(&tmp);
     let saved = save_target(&tmp).and_then(|()| fs::rename(&tmp, &cache_plugin).map_err(Into::into));

@@ -96,11 +96,28 @@ struct Found {
 
 /// Old key -> new key.
 pub type RelocationMap = FxHashMap<String, String>;
+/// Old addon node index -> new index.
+pub type AddonNodes = FxHashMap<u32, u32>;
+
+/// London's own addon nodes, numbered from its conversion range: models name a node by its index, so an index another
+/// game's node has makes both games' models play the same effect.
+pub fn addon_nodes(plugin: &conv_core::plugin::Plugin) -> Result<AddonNodes, String> {
+    let mut ids: Vec<u32> = plugin.form_ids(b"ADDN").iter().copied().filter(|id| id >> 24 == plugin.own_index()).collect();
+    ids.sort_unstable();
+    let mut nodes = AddonNodes::default();
+    for (id, new) in ids.into_iter().zip(conv_rules_fo76::misc::addon_nodes::range_start("folon")..) {
+        let record = plugin.read(id).ok_or_else(|| format!("addon node {id:08X} could not be read"))?;
+        let index = record.first(b"DATA").and_then(|data| data.try_into().ok()).map(u32::from_le_bytes);
+        nodes.insert(index.ok_or_else(|| format!("addon node {id:08X} has no index"))?, new);
+    }
+    Ok(nodes)
+}
 
 pub struct Rewriter {
     map: RelocationMap,
     /// File names of the map's keys: a hit locates a candidate string, whose length prefix gives its start.
     names: Option<AhoCorasick>,
+    addon_nodes: AddonNodes,
 }
 
 impl Rewriter {
@@ -115,7 +132,25 @@ impl Rewriter {
                 .build(&names)
                 .expect("file-name patterns build")
         });
-        Self { map, names }
+        Self { map, names, addon_nodes: AddonNodes::default() }
+    }
+
+    pub fn with_addon_nodes(mut self, addon_nodes: AddonNodes) -> Self {
+        self.addon_nodes = addon_nodes;
+        self
+    }
+
+    pub fn addon_nodes(&self) -> &AddonNodes {
+        &self.addon_nodes
+    }
+
+    /// `AddOnNode1006@#0` -> `AddOnNode45003@#0`
+    fn addon_node_name(&self, name: &str) -> Option<String> {
+        let prefix = "AddOnNode".len();
+        let rest = name.get(..prefix).filter(|head| head.eq_ignore_ascii_case("AddOnNode")).and_then(|_| name.get(prefix..))?.trim_start();
+        let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+        let new = self.addon_nodes.get(&rest[..digits].parse().ok()?)?;
+        Some(format!("AddOnNode{new}{}", &rest[digits..]))
     }
 
     pub fn map(&self) -> &FxHashMap<String, String> {
@@ -190,19 +225,24 @@ impl Rewriter {
         Some((out, changes))
     }
 
-    /// A rewritten copy of a NIF (`.nif`, `.bto`, `.btr`) that names relocated files; `None` when none or not a 20.2.0.7 NIF.
+    /// A rewritten copy of a NIF (`.nif`, `.bto`, `.btr`) that names relocated files or renumbered addon nodes; `None` when
+    /// none or not a 20.2.0.7 NIF.
     pub fn rewrite_nif(&self, bytes: &[u8]) -> Option<Vec<u8>> {
-        if !self.may_contain(bytes) {
+        if self.addon_nodes.is_empty() && !self.may_contain(bytes) {
             return None;
         }
         let layout = NifLayout::parse(bytes)?;
+        let node_values = self.addon_node_values(bytes, &layout);
+        if node_values.is_empty() && !self.may_contain(bytes) {
+            return None;
+        }
         let mut strings_changed = false;
         let strings: Vec<std::borrow::Cow<[u8]>> = layout
             .strings
             .iter()
             .map(|range| {
                 let text = &bytes[range.clone()];
-                match std::str::from_utf8(text).ok().and_then(|text| self.replacement(text)) {
+                match std::str::from_utf8(text).ok().and_then(|text| self.replacement(text).or_else(|| self.addon_node_name(text))) {
                     Some(new) => {
                         strings_changed = true;
                         std::borrow::Cow::Owned(new.into_bytes())
@@ -211,9 +251,12 @@ impl Rewriter {
                 }
             })
             .collect();
-        let blocks = &bytes[layout.blocks_at..layout.blocks_end];
-        let rewritten = self.rewrite_sized(blocks);
-        if !strings_changed && rewritten.is_none() {
+        let mut blocks = std::borrow::Cow::Borrowed(&bytes[layout.blocks_at..layout.blocks_end]);
+        for (at, new) in &node_values {
+            blocks.to_mut()[*at..*at + 4].copy_from_slice(&new.to_le_bytes());
+        }
+        let rewritten = self.rewrite_sized(&blocks);
+        if !strings_changed && node_values.is_empty() && rewritten.is_none() {
             return None;
         }
         let mut sizes = layout.block_sizes.clone();
@@ -246,10 +289,30 @@ impl Rewriter {
         out.extend_from_slice(&bytes[layout.groups_at..layout.blocks_at]);
         match &rewritten {
             Some((blocks, _)) => out.extend_from_slice(blocks),
-            None => out.extend_from_slice(blocks),
+            None => out.extend_from_slice(&blocks),
         }
         out.extend_from_slice(&bytes[layout.blocks_end..]);
         Some(out)
+    }
+
+    /// `(offset below the first block, new index)` of each `BSValueNode` whose index moves. A block ends in the value and a flags byte.
+    fn addon_node_values(&self, bytes: &[u8], layout: &NifLayout) -> Vec<(usize, u32)> {
+        let Some(node_type) = layout.value_node_type.filter(|_| !self.addon_nodes.is_empty()) else { return Vec::new() };
+        let mut end = 0;
+        let mut values = Vec::new();
+        for (index, size) in layout.block_sizes.iter().enumerate() {
+            end += *size as usize;
+            let type_at = layout.block_types_at + 2 * index;
+            // the top bit marks PhysX blocks
+            if *size >= 5 && u16::from_le_bytes([bytes[type_at], bytes[type_at + 1]]) & 0x7FFF == node_type {
+                let at = end - 5;
+                let value = &bytes[layout.blocks_at + at..layout.blocks_at + at + 4];
+                if let Some(new) = self.addon_nodes.get(&u32::from_le_bytes(value.try_into().unwrap())) {
+                    values.push((at, *new));
+                }
+            }
+        }
+        values
     }
 
     pub fn rewrite_material(&self, bytes: &[u8]) -> Option<Vec<u8>> {
@@ -349,6 +412,8 @@ pub struct VanillaNif {
 }
 
 struct NifLayout {
+    block_types_at: usize,
+    value_node_type: Option<u16>,
     sizes_at: usize,
     strings_at: usize,
     strings: Vec<std::ops::Range<usize>>,
@@ -395,9 +460,15 @@ impl NifLayout {
         }
         let num_types = u16::from_le_bytes(bytes.get(at..at + 2)?.try_into().ok()?) as usize;
         at += 2;
-        for _ in 0..num_types {
-            at += u32_at(&mut at)? as usize;
+        let mut value_node_type = None;
+        for index in 0..num_types {
+            let len = u32_at(&mut at)? as usize;
+            if bytes.get(at..at + len)? == b"BSValueNode" {
+                value_node_type = Some(index as u16);
+            }
+            at += len;
         }
+        let block_types_at = at;
         at += 2 * num_blocks;
         let sizes_at = at;
         let mut block_sizes = Vec::with_capacity(num_blocks);
@@ -418,7 +489,7 @@ impl NifLayout {
         let blocks_at = at;
         let blocks_end = blocks_at.checked_add(block_sizes.iter().map(|size| *size as usize).sum())?;
         (blocks_end <= bytes.len() && strings.last().is_none_or(|last| last.end <= groups_at))
-            .then_some(Self { sizes_at, strings_at, strings, groups_at, blocks_at, blocks_end, block_sizes })
+            .then_some(Self { block_types_at, value_node_type, sizes_at, strings_at, strings, groups_at, blocks_at, blocks_end, block_sizes })
     }
 }
 
@@ -552,12 +623,22 @@ fn exclusion(key: &str) -> Option<&'static str> {
     })
 }
 
+/// Files of the mods London bundles (FavoritesMenuEx, LooksMenu, PRKF). Their DLLs are not carried, and a player who has
+/// one of these mods has its own copy, which these would replace.
+fn bundled_mod_file(key: &str) -> bool {
+    key == "interface/favoritesmenuex.swf"
+        || key.strip_prefix("interface/translations/").is_some_and(|name| name.starts_with("looksmenu_") || name.starts_with("prkf_"))
+}
+
 /// Every London file's fate, in `london.files` order. Vanilla-path files are compared byte for byte, DDS headers included.
 pub fn classify(london: &LondonArchives, vanilla: &dyn VanillaFiles) -> Result<Vec<Fate>, String> {
     london
         .files
         .par_iter()
         .map(|file| {
+            if bundled_mod_file(&file.key) {
+                return Ok(Fate::Excluded("a file of a mod London bundles"));
+            }
             let Some(size) = vanilla.size(&file.key) else { return Ok(Fate::Ship) };
             if size == file.size && london.read(file)? == vanilla.read(&file.key)? {
                 return Ok(Fate::Identical);
@@ -720,6 +801,37 @@ mod tests {
     }
 
     #[test]
+    fn londons_menus_never_replace_fallout_4s_or_another_mods() {
+        struct Fallout4;
+        impl VanillaFiles for Fallout4 {
+            fn size(&self, key: &str) -> Option<u64> {
+                (key == "interface/hudmenu.swf").then_some(3)
+            }
+            fn read(&self, _: &str) -> Result<Vec<u8>, String> {
+                Ok(b"fo4".to_vec())
+            }
+            fn keys_under(&self, _: &str) -> Vec<String> {
+                Vec::new()
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let staging = dir.path().join("staging");
+        for file in ["HUDMenu.swf", "GamesBlackjack.swf", "FavoritesMenuEx.swf", "Translations/PRKF_en.txt", "Translations/LooksMenu_en.txt"] {
+            let path = staging.join("Interface").join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, b"london").unwrap();
+        }
+        let archive = dir.path().join("LondonWorldSpace - Interface.ba2");
+        bsarchive_native::archive_api::pack_archive_impl(&staging, &archive, "fo4", true, 6, false, None, None, vec![], vec![]).unwrap();
+
+        let london = LondonArchives::open(dir.path(), "LondonWorldSpace").unwrap();
+        let fates = classify(&london, &Fallout4).unwrap();
+        let shipped: Vec<&str> = london.files.iter().zip(&fates).filter(|(_, fate)| **fate == Fate::Ship).map(|(file, _)| file.key.as_str()).collect();
+        assert_eq!((london.files.len(), shipped), (5, vec!["interface/gamesblackjack.swf"]));
+        assert!(fates.iter().all(|fate| matches!(fate, Fate::Ship | Fate::Excluded(_))), "{fates:?}");
+    }
+
+    #[test]
     fn sized_strings_rewrite_with_and_without_nul() {
         let rewriter = rewriter(&[("textures/a/b_d.dds", "textures/FOLON/a/b_d.dds")]);
         let mut material = b"BGSM\x02\0\0\0".to_vec();
@@ -783,6 +895,23 @@ mod tests {
         assert_eq!(used.swaps, [("Arch\\Wall.BGSM".to_owned(), "FOLON\\arch\\wall.bgsm".to_owned())]);
         assert!(used.copy);
         assert!(!rewriter.analyze_vanilla_nif(&original, &FxHashSet::default()).unwrap().copy);
+    }
+
+    #[test]
+    fn a_models_addon_nodes_are_renumbered_by_name_and_value() {
+        let rewriter = Rewriter::new(FxHashMap::default()).with_addon_nodes([(1006, 45_000), (7, 45_001)].into_iter().collect());
+        let node = |index: u32| [&[9u8; 12][..], &index.to_le_bytes(), &[1]].concat();
+        let value_nodes = |names: &[&str], blocks: &[Vec<u8>]| {
+            let mut nif = nif(names, blocks);
+            let at = nif.windows(18).position(|window| window == b"BSShaderTextureSet").unwrap();
+            nif.splice(at - 4..at + 18, sized("BSValueNode", false));
+            nif
+        };
+        let original = value_nodes(&["AddOnNode1006@#0", "AddOnNode35", "AddOnNodes"], &[node(1006), node(35)]);
+        let expected = value_nodes(&["AddOnNode45000@#0", "AddOnNode35", "AddOnNodes"], &[node(45_000), node(35)]);
+        assert_eq!(rewriter.rewrite_nif(&original).unwrap(), expected);
+        assert_eq!(rewriter.rewrite_nif(&expected), None);
+        assert_eq!(rewriter.rewrite_nif(&nif(&["Scene Root"], &[node(1006)])), None, "other blocks keep their bytes");
     }
 
     #[test]

@@ -81,18 +81,32 @@ fn eyes_texture_set(template: &Record, key: FormKey, eid: &str, diffuse: &str, i
     set
 }
 
-/// Sets `record`'s `DESC` to `text` at its place in `definition`'s subrecord order; false when the record type has no description.
-fn set_description(record: &mut Record, text: &str, definition: &RecordDef, interner: &StringInterner) -> bool {
-    let Some(desc) = definition.subrecords.iter().position(|subrecord| subrecord.id == "DESC") else { return false };
+/// Sets `record`'s text `signature` at its place in `definition`'s subrecord order; false when the record type has none.
+fn set_text(record: &mut Record, signature: [u8; 4], text: &str, definition: &RecordDef, interner: &StringInterner) -> bool {
+    let signature = conv_legacy_model::ids::SubrecordSig(signature);
+    let Some(place) = definition.subrecords.iter().position(|subrecord| subrecord.id == signature.as_str()) else { return false };
     let value = FieldValue::String(interner.intern(text));
-    if record.fields.iter().any(|field| field.sig.as_str() == "DESC") {
-        replace_field(record, "DESC", value);
+    if record.fields.iter().any(|field| field.sig == signature) {
+        replace_field(record, signature.as_str(), value);
         return true;
     }
-    let after = |sig: &str| definition.subrecords.iter().position(|subrecord| subrecord.id == sig).is_some_and(|at| at > desc);
+    let after = |sig: &str| definition.subrecords.iter().position(|subrecord| subrecord.id == sig).is_some_and(|at| at > place);
     let at = record.fields.iter().position(|field| after(field.sig.as_str())).unwrap_or(record.fields.len());
-    record.fields.insert(at, FieldEntry { sig: conv_legacy_model::ids::SubrecordSig(*b"DESC"), value });
+    record.fields.insert(at, FieldEntry { sig: signature, value });
     true
+}
+
+/// What a nameless model shows, from its file name: `clutter\\ControlPanel\\ControlPanel.NIF` is a "Control Panel".
+fn model_name(model: &str) -> String {
+    let stem = model.rsplit(['\\', '/']).next().and_then(|file| file.split('.').next()).unwrap_or_default();
+    let mut name = String::new();
+    for letter in stem.chars() {
+        if letter.is_uppercase() && name.ends_with(char::is_lowercase) {
+            name.push(' ');
+        }
+        name.push(letter);
+    }
+    name
 }
 
 fn text_of(raw: &[u8]) -> String {
@@ -186,6 +200,37 @@ impl ConversionRun {
         Some(())
     }
 
+    /// FO4 offers no E on a talking activator without a name, FNV did: Hoover Dam's control panel, which takes the override chip.
+    pub(super) fn name_used_talking_activators(&mut self) -> Result<(), FnvScriptingError> {
+        if !matches!(self.source, Game::Fnv | Game::Fo3) {
+            return Ok(());
+        }
+        let mut named = Vec::new();
+        for key in self.source_keys("TACT")? {
+            let first = |key: FormKey, signature: &str| self.read_source(key, signature).into_iter().next();
+            if first(key, "FULL").is_some_and(|name| !text_of(&name).is_empty()) {
+                continue;
+            }
+            let (Some(model), Some(script)) = (first(key, "MODL"), first(key, "SCRI").and_then(|raw| Some(u32::from_le_bytes(raw.try_into().ok()?)))) else { continue };
+            let Some(script) = self.mapper_state.as_ref().and_then(|state| state.options.source_form_key_for_raw_formid(script, &self.interner)) else { continue };
+            let used = first(script, "SCTX").is_some_and(|text| text_of(&text).lines().any(|line| {
+                let mut words = line.split_whitespace();
+                words.next().is_some_and(|word| word.eq_ignore_ascii_case("begin")) && words.next().is_some_and(|word| word.eq_ignore_ascii_case("onactivate"))
+            }));
+            if used {
+                named.push((self.source_raw_formid(key), model_name(&text_of(&model))));
+            }
+        }
+        for (raw, name) in named {
+            let target = raw.zip(self.mapper_state.as_mut()).and_then(|(raw, state)| FormKeyMapper::from_state(state, &self.interner).target_formkey_for_raw_formid(raw));
+            let Some(mut record) = target.and_then(|key| self.read_target_record_if_available(key).ok().flatten()) else { continue };
+            if self.schema_target.record_def("TACT").is_some_and(|definition| set_text(&mut record, *b"FULL", &name, definition, &self.interner)) {
+                self.write_target_record(record);
+            }
+        }
+        Ok(())
+    }
+
     /// Bakes the B42 Inventory descriptions into the `DESC` of the converted records their EditorIDs name (an override when
     /// a master owns the record). A record type FO4 gives no description is skipped with a warning.
     pub(super) fn bake_user_mod_descriptions(&mut self) -> Result<(), FnvScriptingError> {
@@ -206,7 +251,7 @@ impl ConversionRun {
                 continue;
             };
             let signature = record.sig.as_str().to_owned();
-            let supported = self.schema_target.record_def(&signature).is_some_and(|definition| set_description(&mut record, text, definition, &self.interner));
+            let supported = self.schema_target.record_def(&signature).is_some_and(|definition| set_text(&mut record, *b"DESC", text, definition, &self.interner));
             if !supported {
                 unsupported.push(format!("{name} ({signature})"));
             } else if record.form_key.plugin == output {
@@ -241,6 +286,11 @@ mod tests {
 
     fn definition(sigs: &[&str]) -> RecordDef {
         serde_json::from_value(serde_json::json!({"id": "WEAP", "subrecords": sigs.iter().map(|id| serde_json::json!({"id": id})).collect::<Vec<_>>()})).unwrap()
+    }
+
+    #[test]
+    fn a_model_file_names_a_nameless_panel() {
+        assert_eq!(model_name("clutter\\ControlPanel\\ControlPanel.NIF"), "Control Panel");
     }
 
     #[test]
@@ -301,11 +351,11 @@ mod tests {
         let weapon = definition(&["EDID", "FULL", "MODL", "DESC", "DNAM"]);
         let mut record = Record::new(SigCode(*b"WEAP"), key(&interner, "Mod.esm", 0x800));
         record.fields = vec![field(b"EDID", FieldValue::None), field(b"FULL", FieldValue::None), field(b"DNAM", FieldValue::None)].into();
-        assert!(set_description(&mut record, "A fish.", &weapon, &interner));
+        assert!(set_text(&mut record, *b"DESC", "A fish.", &weapon, &interner));
         assert_eq!(record.fields.iter().map(|field| field.sig.as_str()).collect::<Vec<_>>(), ["EDID", "FULL", "DESC", "DNAM"]);
-        assert!(set_description(&mut record, "Again.", &weapon, &interner));
+        assert!(set_text(&mut record, *b"DESC", "Again.", &weapon, &interner));
         assert_eq!(record.fields.iter().filter(|field| field.sig.as_str() == "DESC").count(), 1);
         assert_eq!(record.fields[2].value, FieldValue::String(interner.intern("Again.")));
-        assert!(!set_description(&mut record, "No.", &definition(&["EDID", "FULL"]), &interner));
+        assert!(!set_text(&mut record, *b"DESC", "No.", &definition(&["EDID", "FULL"]), &interner));
     }
 }

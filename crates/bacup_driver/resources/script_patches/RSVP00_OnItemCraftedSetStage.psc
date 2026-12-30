@@ -23,6 +23,12 @@ Event OnItemAdded(Form akBaseItem, Int aiItemCount, ObjectReference akItemRefere
     EndIf
 EndEvent
 
+Event Quest.OnStageSet(Quest akSender, Int auiStageID, Int auiItemID)
+    If auiStageID == PrereqStage
+        ReconcileUnsupportedRecipeGate()
+    EndIf
+EndEvent
+
 Function ReconcileUnsupportedRecipeGate()
     Quest owningQuest = GetOwningQuest()
     ObjectReference playerRef = GetReference()
@@ -42,6 +48,22 @@ Function ReconcileUnsupportedRecipeGate()
         Return
     EndIf
     Form rawBrahminMeat = Game.GetFormFromFile(0x04A13F, "SeventySix.esm")
+    ; Brahmin of older conversions carry Fallout 4's meat, which the ribeye recipes do not take. They need two pieces.
+    Form localMeat = Game.GetFormFromFile(0x04A13F, "Fallout4.esm")
+    If rawBrahminMeat && localMeat
+        Int swapped = 2 - playerRef.GetItemCount(rawBrahminMeat)
+        If swapped > playerRef.GetItemCount(localMeat)
+            swapped = playerRef.GetItemCount(localMeat)
+        EndIf
+        If swapped > 0
+            playerRef.RemoveItem(localMeat, swapped, True)
+            playerRef.AddItem(rawBrahminMeat, swapped, True)
+        EndIf
+    EndIf
+    ; Tales brings the recipe to Fallout 4's cooking stations. Without it no station at hand can cook the ribeye.
+    If Game.IsPluginInstalled("B21_TalesFromAppalachia.esm")
+        Return
+    EndIf
     Form wood = Game.GetFormFromFile(0x01FAC2, "Fallout4.esm")
     If rawBrahminMeat && wood && playerRef.GetItemCount(rawBrahminMeat) > 0 && playerRef.GetItemCount(wood) > 0
         playerRef.RemoveItem(rawBrahminMeat, 1, True)
@@ -58,6 +80,7 @@ Event OnAliasShutdown()
 EndEvent
 
 Function RegisterRecipeGateFilters()
+    RegisterForRemoteEvent(GetOwningQuest(), "OnStageSet")
     If ItemToCraft
         AddInventoryEventFilter(ItemToCraft)
     EndIf
@@ -68,9 +91,13 @@ Function RegisterRecipeGateFilters()
     EndIf
 
     Form rawBrahminMeat = Game.GetFormFromFile(0x04A13F, "SeventySix.esm")
+    Form localMeat = Game.GetFormFromFile(0x04A13F, "Fallout4.esm")
     Form wood = Game.GetFormFromFile(0x01FAC2, "Fallout4.esm")
     If rawBrahminMeat
         AddInventoryEventFilter(rawBrahminMeat)
+    EndIf
+    If localMeat
+        AddInventoryEventFilter(localMeat)
     EndIf
     If wood
         AddInventoryEventFilter(wood)

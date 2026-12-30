@@ -217,23 +217,22 @@ Int Function GetLocalHumanSelection(Int aiPhase)
 	Return 0
 EndFunction
 
-; QMDL records bound each FO76 objective slot to a generic module quest; FO4 has no QMDL.
 Quest Function GetLocalHumanModule(Int aiSelectionStage)
 	Int moduleFormID = 0
 	If aiSelectionStage == 11
-		moduleFormID = 0x0064EA14
+		moduleFormID = 0x006DBBCE
 	ElseIf aiSelectionStage == 12
-		moduleFormID = 0x0064CD4D
+		moduleFormID = 0x006E1BF1
 	ElseIf aiSelectionStage == 13
-		moduleFormID = 0x0064DD30
+		moduleFormID = 0x006E1BF2
 	ElseIf aiSelectionStage == 21
-		moduleFormID = 0x006507B5
+		moduleFormID = 0x006DD928
 	ElseIf aiSelectionStage == 22
-		moduleFormID = 0x0064BC50
+		moduleFormID = 0x006E33B6
 	ElseIf aiSelectionStage == 23
-		moduleFormID = 0x0064D26C
+		moduleFormID = 0x006E33B7
 	ElseIf aiSelectionStage == 31
-		moduleFormID = 0x0064CD4E
+		moduleFormID = 0x006DD929
 	EndIf
 	If moduleFormID == 0
 		Return None
@@ -243,18 +242,6 @@ EndFunction
 
 Int Function GetLocalHumanPhaseCompleteStage(Int aiPhase)
 	Return aiPhase * 1000 + 600
-EndFunction
-
-Location Function GetLocalHumanPhaseLocation(Int aiPhase)
-	Int locationAliasID = 93
-	If aiPhase == 1
-		locationAliasID = 8
-	EndIf
-	LocationAlias phaseLocation = GetAlias(locationAliasID) as LocationAlias
-	If phaseLocation == None
-		Return None
-	EndIf
-	Return phaseLocation.GetLocation()
 EndFunction
 
 Function StartLocalHumanPhase(Int aiPhase)
@@ -276,13 +263,6 @@ Function StartLocalHumanPhase(Int aiPhase)
 	If !moduleQuest.IsRunning() && !moduleQuest.IsStarting()
 		If moduleQuest.IsCompleted() || moduleQuest.GetStage() > 0
 			moduleQuest.Reset()
-		EndIf
-		; Force the module into its phase location before start; the Master fallback would use the player's
-		; current location, which is City Hall when Mayor Tim hands out the next phase.
-		LocationAlias moduleLocation = moduleQuest.GetAlias(3) as LocationAlias
-		Location phaseLocation = GetLocalHumanPhaseLocation(aiPhase)
-		If moduleLocation != None && phaseLocation != None
-			moduleLocation.ForceLocationTo(phaseLocation)
 		EndIf
 		If !moduleQuest.Start()
 			Debug.Trace("[XPD_AC03] objective module failed to start phase=" + aiPhase as String, 1)
@@ -313,35 +293,6 @@ Function PollLocalHumanPhase(Int aiPhase)
 	If !moduleQuest.IsRunning() && !moduleQuest.IsStarting()
 		StartLocalHumanPhase(aiPhase)
 		Return
-	EndIf
-	MirrorLocalHumanModuleStages(selectionStage, moduleQuest)
-EndFunction
-
-; The QMDL stage links (QMSI -> parent stage) that the mission's notes and dialogue conditions read.
-Function MirrorLocalHumanModuleStages(Int aiSelectionStage, Quest akModuleQuest)
-	If aiSelectionStage == 11
-		MirrorLocalHumanModuleStage(akModuleQuest, 400, 1010)
-	ElseIf aiSelectionStage == 12
-		MirrorLocalHumanModuleStage(akModuleQuest, 300, 1020)
-		MirrorLocalHumanModuleStage(akModuleQuest, 500, 1030)
-		MirrorLocalHumanModuleStage(akModuleQuest, 510, 1035)
-		MirrorLocalHumanModuleStage(akModuleQuest, 520, 1040)
-	ElseIf aiSelectionStage == 13
-		MirrorLocalHumanModuleStage(akModuleQuest, 300, 1025)
-	ElseIf aiSelectionStage == 21
-		MirrorLocalHumanModuleStage(akModuleQuest, 600, 2030)
-		MirrorLocalHumanModuleStage(akModuleQuest, 601, 2035)
-		MirrorLocalHumanModuleStage(akModuleQuest, 602, 2040)
-	ElseIf aiSelectionStage == 22
-		MirrorLocalHumanModuleStage(akModuleQuest, 500, 2010)
-		MirrorLocalHumanModuleStage(akModuleQuest, 510, 2015)
-		MirrorLocalHumanModuleStage(akModuleQuest, 520, 2020)
-	EndIf
-EndFunction
-
-Function MirrorLocalHumanModuleStage(Quest akModuleQuest, Int aiModuleStage, Int aiParentStage)
-	If akModuleQuest.IsStageDone(aiModuleStage) && !IsStageDone(aiParentStage)
-		SetStage(aiParentStage)
 	EndIf
 EndFunction
 

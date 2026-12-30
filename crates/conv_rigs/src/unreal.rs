@@ -747,7 +747,8 @@ pub fn build_skinned_nif(
             nif.blocks[texture_set].set_field("Textures", NifValue::Array(textures));
             let shader = nif.add_block("BSLightingShaderProperty", None);
             for (name, value) in [
-                ("Name", NifValue::String(material.path.clone())),
+                // FO4 finds no material behind "Materials/...": the shape would draw magenta.
+                ("Name", NifValue::String(material.path.replace('/', "\\"))),
                 ("Shader Type", NifValue::UInt(0)),
                 ("Shader Flags 1:FO4", NifValue::UInt(0x80400203)),
                 (
@@ -1092,6 +1093,7 @@ mod tests {
             .iter()
             .find(|b| b.type_name == "BSLightingShaderProperty")
             .unwrap();
+        assert_eq!(shader.get_field("Name"), Some(&NifValue::String(r"BACUP\test.bgsm".into())));
         assert_ne!(
             shader.get_field("Shader Flags 2:FO4").unwrap().as_i64() & 16,
             0

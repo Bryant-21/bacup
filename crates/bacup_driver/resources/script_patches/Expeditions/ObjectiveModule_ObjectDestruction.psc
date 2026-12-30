@@ -1,5 +1,4 @@
 Event OnQuestInit()
-	EnsureLocalModuleLocation()
 	InitializeLocalDestructionStages()
 	Actor playerRef = Game.GetPlayer()
 	If playerRef != None
@@ -7,17 +6,6 @@ Event OnQuestInit()
 	EndIf
 	PrepareLocalDestructionSets()
 EndEvent
-
-Function EnsureLocalModuleLocation()
-	LocationAlias moduleLocation = GetAlias(3) as LocationAlias
-	Actor playerRef = Game.GetPlayer()
-	If moduleLocation != None && playerRef != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None && moduleLocation.GetLocation() != currentLocation
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
-	EndIf
-EndFunction
 
 Event OnQuestShutdown()
 	UnregisterForAllEvents()
@@ -49,27 +37,11 @@ Function InitializeLocalDestructionStages()
 	SetObjectiveCompleted(200, True)
 EndFunction
 
-; FO4 receives the generic module without the two Pitt missions' QMDL settings.
-Int Function GetPittDestructionMission()
-	LocationAlias area = GetAlias(3) as LocationAlias
-	If area == None || area.GetLocation() == None
-		Return 0
-	EndIf
-	Location currentArea = area.GetLocation()
-	If currentArea == Game.GetFormFromFile(0x6274EA, "SeventySix.esm") as Location
-		Return 1
-	ElseIf currentArea == Game.GetFormFromFile(0x64828C, "SeventySix.esm") as Location
-		Return 2
-	EndIf
-	Return 0
-EndFunction
-
 Function PrepareLocalDestructionSets()
 	If IsStageDone(GetCompleteStage()) || DestructionSets == None
 		Return
 	EndIf
 	Int setLimit = GetLocalDestructionSetLimit()
-	Int pittMission = GetPittDestructionMission()
 	Int setIndex = 0
 	Int selectedSets = 0
 	While setIndex < DestructionSets.Length && selectedSets < setLimit
@@ -81,12 +53,6 @@ Function PrepareLocalDestructionSets()
 				objectLimit = setData.NumObjectsToEnable
 			EndIf
 			setData.NumGoal = setData.NumObjectsToDestroy
-			If pittMission == 1
-				setData.NumGoal = 5
-			ElseIf pittMission == 2
-				setData.NumGoal = 8
-				setData.ShowDirectQTsWhenXnumRemaining = 3
-			EndIf
 			If setData.NumGoal <= 0 || setData.NumGoal > objectLimit
 				setData.NumGoal = objectLimit
 			EndIf
@@ -125,6 +91,8 @@ Function ReconcileLocalDestructionSets()
 		If setData.DestructibleObjects != None && setData.DestructibleObjects.GetCount() > 0
 			selectedSets += 1
 			setData.NumDestroyed = CountDestroyedLocalObjects(setData)
+			B21:QuestVariables.Show(Self, setData.DestObjs_Destroyed_TxtVar, setData.NumDestroyed)
+			B21:QuestVariables.Show(Self, setData.DestObjs_Goal_TxtVar, setData.NumGoal)
 			Int remainingCount = setData.NumGoal - setData.NumDestroyed
 			If remainingCount <= setData.ShowDirectQTsWhenXnumRemaining && setData.StageToSetOnXnumRemaining >= 0 && !IsStageDone(setData.StageToSetOnXnumRemaining)
 				SetStage(setData.StageToSetOnXnumRemaining)
@@ -174,12 +142,6 @@ Int Function GetLocalDestructionSetLimit()
 		setIndex += 1
 	EndWhile
 	Int requestedSets = NumSetsToDestroy
-	Int pittMission = GetPittDestructionMission()
-	If pittMission == 1
-		requestedSets = 2
-	ElseIf pittMission == 2
-		requestedSets = 1
-	EndIf
 	If requestedSets > 0 && requestedSets < validCount
 		validCount = requestedSets
 	EndIf

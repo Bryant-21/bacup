@@ -2732,6 +2732,7 @@
         23.09
       ]
     },
+    "drop_held": [[-88.5, -84.0, 156.3, 159.6, 18.4, 20.4], [82.0, 86.0, 158.0, 161.0, 18.4, 20.4]],
     "wheel_radius": 30.0,
     "wheel_width": 28.0,
     "boxes": {
@@ -3222,7 +3223,13 @@
   "Ambulance": {
     "source": "meshes/atx/architecture/prefabs/ambulance/atx_ambulance.nif",
     "output": "meshes/B21_Vehicles/SeventySix/Ambulance01.nif",
-    "wreck": {"output": "meshes/B21_Vehicles/SeventySix/Wrecks/Ambulance01.nif", "source": "meshes/atx/architecture/prefabs/ambulance/atx_ambulance_destroyed.nif", "remove": ["NiTransformController"]},
+    "wreck": {
+      "output": "meshes/B21_Vehicles/SeventySix/Wrecks/Ambulance01.nif",
+      "source": "meshes/atx/architecture/prefabs/ambulance/atx_ambulance_destroyed.nif",
+      "remove": [
+        "NiTransformController"
+      ]
+    },
     "roll": 3.902,
     "yaw": -90,
     "raise": 9.72,
@@ -3241,76 +3248,54 @@
     "round": [
       {
         "at": [
-          -75.21,
-          -113.4,
-          31.61
+          -83.5,
+          132.87,
+          31.83
         ],
         "radius": 34.0,
         "width": 24.0,
         "axis": [
-          0.9997,
-          -0.0105,
-          -0.0236
-        ]
-      },
-      {
-        "at": [
-          77.68,
-          -113.4,
-          21.18
-        ],
-        "radius": 34.0,
-        "width": 24.0,
-        "axis": [
-          0.9952,
-          0.027,
-          -0.0941
+          0.9953,
+          0.0797,
+          -0.0552
         ]
       }
     ],
     "turns": {
-      "WheelRL": {
-        "axis": [
-          0.0,
-          -0.9136,
-          0.4067
-        ],
-        "deg": 1.48
-      },
       "WheelFL": {
         "axis": [
           0.0,
-          -0.9136,
-          0.4067
+          -0.5694,
+          -0.8221
         ],
-        "deg": 1.48
+        "deg": 5.565
       },
-      "WheelRR": {
+      "WheelRL": {
         "axis": [
           0.0,
-          -0.9612,
-          -0.2757
+          -0.5694,
+          -0.8221
         ],
-        "deg": 5.62
+        "deg": 5.565
       },
       "WheelFR": {
         "axis": [
+          0.02766,
           0.0,
-          -0.9612,
-          -0.2757
+          0.99962
         ],
-        "deg": 5.62
+        "deg": 175.426
+      },
+      "WheelRR": {
+        "axis": [
+          0.02766,
+          0.0,
+          0.99962
+        ],
+        "deg": 175.426
       }
     },
     "drop": [
-      [
-        -97,
-        -71,
-        103,
-        163,
-        14,
-        61
-      ],
       [
         66.5,
         92,
@@ -3330,9 +3315,9 @@
     ],
     "wheels": {
       "WheelFL": [
-        -77.5,
-        133.25,
-        26.4
+        -83.5,
+        132.87,
+        31.83
       ],
       "WheelFR": [
         77.5,
@@ -3340,22 +3325,22 @@
         26.4
       ],
       "WheelRL": [
-        -75.21,
+        -76.6,
         -113.4,
-        31.61
+        31.4
       ],
       "WheelRR": [
-        77.68,
+        76.6,
         -113.4,
-        21.18
+        21.5
       ]
     },
     "wheel_radius": 30.0,
     "wheel_width": 24.0,
     "wheel_sizes": {
       "WheelFL": [
-        1.0,
-        1.0
+        30.0,
+        20.6
       ],
       "WheelFR": [
         1.0,
@@ -3363,10 +3348,27 @@
       ]
     },
     "wheel_copies": {
-      "WheelFL": "WheelRL",
-      "WheelFR": "WheelRR"
+      "WheelFR": "WheelFL",
+      "WheelRL": "WheelFL",
+      "WheelRR": "WheelFL"
     },
-    "slides": { "WheelRL": [-1.39, 0.0, -5.21], "WheelRR": [-1.08, 0.0, 5.22] },
+    "slides": {
+      "WheelFL": [
+        6.0,
+        0.38,
+        -5.43
+      ],
+      "WheelRL": [
+        0.0,
+        0.0,
+        -5.0
+      ],
+      "WheelRR": [
+        0.0,
+        0.0,
+        4.9
+      ]
+    },
     "boxes": {
       "SteeringWheel": {
         "centre": [
@@ -5530,6 +5532,479 @@
           ]
         ]
       }
+    }
+  },
+  "OffRoadVehicle": {
+    "_source": "Vehicle_OffRoadVehicle (2E34FA), with the windscreen's glass of the Atomic Shop one (826C9F: the same model, 9.94 and 19.7 off it), as the world's has none",
+    "source": "meshes/vehicles/offroadvehicle/vehicle_offroadvehicle01_weathered.nif",
+    "extra": [
+      {
+        "source": "meshes/atx/setdressing/offroadvehicle/atx_offroadvehicle.nif",
+        "at": [
+          9.94,
+          -19.7,
+          0.0
+        ],
+        "take": [
+          [
+            -22.0,
+            -11.0,
+            -43.0,
+            83.0,
+            115.0,
+            145.0
+          ]
+        ]
+      }
+    ],
+    "output": "meshes/B21_Vehicles/SeventySix/OffRoadVehicle01.nif",
+    "wreck": {
+      "output": "meshes/B21_Vehicles/SeventySix/Wrecks/OffRoadVehicle01.nif",
+      "source": "meshes/vehicles/offroadvehicle/vehicle_offroadvehicle01_destroyed.nif"
+    },
+    "yaw": -90,
+    "remove": [
+      "ATX_OffRoadVehicle:1"
+    ],
+    "hull": [
+      "Vehicle_OffRoadVehicle01_Weathered:0",
+      "Vehicle_OffRoadVehicle01_Weathered:1"
+    ],
+    "hull_after_cut": true,
+    "hull_floor": 27.4,
+    "hull_ceiling": 102.0,
+    "round": [
+      {
+        "at": [
+          -64.9,
+          100.97,
+          27.4
+        ],
+        "radius": 39.0,
+        "width": 25.45
+      },
+      {
+        "at": [
+          64.9,
+          100.97,
+          27.4
+        ],
+        "radius": 39.0,
+        "width": 25.45
+      },
+      {
+        "at": [
+          -64.9,
+          -100.97,
+          27.4
+        ],
+        "radius": 39.0,
+        "width": 25.45
+      },
+      {
+        "at": [
+          64.9,
+          -100.97,
+          27.4
+        ],
+        "radius": 39.0,
+        "width": 25.45
+      }
+    ],
+    "wheels": {
+      "WheelFL": [
+        -64.45,
+        100.97,
+        27.4
+      ],
+      "WheelFR": [
+        64.45,
+        100.97,
+        27.4
+      ],
+      "WheelRL": [
+        -64.45,
+        -100.97,
+        27.4
+      ],
+      "WheelRR": [
+        64.45,
+        -100.97,
+        27.4
+      ]
+    },
+    "wheel_radius": 35.1,
+    "wheel_width": 25.4,
+    "halves": {
+      "B21Veh_KnuckleFL": {
+        "centre": [
+          -64.45,
+          100.97,
+          27.4
+        ],
+        "planes": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "within": [
+          [
+            -63.3,
+            -47.4,
+            91.5,
+            115.5,
+            18.0,
+            37.0
+          ]
+        ]
+      },
+      "B21Veh_KnuckleFR": {
+        "centre": [
+          64.45,
+          100.97,
+          27.4
+        ],
+        "planes": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "within": [
+          [
+            47.4,
+            63.3,
+            91.5,
+            115.5,
+            18.0,
+            37.0
+          ]
+        ]
+      },
+      "B21Veh_KnuckleRL": {
+        "centre": [
+          -64.45,
+          -100.97,
+          27.4
+        ],
+        "planes": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "within": [
+          [
+            -63.3,
+            -47.4,
+            -115.5,
+            -91.5,
+            18.0,
+            37.0
+          ]
+        ]
+      },
+      "B21Veh_KnuckleRR": {
+        "centre": [
+          64.45,
+          -100.97,
+          27.4
+        ],
+        "planes": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "within": [
+          [
+            47.4,
+            63.3,
+            -115.5,
+            -91.5,
+            18.0,
+            37.0
+          ]
+        ]
+      }
+    },
+    "drop_held": [
+      [
+        -55.5,
+        -52.0,
+        87.0,
+        91.0,
+        22.5,
+        26.5
+      ],
+      [
+        52.0,
+        55.5,
+        87.0,
+        91.0,
+        22.5,
+        26.5
+      ],
+      [
+        -55.5,
+        -52.0,
+        -91.0,
+        -87.0,
+        22.5,
+        26.5
+      ],
+      [
+        52.0,
+        55.5,
+        -91.0,
+        -87.0,
+        22.5,
+        26.5
+      ]
+    ],
+    "boxes": {
+      "SteeringWheel": {
+        "centre": [
+          -41.08,
+          -19.49,
+          107.75
+        ],
+        "boxes": [
+          [
+            -62,
+            -20,
+            -34,
+            -5,
+            91,
+            125
+          ]
+        ]
+      }
+    },
+    "lenses": {
+      "radius": 7.8,
+      "depth": 1.05,
+      "facing": 0.4,
+      "at": [
+        [
+          -52.81,
+          125.3,
+          85.62
+        ],
+        [
+          52.7,
+          125.3,
+          85.66
+        ]
+      ]
+    },
+    "brake_lenses": [
+      {
+        "box": [
+          -53.7,
+          -44.5,
+          -158.2,
+          -157.8,
+          64.0,
+          73.2
+        ],
+        "uv": [
+          1.15,
+          1.18,
+          0.0,
+          0.032
+        ]
+      },
+      {
+        "box": [
+          44.5,
+          53.7,
+          -158.2,
+          -157.8,
+          64.0,
+          73.2
+        ],
+        "uv": [
+          0.15,
+          0.18,
+          0.0,
+          0.032
+        ]
+      }
+    ]
+  },
+  "CementMixer": {
+    "_source": "ATX_WorkshopCollectorConcrete_CementTruck (6E742D, none placed): a wreck on two flat axles, its front wheels off. An outer rear wheel stands in as both front ones; the right rear pairs serve the left; the left cab side, tank and bumper corner replace the right",
+    "source": "meshes/atx/setdressing/atx_cementmixer/atx_cementmixertruck.nif",
+    "extra": [{"source": "meshes/atx/setdressing/atx_cementmixer/atx_cementmixertruck.nif", "take": [[103, 192, 88, 120, -2, 76]], "roll": 2.585, "yaw": 180, "at": [-35.75, -2.68, -2.41]}],
+    "output": "meshes/B21_Vehicles/SeventySix/CementMixer01.nif",
+    "wreck": {
+      "output": "meshes/B21_Vehicles/SeventySix/Wrecks/CementMixer01.nif"
+    },
+    "yaw": -90,
+    "roll": -2.585,
+    "raise": 11.4,
+    "shift": [-0.3, 0],
+    "remove": ["CinderBlocks:0", "BSBehaviorGraphExtraData", "NiControllerManager", "bhkNPCollisionObject"],
+    "hull": ["ATX_Barrel:0", "Cement_Mixer:0", "Cement_Mixer:1", "Cement_Mixer_Truck:5", "Cement_Mixer_Truck:6", "Cement_Mixer_Truck:7"],
+    "hull_floor": 60.0,
+    "drop_shapes": {
+      "Cement_Mixer_Truck:4": [[-167, -103, 38, 129, 0.0, 89.0], [-134, -83, -296, -205, 4.0, 83.0], [-106, -55, -305, -214, 6.0, 86.0]],
+      "Cement_Mixer:1": [[-117, -90, 160, 204, 25.0, 69.0], [86, 120, 160, 204, 30.0, 78.0], [-108, -56, -169, -123, 26.0, 71.0]]
+    },
+    "mirror": {
+      "plane": [0, 0, 0],
+      "boxes": [[66, 132, -72, 46, 13.0, 106.0], [80, 164, 40, 170, 11.0, 229.0], [46, 130, 234, 323, 13.0, 61.0]]
+    },
+    "round": [{"at": [102.0, -254.86, 47.56], "radius": 49, "width": 31}, {"at": [72.35, -254.85, 47.55], "radius": 49, "width": 31}, {"at": [102.02, -147.45, 46.41], "radius": 49, "width": 31}, {"at": [72.42, -147.44, 46.4], "radius": 49, "width": 31}, {"at": [-105.3, 183.2, 44.0], "radius": 49, "width": 31}],
+    "wheels": {
+      "WheelFL": [-105.3, 183.2, 44.0],
+      "WheelFR": [105.3, 183.2, 44.0],
+      "WheelML": [-87.2, -147.45, 46.41],
+      "WheelMR": [87.2, -147.45, 46.41],
+      "WheelRL": [-87.2, -254.86, 47.56],
+      "WheelRR": [87.2, -254.86, 47.56]
+    },
+    "wheel_radius": 48,
+    "wheel_width": 58,
+    "wheel_sizes": {
+      "WheelFL": [46, 34],
+      "WheelFR": [1, 1],
+      "WheelML": [1, 1],
+      "WheelRL": [1, 1]
+    },
+    "wheel_copies": {
+      "WheelFR": "WheelFL",
+      "WheelML": "WheelMR",
+      "WheelRL": "WheelRR"
+    },
+    "turns": {
+      "WheelFR": {"axis": [0, 0, 1], "deg": 180},
+      "WheelML": {"axis": [0, 0, 1], "deg": 180},
+      "WheelRL": {"axis": [0, 0, 1], "deg": 180},
+      "DoorL": {"axis": [0, 0, 1], "deg": 14},
+      "DoorR": {"axis": [0, 0, 1], "deg": -14},
+      "TankL": {"axis": [1, 0, 0], "deg": -13.4},
+      "TankR": {"axis": [1, 0, 0], "deg": -13.4},
+      "RearBumper": {"axis": [0, 1, 0], "deg": 12.0}
+    },
+    "slides": {
+      "WheelMR": [0, 0, -2.41],
+      "WheelML": [0, 0, -2.41],
+      "WheelRR": [0, 0, -3.56],
+      "WheelRL": [0, 0, -3.56],
+      "TankL": [0, 0, 2.8],
+      "TankR": [0, 0, 2.8],
+      "RearBumper": [-4.8, 0, 0]
+    },
+    "boxes": {
+      "DoorL": {"centre": [-107, 149.7, 133], "boxes": [[-141, -88, 57, 153, 94.0, 226.0]]},
+      "DoorR": {"centre": [107, 149.7, 133], "boxes": [[88, 141, 57, 153, 94.0, 226.0]]},
+      "SteeringWheel": {"centre": [-37, 131.5, 198.9], "boxes": [[-54.5, -19.5, 114, 148, 188.5, 209.0]]},
+      "TankL": {"centre": [-101, -15, 66], "boxes": [[-131, -73, -71, 44, 19.0, 106.0]]},
+      "TankR": {"centre": [101, -15, 66], "boxes": [[73, 131, -71, 44, 19.0, 106.0]]},
+      "RearBumper": {"centre": [4.8, -334.6, 57.6], "boxes": [[-90, 100, -350, -319, 27.0, 88.0]], "shape": "Cement_Mixer:1"},
+      "Drum": {"centre": [-2.29, -163.3, 266.23], "boxes": [[-115, 110, -365, 40, 133.0, 398.0]], "shape": "ATX_Barrel:0"}
+    },
+    "lenses": {
+      "radius": 12.5,
+      "depth": 6.0,
+      "at": [[-99.1, 275.0, 98.2], [99.1, 275.0, 98.2]]
+    },
+    "brake_lenses": [{"box": [62.5, 75, -350, -345.5, 52, 67], "uv": [0.225, 0.245, 0.53, 0.555]}, {"box": [-75, -62.5, -350, -345.5, 52, 67], "uv": [0.565, 0.585, 0.455, 0.475]}]
+  },
+  "TowTruck": {
+    "_source": "ATX_WorkbenchPowerArmor_TowTruck (7A7612, none placed; the 11 placed Machine_TowTruckfo76 collections, 23056B, are wrecks of other parts): the left front wheel serves both sides, the right rear pairs the left; the left tank, step and bumper corner replace the right; the hood is shut",
+    "source": "meshes/atx/setdressing/atx_parig_towtruck/atx_parig_towtruck.nif",
+    "output": "meshes/B21_Vehicles/SeventySix/TowTruck01.nif",
+    "wreck": {
+      "output": "meshes/B21_Vehicles/SeventySix/Wrecks/TowTruck01.nif"
+    },
+    "yaw": 0,
+    "roll": -2.853,
+    "raise": 11.4,
+    "shift": [11, -385.78],
+    "remove": ["PArig_TowTruck:7", "PArig_TowTruck:6"],
+    "hull": ["PArig_TowTruck:1", "PArig_TowTruck:2", "PArig_TowTruck:3", "PArig_TowTruck:4", "PArig_TowTruck:5"],
+    "hull_after_cut": true,
+    "hull_floor": 60.0,
+    "drop_shapes": {
+      "PArig_TowTruck:0": [[-134, -55, -279.78, -77.78, 4.0, 85.0]],
+      "PArig_TowTruck:4": [[-140, -15, -195.78, 224.22, 58.0, 213.0], [15, 140, -195.78, 264.22, 13.0, 131.0], [-108, 108, 165.22, 297.22, 123.0, 217.0]]
+    },
+    "mirror": {
+      "plane": [0, 0, 0],
+      "boxes": [[66, 132, -71.78, 46.22, 13.0, 106.0], [80, 164, 40.22, 170.22, 11.0, 229.0], [46, 130, 234.22, 323.22, 13.0, 61.0]]
+    },
+    "round": [{"at": [102.09, -229.98, 47.28], "radius": 49, "width": 31}, {"at": [72.44, -229.96, 47.27], "radius": 49, "width": 31}, {"at": [102.2, -122.56, 46.25], "radius": 49, "width": 31}, {"at": [72.53, -122.53, 46.24], "radius": 49, "width": 31}, {"at": [-105.17, 183.47, 37.49], "axis": [0.9959, 0, 0.09], "radius": 49, "width": 31}],
+    "wheels": {
+      "WheelFL": [-105.17, 183.47, 37.49],
+      "WheelFR": [105.17, 183.47, 37.49],
+      "WheelML": [-87.2, -122.56, 46.25],
+      "WheelMR": [87.2, -122.56, 46.25],
+      "WheelRL": [-87.2, -229.98, 47.28],
+      "WheelRR": [87.2, -229.98, 47.28]
+    },
+    "wheel_radius": 48,
+    "wheel_width": 58,
+    "wheel_sizes": {
+      "WheelFL": [48, 34],
+      "WheelFR": [1, 1],
+      "WheelML": [1, 1],
+      "WheelRL": [1, 1]
+    },
+    "wheel_copies": {
+      "WheelFR": "WheelFL",
+      "WheelML": "WheelMR",
+      "WheelRL": "WheelRR"
+    },
+    "turns": {
+      "WheelFL": {"axis": [0.0, 1.0, 0.0], "deg": 5.164},
+      "WheelFR": {"axis": [0.04505, 0.0, -0.99898], "deg": 180.0},
+      "WheelML": {"axis": [0, 0, 1], "deg": 180},
+      "WheelRL": {"axis": [0, 0, 1], "deg": 180},
+      "DoorL": {"axis": [0, 0, 1], "deg": 14},
+      "DoorR": {"axis": [0, 0, 1], "deg": -14},
+      "Hood": {"axis": [-1, 0.0014, -0.0048], "deg": 15.119}
+    },
+    "slides": {
+      "WheelFL": [0, 0, 6.51],
+      "WheelFR": [0, 0, 6.51],
+      "WheelML": [0, 0, -2.25],
+      "WheelMR": [0, 0, -2.25],
+      "WheelRL": [0, 0, -3.28],
+      "WheelRR": [0, 0, -3.28],
+      "Hood": [-0.1, -7.42, -13.54]
+    },
+    "boxes": {
+      "DoorL": {"centre": [-107, 149.7, 133], "boxes": [[-141, -88, 57, 153, 94.0, 226.0]]},
+      "DoorR": {"centre": [107, 149.7, 133], "boxes": [[88, 141, 57, 153, 94.0, 226.0]]},
+      "SteeringWheel": {"centre": [-37, 131.5, 198.9], "boxes": [[-54.5, -19.5, 114, 148, 188.5, 209.0]]},
+      "Hood": {"centre": [0, 231.22, 170], "boxes": [[-112, 112, 165.22, 298.22, 123.0, 221.0]], "shape": "PArig_TowTruck:2"},
+      "Hooks": {"centre": [0, -380.78, 245.6], "boxes": [[-56, 56, -388.78, -373.78, 123.0, 242.0]], "shape": "PArig_TowTruck:3"},
+      "Boom": {"centre": [0, -264.08, 216.2], "boxes": [[-60, 60, -388.78, -258.78, 179.0, 259.0]], "shape": "PArig_TowTruck:3"},
+      "StrutL": {"centre": [-47.2, -274.08, 150.1], "boxes": [[-56, -38, -335.78, -266.78, 145.0, 233.0]], "shape": "PArig_TowTruck:3"},
+      "StrutR": {"centre": [47, -274.08, 150.1], "boxes": [[38, 56, -335.78, -266.78, 145.0, 233.0]], "shape": "PArig_TowTruck:3"}
+    },
+    "lenses": {
+      "radius": 12.5,
+      "depth": 6.0,
+      "at": [[-99.1, 275.0, 98.2], [99.1, 275.0, 98.2]]
+    },
+    "parents": {
+      "Hooks": "Boom"
+    },
+    "nodes": {
+      "B21Veh_HookPoint": {"at": [0, -380.78, 133.0], "under": "Hooks"}
     }
   }
 }

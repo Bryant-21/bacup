@@ -655,6 +655,8 @@ Function Fragment_Stage_5200_Item_00()
 EndFunction
 
 Function Fragment_Stage_5205_Item_00()
+    ; Later lines only compare this with its default of 50.
+    Game.GetPlayer().SetValue(W05_MQR_Vault79BasePlayerRewardValue, 25.0)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef
         Int johnnyShare = GoldToRemoveHalfToJohnny
@@ -670,6 +672,7 @@ Function Fragment_Stage_5205_Item_00()
 EndFunction
 
 Function Fragment_Stage_5210_Item_00()
+    Game.GetPlayer().SetValue(W05_MQR_Vault79BasePlayerRewardValue, 0.0)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef
         Int johnnyShare = GoldToRemoveMostToJohnny
@@ -686,6 +689,13 @@ EndFunction
 
 Function Fragment_Stage_5220_Item_00()
     SetObjectiveDisplayed(5220)
+    ; Essential in his record and held by a protecting alias until this duel.
+    Actor johnnyRef = Alias_Johnny.GetActorReference()
+    If johnnyRef
+        Alias_JohnnyProtected.Clear()
+        johnnyRef.SetEssential(False)
+        johnnyRef.StartCombat(Game.GetPlayer(), True)
+    EndIf
 EndFunction
 
 Function Fragment_Stage_5230_Item_00()
@@ -714,6 +724,7 @@ Function Fragment_Stage_5240_Item_00()
 EndFunction
 
 Function Fragment_Stage_5250_Item_00()
+    Game.GetPlayer().SetValue(W05_MQR_Vault79BasePlayerRewardValue, 75.0)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef
         If GoldToRemoveExtraJohnnyShare > 0

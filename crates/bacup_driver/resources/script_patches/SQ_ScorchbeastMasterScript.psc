@@ -151,10 +151,11 @@ Function DismissScorchbeasts()
             If Alias_ScorchbeastCollection != None
                 Alias_ScorchbeastCollection.RemoveRef(scorchbeast)
             EndIf
+            ; The dead keep their loot; the game removes them when the cell resets.
             If !scorchbeast.IsDead()
                 scorchbeast.DisableNoWait()
+                scorchbeast.Delete()
             EndIf
-            scorchbeast.Delete()
         EndIf
         index += 1
     EndWhile

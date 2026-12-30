@@ -29,7 +29,8 @@ fn slots(data: &[u8]) -> Result<u32, String> {
     if source == 0 || source & 0x5e00 != 0 { return Err(format!("Unsupported Oblivion wearable slots {source:#06x}")); }
     let mut mask = 0;
     // shortcut: separate garments overlay FO4 skin; replace body partitions when visual fit is validated.
-    for (bit, target) in [(0, 1), (1, 2 | (1 << 22)), (2, 0x1c0), (3, 0x600),
+    // Head hides the face under a closed helmet; FO4's is FaceGen Head (32), its slot 30 only the top hair.
+    for (bit, target) in [(0, 1 | (1 << 2)), (1, 2 | (1 << 22)), (2, 0x1c0), (3, 0x600),
         (4, 0x30), (5, 0xc000), (6, 1 << 21), (7, 1 << 24), (8, 1 << 20),
         (13, SHIELD), (15, 1 << 31)] {
         if source & (1 << bit) != 0 { mask |= target; }
@@ -298,4 +299,16 @@ pub fn emit(
         count += 1;
     }
     Ok(count)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn closed_helmets_hide_the_face_and_open_ones_do_not() {
+        const FACEGEN_HEAD: u32 = 1 << 2;
+        assert_eq!(slots(&[3, 0, 0, 0]).unwrap(), 1 | 2 | FACEGEN_HEAD | (1 << 22), "Head and Hair");
+        assert_eq!(slots(&[2, 0, 0, 0]).unwrap() & FACEGEN_HEAD, 0, "Hair");
+    }
 }

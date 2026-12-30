@@ -294,7 +294,7 @@ fn is_valid_fuz(path: &Path) -> bool {
 
 fn fuz_lip_prefix(path: &Path) -> std::io::Result<Vec<u8>> {
     use std::io::Read;
-    let mut file = source_vfs::open(path)?;
+    let mut file = crate::util::named_fs::source::open(path)?;
     let mut prefix = vec![0u8; 12];
     file.read_exact(&mut prefix)?;
     let lip_size = u32::from_le_bytes(prefix[8..12].try_into().unwrap());

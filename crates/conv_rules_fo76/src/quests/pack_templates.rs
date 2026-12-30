@@ -50,6 +50,10 @@ struct Chunk {
     unam_sub: Sub,
 }
 
+/// FO76's `FollowPlayer` is only a namesake of FO4's 31-input companion template: under its slot numbers the
+/// target lands in a flag and the actor never follows. `FollowNPC` has the right inputs but refuses the player.
+const SHARED_NAME_ONLY: &[u8] = b"followplayer";
+
 struct Rules;
 
 impl RuleSet for Rules {
@@ -69,6 +73,9 @@ impl RuleSet for Rules {
         for &raw in &packs {
             let Some(rec) = world.target_record(raw) else { continue };
             let Some(base) = editor_id(&rec).and_then(fo76_collision_base_key) else { continue };
+            if base == SHARED_NAME_ONLY {
+                continue;
+            }
             let Some(canonical) = canonical.get(&base) else { continue };
             if canonical.renumbered {
                 // shortcut: its FormIDs need renumbering into the target's master table (a schema walk);
@@ -358,4 +365,37 @@ fn retain_public_inputs(rec: &mut Rec, pkcu_pos: usize, abi: &Abi) -> bool {
     subs.extend_from_slice(&rec.subs[end..]);
     rec.subs = subs;
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use conv_core::plugin::{Plugin, Rec};
+    use std::sync::Arc;
+
+    #[test]
+    fn follow_player_keeps_its_own_template() {
+        const OWN: u32 = 0x0100_0000;
+        let input = |kind: &[u8], data: &[u8]| [Sub { sig: *b"ANAM", data: kind.to_vec() }, Sub { sig: *b"CNAM", data: data.to_vec() }];
+        let pack = |form_id: u32, name: &str, template: u32, unams: &[u8]| {
+            let pkcu = [unams.len() as u32, template, 28].iter().flat_map(|v| v.to_le_bytes()).collect();
+            let mut subs = vec![Sub { sig: *b"EDID", data: [name.as_bytes(), &[0]].concat() }, Sub { sig: *b"PKCU", data: pkcu }];
+            subs.extend(unams.iter().flat_map(|u| input(b"Float\0", &[*u; 4])));
+            subs.extend(unams.iter().map(|u| Sub { sig: *b"UNAM", data: vec![*u] }));
+            subs.push(Sub { sig: *b"XNAM", data: vec![7] });
+            Rec { sig: *b"PACK", form_id, flags: 0, version_control: 0, form_version: 131, version2: 0, subs }
+        };
+        let fo4 = [pack(0x02_A105, "FollowPlayer", 0, &[0, 4, 5, 6])];
+        let fo4 = Arc::new(Plugin::from_records("Fallout4.esm", &[], &fo4).unwrap());
+        let target = Plugin::from_records("SeventySix.esm", &["Fallout4.esm"], &[]).unwrap();
+        let mut world = World::new(target, vec![fo4], None);
+        let instance = pack(OWN | 0x55_37D2, "WeaselFollows", OWN | 0x40_7F9F, &[0, 1, 2, 4, 6]);
+        let template = pack(OWN | 0x40_7F9F, "FollowPlayerfo76", 0, &[0, 1, 2, 4, 6]);
+        world.add(template.clone());
+        world.add(instance.clone());
+        Rules.run(&mut world);
+        for expected in [template, instance] {
+            assert_eq!(world.target_record(expected.form_id).unwrap().subs, expected.subs);
+        }
+    }
 }

@@ -25,6 +25,7 @@ Function Initialize()
     Control_LaunchPrepPointsCurrent = 0.0
     Control_LaunchPrepRobotsAliveMax = 0
     spawningLaunchPrepRobot = False
+    FillLaunchChiefs()
     Int i = 0
     While i < LaunchControlRobotData.Length
         LaunchControlRobotData[i].RobotIsActive = False
@@ -34,6 +35,34 @@ Function Initialize()
     EndWhile
     ReconcileLaunchChiefs()
     UpdateTerminals()
+EndFunction
+
+; The game leaves LaunchControlRobotData empty: a scene inside an entry cannot be bound, and that drops the whole array.
+; Same entries as the record, without what nothing here reads and without the scenes, which are only voice lines.
+Function FillLaunchChiefs()
+    If LaunchControlRobotData.Length > 0
+        Return
+    EndIf
+    LaunchControlRobotDatum[] chiefs = new LaunchControlRobotDatum[5]
+    chiefs[0] = MakeLaunchChief(0, 0x003E4834)
+    chiefs[1] = MakeLaunchChief(1, 0x003E483D)
+    chiefs[2] = MakeLaunchChief(2, 0x003E483F)
+    chiefs[3] = MakeLaunchChief(3, 0x003E483E)
+    chiefs[4] = MakeLaunchChief(4, 0x003E4840)
+    ; Checked again because the timer and a terminal can both get here, and a second array would forget living chiefs.
+    If LaunchControlRobotData.Length == 0
+        LaunchControlRobotData = chiefs
+    EndIf
+EndFunction
+
+LaunchControlRobotDatum Function MakeLaunchChief(Int aiIndex, Int aiActorBaseID)
+    LaunchControlRobotDatum robotData = new LaunchControlRobotDatum
+    robotData.RobotActorBase = Game.GetFormFromFile(aiActorBaseID, "SeventySix.esm") as ActorBase
+    robotData.RobotLevelMod = 2
+    robotData.RobotFabricator = GetAlias(103 + aiIndex) as ReferenceAlias
+    robotData.RobotFabricatorTerminal = GetAlias(108 + aiIndex) as ReferenceAlias
+    robotData.RobotStationMarker = GetAlias(113 + aiIndex) as ReferenceAlias
+    Return robotData
 EndFunction
 
 MSiloPersonalQuestScript Function GetPersonalQuest()
@@ -50,7 +79,7 @@ Function StartLaunchPrep()
         Return
     EndIf
     If Control_LaunchPrepPhase >= CONST_Control_LaunchPrepPhase1
-        ReconcileLaunchChiefs()
+        ActivateLaunchChiefs()
         UpdateTerminals()
         StartTimer(CONST_Control_LaunchPrepTimerDelay, CONST_Control_LaunchPrepTimerID)
         Return
@@ -60,7 +89,7 @@ Function StartLaunchPrep()
     Control_LaunchPrepPointsCurrent = 0.0
     Control_LaunchPrepPercent = 0.0
     GetPersonalQuest().TryToSetStage(520)
-    ActivateLaunchChiefs(1)
+    ActivateLaunchChiefs()
     If MSiloPersonal_Control_02_LaunchPrepStart != None
         MSiloPersonal_Control_02_LaunchPrepStart.Start()
     EndIf
@@ -74,7 +103,8 @@ Event OnTimer(Int aiTimerID)
         Return
     EndIf
 
-    ReconcileLaunchChiefs()
+    ; Every round, so that a save already waiting without chiefs gets them.
+    ActivateLaunchChiefs()
     Float previousPercent = Control_LaunchPrepPercent
     If Control_LaunchPrepRobotsAlive > 0
         Float increment = CONST_Control_LaunchPrepIncrementPerSecond_FirstRobot * CONST_Control_LaunchPrepTimerDelay
@@ -85,10 +115,10 @@ Event OnTimer(Int aiTimerID)
 
     If Control_LaunchPrepPointsCurrent >= CONST_Control_LaunchPrepPhase3PointThreshold && Control_LaunchPrepPhase < CONST_Control_LaunchPrepPhase3
         Control_LaunchPrepPhase = CONST_Control_LaunchPrepPhase3
-        ActivateLaunchChiefs(LaunchControlRobotData.Length)
+        ActivateLaunchChiefs()
     ElseIf Control_LaunchPrepPointsCurrent >= CONST_Control_LaunchPrepPhase2PointThreshold && Control_LaunchPrepPhase < CONST_Control_LaunchPrepPhase2
         Control_LaunchPrepPhase = CONST_Control_LaunchPrepPhase2
-        ActivateLaunchChiefs(3)
+        ActivateLaunchChiefs()
     EndIf
     If previousPercent < 75.0 && Control_LaunchPrepPercent >= 75.0 && MSiloPersonal_Control_06_LaunchPrep075 != None
         MSiloPersonal_Control_06_LaunchPrep075.Start()
@@ -137,6 +167,31 @@ Function CompleteLaunchPrep()
     EndWhile
     SetLightingState(CONST_Control_LightingStateNormal)
     UpdateTerminals()
+    SetExitDoorsOpen(True)
+EndFunction
+
+; Nothing in the room is linked to these doors: only the quest can open them.
+Function SetExitDoorsOpen(Bool abOpen)
+    Int i = 0
+    While i < MSilo_Control_ControlRoomExitDoors.GetCount()
+        Default2StateActivator exitDoor = MSilo_Control_ControlRoomExitDoors.GetAt(i) as Default2StateActivator
+        If exitDoor != None
+            exitDoor.SetOpenNoWait(abOpen)
+        EndIf
+        i += 1
+    EndWhile
+EndFunction
+
+Function RestoreArea()
+    SetExitDoorsOpen(False)
+    Int i = 0
+    While i < LaunchControlRobotData.Length
+        If LaunchControlRobotData[i].RobotRef != None
+            LaunchControlRobotData[i].RobotRef.Disable()
+            LaunchControlRobotData[i].RobotRef.Delete()
+        EndIf
+        i += 1
+    EndWhile
 EndFunction
 
 Function ReplaceLaunchChief(Int aiIndex)
@@ -170,6 +225,7 @@ Function ReplaceLaunchChief(Int aiIndex)
         robotData.RobotIsActive = True
         LaunchControlRobotData[aiIndex] = robotData
         MSilo_Control_CrewChiefs.AddRef(spawnedRobot)
+        GetPersonalQuest().MSilo_Control_LaunchPrepQuestTargets.AddRef(spawnedRobot)
         RegisterForRemoteEvent(spawnedRobot, "OnDeath")
         spawnedRobot.EvaluatePackage()
         hasSpawnedALaunchPrepRobot = True
@@ -182,9 +238,16 @@ Function ReplaceLaunchChief(Int aiIndex)
     UpdateTerminals()
 EndFunction
 
-Function ActivateLaunchChiefs(Int aiCount)
+Function ActivateLaunchChiefs()
+    FillLaunchChiefs()
+    Int chiefCount = 1
+    If Control_LaunchPrepPhase >= CONST_Control_LaunchPrepPhase3
+        chiefCount = LaunchControlRobotData.Length
+    ElseIf Control_LaunchPrepPhase >= CONST_Control_LaunchPrepPhase2
+        chiefCount = 3
+    EndIf
     Int i = 0
-    While i < aiCount && i < LaunchControlRobotData.Length
+    While i < chiefCount && i < LaunchControlRobotData.Length
         If !LaunchControlRobotData[i].RobotIsActive
             LaunchControlRobotData[i].RobotIsActive = True
             ReplaceLaunchChief(i)
@@ -223,11 +286,12 @@ Function ReconcileLaunchChiefs()
     Control_LaunchPrepRobotsNeedingRestart = Control_LaunchPrepRobotsAliveMax - Control_LaunchPrepRobotsAlive
     If previousAlive != Control_LaunchPrepRobotsAlive || previousMax != Control_LaunchPrepRobotsAliveMax
         Quest personal = GetPersonalQuest()
-        B21:QuestVariables variables = personal as B21:QuestVariables
+        ; By name: a namespaced script as a variable's type can crash a later load.
+        ScriptObject variables = personal.CastAs("B21:QuestVariables")
         If variables != None && personal.IsRunning()
-            variables.SetVariable("Control_LaunchPrepRobotsAlive", Control_LaunchPrepRobotsAlive as Float)
-            variables.SetVariable("Control_LaunchPrepRobotsAliveMax", Control_LaunchPrepRobotsAliveMax as Float)
-            variables.SetVariable("Control_LaunchPrepRobotsNeedingRestart", Control_LaunchPrepRobotsNeedingRestart as Float)
+            SetObjectiveCount(variables, "Control_LaunchPrepRobotsAlive", Control_LaunchPrepRobotsAlive)
+            SetObjectiveCount(variables, "Control_LaunchPrepRobotsAliveMax", Control_LaunchPrepRobotsAliveMax)
+            SetObjectiveCount(variables, "Control_LaunchPrepRobotsNeedingRestart", Control_LaunchPrepRobotsNeedingRestart)
         EndIf
     EndIf
     If Control_LaunchPrepPhase >= CONST_Control_LaunchPrepPhase1 && Control_LaunchPrepPhase < CONST_Control_LaunchPrepPhaseComplete && Control_LaunchPrepRobotsAlive < previousAlive
@@ -237,6 +301,13 @@ Function ReconcileLaunchChiefs()
             MSiloPersonal_Control_26_ProgressSlowed.Start()
         EndIf
     EndIf
+EndFunction
+
+Function SetObjectiveCount(ScriptObject akVariables, String asName, Int aiCount)
+    Var[] args = new Var[2]
+    args[0] = asName
+    args[1] = aiCount as Float
+    akVariables.CallFunction("SetVariable", args)
 EndFunction
 
 Event Actor.OnDeath(Actor akSender, Actor akKiller)

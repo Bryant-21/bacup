@@ -1,6 +1,6 @@
 //! One-off record repairs that belong to no other family.
 
-mod addon_nodes;
+pub mod addon_nodes;
 mod armor_hand_slots;
 mod arma_races;
 pub(crate) mod damage_curves;

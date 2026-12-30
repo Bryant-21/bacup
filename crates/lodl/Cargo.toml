@@ -10,7 +10,7 @@ name = "lodl_native"
 [features]
 # The Fallout 76 -> .lodl adapter (`fo76` module, `lodl_fo76` bin): a converted SeventySix.esm, the FO76 .btd and
 # flowmaps, the placed water meshes.
-fo76 = ["dep:glam"]
+fo76 = ["dep:terrain_native", "dep:esp_authoring_core", "dep:nif_core_native", "dep:bsarchive_native", "dep:glam"]
 
 [[bin]]
 name = "lodl_fo76"
@@ -20,6 +20,10 @@ required-features = ["fo76"]
 [dependencies]
 flate2 = "1.1.9"
 rayon = "1"
+terrain_native = { path = "../../creation-lib-rs/crates/terrain", optional = true }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp", optional = true }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core", optional = true }
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive", optional = true }
 glam = { version = "0.34", optional = true }
 
 [dev-dependencies]

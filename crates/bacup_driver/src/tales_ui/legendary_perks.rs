@@ -79,14 +79,14 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
     verify_script_only(menu, &patched).map_err(TalesUiError::Swf)?;
 
     let output = output_data.join(OUTPUT);
-    std::fs::create_dir_all(&output)?;
+    crate::util::named_fs::create_dir_all(&output)?;
     let mut sorted: Vec<(&String, &Vec<u8>)> = closure.movies.iter().collect();
     sorted.sort_by(|a, b| a.0.cmp(b.0));
     let mut files = Vec::with_capacity(sorted.len());
     for (name, source) in sorted {
         let input: &[u8] = if name.as_str() == MENU { &patched } else { source };
         let converted = remap_menu_fonts(input).map_err(TalesUiError::Swf)?;
-        std::fs::write(output.join(name), &converted)?;
+        crate::util::named_fs::write(output.join(name), &converted)?;
         files.push(json!({
             "path": format!("{OUTPUT}/{name}"),
             "source_sha256": sha256_bytes(source),

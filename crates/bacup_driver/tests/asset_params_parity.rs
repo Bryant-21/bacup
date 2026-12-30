@@ -633,13 +633,13 @@ fn starfield_native_creature_meshes_skin_onto_their_converted_skeleton() {
 fn starfield_animated_model_carries_its_record_graph_to_the_nif_entry() {
     let mut world = World::new(&json!({"input": {"orch": {"source_game": "starfield", "target_game": "fo4"},
         "assets": [{"asset_type": "nif", "source_path": "Meshes/Doors/A/A.nif"}, {"asset_type": "nif", "source_path": "Meshes/Rock.nif"}]}}));
-    let graph = |rig: &str| json!({"model": "Doors\\A\\a.NIF", "rig": rig, "animations": "doors\\a\\animations"}).to_string();
+    let graph = |rig: &str| json!({"model": "Doors\\A\\a.NIF", "rig": rig, "animations": "doors\\a\\animations", "open_close": true}).to_string();
     world.decisions.push(("starfield_animated_model".into(), graph("doors\\a\\characterassets\\skeleton.rig")));
     world.decisions.push(("starfield_animated_model".into(), graph("other\\skeleton.rig")));
     let params = nif_params(&world, &[]).unwrap();
     let entries = params["nif_paths"].as_array().unwrap();
     let door = entries.iter().find(|e| e["source_path"].as_str().unwrap().contains("A.nif")).unwrap();
-    assert_eq!(door["starfield_animation"], json!({"rig": "doors\\a\\characterassets\\skeleton.rig", "animations": "doors\\a\\animations"}));
+    assert_eq!(door["starfield_animation"], json!({"rig": "doors\\a\\characterassets\\skeleton.rig", "animations": "doors\\a\\animations", "open_close": true}));
     assert!(entries.iter().find(|e| e["source_path"].as_str().unwrap().contains("Rock")).unwrap().get("starfield_animation").is_none());
 }
 

@@ -98,7 +98,7 @@ fn plan_legacy_music_transcodes(assets: Vec<AssetRef>, cache_root: &Path) -> Res
         let current = fs::metadata(&destination).is_ok_and(|m| m.is_file() && m.len() > 0 && m.modified().is_ok_and(|t| t >= source_modified));
         if !current && queued.insert(destination.clone()) {
             if let Some(parent) = destination.parent() {
-                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+                crate::util::named_fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
             jobs.push((source, destination.clone()));
         }

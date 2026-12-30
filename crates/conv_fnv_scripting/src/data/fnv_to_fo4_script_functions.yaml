@@ -856,8 +856,9 @@ RemoveFromAllFactions:
   arg_kinds: []
   return_kind: void
 
+# The game shows its credits and then the main menu; quitting to the desktop looks like a crash.
 ExitGame:
-  papyrus: "Debug.QuitGame()"
+  papyrus: "Game.QuitToMainMenu()"
   arg_kinds: []
   return_kind: void
 

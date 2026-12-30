@@ -2,7 +2,8 @@
 //! (LCEP/ACEP/LCUN actor/ref, RACE DATA, MGEF DATA, ...) kept their FO76 master byte 0.
 //! - Byte rows: every width-4 formlink field of the subrecord's FO4 (form version 131) layout, row by row, is
 //!   rewritten source object id -> target FormID through the mapper. Index 0 is ambiguous after encoding: an
-//!   object id the first target master owns with a signature the field accepts is kept.
+//!   object id the first target master owns with a signature the field accepts is kept. A quest alias's links
+//!   (`ALLA`) hold only what the source wrote, so there it is kept only when a source form maps to it.
 //! - Decoded rows (formid arrays and the rows the decoder split out): each FormKey leaf that is a mapper
 //!   source key is replaced by its target.
 //! - PACK/FACT value-selected unions (`PTDA`/`PLDT`/`PLVD`/`PDTO`): the value is remapped when the union's
@@ -114,7 +115,7 @@ impl Remap<'_> {
                         let preserve = self.first_master_sigs.is_none_or(|sigs| {
                             sigs.get(&(raw & 0x00FF_FFFF)).is_some_and(|sig| targets.iter().any(|t| t.eq_ignore_ascii_case(sig)))
                         });
-                        if preserve {
+                        if preserve && (sub.sig != *b"ALLA" || self.encoded.values().any(|target| *target == raw)) {
                             continue;
                         }
                     }
@@ -266,6 +267,19 @@ mod tests {
         assert!(remap_union_values(&mut rec, &encoded));
         assert_eq!(u32_at(&rec.subs[0].data, 4), Some(0x078A483A));
         assert_eq!(u32_at(&rec.subs[1].data, 4), Some(0xF));
+    }
+
+    #[test]
+    fn a_slot_link_takes_the_converted_keyword_over_a_master_keyword_of_the_same_number() {
+        let compiled = esp_authoring_core::plugin_runtime::compiled_schema_for_game_str("fo4").unwrap();
+        let decoder = Decoder::for_game("fo4").unwrap();
+        let first_master_sigs = FxHashMap::from_iter([(0x1090F5, *b"KYWD"), (0x02FD66, *b"KYWD")]);
+        let encoded = FxHashMap::from_iter([(0x1090F5, 0x081090F5), (0x02FD66, 0x02FD66)]);
+        let remap = Remap { compiled: &compiled, form_version: 131, first_master_sigs: Some(&first_master_sigs), encoded: &encoded };
+        let links: Vec<u8> = [0x1090F5u32, 0, 0x02FD66, 4].iter().flat_map(|v| v.to_le_bytes()).collect();
+        let mut rec = Rec { sig: *b"QUST", form_id: 0x0824_5337, flags: 0, version_control: 0, form_version: 131, version2: 0, subs: vec![conv_core::plugin::Sub { sig: *b"ALLA", data: links }] };
+        assert!(remap.bytes(&decoder, &mut rec));
+        assert_eq!((u32_at(&rec.subs[0].data, 0), u32_at(&rec.subs[0].data, 8)), (Some(0x081090F5), Some(0x02FD66)));
     }
 
     #[test]

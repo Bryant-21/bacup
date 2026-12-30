@@ -2,7 +2,8 @@
 
 use std::cell::RefCell;
 
-use bacup_driver::services::{DeployState, InstallInformation, UpgradePlan};
+use bacup_driver::model::source_pairs::get_pair;
+use bacup_driver::services::{DeployState, InstallInformation, UpgradePlan, VortexCheck, VortexState};
 use bacup_driver::{Fo76Source, InstallLocation, LodProfile, PairId, RunMode};
 use dear_app::imgui::{Condition, Ui};
 use ui_kit::widgets::{status_indicator, toggle};
@@ -32,12 +33,14 @@ pub struct ColumnInputs<'a> {
     pub gates: ActionGates,
     pub plan: &'a UpgradePlan,
     pub install: &'a InstallInformation,
+    /// Set while the project installs through Vortex.
+    pub vortex: Option<&'a VortexState>,
     pub has_playtest_root: bool,
     pub max_workers: u32,
     pub worker_note: &'a str,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct ConversionState {
     /// Once the user flips "Upgrade existing deployment" the automatic default stops applying.
     pub upgrade_user_toggled: bool,
@@ -45,7 +48,16 @@ pub struct ConversionState {
     install_path_dirty: bool,
     /// The selected "Partial run" mode, an index into `advanced::PARTIAL_RUNS`.
     pub partial_run: usize,
+    /// What Add to Vortex did, or why it could not.
+    vortex_added: Option<Result<bool, String>>,
+    vortex_check: Option<Result<Vec<VortexCheck>, String>>,
 }
+
+const FALLOUT3_TIP: &str = "On = convert Fallout 3 after New Vegas; you need both games. Off = New Vegas only, no Fallout 3 needed. \
+    Set up Fallout 3's folder under Install information.\n\
+    You can add Fallout 3 later. New Vegas is then kept as it is while its converted files are still in the BACUP folder; if \
+    \"Remove generated mod output after successful deploy\" deleted them, both games are converted again.\n\
+    Turning this off does not remove an installed Fallout 3; Undeploy removes both games.";
 
 /// Which optional rows are visible, derived from the settings alone.
 #[derive(Debug, PartialEq, Eq)]
@@ -55,6 +67,8 @@ pub struct Rules {
     pub mo2_profile_ini: bool,
     pub f4fs_forced: bool,
     pub starfield_dlc: bool,
+    /// The project converts Fallout 3 after New Vegas.
+    pub fallout3: bool,
     /// The FNV/FO3 rows (`legends_rows`).
     pub legends: bool,
 }
@@ -67,6 +81,7 @@ pub fn rules(settings: &PanelSettings, has_playtest_root: bool) -> Rules {
         mo2_profile_ini: settings.install_location == InstallLocation::Mo2 && non_standard,
         f4fs_forced: settings.native_assets_effective(),
         starfield_dlc: settings.pair == PairId::StarfieldFo4,
+        fallout3: settings.full_chain.contains(&PairId::Fo3Fo4),
         legends: settings.converts_fnv_faces(),
     }
 }
@@ -154,10 +169,12 @@ pub fn draw(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs: &ColumnI
         }
         tooltip(
             ui,
-            "Packed writes standard BA2 archives. Loose copies the converted asset tree directly into the install folder.",
+            "Packed writes BA2 archives. Loose copies the converted asset tree directly into the install folder.",
         );
     });
-    if rules.install_folder {
+    if let Some(vortex) = inputs.vortex.filter(|_| settings.install_location == InstallLocation::Vortex) {
+        vortex_mod(ui, cx, settings, vortex, state);
+    } else if rules.install_folder {
         install_folder(ui, cx, settings, state);
     }
     let rules = self::rules(settings, inputs.has_playtest_root);
@@ -182,6 +199,16 @@ pub fn draw(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs: &ColumnI
                 "On = also convert the installed Starfield DLC and add-on masters (Shattered Space, Terran Armada,                  Trackers Alliance, ship blueprints and the others BACUP knows); missing ones are skipped.                  Off = Starfield.esm only, plus SFBGS004 (REV-8), SFBGS00D (Free Lanes) and SFBGS047 (Moon Jumper) when installed.",
                 |s| &mut s.starfield_dlc);
         }
+        if rules.fallout3 {
+            cell(ui, "Fallout 3");
+            flag(ui, cx, settings, Key::ConvertFallout3, "##convert_fallout3", FALLOUT3_TIP, |s| &mut s.convert_fallout3);
+            if inputs.deploy.can_add_fallout3 {
+                cell(ui, "Keep New Vegas");
+                toggle(ui, "##keep_new_vegas", &mut settings.keep_new_vegas);
+                tooltip(ui, "On = New Vegas is already converted and installed, so Convert runs Fallout 3 only. \
+                    Off = both games are converted again.");
+            }
+        }
         if rules.legends {
             legends_rows(ui, cx, settings);
         }
@@ -192,6 +219,20 @@ pub fn draw(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs: &ColumnI
                  (for MO2 profiles that don't use profile-specific game INIs). Other folders use the global INI.",
                 |s| &mut s.mo2_use_profile_ini);
         }
+        if settings.pair == PairId::Fo4Starfield {
+            return;
+        }
+        let _packed = ui.begin_disabled_with_cond(settings.deploy_format != DeployFormat::Standard);
+        cell(ui, "LZ4 archives");
+        if flag(ui, cx, settings, Key::Ba2FasterArchives, "##lz4_archives",
+            "Off by default. On = archives load faster and are usually a little larger. Fusion Framework, which every conversion \
+             installs, reads them; so does Faster Archives. xEdit and other archive tools may not open them.\n\
+             Off = standard zlib archives, which everything can read.",
+            |s| &mut s.ba2_faster_archives)
+        {
+            settings.ba2_lz4 = false;
+            save(cx, settings, Key::Ba2Lz4);
+        }
     });
 }
 
@@ -199,15 +240,15 @@ pub fn draw(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, inputs: &ColumnI
 pub(super) fn legends_rows(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings) {
     cell(ui, "FO4 face morphs");
     flag(ui, cx, settings, Key::Fo4MorphFaces, "##fo4_morph_faces",
-        "On = human and ghoul NPCs wear FO4's own head, shaped by FO4 face morphs fitted to their FNV/FO3 \
-         faces (editable with LooksMenu, FO4 brows). Off = they keep their own FNV/FO3 heads, closest to the \
+        "On = human and ghoul NPCs wear FO4's own head, with FO4's expressions and lips, in the shape and with \
+         the face texture of their FNV/FO3 face. Off = they keep their own FNV/FO3 heads, closest to the \
          originals. Children keep their FNV/FO3 heads either way.",
         |s| &mut s.fo4_morph_faces);
     if settings.fo4_morph_faces {
         cell(ui, "FO4 hair");
         flag(ui, cx, settings, Key::Fo4Hair, "##fo4_hair",
-            "On = human NPCs with FO4 heads wear the FO4 hairstyle closest to their FNV/FO3 hair. Off = they wear \
-             their own FNV/FO3 hair, converted. Ghouls keep their own hair either way: FO4 has no ghoul hair.",
+            "On = human NPCs with FO4 heads wear FO4's hair where FO4 has the same hairstyle, in their own hair color. \
+             Everyone else wears their own FNV/FO3 hair, converted. Off = everyone wears their own hair.",
             |s| &mut s.fo4_hair);
     }
     cell(ui, "Frame power armor");
@@ -271,10 +312,67 @@ fn install_folder(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, state: &mu
     );
 }
 
+fn vortex_mod(ui: &Ui, cx: &mut Cx, settings: &mut PanelSettings, vortex: &VortexState, state: &mut ConversionState) {
+    let name = &vortex.mod_name;
+    let request = || settings.build_request(RunMode::Full);
+    let mut browse = false;
+    let _wrap = ui.push_text_wrap_pos(0.0);
+    match (&vortex.staging, &vortex.mod_folder) {
+        (_, Some(folder)) => {
+            let folder_name = folder.file_name().unwrap_or_default().to_string_lossy();
+            status_indicator(ui, &format!("Converts into the Vortex mod \"{folder_name}\"."), "success");
+            tooltip(ui, &folder.display().to_string());
+            if ui.button("Check Vortex") {
+                state.vortex_check = Some(cx.services.vortex_check(&request()).map_err(|error| error.to_string()));
+            }
+            tooltip(ui, "Shows whether Vortex put the converted mod and the mods it needs into the game, and which plugins are off.");
+            ui.same_line();
+            browse = ui.button("Other folder…##vortex_browse");
+        }
+        (staging, None) => {
+            let game = crate::screens::setup::paths::game_label(get_pair(settings.pair).target_game);
+            status_indicator(ui, &format!("Not in Vortex yet. Open Vortex with {game} selected, then press Add to Vortex."), "warning");
+            status_indicator(ui, &format!("This installs \"{name}\", a mod that stays empty until you convert."), "muted");
+            if ui.button("Add to Vortex") {
+                state.vortex_added = Some(cx.services.vortex_add(&request()).map_err(|error| error.to_string()));
+            }
+            if staging.is_none() {
+                ui.same_line();
+                browse = ui.button("Find Vortex's mods…##vortex_browse");
+                status_indicator(ui, "Vortex's mod folder for this game was not found. Pick it here: Vortex shows it under Settings, Mods, Mod Staging Folder.", "muted");
+            }
+            match &state.vortex_added {
+                Some(Ok(true)) => status_indicator(ui, &format!("Sent to Vortex. Answer what it asks; this page goes on by itself once the mod is there. If nothing happens, open Mods in Vortex, choose Install From File and pick \"{name}.zip\" from the vortex folder next to BACUP."), "accent_text"),
+                Some(Ok(false)) => status_indicator(ui, &format!("Vortex could not be started. In Vortex, open Mods, choose Install From File and pick \"{name}.zip\" from the folder that just opened."), "warning"),
+                Some(Err(error)) => status_indicator(ui, error, "error"),
+                None => {}
+            }
+        }
+    }
+    match &state.vortex_check {
+        Some(Ok(lines)) if vortex.mod_folder.is_some() => {
+            for line in lines {
+                status_indicator(ui, &line.text, if line.ok { "success" } else { "warning" });
+            }
+        }
+        Some(Err(error)) if vortex.mod_folder.is_some() => status_indicator(ui, error, "error"),
+        _ => {}
+    }
+    if browse {
+        let start = vortex.staging.as_ref().map_or_else(|| settings.install_path.clone(), |staging| staging.display().to_string());
+        if let Some(picked) = ui_kit::dialogs::pick_folder("Select a mod in Vortex's mod folder", &start) {
+            settings.install_path = picked.display().to_string();
+            state.vortex_check = None;
+            save(cx, settings, Key::InstallPath);
+        }
+    }
+}
+
 struct ColumnData {
     deploy: DeployState,
     plan: UpgradePlan,
     install: InstallInformation,
+    vortex: Option<VortexState>,
 }
 
 /// The live `PanelSettings` belong to `PanelState`; the main view calls `refresh` once per frame, then the four section methods.
@@ -295,7 +393,10 @@ impl SettingsColumn {
         let context = super::header::load_context(cx.settings);
         let data = read_data(cx, settings);
         Self {
-            state: ConversionState::default(),
+            state: ConversionState {
+                vortex_check: FIXTURE_HINTS.with(|hints| hints.borrow().vortex_check.clone()).map(Ok),
+                ..Default::default()
+            },
             data,
             refreshed_at: f64::NEG_INFINITY,
             run_active: false,
@@ -308,6 +409,10 @@ impl SettingsColumn {
     pub fn refresh(&mut self, cx: &mut Cx, settings: &mut PanelSettings, now: f64, run_active: bool) {
         if now - self.refreshed_at > REFRESH_SECONDS || run_active != self.run_active {
             self.data = read_data(cx, settings);
+            if !run_active && follow_vortex(settings, self.data.vortex.as_ref()) {
+                save(cx, settings, Key::InstallPath);
+                self.data = read_data(cx, settings);
+            }
             self.has_playtest_root = super::header::load_context(cx.settings).has_playtest_root;
             self.refreshed_at = now;
         }
@@ -327,6 +432,7 @@ impl SettingsColumn {
             gates,
             plan: &self.data.plan,
             install: &self.data.install,
+            vortex: self.data.vortex.as_ref(),
             has_playtest_root: self.has_playtest_root,
             max_workers: self.max_workers,
             worker_note: &self.worker_note,
@@ -377,6 +483,14 @@ impl SettingsColumn {
     }
 }
 
+/// Points the install folder at the mod Vortex has for this conversion; true when that changed it.
+fn follow_vortex(settings: &mut PanelSettings, vortex: Option<&VortexState>) -> bool {
+    let Some(folder) = vortex.and_then(|vortex| vortex.mod_folder.as_ref()).map(|folder| folder.display().to_string()) else { return false };
+    let changed = settings.install_path != folder;
+    settings.install_path = folder;
+    changed
+}
+
 fn read_data(cx: &Cx, settings: &PanelSettings) -> ColumnData {
     let request = settings.build_request(RunMode::Full);
     let plan = FIXTURE_HINTS
@@ -388,8 +502,24 @@ fn read_data(cx: &Cx, settings: &PanelSettings) -> ColumnData {
         plan,
         install: FIXTURE_HINTS
             .with(|hints| hints.borrow().install.clone())
-            .unwrap_or_else(|| cx.services.install_information(settings.pair).unwrap_or_default()),
+            .unwrap_or_else(|| install_information(cx, settings)),
+        vortex: (settings.install_location == InstallLocation::Vortex).then(|| {
+            FIXTURE_HINTS.with(|hints| hints.borrow().vortex.clone()).unwrap_or_else(|| cx.services.vortex_state(&request))
+        }),
     }
+}
+
+/// The first pair's paths, with the games of every pair the project converts.
+fn install_information(cx: &Cx, settings: &PanelSettings) -> InstallInformation {
+    let mut info = cx.services.install_information(settings.pair).unwrap_or_default();
+    for pair in settings.chain() {
+        for game in cx.services.install_information(*pair).unwrap_or_default().games {
+            if !info.games.iter().any(|listed| listed.status.game == game.status.game) {
+                info.games.push(game);
+            }
+        }
+    }
+    info
 }
 
 /// Fixture-only: what the canned services and the first frame should show.
@@ -397,6 +527,8 @@ fn read_data(cx: &Cx, settings: &PanelSettings) -> ColumnData {
 struct FixtureHints {
     plan: Option<UpgradePlan>,
     install: Option<InstallInformation>,
+    vortex: Option<VortexState>,
+    vortex_check: Option<Vec<VortexCheck>>,
     /// Native materials, install info, advanced, companion mods.
     open: [bool; 4],
 }
@@ -425,10 +557,13 @@ fn fixture_settings(project: &'static str, pair: PairId, edit: impl FnOnce(&mut 
 pub fn fixture(name: &str) -> Option<App> {
     let default_pair = |edit: fn(&mut PanelSettings)| fixture_settings("appalachia", PairId::Fo76Fo4, edit);
     let mut install = None;
+    let (mut vortex, mut vortex_check) = (None, None);
+    let in_vortex = |s: &mut PanelSettings| s.install_location = InstallLocation::Vortex;
     let (settings, open, running, plan) = match name {
         "main-settings-native-pbr" => (
             default_pair(|s| {
                 s.native_assets = true;
+                s.pbr_without_shaders = true;
                 s.replace_fo4_materials = true;
                 s.upgrade_fo4_materials = true;
                 s.bake_lighting = true;
@@ -440,6 +575,17 @@ pub fn fixture(name: &str) -> Option<App> {
         "main-settings-install-info-open" => {
             install = Some(install_info_needing_setup());
             (default_pair(|_| {}), [false, true, false, false], false, available_plan())
+        }
+        "main-settings-vortex-new" => {
+            vortex = Some(VortexState { staging: None, mod_folder: None, mod_name: "BACUP - Tales From Appalachia".into() });
+            (fixture_settings("appalachia", PairId::Fo76Fo4, in_vortex), [false; 4], false, available_plan())
+        }
+        "main-settings-vortex-checked" => {
+            vortex_check = crate::services::FakeServices.vortex_check(&Default::default()).ok();
+            (fixture_settings("appalachia", PairId::Fo76Fo4, in_vortex), [false; 4], false, available_plan())
+        }
+        "main-settings-vortex-ready" => {
+            (fixture_settings("appalachia", PairId::Fo76Fo4, in_vortex), [false; 4], false, available_plan())
         }
         "main-settings-mo2-loose" => (
             default_pair(|s| s.deploy_format = DeployFormat::Loose),
@@ -469,7 +615,7 @@ pub fn fixture(name: &str) -> Option<App> {
         }
         "main-settings-wasteland-faces" => (
             fixture_settings("wasteland", PairId::FnvFo4, |s| s.fo4_morph_faces = true),
-            [false, false, false, false],
+            [false, true, false, false],
             false,
             available_plan(),
         ),
@@ -494,8 +640,11 @@ pub fn fixture(name: &str) -> Option<App> {
     };
     let mut app = App::for_fixture(Route::Main);
     app.active_project = settings.project;
+    if name.starts_with("main-settings-native") {
+        app.settings.tools.insert(crate::menu::DEVELOPER_OPTIONS.into(), true.into());
+    }
     settings.persist_all(&app.store, &mut app.settings).ok()?;
-    FIXTURE_HINTS.with(|hints| *hints.borrow_mut() = FixtureHints { plan: Some(plan), install, open });
+    FIXTURE_HINTS.with(|hints| *hints.borrow_mut() = FixtureHints { plan: Some(plan), install, vortex, vortex_check, open });
     if running {
         crate::fixtures::replay(&mut app, include_str!("../../../fixtures/run_running.ndjson"), 1000);
     }
@@ -527,6 +676,16 @@ mod tests {
 
     fn settings(pair: PairId, edit: impl FnOnce(&mut PanelSettings)) -> PanelSettings {
         fixture_settings("appalachia", pair, edit)
+    }
+
+    #[test]
+    fn legends_install_information_lists_fallout_3() {
+        super::super::action_bar::with_cx(|cx| {
+            let info = install_information(cx, &fixture_settings("wasteland", PairId::FnvFo4, |_| {}));
+            assert_eq!(info.games.iter().map(|game| game.status.game.as_str()).collect::<Vec<_>>(), ["fo4", "fnv", "fo3"]);
+            let info = install_information(cx, &fixture_settings("wasteland", PairId::FnvFo4, |s| s.convert_fallout3 = false));
+            assert_eq!(info.games.iter().map(|game| game.status.game.as_str()).collect::<Vec<_>>(), ["fo4", "fnv"]);
+        });
     }
 
     #[test]
@@ -562,6 +721,18 @@ mod tests {
         for pair in [PairId::FnvFo4, PairId::Fo3Fo4] {
             assert!(!rules(&settings(pair, |s| s.native_assets = true), true).f4fs_forced);
         }
+    }
+
+    #[test]
+    fn the_install_folder_follows_the_vortex_mod() {
+        let mut s = settings(PairId::Fo76Fo4, |s| s.install_location = InstallLocation::Vortex);
+        let before = s.install_path.clone();
+        let mut vortex = VortexState { staging: Some("D:/Vortex Mods/fallout4".into()), ..Default::default() };
+        assert!(!follow_vortex(&mut s, None) && !follow_vortex(&mut s, Some(&vortex)));
+        assert_eq!(s.install_path, before);
+        vortex.mod_folder = Some("D:/Vortex Mods/fallout4/BACUP".into());
+        assert!(follow_vortex(&mut s, Some(&vortex)) && !follow_vortex(&mut s, Some(&vortex)));
+        assert_eq!(s.install_path, "D:/Vortex Mods/fallout4/BACUP");
     }
 
     #[test]

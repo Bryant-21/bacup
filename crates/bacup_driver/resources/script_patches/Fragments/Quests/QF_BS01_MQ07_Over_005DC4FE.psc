@@ -116,7 +116,8 @@ Function SpawnCafeteriaEnemy(ObjectReference spawnCenter, RefCollectionAlias ene
         Return
     EndIf
 
-    Actor enemyRef = spawnCenter.PlaceAtMe(enemyBase, 1, True, False, False) as Actor
+    ; Not persistent: the collection holds the living, and the bodies must leave with their cell.
+    Actor enemyRef = spawnCenter.PlaceAtMe(enemyBase, 1, False, False, False) as Actor
     If enemyRef != None
         enemies.AddRef(enemyRef)
     EndIf
@@ -157,8 +158,11 @@ Function CleanupCafeteriaEncounter(RefCollectionAlias enemies)
                 UnregisterForRemoteEvent(enemyActor, "OnDeath")
             EndIf
             enemies.RemoveRef(enemyRef)
-            enemyRef.Disable(False)
-            enemyRef.Delete()
+            ; The dead keep their loot; the game removes them when the cell resets.
+            If enemyActor == None || !enemyActor.IsDead()
+                enemyRef.Disable(False)
+                enemyRef.Delete()
+            EndIf
         EndIf
         enemyIndex -= 1
     EndWhile

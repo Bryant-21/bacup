@@ -118,6 +118,9 @@ pub struct TextureStageParams {
     /// Listed (legacy-source) mode: the NIFs whose texture references the phase follows.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nif_paths: Option<Vec<SourceFile>>,
+    /// FNV/FO3: textures the records name that the source does not have; the phase puts something in their place.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub missing: Vec<String>,
     /// Convert-all mode: the terrain texture bundles.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub terrain_jobs: Option<Vec<TerrainTextureJob>>,

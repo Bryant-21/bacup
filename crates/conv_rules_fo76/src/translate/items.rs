@@ -5,6 +5,7 @@ use conv_translate::driver::Cand;
 use conv_translate::site::{FormKey, SiteKind};
 use conv_translate::world::{Outcome, World};
 
+use super::conditions::{function, parameter_1};
 use super::fields::{edit, eid_lower, from_fo76, key, plugin_is, Entry, FO4_MASTER, FO76_MASTER, V};
 
 const ALCH_NO_AUTO_CALC: u32 = 0x1;
@@ -276,11 +277,23 @@ fn fo4_perk_function_parameters(fields: &mut Vec<Entry>, source_key: impl Fn(u32
     *fields = out;
 }
 
+const GET_DISTANCE: u16 = 1;
+const GET_LINE_OF_SIGHT: u16 = 27;
+
+/// FO76 takes the perk's target when these name no reference; in FO4 the row is then never true and the entry's button
+/// never shows.
+fn asks_about_nothing(row: &[u8]) -> bool {
+    matches!(function(row), Some(GET_DISTANCE | GET_LINE_OF_SIGHT)) && parameter_1(row) == Some(0)
+}
+
 pub fn normalize_perk_function_parameters(world: &World, c: &mut Cand) -> Outcome {
     if c.rec.sig != *b"PERK" {
         return Outcome::KEEP;
     }
-    edit(c, |fields| fo4_perk_function_parameters(fields, |raw| world.source_key(raw)));
+    edit(c, |fields| {
+        fo4_perk_function_parameters(fields, |raw| world.source_key(raw));
+        fields.retain(|e| !(e.is(b"CTDA") && e.raw().is_some_and(asks_about_nothing)));
+    });
     Outcome::KEEP
 }
 
@@ -565,6 +578,18 @@ mod tests {
         assert_eq!(b.len(), 152);
         assert_eq!(&b[..4], &[0, 1, 2, 3]);
         assert_eq!(u32::from_le_bytes(b[64..68].try_into().unwrap()), FO4_MGEF_ARCHETYPE_STAGGER);
+    }
+
+    #[test]
+    fn perk_rows_without_a_reference_are_recognised() {
+        let row = |function: u16, reference: u32| {
+            let mut b = [0u8; 32];
+            b[8..10].copy_from_slice(&function.to_le_bytes());
+            b[12..16].copy_from_slice(&reference.to_le_bytes());
+            b
+        };
+        assert!(asks_about_nothing(&row(GET_DISTANCE, 0)) && asks_about_nothing(&row(GET_LINE_OF_SIGHT, 0)));
+        assert!(!asks_about_nothing(&row(GET_DISTANCE, 0x14)) && !asks_about_nothing(&row(46, 0)));
     }
 
     #[test]

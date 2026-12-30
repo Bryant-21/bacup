@@ -3282,6 +3282,17 @@ fn create_run_in_mode(params: RunParams, target_mode: TargetMode) -> Result<Owne
     if let Some(warning) = swapped_model_scan_warning {
         relocation.warnings.push(warning);
     }
+    if params.source == Game::Fo76
+        && params.target == Game::Fo4
+        && let Some(source_dir) = relocation_source_dir.as_deref()
+    {
+        crate::relocation::drop_target_only_textures(&mut relocation.members, source_dir, |member| match target_assets.as_deref() {
+            Some(store) => store.has_asset(member),
+            None => config.target_extracted_dir.as_deref().is_some_and(|dir| {
+                source_vfs::is_file(&dir.join(member.replace('/', std::path::MAIN_SEPARATOR_STR)))
+            }),
+        });
+    }
     log_step("relocation_decals_and_luts");
     // Records name the scans' members at the FO76 path, FO4's own records and meshes at FO4's.
     let dual_members: std::collections::HashSet<String> =
@@ -8379,6 +8390,7 @@ impl ConversionRun {
         let condition_state = self.prepare_fnv_condition_state(&mut ctx.translated_scripts, &variable_scripts)?;
         let runner_script = self.prepare_fnv_runner(mod_prefix, source_plugin)?;
         self.bake_user_mod_descriptions()?;
+        self.name_used_talking_activators()?;
         let udf_scripts = self.prepare_fnv_udfs(mod_prefix, source_plugin)?;
         let mut unlowered_variable_rows = BTreeMap::new();
         let quest_counts = self.lower_fnv_info_and_quest_variable_conditions(&mut [], &[], &mut ordinary_quests, &variable_scripts, &mut unlowered_variable_rows)?;
@@ -8413,7 +8425,7 @@ impl ConversionRun {
         }
         let (talking, asked) = self.lower_fnv_talking_activator_conditions(&mut ctx.translated_record_payloads)?;
         if talking > 0 {
-            ctx.warnings.push(format!("fnv_talking_activator_conditions: {asked} of {talking} INFOs with IsActorTalkingThroughActivator ask the talking activator for its actor; the rest fold it as before (== 1 never holds)"));
+            ctx.warnings.push(format!("fnv_talking_activator_conditions: {asked} of {talking} INFOs for talking activators ask the talking activator for its actor; the rest fold it as before (== 1 never holds)"));
         }
         if let Some(state) = self.mapper_state.as_mut() {
             let mut mapper = FormKeyMapper::from_state(state, &self.interner);

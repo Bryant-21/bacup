@@ -194,7 +194,7 @@ fn is_one_of(name: &str, names: &[&str]) -> bool {
 
 /// MAST names from the TES4 header. Oblivion's record header is 20 bytes, later games' 24.
 pub fn read_masters(plugin: &Path) -> io::Result<Vec<String>> {
-    let mut file = source_vfs::open(plugin)?;
+    let mut file = crate::util::named_fs::source::open(plugin)?;
     let mut head = [0u8; 24];
     file.read_exact(&mut head)?;
     if &head[..4] != b"TES4" {

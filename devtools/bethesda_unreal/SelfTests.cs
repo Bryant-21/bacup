@@ -36,6 +36,12 @@ internal static class SelfTests
         catch (InvalidDataException) { }
         try { VirtualTexture.CopyTile(tile, 4, 1, stitched, 3, 3, 3, 0); throw new Exception("Out-of-bounds virtual texture tile accepted"); }
         catch (InvalidDataException) { }
+        // Two stones of 6 finest triangles each; at error 2 each is a plain box, at error 9 both collapse into slivers.
+        UnrealNanite.Level[] stones = [new(0, 2, 6, 60), new(0, 2, 6, 40), new(2, 9, 2, 59.6), new(2, 9, 2, 40), new(9, float.PositiveInfinity, 1, 30)];
+        Check(UnrealNanite.ReplacementError(stones, 99) == null && UnrealNanite.ReplacementError(stones, 81) == null, "A stand-in that keeps its surface stays");
+        Check(UnrealNanite.ReplacementError(stones, 30) == 2, "A collapsed stand-in gets the coarsest Nanite level that keeps the surface");
+        UnrealNanite.Level[] heavy = [new(0, 1, 900_000, 100), new(1, 3, 60_000, 100), new(3, 8, 40_000, 90), new(8, float.PositiveInfinity, 500, 50)];
+        Check(UnrealNanite.ReplacementError(heavy, 50) == 3, "A level that keeps the surface but is too heavy gives way to the finest that fits");
         static JObject Parameter(string name, int index, float value) => new() {
             ["ParameterInfo"] = new JObject { ["Name"] = name, ["Association"] = "EMaterialParameterAssociation::LayerParameter", ["Index"] = index }, ["ParameterValue"] = value };
         var materialParent = Export("MaterialInstanceConstant", "ParentMaterial", new() { ["ScalarParameterValues"] = new JArray(Parameter("Blend", 2, 1), Parameter("Blend", 3, 2)) });

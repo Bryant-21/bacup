@@ -33,7 +33,7 @@ pub fn merge_ui_translations(output_data: &Path, incoming: &[String]) -> io::Res
     let result = merge_into(&target, incoming)?;
     // Removed only after the replacement is written so a partial run cannot strand keys.
     if source_vfs::is_file(&legacy) {
-        std::fs::remove_file(&legacy)?;
+        crate::util::named_fs::remove_file(&legacy)?;
     }
     Ok(result)
 }
@@ -102,12 +102,12 @@ fn decode(data: &[u8]) -> io::Result<String> {
 }
 
 pub fn read_table(path: &Path) -> io::Result<Vec<String>> {
-    Ok(parse_lines(&decode(&source_vfs::read(path)?)?))
+    Ok(parse_lines(&decode(&crate::util::named_fs::source::read(path)?)?))
 }
 
 pub fn write_table(path: &Path, lines: &[String], newline: &str) -> io::Result<()> {
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
     let text: String = lines.iter().map(|line| format!("{line}{newline}")).collect();
     let mut bytes = vec![0xff, 0xfe];
@@ -118,7 +118,7 @@ pub fn write_table(path: &Path, lines: &[String], newline: &str) -> io::Result<(
 /// Returns `(preserved, written)`.
 pub fn merge_into(accumulator: &Path, incoming: &[String]) -> io::Result<(usize, usize)> {
     let (existing, newline) = if source_vfs::is_file(&accumulator) {
-        let raw = decode(&source_vfs::read(accumulator)?)?;
+        let raw = decode(&crate::util::named_fs::source::read(accumulator)?)?;
         let newline = if raw.contains("\r\n") { "\r\n" } else { "\n" };
         (parse_lines(&raw), newline)
     } else {

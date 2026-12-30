@@ -35,6 +35,10 @@ Function BeginLocalHunt(Int aiTargetType, Int aiSiloGroupID, ObjectReference akT
     EndIf
     iTargetType = aiTargetType
     iSiloGroupID = aiSiloGroupID
+    ; The terminal fills an alias before the start, and the game does not save the aliases of such a quest.
+    Var[] keepArgs = new Var[1]
+    keepArgs[0] = Self as Quest
+    Utility.CallGlobalFunction("B21:B21_TFA_VertibotNative", "KeepAliasesInSave", keepArgs)
     If Alias_Target != None && akTarget != None
         Alias_Target.ForceRefTo(akTarget)
     EndIf
@@ -54,9 +58,11 @@ Function BeginLocalHunt(Int aiTargetType, Int aiSiloGroupID, ObjectReference akT
     EndIf
     If !IsStageDone(iStartStage)
         SetStage(iStartStage)
-    Else
-        HandleStage(iStartStage)
     EndIf
+    ; The stage's own conditions let its fragment run for one target type only.
+    HandleStage(iStartStage)
+    ; The player just asked for this search: show its marker without a trip to the quest list.
+    SetActive()
     StartTimer(1.0, 7101)
 EndFunction
 
@@ -124,7 +130,14 @@ Event OnTimer(Int aiTimerID)
     Actor player = GetLocalPlayer()
     Bool acquired = False
     If iTargetType == 1
-        acquired = player != None && player.GetItemCount(Nuke_LaunchCard) > 0
+        ; The player may already own a card, so the hunted one must have left its crate as well.
+        ObjectReference holder = Alias_Target.GetReference()
+        acquired = player != None && player.GetItemCount(Nuke_LaunchCard) > 0 && (holder == None || ((holder as Actor) == None && holder.GetItemCount(Nuke_LaunchCard) == 0))
+        If !acquired && (holder == None || holder.IsDisabled())
+            ; The crate blew up with the card inside. A search left running would block every later request.
+            SetStage(iFailStage)
+            Return
+        EndIf
     ElseIf iTargetType == 0
         acquired = player != None && B21LocalTargetPiece != None && player.GetItemCount(B21LocalTargetPiece) > 0
     EndIf

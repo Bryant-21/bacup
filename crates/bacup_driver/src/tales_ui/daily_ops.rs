@@ -114,10 +114,10 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
     let dependencies: Vec<Vec<u8>> = closure.values().cloned().collect();
     let bridge = BTreeMap::from([("DailyOpsModalManager".to_string(), resource_text(BRIDGE)?)]);
     let movie = replace_classes(&closure[MENU], &bridge, &dependencies)?;
-    let hud = build_radio_movie(&source_vfs::read(interface.join("hudmenu.swf"))?)?;
+    let hud = build_radio_movie(&crate::util::named_fs::source::read(interface.join("hudmenu.swf"))?)?;
 
     let output = output_data.join(OUTPUT);
-    std::fs::create_dir_all(&output)?;
+    crate::util::named_fs::create_dir_all(&output)?;
     let mut manifest = json!({
         "schema_version": 3,
         "bridge_sha256": resource_sha256(BRIDGE)?,
@@ -133,7 +133,7 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
     let previous = output.join("conversion.json");
     if source_vfs::is_file(&previous) {
         let retained: HashSet<&str> = closure.keys().map(String::as_str).chain([HUD]).collect();
-        let old: Value = serde_json::from_slice(&source_vfs::read(&previous)?)
+        let old: Value = serde_json::from_slice(&crate::util::named_fs::source::read(&previous)?)
             .map_err(|error| TalesUiError::Invalid(error.to_string()))?;
         for entry in old.get("files").and_then(Value::as_array).into_iter().flatten() {
             let Some(path) = entry.get("path").and_then(Value::as_str) else { continue };
@@ -153,7 +153,7 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
     let mut files = Vec::new();
     for (name, source) in &closure {
         let converted = swf(remap_menu_fonts(if name == MENU { &movie } else { source }))?;
-        std::fs::write(output.join(name), &converted)?;
+        crate::util::named_fs::write(output.join(name), &converted)?;
         files.push(json!({
             "path": format!("{OUTPUT}/{name}"),
             "source_sha256": sha256(source),
@@ -195,7 +195,7 @@ pub fn convert_voice(source_root: &Path, output_mod: &Path) -> Result<Value> {
             let mut clips = Vec::new();
             for number in variant["responses"].as_array().ok_or_else(|| invalid("responses"))? {
                 let name = format!("{info:08x}_{number}");
-                let raw = source_vfs::read(source_root.join(format!("sound/voice/seventysix.esm/{SPEAKER}/{name}.fuz")))?;
+                let raw = crate::util::named_fs::source::read(source_root.join(format!("sound/voice/seventysix.esm/{SPEAKER}/{name}.fuz")))?;
                 let path = format!("{VOICE_OUTPUT}/{name}.xwm");
                 let audio = fuz_audio(&raw)?.to_vec();
                 clips.push(json!({"path": path, "source_sha256": sha256(&raw), "sha256": sha256(&audio)}));
@@ -226,8 +226,8 @@ pub fn convert_voice(source_root: &Path, output_mod: &Path) -> Result<Value> {
     };
     for (path, data) in &files {
         let target = output_mod.join("data").join(path);
-        std::fs::create_dir_all(target.parent().unwrap())?;
-        std::fs::write(target, data)?;
+        crate::util::named_fs::create_dir_all(target.parent().unwrap())?;
+        crate::util::named_fs::write(target, data)?;
     }
     write_document(FEATURE, PLUGIN, &document, output_mod)?;
     Ok(json!({"version": 1, "speaker": SPEAKER, "topics": topics, "recipe_sha256": recipe_sha256}))

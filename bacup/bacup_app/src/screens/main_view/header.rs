@@ -31,7 +31,7 @@ pub fn read_info(cx: &mut Cx, profile: &Profile, settings: &PanelSettings) -> Pa
     let left = if profile.pair == PairId::Fo76Fo4 {
         format!("Installed: {}", version.plugin.unwrap_or_else(|| "(not deployed)".into()))
     } else {
-        let pairs: Vec<&str> = profile.pairs().into_iter().map(PairId::as_str).collect();
+        let pairs: Vec<&str> = settings.pairs().into_iter().map(PairId::as_str).collect();
         format!("Pair: {}", pairs.join(" then "))
     };
     PanelInfo { status_line: format!("{left}  ·  Game (Fallout4.exe): {exe}"), can_convert: deploy.can_convert }

@@ -10,6 +10,10 @@ Event OnQuestInit()
 EndEvent
 
 Function BeginAirDrop()
+    Nuke_LaunchCardPatrolScript launchCardPatrol = (Self as Quest) as Nuke_LaunchCardPatrolScript
+    If launchCardPatrol != None
+        launchCardPatrol.PrepareLocalConvoy()
+    EndIf
     ObjectReference dropPoint
     If Alias_AirDropPoint != None
         dropPoint = Alias_AirDropPoint.GetReference()
@@ -24,6 +28,9 @@ Function BeginAirDrop()
         Debug.Trace("[SQ_AirDropMasterScript] " + Self + " found no drop point")
         If NoDropTargetStage >= 0
             SetStage(NoDropTargetStage)
+        ElseIf launchCardPatrol != None
+            ; Running without a carrier, it would refuse every later request.
+            Stop()
         EndIf
         Return
     EndIf
@@ -40,17 +47,17 @@ ObjectReference Function FindLocalDropPoint()
     ; GQ_DropGovtMaster's trigger is its RadioStation (the relay terminal the holotape ran on, or
     ; the player for a random drop) and it drops at an SQ_AirDropMarker between
     ; SQ_DropGovtTargetDistanceMin and Max from it ("where is player triggering air drop from?").
-    ObjectReference trigger
+    ObjectReference triggerRef
     If Alias_TriggerPoint != None
-        trigger = Alias_TriggerPoint.GetReference()
+        triggerRef = Alias_TriggerPoint.GetReference()
     EndIf
     Bool governmentDrop = ((Self as Quest) as GQ_DropGovtScript) != None
-    If trigger != None && !governmentDrop
-        Return trigger
+    If triggerRef != None && !governmentDrop
+        Return triggerRef
     EndIf
     ObjectReference origin = Game.GetPlayer()
-    If trigger != None
-        origin = trigger
+    If triggerRef != None
+        origin = triggerRef
     EndIf
     Float minDistance = 8000.0
     Float maxDistance = 50000.0
@@ -78,7 +85,7 @@ ObjectReference Function FindLocalDropPoint()
     EndIf
     If marker == None
         ; Without Tales only loaded markers are searchable; drop at the trigger rather than not at all.
-        Return trigger
+        Return triggerRef
     EndIf
     Return marker
 EndFunction

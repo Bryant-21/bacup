@@ -247,6 +247,32 @@ pub fn add(file: &mut HkxFile, mut object: HkxObject) -> usize {
     index
 }
 
+/// Declares a graph variable typed like the variable at `like` and returns its index.
+fn add_variable(file: &mut HkxFile, name: &str, like: usize, word: i32) -> Result<usize, ConversionError> {
+    let missing = |what: &str| ConversionError::Missing(format!("cannot declare {name}: missing {what}"));
+    let data = file
+        .objects()
+        .iter()
+        .position(|o| o.class_name == "hkbBehaviorGraphData")
+        .ok_or_else(|| missing("graph data"))?;
+    let strings = pointer(&file.objects()[data], "stringData").ok_or_else(|| missing("graph strings"))?;
+    let values = pointer(&file.objects()[data], "variableInitialValues").ok_or_else(|| missing("initial values"))?;
+    let mut names = array(&file.objects()[strings], "variableNames");
+    let mut infos = array(&file.objects()[data], "variableInfos");
+    let mut initial = array(&file.objects()[values], "wordVariableValues");
+    if names.len() != infos.len() || names.len() != initial.len() {
+        return Err(ConversionError::InvalidData(format!("cannot declare {name}: variable tables differ in length")));
+    }
+    let index = names.len();
+    names.push(HkxValue::String { value: name.into(), is_null: false });
+    infos.push(infos.get(like).cloned().ok_or_else(|| missing("variable type"))?);
+    initial.push(HkxValue::Object(vec![HkxMember { name: "value".into(), value: HkxValue::I32(word) }]));
+    set(&mut file.objects_mut()[strings], "variableNames", HkxValue::Array(names));
+    set(&mut file.objects_mut()[data], "variableInfos", HkxValue::Array(infos));
+    set(&mut file.objects_mut()[values], "wordVariableValues", HkxValue::Array(initial));
+    Ok(index)
+}
+
 pub fn dependencies(
     source: &Path,
     graph: &str,
@@ -307,18 +333,35 @@ pub fn resolve_animation(
     name: &str,
     paths: &[String],
 ) -> Option<String> {
-    let name = clean(name).replace(".hkt", ".hkx");
-    let leaf = name.rsplit('/').next()?;
+    // Resolve against the project before `clean`: on its own, a leading `..` to another actor's folder is dropped.
+    let fallback = relative_asset(&project_dir(graph), name);
+    let leaf = fallback.rsplit('/').next()?;
     paths
         .iter()
         .map(|path| clean(&format!("{path}/{leaf}")))
-        .chain(std::iter::once(relative_asset(&project_dir(graph), &name)))
+        .chain(std::iter::once(fallback.clone()))
         .find(|candidate| source_vfs::is_file(&source.join(candidate)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn clips_borrowed_from_another_actor_resolve_to_that_actor() {
+        let source = tempfile::tempdir().unwrap();
+        for clip in ["feralghoul/animations/attack5.hkx", "radroach/animations/attack1.hkx", "alien/animations/attack1.hkx"] {
+            let path = source.path().join("actors").join(clip);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, b"clip").unwrap();
+        }
+        let resolve = |name: &str| {
+            resolve_animation(source.path(), "actors/shared/behaviors/sharedcorebehavior.hkx", name, &["actors/radroach/animations".into()])
+        };
+        assert_eq!(resolve(r"..\FeralGhoul\Animations\Attack5.hkt").as_deref(), Some("actors/feralghoul/animations/attack5.hkx"));
+        assert_eq!(resolve(r"..\Alien\Animations\Attack1.hkt").as_deref(), Some("actors/radroach/animations/attack1.hkx"));
+        assert_eq!(resolve(r"..\Alien\Animations\DodgeLeft.hkt"), None);
+    }
+
     #[test]
     fn behavior_scopes_and_nested_project_paths_keep_namespaces() {
         {

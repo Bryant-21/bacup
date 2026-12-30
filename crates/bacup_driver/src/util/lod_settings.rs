@@ -134,7 +134,7 @@ pub fn normalize_profile(
 }
 
 fn read_settings(path: &Path, pair_id: &str) -> Result<Value, LodSettingsError> {
-    let mut settings: Value = serde_json::from_reader(BufReader::new(source_vfs::open(path)?))?;
+    let mut settings: Value = serde_json::from_reader(BufReader::new(crate::util::named_fs::source::open(path)?))?;
     settings["_pair_id"] = json!(pair_id);
     Ok(settings)
 }
@@ -224,6 +224,17 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         root
+    }
+
+    /// Land LOD normals are model space: the game reads all three channels, and BC5 keeps only two.
+    #[test]
+    fn shipped_land_normals_keep_all_three_channels() {
+        for (name, text) in EMBEDDED_PROFILES {
+            let settings: Value = serde_json::from_str(text).unwrap();
+            for level in settings["terrain"]["levels"].as_array().unwrap() {
+                assert_ne!(level["normal_format"], "Bc5", "{name}");
+            }
+        }
     }
 
     #[test]

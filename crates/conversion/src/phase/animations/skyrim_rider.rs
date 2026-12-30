@@ -157,8 +157,9 @@ pub(crate) fn stage_horse_rider(
             declarations.events.push(event.clone());
         }
     }
-    let donor =
-        source_vfs::read(target_meshes.join("actors/character/behaviors/furniturebehavior.hkx")).map_err(ConversionError::external)?;
+    let donor_path = target_meshes.join("actors/character/behaviors/furniturebehavior.hkx");
+    let donor = source_vfs::read(&donor_path)
+        .map_err(|error| ConversionError::context(format!("read {}: {error}", donor_path.display()), error))?;
     let graph = stage_graph_with_trees(
         &donor,
         &staged.receipts,

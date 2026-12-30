@@ -17,7 +17,7 @@ pub const PREVIEW_NOTICE: &str = "Oblivion Remastered preview: world, LAND, soun
 
 pub fn preserve_preview_scripts(plugin_path: &Path, output: &Path) -> Result<usize, String> {
     let plugin = conv_core::plugin::Plugin::open(plugin_path).map_err(|e| e.to_string())?;
-    std::fs::create_dir_all(output).map_err(|e| e.to_string())?;
+    crate::util::named_fs::create_dir_all(output).map_err(|e| e.to_string())?;
     let mut scripts = Vec::new();
     for &id in plugin.form_ids(b"SCPT") {
         let record = plugin.read(id).ok_or_else(|| format!("Cannot read source script {id:08X}"))?;
@@ -26,7 +26,7 @@ pub fn preserve_preview_scripts(plugin_path: &Path, output: &Path) -> Result<usi
         let source = record.first(b"SCTX");
         let filename = format!("{id:08X}.txt");
         if let Some(text) = source {
-            std::fs::write(output.join(&filename), text.strip_suffix(&[0]).unwrap_or(text)).map_err(|e| e.to_string())?;
+            crate::util::named_fs::write(output.join(&filename), text.strip_suffix(&[0]).unwrap_or(text)).map_err(|e| e.to_string())?;
         }
         scripts.push(serde_json::json!({
             "source_form":format!("{:06X}:{owner}", id & 0xffffff),
@@ -35,14 +35,14 @@ pub fn preserve_preview_scripts(plugin_path: &Path, output: &Path) -> Result<usi
             "reason":"Source archive only; consult the legacy translation and script compile manifests for conversion status"
         }));
     }
-    std::fs::write(output.join("manifest.json"), serde_json::to_vec_pretty(&serde_json::json!({
+    crate::util::named_fs::write(output.join("manifest.json"), serde_json::to_vec_pretty(&serde_json::json!({
         "status":"source-only", "source_plugin":plugin_path, "scripts":scripts
     })).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     Ok(scripts.len())
 }
 
 pub fn import_assets(app: &AppPaths, manifest_path: &Path, install: &Path, usmap: &Path, output: &Path, cancel: &AtomicBool) -> Result<u32, String> {
-    let manifest: ImportManifest = serde_json::from_slice(&source_vfs::read(manifest_path).map_err(|e| e.to_string())?)
+    let manifest: ImportManifest = serde_json::from_slice(&crate::util::named_fs::source::read(manifest_path).map_err(|e| e.to_string())?)
         .map_err(|e| format!("Invalid import manifest: {e}"))?;
     manifest.validate()?;
     if output.components().any(|part| part == std::path::Component::ParentDir) {
@@ -60,13 +60,13 @@ pub fn import_assets(app: &AppPaths, manifest_path: &Path, install: &Path, usmap
         return Err(format!("Missing {label}: {}", path.display()));
     }
     let parent = output.parent().ok_or("Import output needs a parent directory")?;
-    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    crate::util::named_fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let stage = tempfile::Builder::new().prefix(".bacup-unreal-").tempdir_in(parent).map_err(|e| e.to_string())?;
     let mod_path = stage.path().join("mod");
     std::fs::create_dir(&mod_path).map_err(|e| e.to_string())?;
     let assets_written = import_manifest_assets(&source, &manifest, &Default::default(), &mod_path, cancel)?;
     // Publish only after every phase succeeds; a failed import leaves no partial mod.
-    std::fs::rename(&mod_path, &output).map_err(|e| e.to_string())?;
+    crate::util::named_fs::rename(&mod_path, &output).map_err(|e| e.to_string())?;
     Ok(assets_written)
 }
 
@@ -108,8 +108,8 @@ pub fn import_manifest_assets(source: &UnrealSource, manifest: &ImportManifest,
         assets_written += report.assets_written;
     }
     if cancel.load(std::sync::atomic::Ordering::Relaxed) { return Err("cancelled".into()); }
-    std::fs::write(mod_path.join(".game"), "fo4\n").map_err(|e| e.to_string())?;
-    std::fs::write(mod_path.join("unreal_import.json"), serde_json::to_vec_pretty(&serde_json::json!({
+    crate::util::named_fs::write(mod_path.join(".game"), "fo4\n").map_err(|e| e.to_string())?;
+    crate::util::named_fs::write(mod_path.join("unreal_import.json"), serde_json::to_vec_pretty(&serde_json::json!({
         "status":"experimental-assets-only", "assets_written":assets_written, "manifest":manifest,
         "limitations":["No plugin or animations", "Terrain uses verified static dry/unburnt material recipes", "Optional static collision uses render triangles", "PBR shader mapping and mesh coordinate transform need in-game validation"]
     })).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
@@ -125,9 +125,9 @@ pub fn plan_world(app: &AppPaths, install: &Path, usmap: &Path, plugin: &Path, f
     crate::unified::sources::require_outside_source_games(&output, std::slice::from_ref(&install), "Unreal world plan output").map_err(|e| e.to_string())?;
     if source_vfs::exists(&output) { return Err(format!("World plan output must be a new directory: {}", output.display())); }
     let source = UnrealSource::for_game("oblivionremastered", &install, usmap.into(), app).ok_or("Source has no Unreal archive layout")?;
-    let transform = serde_json::from_reader(source_vfs::open(transform).map_err(|e| e.to_string())?).map_err(|e| format!("Invalid object transform: {e}"))?;
+    let transform = serde_json::from_reader(crate::util::named_fs::source::open(transform).map_err(|e| e.to_string())?).map_err(|e| format!("Invalid object transform: {e}"))?;
     let parent = output.parent().ok_or("World plan output needs a parent directory")?;
-    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    crate::util::named_fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let stage = tempfile::Builder::new().prefix(".bacup-world-plan-").tempdir_in(parent).map_err(|e| e.to_string())?;
     let staged_output = stage.path().join("plan");
     if !plugin.file_name().is_some_and(|name| name.eq_ignore_ascii_case("AltarESPMain.esp")) {
@@ -140,10 +140,10 @@ pub fn plan_world(app: &AppPaths, install: &Path, usmap: &Path, plugin: &Path, f
     for path in plan.exports.values_mut() {
         *path = output.join(path.strip_prefix(&staged_output).map_err(|e| e.to_string())?);
     }
-    std::fs::write(staged_output.join("world_asset_plan.json"), serde_json::to_vec_pretty(&plan).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-    std::fs::write(staged_output.join("manifest.json"), serde_json::to_vec_pretty(&plan.manifest).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    crate::util::named_fs::write(staged_output.join("world_asset_plan.json"), serde_json::to_vec_pretty(&plan).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    crate::util::named_fs::write(staged_output.join("manifest.json"), serde_json::to_vec_pretty(&plan.manifest).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     if cancel.load(std::sync::atomic::Ordering::Relaxed) { return Err("cancelled".into()); }
-    std::fs::rename(staged_output, output).map_err(|e| e.to_string())?;
+    crate::util::named_fs::rename(staged_output, output).map_err(|e| e.to_string())?;
     Ok(plan)
 }
 
@@ -173,8 +173,8 @@ pub fn import_record_models(source: &UnrealSource, plugins: &[std::path::PathBuf
     diagnostics: &Path, prefix: &str, workers: usize, cancel: &AtomicBool, progress: &(dyn Fn(&str) + Sync)) -> Result<RemasteredModelCoverage, String> {
     use conversion_native::unreal_plan::{PlanScope, form_index_current, import_planned_models, plan_world_assets, remaster_object_transform};
     let bindings = mod_path.join("unreal_import.json");
-    if source_vfs::exists(&bindings) { std::fs::remove_file(&bindings).map_err(|e| e.to_string())?; }
-    std::fs::create_dir_all(diagnostics).map_err(|e| e.to_string())?;
+    if source_vfs::exists(&bindings) { crate::util::named_fs::remove_file(&bindings).map_err(|e| e.to_string())?; }
+    crate::util::named_fs::create_dir_all(diagnostics).map_err(|e| e.to_string())?;
     let scratch = tempfile::Builder::new().prefix(".bacup-remaster-models-").tempdir_in(diagnostics).map_err(|e| e.to_string())?;
     let cached = extracted.join("unreal_bindings.json");
     let form_index = if form_index_current(source, &cached, cancel) { cached } else {
@@ -197,11 +197,11 @@ pub fn import_record_models(source: &UnrealSource, plugins: &[std::path::PathBuf
     for issue in plan.coverage.issues.iter().chain(&imported.failures) {
         *coverage.issues_by_kind.entry(issue.kind.clone()).or_default() += 1;
     }
-    std::fs::write(diagnostics.join("remastered_models.json"), serde_json::to_vec_pretty(&serde_json::json!({
+    crate::util::named_fs::write(diagnostics.join("remastered_models.json"), serde_json::to_vec_pretty(&serde_json::json!({
         "coverage": coverage, "plan_coverage": plan.coverage, "import_failures": imported.failures, "transform": plan.transform,
     })).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     if imported.manifest.meshes.is_empty() { return Ok(coverage); }
-    std::fs::write(&bindings, serde_json::to_vec_pretty(&serde_json::json!({
+    crate::util::named_fs::write(&bindings, serde_json::to_vec_pretty(&serde_json::json!({
         "status":"regen-record-models", "assets_written":imported.assets_written, "manifest":imported.manifest,
         "limitations":["Static meshes only (weapon skeletal meshes are baked at their reference pose); other skinned and furniture bases keep classic NIFs", "Optional static collision uses render triangles",
             "Object transform reuses the landscape frame; in-game placement still needs validation"]
@@ -253,7 +253,7 @@ pub fn prepare_source_snapshot(source: &UnrealSource, plugins: &[std::path::Path
     crate::unified::sources::require_outside_source_games(output, &roots, "Winning source snapshot")
         .map_err(|e| e.to_string())?;
     let read_localization = || -> Result<serde_json::Value, String> {
-        serde_json::from_reader(source_vfs::open(extracted.join("unreal_localization.json")).map_err(|e| e.to_string())?)
+        serde_json::from_reader(crate::util::named_fs::source::open(extracted.join("unreal_localization.json")).map_err(|e| e.to_string())?)
             .map_err(|e| e.to_string())
     };
     let resource = source.localization_resource()?;
@@ -272,16 +272,16 @@ pub fn prepare_source_snapshot(source: &UnrealSource, plugins: &[std::path::Path
     }
     let strings = serde_json::from_value(localization["payload"]["strings"].clone()).map_err(|e| format!("Invalid source localization: {e}"))?;
     let parent = output.parent().ok_or("Source snapshot output needs a parent directory")?;
-    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    crate::util::named_fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let stage = tempfile::Builder::new().prefix(".bacup-source-").tempdir_in(parent).map_err(|e| e.to_string())?;
     let report = conversion_native::merge_sources::winning::assemble(plugins, &stage.path().join(name), &strings)
         .map_err(|e| e.to_string())?;
-    let report_file = std::fs::File::create(stage.path().join("provenance.json")).map_err(|e| e.to_string())?;
+    let report_file = crate::util::named_fs::create(stage.path().join("provenance.json")).map_err(|e| e.to_string())?;
     let mut writer = std::io::BufWriter::new(report_file);
     serde_json::to_writer(&mut writer, &report).map_err(|e| e.to_string())?;
     std::io::Write::flush(&mut writer).map_err(|e| e.to_string())?;
     drop(writer);
-    std::fs::rename(stage.path(), output).map_err(|e| e.to_string())?;
+    crate::util::named_fs::rename(stage.path(), output).map_err(|e| e.to_string())?;
     Ok(output.join(name))
 }
 

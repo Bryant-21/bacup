@@ -29,6 +29,13 @@ Function SetVariable(String asName, Float afValue)
     UpdateCurrentInstanceGlobal(variableGlobal)
 EndFunction
 
+Function Show(Quest akOwner, String asName, Int aiCount) Global
+    B21:QuestVariables variables = akOwner as B21:QuestVariables
+    If variables != None
+        variables.SetVariable(asName, aiCount as Float)
+    EndIf
+EndFunction
+
 Float Function GetVariable(String asName)
     GlobalVariable variableGlobal = FindVariableGlobal(asName)
     If variableGlobal == None

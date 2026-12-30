@@ -301,6 +301,10 @@ Function Fragment_Stage_1120_Item_00()
 	SetObjectiveCompleted(111)
 	SetObjectiveDisplayed(112)
 	Actor silas = Alias_Parker.GetActorReference()
+	; Stage 1200 waits for his dog tag, and nothing else holds one.
+	If silas != None && silas.GetItemCount(BURN_SQ01_Silas_DogTag) == 0
+		silas.AddItem(BURN_SQ01_Silas_DogTag, 1, True)
+	EndIf
 	If silas != None && !silas.IsDead()
 		silas.Kill()
 	EndIf

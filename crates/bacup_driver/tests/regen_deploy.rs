@@ -375,6 +375,7 @@ pub fn run_case_with(name: &str, real_always_loose: bool) {
             register_runtime_archives: kwargs["register_runtime_archives"].as_bool().unwrap_or(true),
             swap_labels: kwargs.get("swap_labels").map(strs),
             deploy_loose: kwargs["deploy_loose"].as_bool().unwrap_or(false),
+            no_plugin: false,
         };
         if real_always_loose {
             NativeRegenBackend::default().deploy_post_steps(&paths, &plugin_names, &timing, &args).map(|()| Value::Null)

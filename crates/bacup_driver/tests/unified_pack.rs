@@ -351,6 +351,7 @@ fn make_sink(mod_root: &Path, enable_ba2: bool, emit_loose: bool) -> u64 {
         enable_ba2,
         spill_dir: Some(mod_root.join("_sink_tmp")),
         stream_archives: None,
+        lz4_frames: false,
         asset_cache: regen_core::CacheMode::Off,
     })
     .unwrap()
@@ -805,6 +806,7 @@ fn in_place_spills_become_the_archives() {
                 og: true,
                 keep_loose: true,
             }),
+            lz4_frames: false,
             asset_cache: regen_core::CacheMode::Off,
         })
         .unwrap();
@@ -969,6 +971,7 @@ fn stream_join_matches_loose_direct_pack() {
             og: true,
             keep_loose: false,
         }),
+        lz4_frames: false,
         asset_cache: regen_core::CacheMode::Off,
     })
     .unwrap();

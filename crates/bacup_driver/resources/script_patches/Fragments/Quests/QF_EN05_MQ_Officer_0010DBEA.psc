@@ -14,6 +14,10 @@ Function Fragment_Stage_0005_Item_00()
 EndFunction
 
 Function Fragment_Stage_0007_Item_00()
+    ; MODUS' speech ends after the player may already have registered.
+    If IsStageDone(10)
+        Return
+    EndIf
     Actor player = EN05MQ_GetPlayer()
     EN05_MQ_QuestScript controller = (Self as Quest) as EN05_MQ_QuestScript
     If player != None && controller != None && controller.EN05_MQ_StageValue != None
@@ -29,11 +33,12 @@ Function Fragment_Stage_0010_Item_00()
     If player != None && controller != None && controller.EN05_MQ_StageValue != None
         player.SetValue(controller.EN05_MQ_StageValue, controller.fSystemActiveValue)
     EndIf
+    SetObjectiveCompleted(5)
     SetObjectiveCompleted(7)
-    SetObjectiveDisplayed(10)
     SetObjectiveDisplayed(15)
     SetObjectiveDisplayed(20)
     SetObjectiveDisplayed(25)
+    ; Displays 10 itself, once its numbers are known; before that it would read 0/0.
     If controller != None
         controller.EN05MQ_ReconcileCommendations(player)
     EndIf

@@ -16,10 +16,8 @@ Function HandleHolotapePlay(ObjectReference akTerminalRef)
 		questController.SetStage(questController.iRunArmory)
 	ElseIf akTerminalRef == FS03_MQ_Fruition_RaleighTerminalRef && questController.GetStageDone(questController.iLoadHoloRaleigh) && !questController.GetStageDone(questController.iDownloadSchematics)
 		questController.SetStage(questController.iDownloadSchematics)
-	ElseIf akTerminalRef == FS03_MQ_Fruition_SamTerminalRef && questController.GetStageDone(475) && !questController.GetStageDone(questController.iDownloadCodes)
-		If !akTerminalRef.IsLocked()
-			questController.SetStage(questController.iDownloadCodes)
-		EndIf
+	ElseIf akTerminalRef == FS03_MQ_Fruition_SamTerminalRef && questController.GetStageDone(questController.iSamUnlocked) && !questController.GetStageDone(questController.iDownloadCodes)
+		questController.SetStage(questController.iDownloadCodes)
 	ElseIf FS03_MQ_Fruition_RelayTerminalKeyword != None && akTerminalRef.HasKeyword(FS03_MQ_Fruition_RelayTerminalKeyword) && questController.GetStageDone(questController.iLoadHoloRelay) && !questController.GetStageDone(questController.iUploadData)
 		questController.SetStage(questController.iUploadData)
 	EndIf

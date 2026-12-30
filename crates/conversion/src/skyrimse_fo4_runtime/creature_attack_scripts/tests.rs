@@ -11,7 +11,7 @@ fn hit_registration_survives_state_handlers_and_fo4_state_entry_arguments() {
     );
     assert!(parsed.errors.is_empty());
     let mut ast = parsed.ast.unwrap();
-    ports::adapt(&mut ast).unwrap();
+    ports::adapt(&mut ast, &|_| None).unwrap();
     let hit = &ast.states[0].events[0];
     assert_eq!(hit.params.len(), 9);
     assert_eq!(hit.params[1].name, "aggressor");
@@ -96,11 +96,11 @@ fn headers(root: &Path) -> Vec<String> {
         ("Form", "Scriptname Form extends ScriptObject Native Hidden"),
         (
             "ObjectReference",
-            "Scriptname ObjectReference extends Form Native Hidden\nFunction PushActorAway(Actor target, Float force) Native\nFloat Function GetDistance(ObjectReference target) Native",
+            "Scriptname ObjectReference extends Form Native Hidden\nFunction PushActorAway(Actor target, Float force) Native\nFloat Function GetDistance(ObjectReference target) Native\nFloat Function GetValue(ActorValue value) Native",
         ),
         (
             "Actor",
-            "Scriptname Actor extends ObjectReference Native Hidden",
+            "Scriptname Actor extends ObjectReference Native Hidden\nFloat Function GetAV(String value) Native",
         ),
         (
             "ActiveMagicEffect",
@@ -108,8 +108,9 @@ fn headers(root: &Path) -> Vec<String> {
         ),
         (
             "Game",
-            "Scriptname Game Native Hidden\nActor Function GetPlayer() Global Native",
+            "Scriptname Game Native Hidden\nActor Function GetPlayer() Global Native\nForm Function GetFormFromFile(Int id, String file) Global Native",
         ),
+        ("ActorValue", "Scriptname ActorValue extends Form Native Hidden"),
         (
             "VisualEffect",
             "Scriptname VisualEffect extends Form Native Hidden\nFunction Play(ObjectReference target, Float time = -1.0, ObjectReference facing = None) Native\nFunction Stop(ObjectReference target) Native",
@@ -124,31 +125,32 @@ fn headers(root: &Path) -> Vec<String> {
     vec![root.to_string_lossy().into_owned()]
 }
 
+fn skyrim_pex(source: &str, imports: &[String]) -> Vec<u8> {
+    let compiled = papyrus_core::compiler::compile_source(source, imports, papyrus_core::profile::Game::SkyrimSe, None);
+    assert!(compiled.ok, "{:?}", compiled.diagnostics);
+    compiled.pex_bytes.unwrap()
+}
+
 fn stage_fixture(source_name: &str, source: &str) -> (tempfile::TempDir, PexFilePayload) {
     let root = tempfile::tempdir().unwrap();
     let imports = headers(root.path());
-    let compiled = papyrus_core::compiler::compile_source(
-        source,
-        &imports,
-        papyrus_core::profile::Game::SkyrimSe,
-        None,
-    );
-    assert!(compiled.ok, "{:?}", compiled.diagnostics);
     let source_dir = root.path().join("source/Scripts");
     std::fs::create_dir_all(&source_dir).unwrap();
     std::fs::write(
         source_dir.join(format!("{source_name}.pex")),
-        compiled.pex_bytes.unwrap(),
+        skyrim_pex(source, &imports),
     )
     .unwrap();
-    let artifacts = stage_attack_scripts(
+    let (artifacts, failures) = stage_attack_scripts(
         &BTreeSet::from([source_name.to_string()]),
         &root.path().join("source"),
         &root.path().join("staged"),
         &imports,
         None,
+        &|name| (name == "DiseaseResist").then(|| (0xFFFFF0, "Skyrim.esm".to_string())),
     )
     .unwrap();
+    assert!(failures.is_empty(), "{failures:?}");
     let artifact = &artifacts[source_name];
     assert_eq!(
         artifact.runtime_path,
@@ -253,6 +255,54 @@ fn version_4_vmad_bindings_are_read() {
     payload.extend_from_slice(&[0, 0, 0]);
     record.fields.push(FieldEntry { sig: SubrecordSig(*b"VMAD"), value: FieldValue::Bytes(payload.into()) });
     assert_eq!(required_attack_scripts(&record).unwrap(), BTreeSet::from([name.into()]));
+}
+
+#[test]
+fn a_modded_script_reads_an_actor_value_its_record_does_not_bind() {
+    let (_root, pex) = stage_fixture(
+        "voicepusheffectscript",
+        "Scriptname VoicePushEffectScript extends ActiveMagicEffect\nEvent OnEffectStart(Actor Target, Actor Caster)\nIf Target.GetAV(\"DiseaseResist\") < 100.0\nCaster.PushActorAway(Target, 1.0)\nEndIf\nEndEvent\n",
+    );
+    let start = event(&pex, "OnEffectStart");
+    assert_eq!((calls(start, "GetFormFromFile"), calls(start, "GetValue"), calls(start, "GetAV")), (1, 1, 0));
+    let arguments = || start.instructions.iter().flat_map(|instruction| &instruction.args);
+    assert!(arguments().any(|argument| argument.data.as_i64() == Some(0xFFFFF0)));
+    assert!(arguments().any(|argument| argument.data.as_str() == Some("Skyrim.esm")));
+}
+
+/// A player's compiled script spelled a function without a result `NONE` or `none`, and a mod's own copy may not port at all:
+/// the first converts like any other, the second is reported and left out.
+#[test]
+fn another_spelling_of_none_converts_and_a_script_that_cannot_is_left_out() {
+    let root = tempfile::tempdir().unwrap();
+    let imports = headers(root.path());
+    let scripts = root.path().join("source/Scripts");
+    std::fs::create_dir_all(&scripts).unwrap();
+    let blood = skyrim_pex(
+        "Scriptname FXDragonBloodDamageScript extends ActiveMagicEffect\nFunction Init()\nEndFunction\nEvent OnEffectStart(Actor Target, Actor Caster)\nInit()\nEndEvent\n",
+        &imports,
+    );
+    let at = blood.windows(6).position(|bytes| bytes == b"\x04\0None").unwrap() + 2;
+    let voice = skyrim_pex(
+        "Scriptname VoicePushEffectScript extends ActiveMagicEffect\nEvent OnEffectStart(Actor Target, Actor Caster)\nTarget.GetAV(\"ModdedValue\")\nEndEvent\n",
+        &imports,
+    );
+    std::fs::write(scripts.join("voicepusheffectscript.pex"), voice).unwrap();
+    let names = ["fxdragonblooddamagescript", "voicepusheffectscript", "wispactorscript"].map(String::from);
+    let staging = root.path().join("staged");
+    let mut outputs = BTreeSet::new();
+    for spelling in ["None", "NONE", "none"] {
+        let mut bytes = blood.clone();
+        bytes[at..at + 4].copy_from_slice(spelling.as_bytes());
+        std::fs::write(scripts.join("fxdragonblooddamagescript.pex"), bytes).unwrap();
+        let (artifacts, failures) =
+            stage_attack_scripts(&BTreeSet::from(names.clone()), &root.path().join("source"), &staging, &imports, None, &|_| None).unwrap();
+        assert_eq!(artifacts.keys().collect::<Vec<_>>(), [&names[0]], "{spelling}: {failures:?}");
+        assert!(failures.len() == 2 && failures[0].contains("ModdedValue") && failures[1].contains("wispactorscript.pex"), "{failures:?}");
+        outputs.insert(std::fs::read_to_string(staging.join("Scripts/Source/User/B21_SkyrimDragonBloodDamageFX.psc")).unwrap());
+    }
+    assert_eq!(outputs.len(), 1);
+    publish_attack_scripts(&staging, &root.path().join("mod")).unwrap();
 }
 
 #[test]

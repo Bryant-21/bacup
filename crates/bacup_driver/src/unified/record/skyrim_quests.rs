@@ -228,7 +228,7 @@ pub fn compile_and_attach_skyrim_minimal_quests(
             return Err(invalid("Skyrim quest PEX path escaped the output root"));
         }
         if source_vfs::is_file(&pex) {
-            fs::remove_file(&pex)?;
+            crate::util::named_fs::remove_file(&pex)?;
         }
         pex_paths.push(pex);
     }
@@ -333,10 +333,10 @@ pub fn port_skyrim_scripts(
     let fusion_gaps: Vec<Value> =
         gap_functions.iter().map(|(function, kind, calls, scripts)| json!({"function": function, "kind": kind, "calls": calls, "scripts": scripts})).collect();
     let diagnostics = ctx.diagnostics_root.clone().unwrap_or_else(|| ctx.mod_path.clone());
-    fs::create_dir_all(&diagnostics)?;
+    crate::util::named_fs::create_dir_all(&diagnostics)?;
     let rows: Vec<Value> = results.iter().map(|(name, r)| json!({"script": name, "status": r.status, "message": r.message})).collect();
     let unparsed: Vec<Value> = report.unparsed.iter().map(|(name, reason)| json!({"script": name, "reason": reason})).collect();
-    fs::write(
+    crate::util::named_fs::write(
         diagnostics.join("skyrim_script_port.json"),
         serde_json::to_string_pretty(&json!({"compiled": compiled, "engine": report.engine, "results": rows, "unparsed": unparsed, "fusion_gaps": fusion_gaps}))
             .map_err(|e| json_error("Skyrim script port report", e))?,
@@ -487,7 +487,7 @@ pub fn copy_skyrim_quest_runtime_assets(
             .map(|root| resolve(root)),
     );
     let output_data = resolve(&ctx.mod_path.join("data"));
-    fs::create_dir_all(&output_data)?;
+    crate::util::named_fs::create_dir_all(&output_data)?;
     let converted_roots = skyrim_quest_runtime_converted_roots(ctx);
     if source_roots.is_empty() {
         return Err(invalid("Skyrim quest runtime voice assets require declared source asset roots"));

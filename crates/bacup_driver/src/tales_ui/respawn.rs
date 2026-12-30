@@ -82,7 +82,7 @@ pub fn convert(source_root: &Path, output_mod: &Path, source: &Plugin, converted
         "files": [],
         "bag": bag,
         "assets": assets,
-        "source_mesh_sha256": sha256_bytes(&source_vfs::read(&source_mesh)?),
+        "source_mesh_sha256": sha256_bytes(&crate::util::named_fs::source::read(&source_mesh)?),
     });
     merge_ui_translations(&data, &lines)?;
     Ok(manifest)

@@ -92,7 +92,7 @@ Function Fragment_Stage_0010_Item_00()
 EndFunction
 
 Function Fragment_Stage_0020_Item_00()
-	Return
+	B21:QuestObjects.Refresh(Self)
 EndFunction
 
 Function Fragment_Stage_0030_Item_00()
@@ -100,11 +100,11 @@ Function Fragment_Stage_0030_Item_00()
 EndFunction
 
 Function Fragment_Stage_0040_Item_00()
-	Return
+	B21:QuestObjects.Refresh(Self)
 EndFunction
 
 Function Fragment_Stage_0050_Item_00()
-	Return
+	B21:QuestObjects.Refresh(Self)
 EndFunction
 
 Function Fragment_Stage_0100_Item_00()
@@ -236,6 +236,8 @@ Function Fragment_Stage_1130_Item_00()
 EndFunction
 
 Function Fragment_Stage_1200_Item_00()
+	; Stage 1100 is set far away, and the place resets when the player arrives, which takes the ring off the body.
+	AddItemOnce(Corpse_Owen.GetReference(), Item_Ring)
 	SetObjectiveCompleted(110)
 	SetObjectiveDisplayed(120)
 	SetObjectiveDisplayed(125)

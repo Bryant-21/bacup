@@ -7,9 +7,11 @@ mod common;
 mod drop_orphan_quest_event_scope;
 mod event_fragment_scripts;
 mod expedition_mission_rewards;
+pub(crate) mod expedition_tasks;
 mod gate_event_quest_barks;
 mod holotape_listener;
 mod holotape_scenes_radio;
+mod list_questions_once;
 mod pack_templates;
 mod pad_scene_dialogue_topics;
 mod quest_completion_rewards;
@@ -17,11 +19,13 @@ mod quest_completion_xp;
 mod quest_script;
 mod quest_start_keyword;
 mod quest_conditions;
+mod quest_terminal_menus;
 mod quest_timers;
 pub mod quest_variables;
 mod radio_scene_properties;
 mod scene_npc_speakers;
 mod scene_phase_stages;
+mod scene_replies;
 mod rewards;
 pub mod sweep_c;
 mod vmad_refs;
@@ -40,6 +44,7 @@ pub const FACTORIES: &[RuleFactory] = &[
     quest_completion_xp::FACTORY,
     quest_completion_rewards::FACTORY,
     expedition_mission_rewards::FACTORY,
+    expedition_tasks::FACTORY,
     quest_timers::FACTORY,
     quest_start_keyword::FACTORY,
     quest_variables::FACTORY,
@@ -52,11 +57,14 @@ pub const FACTORIES: &[RuleFactory] = &[
     REPAIR_RADIO_SCENE_PROPERTIES,
     CONVERT_HOLOTAPE_SCENES_TO_RADIO,
     scene_npc_speakers::FACTORY,
+    list_questions_once::FACTORY,
+    scene_replies::FACTORY,
     broadcast_scenes_radio::FACTORY,
     scene_phase_stages::FACTORY,
     alias_created_loc_ref_types::FACTORY,
     pad_scene_dialogue_topics::FACTORY,
     water_sampler::FACTORY,
+    quest_terminal_menus::FACTORY,
     event_fragment_scripts::FACTORY,
 ];
 

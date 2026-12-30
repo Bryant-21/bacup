@@ -53,6 +53,7 @@ pub const MODS: &[NexusMod] = &[
     NexusMod { folder: "B21_NorthernFables", mod_uid: "4943507469831", game_scoped_id: "112135", notes: "B21_NorthernFables", file_name: "Northern Fables" },
     NexusMod { folder: "B21_ToTheStars", mod_uid: "4943507469830", game_scoped_id: "112134", notes: "B21_ToTheStars", file_name: "To The Stars" },
     NexusMod { folder: "B21_LondonImmigration", mod_uid: "4943507469834", game_scoped_id: "112138", notes: "B21_LondonImmigration", file_name: "London Immigration" },
+    NexusMod { folder: "B21_VertibirdTravel", mod_uid: "4943507470951", game_scoped_id: "113255", notes: "B21_VertibirdTravel", file_name: "Vertibird Travel" },
 ];
 
 /// The converter: no mod folder, so `modkit mod publish` leaves it out (`examples/publish_bacup.rs`).
@@ -178,7 +179,8 @@ impl Client {
             version: version.to_string(),
             file_name: entry.file_name.to_string(),
             live_primary: file_id.is_none() || newest["is_primary"] == true,
-            live_mod_managers: newest["supports_mod_managers"] != false,
+            // A mod manager takes BACUP for a mod and installs only part of the program.
+            live_mod_managers: uid != BACUP.mod_uid && newest["supports_mod_managers"] != false,
             file_id,
             uploaded: live.1 == version,
             live,

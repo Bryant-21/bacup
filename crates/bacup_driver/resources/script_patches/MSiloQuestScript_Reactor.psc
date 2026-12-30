@@ -127,9 +127,11 @@ EndFunction
 Function OpenSecurityDoors()
     Int i = 0
     While i < MSilo_Reactor_ReactorSecurityDoors.GetCount()
-        ObjectReference doorRef = MSilo_Reactor_ReactorSecurityDoors.GetAt(i)
-        doorRef.Lock(False)
-        doorRef.SetOpen(True)
+        ; These doors are animated activators: only their own script can open them.
+        Default2StateActivator door = MSilo_Reactor_ReactorSecurityDoors.GetAt(i) as Default2StateActivator
+        If door != None
+            door.SetOpenNoWait(True)
+        EndIf
         i += 1
     EndWhile
     i = 0
@@ -138,6 +140,23 @@ Function OpenSecurityDoors()
         i += 1
     EndWhile
     Reactor_SecurityDoorsOpen = True
+EndFunction
+
+Function RestoreArea()
+    Int i = 0
+    While i < MSilo_Reactor_ReactorSecurityDoors.GetCount()
+        Default2StateActivator door = MSilo_Reactor_ReactorSecurityDoors.GetAt(i) as Default2StateActivator
+        If door != None
+            door.SetOpenNoWait(False)
+        EndIf
+        i += 1
+    EndWhile
+    i = 0
+    While i < MSilo_Reactor_EntryDoorFX.GetCount()
+        MSilo_Reactor_EntryDoorFX.GetAt(i).Enable()
+        i += 1
+    EndWhile
+    SetRadiationEnabled(True)
 EndFunction
 
 Function SetPipeRepairAllowed(Bool abAllowed)

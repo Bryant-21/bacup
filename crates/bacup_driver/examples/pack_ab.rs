@@ -76,6 +76,7 @@ fn main() {
         enable_ba2: spill,
         spill_dir: Some(out.join("_sink_spills")),
         stream_archives: None,
+        lz4_frames: false,
         asset_cache: regen_core::CacheMode::Off,
     })
     .unwrap();

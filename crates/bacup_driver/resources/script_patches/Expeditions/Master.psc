@@ -1,4 +1,5 @@
 Event OnQuestInit()
+	SetActive()
 	InitializeSinglePlayerAliases()
 	Actor playerRef = Game.GetPlayer()
 	If playerRef != None
@@ -124,19 +125,7 @@ EndFunction
 Function StartObjectiveModuleForPhase(Int aiPhase)
 	Quest moduleQuest = GetObjectiveModuleQuest(aiPhase)
 	If moduleQuest != None && !moduleQuest.IsRunning() && !moduleQuest.IsStarting()
-		ForceLocalModuleLocation(moduleQuest)
 		moduleQuest.Start()
-	EndIf
-EndFunction
-
-Function ForceLocalModuleLocation(Quest moduleQuest)
-	Actor playerRef = Game.GetPlayer()
-	LocationAlias moduleLocation = moduleQuest.GetAlias(3) as LocationAlias
-	If playerRef != None && moduleLocation != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
 	EndIf
 EndFunction
 

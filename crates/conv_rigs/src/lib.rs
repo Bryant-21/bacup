@@ -133,7 +133,7 @@ pub use records::{
     CreatureRecordClosure, CreatureRecordEditorIds, CreatureRecordError, CreatureRecordFormKeys,
     CreatureRecordManifest, CreatureRecordProfile, CreatureRecordProjectionClosure,
     CreatureRecordProjectionManifest, CreatureSemanticProofReceipt, CreatureSourceRecordReference,
-    CreatureGroundRace, CreatureMovementType, CreatureMovementTypes, CreatureRaceGore, CreatureRaceRuntime,
+    CreatureGroundRace, CreatureNpcSkin, CreatureMovementType, CreatureMovementTypes, CreatureRaceGore, CreatureRaceRuntime,
     CreatureTargetRecordReference, ProjectedRecordIdentity, RootBodyPartProfile, TargetFormKey,
     append_creature_actor_action_records, emit_creature_capability_record_projection,
     emit_creature_record_projection, make_race_graphless,

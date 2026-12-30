@@ -25,7 +25,8 @@ Event OnMenuItemRun(Int auiMenuItemID, ObjectReference akTerminalRef)
             EndIf
             Quest trainingCourse = GetEN05TrainingCourse()
             If trainingCourse != None
-                If !trainingCourse.IsRunning() && akTerminalRef != None
+                ; A failed course may be tried again; a passed one would pay its reward again. Failing also marks a quest completed.
+                If !trainingCourse.IsRunning() && !trainingCourse.IsStageDone(110) && akTerminalRef != None
                     ReferenceAlias activatingTerminal = trainingCourse.GetAlias(1) as ReferenceAlias
                     If activatingTerminal != None
                         activatingTerminal.ForceRefTo(akTerminalRef)

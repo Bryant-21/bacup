@@ -21,6 +21,7 @@ use serde_json::{Value, json};
 use super::catalogs::{log, native};
 use super::legacy_config::copy_legacy_config;
 use super::legacy_video::copy_legacy_videos;
+use super::starfield_video::convert_videos;
 use super::table::PostEnv;
 use super::title_sequence;
 use crate::api::LogLevel;
@@ -143,21 +144,40 @@ fn starfield_backdrop(roots: &[PathBuf]) -> Result<image::RgbaImage, String> {
     Ok(image::imageops::resize(&frame, TITLE_SIZE.0, TITLE_SIZE.1, image::imageops::FilterType::Triangle))
 }
 
-/// Decoded by the game's own `bink2w64.dll`; BACUP's FO76 menu-video thumbnails use it too.
-#[cfg(windows)]
+/// BACUP's FO76 menu-video thumbnails use it too.
 pub fn bink_frame(runtime: &Path, video: &Path, frame: u32) -> Result<image::RgbaImage, String> {
+    let mut image = None;
+    bink_frames(runtime, video, frame, &mut |movie, bgrx| {
+        let pixels = bgrx.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], 255]).collect();
+        image = image::RgbaImage::from_raw(movie.width, movie.height, pixels);
+        false
+    })?;
+    image.ok_or_else(|| "Bink frame size mismatch".to_owned())
+}
+
+pub(super) struct BinkMovie {
+    pub width: u32,
+    pub height: u32,
+    /// Frames per second as a fraction.
+    pub rate: (u32, u32),
+}
+
+/// Decoded by a game's own `bink2w64.dll`: each frame from `first` (0: the start) as B, G, R, X until `each` returns false.
+#[cfg(windows)]
+pub(super) fn bink_frames(runtime: &Path, video: &Path, first: u32, each: &mut dyn FnMut(&BinkMovie, &[u8]) -> bool) -> Result<(), String> {
     type Movie = *mut u32;
     const SURFACE_32: u32 = 3; // BINKSURFACE32: B, G, R, X
     const COPY_ALL: u32 = 0x8000_0000;
     let path = std::ffi::CString::new(video.to_string_lossy().as_bytes()).map_err(|error| error.to_string())?;
     // SAFETY: Bink 2's documented x64 C exports; the movie handle is only used between BinkOpen and BinkClose, and its
-    // first two u32s are its width and height.
+    // u32s 0, 1, 2, 5 and 6 are its width, height, frame count and frame rate.
     unsafe {
         let library = libloading::Library::new(runtime).map_err(|error| error.to_string())?;
         let symbol = |name: &[u8]| library.get::<*const ()>(name).map(|symbol| *symbol).map_err(|error| error.to_string());
         let set_sound_track: unsafe extern "C" fn(u32, *const u32) = std::mem::transmute(symbol(b"BinkSetSoundTrack\0")?);
         let open: unsafe extern "C" fn(*const std::ffi::c_char, u32) -> Movie = std::mem::transmute(symbol(b"BinkOpen\0")?);
         let goto: unsafe extern "C" fn(Movie, u32, i32) = std::mem::transmute(symbol(b"BinkGoto\0")?);
+        let next: unsafe extern "C" fn(Movie) = std::mem::transmute(symbol(b"BinkNextFrame\0")?);
         let do_frame: unsafe extern "C" fn(Movie) -> i32 = std::mem::transmute(symbol(b"BinkDoFrame\0")?);
         let copy: unsafe extern "C" fn(Movie, *mut u8, i32, u32, u32, u32, u32) -> i32 = std::mem::transmute(symbol(b"BinkCopyToBuffer\0")?);
         let close: unsafe extern "C" fn(Movie) = std::mem::transmute(symbol(b"BinkClose\0")?);
@@ -166,24 +186,29 @@ pub fn bink_frame(runtime: &Path, video: &Path, frame: u32) -> Result<image::Rgb
         if movie.is_null() {
             return Err(format!("Bink could not open {}", video.display()));
         }
-        let (width, height) = (*movie, *movie.add(1));
-        goto(movie, frame, 0);
-        do_frame(movie);
+        let (width, height, count) = (*movie, *movie.add(1), *movie.add(2));
+        let info = BinkMovie { width, height, rate: (*movie.add(5), *movie.add(6)) };
+        if first > 0 {
+            goto(movie, first, 0);
+        }
         let mut pixels = vec![0u8; width as usize * height as usize * 4];
-        copy(movie, pixels.as_mut_ptr(), (width * 4) as i32, height, 0, 0, SURFACE_32 | COPY_ALL);
+        for at in first.max(1)..=count {
+            do_frame(movie);
+            copy(movie, pixels.as_mut_ptr(), (width * 4) as i32, height, 0, 0, SURFACE_32 | COPY_ALL);
+            if !each(&info, &pixels) || at == count {
+                break;
+            }
+            next(movie);
+        }
         close(movie);
         // Bink may keep IO threads past BinkClose; the runtime stays loaded for the process, as the game keeps it.
         std::mem::forget(library);
-        for pixel in pixels.chunks_exact_mut(4) {
-            pixel.swap(0, 2);
-            pixel[3] = 255;
-        }
-        image::RgbaImage::from_raw(width, height, pixels).ok_or_else(|| "Bink frame size mismatch".to_owned())
     }
+    Ok(())
 }
 
 #[cfg(not(windows))]
-pub fn bink_frame(_runtime: &Path, _video: &Path, _frame: u32) -> Result<image::RgbaImage, String> {
+pub(super) fn bink_frames(_runtime: &Path, _video: &Path, _first: u32, _each: &mut dyn FnMut(&BinkMovie, &[u8]) -> bool) -> Result<(), String> {
     Err("the Bink runtime is a Windows DLL".to_owned())
 }
 
@@ -305,7 +330,7 @@ pub fn publish(mod_dir: &Path, companion: &str, theme: &Theme, loading: &[PathBu
     let root = format!("F4SE/Plugins/{companion}/menu-media/{}", theme.id);
     let copy = |source: &Path, relative: &str| -> Result<String, String> {
         let target = mod_dir.join(&root).join(relative);
-        fs::create_dir_all(target.parent().unwrap_or(mod_dir)).map_err(|error| error.to_string())?;
+        crate::util::named_fs::create_dir_all(target.parent().unwrap_or(mod_dir)).map_err(|error| error.to_string())?;
         source_vfs::copy(source, &target).map_err(|error| format!("{}: {error}", source.display()))?;
         Ok(format!("{root}/{relative}"))
     };
@@ -315,7 +340,7 @@ pub fn publish(mod_dir: &Path, companion: &str, theme: &Theme, loading: &[PathBu
             copy(music, "music.xwm")?;
         } else {
             let target = mod_dir.join(&root).join("music.xwm");
-            fs::create_dir_all(target.parent().unwrap_or(mod_dir)).map_err(|error| error.to_string())?;
+            crate::util::named_fs::create_dir_all(target.parent().unwrap_or(mod_dir)).map_err(|error| error.to_string())?;
             transcode(music, &target)?;
         }
         // The game plays title music only from Data\Music (BSResource::PrepareName); deploy_always_loose.json puts it there.
@@ -323,10 +348,10 @@ pub fn publish(mod_dir: &Path, companion: &str, theme: &Theme, loading: &[PathBu
     }
     let art = |art: &Art, relative: &str, format: &str| -> Result<String, String> {
         let target = mod_dir.join(&root).join(relative);
-        fs::create_dir_all(target.parent().unwrap_or(mod_dir)).map_err(|error| error.to_string())?;
+        crate::util::named_fs::create_dir_all(target.parent().unwrap_or(mod_dir)).map_err(|error| error.to_string())?;
         match art {
             Art::File(source) => return copy(source, relative),
-            Art::Dds(bytes) => fs::write(&target, bytes).map_err(|error| error.to_string())?,
+            Art::Dds(bytes) => crate::util::named_fs::write(&target, bytes).map_err(|error| error.to_string())?,
             Art::Drawn(image) => directxtex_native::write_dds_rgba_image(&target, image.width(), image.height(), image.as_raw(), format, false)?,
         }
         Ok(format!("{root}/{relative}"))
@@ -336,7 +361,7 @@ pub fn publish(mod_dir: &Path, companion: &str, theme: &Theme, loading: &[PathBu
     let on_plate = |source: &Path, relative: &str| -> Result<String, String> {
         let Some(plate) = &plate else { return copy(source, relative) };
         let target = mod_dir.join(&root).join(relative);
-        fs::create_dir_all(target.parent().unwrap_or(mod_dir)).map_err(|error| error.to_string())?;
+        crate::util::named_fs::create_dir_all(target.parent().unwrap_or(mod_dir)).map_err(|error| error.to_string())?;
         multiply_onto_plate(source, plate, &target).map_err(|error| format!("{}: {error}", source.display()))?;
         Ok(format!("{root}/{relative}"))
     };
@@ -400,6 +425,26 @@ fn convert_legacy_videos(env: &PostEnv) -> UnifiedResult<usize> {
     Ok(copied)
 }
 
+fn convert_starfield_videos(env: &PostEnv) -> UnifiedResult<usize> {
+    if env.request.source_game != Game::Starfield || env.request.user_mod {
+        return Ok(0);
+    }
+    let mut roots: Vec<PathBuf> = env.ctx.source_data_dir.iter().cloned().collect();
+    roots.extend(env.ctx.additional_source_asset_roots.iter().cloned());
+    roots.extend(env.request.source_plugins.iter().filter_map(|plugin| plugin.parent().map(Path::to_path_buf)));
+    let Some(menu_loop) = find(&roots, STARFIELD_VIDEO) else {
+        log(env, LogLevel::Warn, &format!("Videos not converted: no {STARFIELD_VIDEO}"));
+        return Ok(0);
+    };
+    let (written, skipped) = convert_videos(menu_loop.parent().unwrap_or(&menu_loop), &env.ctx.mod_path).map_err(native)?;
+    skipped.iter().for_each(|why| log(env, LogLevel::Warn, &format!("Video not converted: {why}")));
+    if written > 0 {
+        write_always_loose(&env.ctx.mod_path).map_err(native)?;
+        log(env, LogLevel::Info, &format!("Videos: {written} written as Bink 1 under Video"));
+    }
+    Ok(written)
+}
+
 fn convert_legacy_config(env: &PostEnv) -> UnifiedResult<usize> {
     if !env.request.user_mod || !matches!(env.request.source_game, Game::Fnv | Game::Fo3) {
         return Ok(0);
@@ -413,7 +458,7 @@ fn convert_legacy_config(env: &PostEnv) -> UnifiedResult<usize> {
 }
 
 pub fn convert_menu_media(env: &PostEnv) -> UnifiedResult<usize> {
-    Ok(convert_legacy_videos(env)? + convert_legacy_config(env)? + convert_title_media(env)? + convert_title_sequence(env)?)
+    Ok(convert_legacy_videos(env)? + convert_starfield_videos(env)? + convert_legacy_config(env)? + convert_title_media(env)? + convert_title_sequence(env)?)
 }
 
 fn convert_title_sequence(env: &PostEnv) -> UnifiedResult<usize> {

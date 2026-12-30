@@ -35,7 +35,7 @@ const EXPRESSIONS: [&str; 30] = [
     "MoodAfraid", "MoodAnnoyed", "Cocky", "MoodDrugged", "MoodPleasant", "MoodAngry", "Pained",
 ];
 
-type Delta = Vec<[f32; 3]>;
+pub(super) type Delta = Vec<[f32; 3]>;
 
 /// A FaceGen `FRTRI003` file: base vertices, faces, UVs and morphs (stat morphs as deltas).
 pub(super) struct Tri {
@@ -136,6 +136,13 @@ impl Tri {
         Tri { positions, triangles, quads: Vec::new(), uvs: None, morphs }
     }
 
+    /// `coords`: one per vertex.
+    #[cfg(test)]
+    pub(super) fn with_uvs(mut self, coords: Vec<[f32; 2]>) -> Tri {
+        self.uvs = Some((coords, self.triangles.clone(), self.quads.clone()));
+        self
+    }
+
     pub(super) fn load(path: &Path) -> Result<Tri, ConversionError> {
         let bytes = source_vfs::read(path).map_err(|error| ConversionError::context(format!("read {}: {error}", path.display()), error))?;
         Tri::parse(&bytes).map_err(|error| ConversionError::InvalidData(format!("{}: {error}", path.display())))
@@ -156,6 +163,16 @@ impl Tri {
             .iter()
             .map(move |t| t.map(index))
             .chain(self.quads.iter().flat_map(move |q| [[index(q[0]), index(q[1]), index(q[2])], [index(q[0]), index(q[2]), index(q[3])]]))
+    }
+
+    /// [`Self::triangle_faces`] with each corner's texture coordinates; none in a tri without them.
+    pub(super) fn uv_faces(&self) -> impl Iterator<Item = ([usize; 3], [[f32; 2]; 3])> + '_ {
+        let place = |coords: &Vec<[f32; 2]>, corner: i32| usize::try_from(corner).ok().and_then(|corner| coords.get(corner).copied()).unwrap_or_default();
+        let places = self.uvs.iter().flat_map(move |(coords, triangles, quads)| {
+            let quads = quads.iter().flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]);
+            triangles.iter().copied().chain(quads).map(move |face| face.map(|corner| place(coords, corner)))
+        });
+        self.triangle_faces().zip(places)
     }
 
     fn morph(&self, name: &str) -> Option<&Delta> {
@@ -564,10 +581,10 @@ impl AnimTris {
     }
 
     /// The tri (Meshes-relative, `<tri stem>_<name>.tri`) giving a part on a vanilla FO4 head every morph of that head's `tri`: each part
-    /// vertex moves like its nearest head vertices with no fade. `None` when no morph moves it or after a logged failure.
-    pub(super) fn fo4_head_part(&self, tri: &Path, name: &str, (positions, triangles): Mesh) -> Option<String> {
+    /// vertex moves like the head vertices nearest to its place `on_head`, with no fade. `None` when no morph moves it or after a logged failure.
+    pub(super) fn fo4_head_part(&self, tri: &Path, name: &str, (positions, triangles): Mesh, on_head: &[[f32; 3]]) -> Option<String> {
         let head = Tri::load(tri).map_err(|error| eprintln!("[convert_face] WARN head part tri {name}: {error}")).ok()?;
-        let skin = nearest(positions.iter().copied(), &head.positions, 1.0, f32::INFINITY);
+        let skin = nearest(on_head.iter().copied(), &head.positions, 1.0, f32::INFINITY);
         let morphs: Vec<(String, Delta)> =
             head.morphs.iter().map(|(label, delta)| (label.clone(), transfer(delta, &skin))).filter(|(_, moved)| peak(moved) > 0.0).collect();
         if morphs.is_empty() {
@@ -630,14 +647,6 @@ pub(super) fn add_tri_part(record: &mut Record, tri: &str, interner: &StringInte
             record.fields.push(FieldEntry { sig: SubrecordSig(*b"NAM1"), value: path });
         }
     }
-}
-
-/// Adds the HDPT ChargenMorph part (`NAM0` = 2) the engine bakes the NPC's chargen morphs onto the part from.
-pub(super) fn add_chargen_part(record: &mut Record, tri: &str, interner: &StringInterner) {
-    use conv_legacy_model::ids::SubrecordSig;
-    use conv_legacy_model::record::FieldEntry;
-    record.fields.push(FieldEntry { sig: SubrecordSig(*b"NAM0"), value: FieldValue::Uint(2) });
-    record.fields.push(FieldEntry { sig: SubrecordSig(*b"NAM1"), value: FieldValue::String(interner.intern(&tri.replace('/', "\\"))) });
 }
 
 #[cfg(test)]

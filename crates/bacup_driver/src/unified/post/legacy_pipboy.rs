@@ -79,7 +79,7 @@ fn convert(source: &Path, out: &Path, game: Game, options: &ConvertFileOptions) 
 
 pub fn build_meshes(inputs: &MeshInputs, game: Game, data: &Path) -> Result<MeshReport, String> {
     let dir = data.join("meshes").join(tag(game)).join(MESH_DIR);
-    fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    crate::util::named_fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
     let scratch = tempfile::tempdir().map_err(|error| error.to_string())?;
     let source = |relative: &str| inputs.source_root.join(relative);
     let glove = match &inputs.translation_maps {
@@ -133,9 +133,9 @@ fn root_source_textures(nif: &mut NifFile, source_root: &Path, root: &str) {
         let relative = path.trim_end_matches('\0').replace('\\', "/");
         let relative = relative.trim_start_matches('/');
         let relative = relative.get(..9).filter(|head| head.eq_ignore_ascii_case("textures/")).map_or(relative, |_| &relative[9..]);
-        let relative = conv_core::legacy_assets::pc_platform_path(relative);
-        let relative = relative.as_ref();
-        if !relative.is_empty() && source_vfs::is_file(&source_root.join("textures").join(relative)) {
+        let shipped = |relative: &str| !relative.is_empty() && source_vfs::is_file(&source_root.join("textures").join(relative));
+        let pc = conv_core::legacy_assets::pc_platform_path(relative);
+        if let Some(relative) = [pc.as_ref(), relative].into_iter().find(|path| shipped(path)) {
             *path = format!("textures\\{}", conv_core::legacy_assets::rooted_relative_path(relative, "textures", root).replace('/', "\\"));
         }
     };

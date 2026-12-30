@@ -26,7 +26,7 @@ Int[] Property ItemStages Auto Const
 {Stages parallel to RewardItems and RewardCounts.}
 
 Form[] Property RewardItems Auto Const
-{Explicit local reward payloads such as LVLI, MISC, ALCH, WEAP, or ARMO.}
+{Explicit local reward payloads such as LVLI, MISC, ALCH, WEAP, or ARMO. Furniture is a suit of power armor.}
 
 Int[] Property RewardCounts Auto Const
 {Parallel to RewardItems.}
@@ -48,7 +48,7 @@ Int[] Property ConditionSetCounts Auto Const
 {Number of Condition* rows in each condition set.}
 
 Int[] Property ConditionKinds Auto Const
-{1 = the player's actor value, 2 = a global.}
+{1 = the player's actor value, 2 = a global, 3 = the stage item whose own conditions passed.}
 
 Int[] Property ConditionOperators Auto Const
 {CTDA comparison: 0 ==, 1 !=, 2 >, 3 >=, 4 <, 5 <=.}
@@ -60,17 +60,19 @@ Float[] Property ConditionValues Auto Const
 {The value each condition compares against.}
 
 Int[] GrantedStages
+Int[] GrantedStageItems
 
 Event OnQuestInit()
     GrantedStages = None
+    GrantedStageItems = None
 EndEvent
 
 Event OnStageSet(Int auiStageID, Int auiItemID)
-    GrantRewardsForStage(auiStageID)
+    GrantRewardsForStage(auiStageID, auiItemID)
 EndEvent
 
-Function GrantRewardsForStage(Int auiStageID)
-    If !HasRewardForStage(auiStageID) || HasGrantedStage(auiStageID)
+Function GrantRewardsForStage(Int auiStageID, Int auiItemID)
+    If !HasRewardForStage(auiStageID)
         Return
     EndIf
     Quest owner = Self as Quest
@@ -83,13 +85,22 @@ Function GrantRewardsForStage(Int auiStageID)
     If playerRef == None
         Return
     EndIf
-    RecordGrantedStage(auiStageID)
+    If !HasGrantedStage(auiStageID)
+        RecordGrantedStage(auiStageID)
+        GrantRows(auiStageID, -1, playerRef)
+    EndIf
+    If auiItemID >= 0 && ClaimStageItem(auiStageID * 1000 + auiItemID)
+        GrantRows(auiStageID, auiItemID, playerRef)
+    EndIf
+EndFunction
 
+; An aiItemID of -1 pays the rows that hang on no stage item.
+Function GrantRows(Int auiStageID, Int aiItemID, Actor playerRef)
     Int index = 0
     If XPStages != None && RewardXP != None
         While index < XPStages.Length && index < RewardXP.Length
             GlobalVariable xpAmount = RewardXP[index]
-            If XPStages[index] == auiStageID && xpAmount != None && xpAmount.GetValueInt() > 0 && RowPasses(XPConditionSets, index, playerRef)
+            If XPStages[index] == auiStageID && xpAmount != None && xpAmount.GetValueInt() > 0 && RowPasses(XPConditionSets, index, aiItemID, playerRef)
                 Game.RewardPlayerXP(xpAmount.GetValueInt())
             EndIf
             index += 1
@@ -100,7 +111,7 @@ Function GrantRewardsForStage(Int auiStageID)
     If CapsStages != None && RewardCaps != None && CapsItem != None
         While index < CapsStages.Length && index < RewardCaps.Length
             GlobalVariable capsAmount = RewardCaps[index]
-            If CapsStages[index] == auiStageID && capsAmount != None && capsAmount.GetValueInt() > 0 && RowPasses(CapsConditionSets, index, playerRef)
+            If CapsStages[index] == auiStageID && capsAmount != None && capsAmount.GetValueInt() > 0 && RowPasses(CapsConditionSets, index, aiItemID, playerRef)
                 playerRef.AddItem(CapsItem, capsAmount.GetValueInt(), True)
             EndIf
             index += 1
@@ -112,19 +123,49 @@ Function GrantRewardsForStage(Int auiStageID)
         While index < ItemStages.Length && index < RewardItems.Length && index < RewardCounts.Length
             Form rewardItem = RewardItems[index]
             Int rewardCount = RewardCounts[index]
-            If ItemStages[index] == auiStageID && rewardItem != None && rewardCount > 0 && RowPasses(ItemConditionSets, index, playerRef)
-                playerRef.AddItem(rewardItem, rewardCount, True)
+            If ItemStages[index] == auiStageID && rewardItem != None && rewardCount > 0 && RowPasses(ItemConditionSets, index, aiItemID, playerRef)
+                If rewardItem as Furniture
+                    PlacePowerArmor(rewardItem, playerRef)
+                Else
+                    playerRef.AddItem(rewardItem, rewardCount, True)
+                EndIf
             EndIf
             index += 1
         EndWhile
     EndIf
 EndFunction
 
-Bool Function RowPasses(Int[] akSets, Int aiRow, Actor akPlayer)
+; Behind the player: in front of him is often the terminal or the person that ended the quest.
+Function PlacePowerArmor(Form akFrame, Actor akPlayer)
+    ObjectReference frame = akPlayer.PlaceAtMe(akFrame, 1, True, False, False)
+    If frame != None
+        Float angle = akPlayer.GetAngleZ()
+        frame.MoveTo(akPlayer, Math.Sin(angle) * -150.0, Math.Cos(angle) * -150.0, 0.0, False)
+        frame.MoveToNearestNavmeshLocation()
+        frame.SetAngle(0.0, 0.0, angle)
+    EndIf
+EndFunction
+
+Bool Function RowPasses(Int[] akSets, Int aiRow, Int aiItemID, Actor akPlayer)
     If akSets == None || aiRow >= akSets.Length || akSets[aiRow] < 0
-        Return True
+        Return aiItemID < 0
+    EndIf
+    Int gateItem = StageItemOf(akSets[aiRow])
+    If gateItem >= 0 || aiItemID >= 0
+        Return gateItem == aiItemID
     EndIf
     Return ConditionSetPasses(akSets[aiRow], akPlayer)
+EndFunction
+
+Int Function StageItemOf(Int aiSet)
+    If ConditionSetStarts == None || ConditionKinds == None || ConditionValues == None || aiSet >= ConditionSetStarts.Length
+        Return -1
+    EndIf
+    Int row = ConditionSetStarts[aiSet]
+    If row >= ConditionKinds.Length || row >= ConditionValues.Length || ConditionKinds[row] != 3
+        Return -1
+    EndIf
+    Return ConditionValues[row] as Int
 EndFunction
 
 Bool Function ConditionSetPasses(Int aiSet, Actor akPlayer)
@@ -243,4 +284,15 @@ Function RecordGrantedStage(Int auiStageID)
     Else
         GrantedStages.Add(auiStageID)
     EndIf
+EndFunction
+
+Bool Function ClaimStageItem(Int aiKey)
+    If GrantedStageItems == None
+        GrantedStageItems = New Int[0]
+    EndIf
+    If GrantedStageItems.Find(aiKey) >= 0
+        Return False
+    EndIf
+    GrantedStageItems.Add(aiKey)
+    Return True
 EndFunction

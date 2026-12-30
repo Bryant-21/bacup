@@ -21,9 +21,6 @@ EndEvent
 
 Event OnTimer(Int aiTimerID)
 	If aiTimerID == 300 && IsRunning() && !IsStageDone(999)
-		If CB05_Temp_UnveilingMessage != None
-			CB05_Temp_UnveilingMessage.Show()
-		EndIf
 		SetObjectiveCompleted(ObjectiveWaitForUnveiling, True)
 		SetStage(999)
 		; 999 only carries the CompleteQuest flag; nothing else in FO4 shuts the quest down.

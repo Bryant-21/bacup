@@ -80,6 +80,8 @@ Function ReconcileTargets(ObjectReference akDyingRef = None)
         StartTimer(1.0, 8877)
         Return
     EndIf
+    PublishCount(KilledTargetsStringVar, total - living)
+    PublishCount(TotalTargetsStringVar, total)
     If !bInitComplete
         bInitComplete = True
         If iObjectiveIndex >= 0
@@ -104,6 +106,13 @@ Function ReconcileTargets(ObjectReference akDyingRef = None)
         EndIf
     Else
         StartTimer(1.0, 8877)
+    EndIf
+EndFunction
+
+Function PublishCount(String asName, Int aiCount)
+    B21:QuestVariables counters = myInst as B21:QuestVariables
+    If counters != None && counters.GetVariable(asName) != aiCount
+        counters.SetVariable(asName, aiCount as Float)
     EndIf
 EndFunction
 

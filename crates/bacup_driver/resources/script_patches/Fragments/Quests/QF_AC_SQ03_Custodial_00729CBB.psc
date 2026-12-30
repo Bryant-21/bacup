@@ -279,6 +279,7 @@ Function Fragment_Stage_0580_Item_00()
 EndFunction
 
 Function Fragment_Stage_0590_Item_00()
+	B21:QuestObjects.Refresh(Self)
 	SetObjectiveCompleted(57)
 	TryFinishCleaning()
 EndFunction

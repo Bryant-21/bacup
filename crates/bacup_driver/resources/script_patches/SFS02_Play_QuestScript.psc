@@ -21,12 +21,22 @@ Event OnTimer(Int aiTimerID)
     ElseIf aiTimerID == 22 && IsRunning() && IsStageDone(600) && !IsStageDone(610) && !IsStageDone(1000)
         RefreshDelivery()
         StartTimer(3.0, 22)
+    ElseIf aiTimerID == 23 && IsRunning() && !IsStageDone(610)
+        SetStage(610)
+        Scene closingScene = Game.GetFormFromFile(0x001416F0, "SeventySix.esm") as Scene
+        If closingScene != None
+            closingScene.Start()
+        EndIf
+    ElseIf aiTimerID == 24 && IsRunning() && !IsStageDone(1000)
+        SetStage(1000)
     EndIf
 EndEvent
 
 Event OnQuestShutdown()
     CancelTimer(21)
     CancelTimer(22)
+    CancelTimer(23)
+    CancelTimer(24)
     ReferenceAlias chloeAlias = GetAlias(0) as ReferenceAlias
     If chloeAlias != None && chloeAlias.GetReference() != None
         UnregisterForRemoteEvent(chloeAlias.GetReference(), "OnActivate")
@@ -98,9 +108,11 @@ Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akAct
         Return
     EndIf
     If IsStageDone(600)
+        ; Her greeting starts the closing scene, which sets 610 and 1000. A quest that stops before the greeting
+        ; ends is left with that scene started, and it plays when the quest runs again.
         If !IsStageDone(610) && RefreshDelivery()
-            SetStage(610)
-            SetStage(1000)
+            StartTimer(10.0, 23)
+            StartTimer(45.0, 24)
         EndIf
     ElseIf IsStageDone(100) && !IsStageDone(150)
         SetStage(150)

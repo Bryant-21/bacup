@@ -1,4 +1,4 @@
-current: beta1.0.2
+current: beta1.1.0
 # Global per-conversion known issues shown in BACUP under Help > Known Issues.
 # Not tied to a version; edit between releases.
 known_issues_by_conversion:
@@ -75,3 +75,123 @@ versions:
       "skyrimse:fo4":
         - Skyrim's scripts now convert without the Creation Kit; without it they were missing, so convert again if you don't have it installed
         - 'fixed conversions stopping with "The system cannot find the path specified" when an archive holds script sources'
+  - id: beta1.0.3
+    families_by_conversion:
+      "fo76:fo4": [NONE]
+      "fnv:fo4": [NONE]
+      "fo3:fo4": [NONE]
+      "skyrimse:fo4": [NONE]
+      "starfield:fo4": [ALL]
+      "oblivionremastered:fo4": [NONE]
+      "fo4:starfield": [NONE]
+      "folon:fo4": [NONE]
+    notes_by_conversion:
+      "fo76:fo4":
+        - no longer asks for Fusion Shaders, which is not out yet
+        - the Starfield LZ4 archive option no longer needs Fusion Shaders
+        - a conversion that cannot start says why, and file errors name the file
+        - the converted models are checked at the end of a conversion
+      "skyrimse:fo4":
+        - fixed a modded trap script leaving Skyrim without magicka, shouts and skills; convert Skyrim again if the Skyrim Creature Magic Runtime step failed
+        - no longer asks for Fusion Shaders, which is not out yet
+        - the Starfield LZ4 archive option no longer needs Fusion Shaders
+        - a conversion that cannot start says why, and file errors name the file
+        - the converted models are checked at the end of a conversion
+      "fnv:fo4":
+        - grass grows as thick as in the original game; convert again to get it
+        - Legends of the Wasteland lists Fallout 3 under Game install information
+        - no longer asks for Fusion Shaders, which is not out yet
+        - the Starfield LZ4 archive option no longer needs Fusion Shaders
+        - a conversion that cannot start says why, and file errors name the file
+        - the converted models are checked at the end of a conversion
+      "fo3:fo4":
+        - grass grows as thick as in the original game; convert again to get it
+        - Legends of the Wasteland lists Fallout 3 under Game install information
+        - no longer asks for Fusion Shaders, which is not out yet
+        - the Starfield LZ4 archive option no longer needs Fusion Shaders
+        - a conversion that cannot start says why, and file errors name the file
+        - the converted models are checked at the end of a conversion
+      "starfield:fo4":
+        - fixed every conversion stopping with an error since Beta 1.0.0
+        - no longer asks for Fusion Shaders, which is not out yet
+        - the Starfield LZ4 archive option no longer needs Fusion Shaders
+        - a conversion that cannot start says why, and file errors name the file
+        - the converted models are checked at the end of a conversion
+      "folon:fo4":
+        - no longer asks for Fusion Shaders, which is not out yet
+        - the Starfield LZ4 archive option no longer needs Fusion Shaders
+        - a conversion that cannot start says why, and file errors name the file
+        - the converted models are checked at the end of a conversion
+  - id: beta1.1.0
+    families_by_conversion:
+      "fo76:fo4": [ALL]
+      "fnv:fo4": [ALL]
+      "fo3:fo4": [ALL]
+      "skyrimse:fo4": [ALL]
+      "starfield:fo4": [ALL]
+      "oblivionremastered:fo4": [ALL]
+      "fo4:starfield": [NONE]
+      "folon:fo4": [ALL]
+    notes_by_conversion:
+      "fo76:fo4":
+        - many quests, events, expeditions and random encounters work now
+        - missile silos work from the door to the launch
+        - mannequins work and notes are readable
+        - the converted game opens in the Creation Kit again
+        - the off-road vehicle, cement mixer and tow truck work with Fusion Vehicles
+        - the ground's textures no longer stop in a straight line; convert again to get it
+        - eight C.A.M.P. power armor stations that did nothing work
+        - A Better Tomorrow shows where to deliver from the start
+        - no more PBR materials without Fusion Shaders, they crash the game; if you made some, convert again
+        - you can choose the folder your mod manager keeps its mods in
+      "fnv:fo4":
+        - people offer all the answers New Vegas gives you, so work you turned down can be taken later; convert again to get it
+        - faces and hair look like the originals
+        - you no longer fall through some floors
+        - armor no longer stops almost all the damage
+        - effects are no longer mixed up with those of other converted games
+        - more of the ground grows its grass; convert again to get it
+        - screens and light tubes no longer turn purple
+        - people no longer wear an orange cap of Fallout 4's skull
+        - the Old World Blues protectron and the sonic detonator have all their textures
+        - a mod's faulty models no longer stop the conversion: they are repaired, or left out and listed
+        - no more PBR materials without Fusion Shaders, they crash the game; if you made some, convert again
+        - you can choose the folder your mod manager keeps its mods in
+      "fo3:fo4":
+        - faces and hair look like the originals
+        - you no longer fall through some floors
+        - armor no longer stops almost all the damage
+        - blood stains, mainframes and insect chunks look right
+        - effects are no longer mixed up with those of other converted games
+        - more of the ground grows its grass; convert again to get it
+        - screens and light tubes no longer turn purple
+        - people no longer wear an orange cap of Fallout 4's skull
+        - fixed flat purple walls in Vault 101 with editions of Fallout 3 that lack some glow textures
+        - a mod's faulty models no longer stop the conversion: they are repaired, or left out and listed
+        - no more PBR materials without Fusion Shaders, they crash the game; if you made some, convert again
+        - you can choose the folder your mod manager keeps its mods in
+      "skyrimse:fo4":
+        - armor and shields no longer stop almost all the damage
+        - shields hold a block and can bash, torches go in the left hand
+        - effects are no longer mixed up with those of other converted games
+        - hair, beards, brows, helmets and hoods sit right on people's heads; convert again to get it
+        - fixed random crashes when some body armor is put on
+        - people in Riverwood and elsewhere speak up by themselves and go on to their next line
+        - more of the ground grows its grass
+        - a modded script that cannot be converted is left out instead of stopping the conversion
+        - no more PBR materials without Fusion Shaders, they crash the game; if you made some, convert again
+        - you can choose the folder your mod manager keeps its mods in
+      "starfield:fo4":
+        - the Moon Jumper drives
+        - effects are no longer mixed up with those of other converted games
+        - the containers a quest points at keep their contents; convert again to get it
+        - doorways, triggers and sound areas are no longer walls
+        - breakable objects break, crates and doors open
+        - addressing someone starts their greeting
+        - silent videos play
+        - no more PBR materials without Fusion Shaders, they crash the game; if you made some, convert again
+        - you can choose the folder your mod manager keeps its mods in
+      "folon:fo4":
+        - effects are no longer mixed up with those of other converted games; convert again to get it
+        - no more PBR materials without Fusion Shaders, they crash the game; if you made some, convert again
+        - you can choose the folder your mod manager keeps its mods in

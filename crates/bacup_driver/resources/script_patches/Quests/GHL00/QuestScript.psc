@@ -50,6 +50,17 @@ Function GHL00_UpdatePowerArmorObjective()
     EndIf
     SetObjectiveDisplayed(Obj_ExitPA, inPowerArmor)
     SetObjectiveDisplayed(Obj_EnterRadChamber, !inPowerArmor)
+    If !inPowerArmor
+        GHL00_SetChamberDoorOpen(True)
+    EndIf
+EndFunction
+
+; The door has no switch and closes itself on load. The caller repeats every second, so older saves get it too.
+Function GHL00_SetChamberDoorOpen(Bool abOpen)
+    Default2StateActivator chamberDoor = Alias_Activator_RadChamberDoor.GetReference() as Default2StateActivator
+    If chamberDoor != None && chamberDoor.isOpen != abOpen && !chamberDoor.isAnimating
+        chamberDoor.SetOpenNoWait(abOpen)
+    EndIf
 EndFunction
 
 Event Actor.OnPlayerLoadGame(Actor akSender)
@@ -72,7 +83,8 @@ Function GHL00_CheckTransformation()
         StartTimer(0.25, 2)
         Return
     EndIf
-    If PlayerRef.GetValuePercentage(Game.GetHealthAV()) > BlackOutHealthPercentThreshold
+    ; Between the threshold and death lies less than a second, and a busy game runs this timer later than that.
+    If PlayerRef.GetValuePercentage(Game.GetHealthAV()) > Math.Max(BlackOutHealthPercentThreshold, 0.3)
         StartTimer(0.25, 2)
         Return
     EndIf
@@ -85,6 +97,7 @@ Function GHL00_CheckTransformation()
     If TeleportMarker != None
         PlayerRef.MoveTo(TeleportMarker)
     EndIf
+    GHL00_SetChamberDoorOpen(False)
     If GHL00_Quest_TransformPlayer_MaddoxAwakeningComment != None
         GHL00_Quest_TransformPlayer_MaddoxAwakeningComment.Start()
     EndIf

@@ -232,11 +232,11 @@ Function Fragment_Stage_0200_Item_00()
 EndFunction
 
 Function Fragment_Stage_0250_Item_00()
-    FinishBunkerQuest(True)
+    FinishBunkerQuest()
 EndFunction
 
 Function Fragment_Stage_0260_Item_00()
-    FinishBunkerQuest(False)
+    FinishBunkerQuest()
 EndFunction
 
 Function Fragment_Stage_0300_Item_00()
@@ -245,6 +245,7 @@ Function Fragment_Stage_0300_Item_00()
     If EN01_MQ_Bunker_Master != None && EN01_MQ_Bunker_Master.IsRunning()
         EN01_MQ_Bunker_Master.Stop()
     EndIf
+    Stop()
 EndFunction
 
 Function Fragment_Stage_0900_Item_00()
@@ -280,15 +281,13 @@ Function CheckComponentReset()
     EndIf
 EndFunction
 
-Function FinishBunkerQuest(Bool abStartEN02)
+Function FinishBunkerQuest()
     SetObjectiveCompleted(200, True)
     Actor playerRef = Game.GetPlayer()
     If playerRef != None && EN01_CompletedValue != None && playerRef.GetValue(EN01_CompletedValue) < 1.0
         playerRef.SetValue(EN01_CompletedValue, 1.0)
     EndIf
-    If abStartEN02
-        StartEN02MainQuest()
-    EndIf
+    StartEN02MainQuest()
     If !IsStageDone(300)
         SetStage(300)
     EndIf

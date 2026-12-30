@@ -42,8 +42,9 @@ pub struct PackOptions<'a> {
     pub fo4_ba2_target: String,
     /// FO4 PC archives as Starfield v3 + LZ4 (read only by FusionFramework with bStarfieldArchives on).
     pub lz4: bool,
-    /// FO4 PC archives in Asciim0v's Faster Archives layout: Fallout 4 headers, LZ4-frame chunks (needs FasterArchives.dll).
-    pub faster_archives: bool,
+    /// FO4 PC archives in Asciim0v's Faster Archives layout: Fallout 4 headers, LZ4-frame chunks, read by FusionFramework
+    /// or FasterArchives.dll. None: when the mod links FusionFramework and `lz4` is off.
+    pub faster_archives: Option<bool>,
     pub at9_encoder: Option<At9Encoder<'a>>,
 }
 
@@ -84,7 +85,7 @@ pub fn pack_mod_with_progress(opts: &PackOptions, hooks: &dyn BuildHooks, progre
     if game == "fo4" && ba2_target == "auto" {
         ba2_target = classify_ba2_target(detect_fo4_version(&opts.game_dir).as_deref()).to_string();
     }
-    if (opts.lz4 || opts.faster_archives) && game != "fo4" {
+    if (opts.lz4 || opts.faster_archives == Some(true)) && game != "fo4" {
         return Err(message("LZ4 archives require Fallout 4"));
     }
     let og = game == "fo4" && ba2_target == "og";
@@ -277,7 +278,7 @@ mod tests {
         use bsarchive_native::Reader;
         let (tmp, mod_dir) = project(&[("data/Textures/t_d.dds", &dds_bc1_4x4())]);
         let mut opts = options(&tmp);
-        opts.faster_archives = true;
+        opts.faster_archives = Some(true);
         pack_mod(&opts, &FakeHooks).unwrap();
         let name = "B21_Test - Textures.ba2";
         let (archive, options) = bsarchive_native::fo4::Archive::read(mod_dir.join(name).as_path()).unwrap();
@@ -290,6 +291,30 @@ mod tests {
         assert_eq!(sorted_listing(&mod_dir.join(name)), ["textures/t_d.dds"]);
         opts.game = "skyrimse".to_string();
         assert_eq!(pack_mod(&opts, &FakeHooks).unwrap_err().to_string(), "LZ4 archives require Fallout 4");
+    }
+
+    #[test]
+    fn a_mod_that_links_fusion_framework_packs_lz4_frames_unless_told_otherwise() {
+        use bsarchive_native::Reader;
+        let (tmp, mod_dir) = project(&[("data/Textures/t_d.dds", &dds_bc1_4x4())]);
+        let lz4_frames = |opts: &PackOptions, name: &str| {
+            pack_mod(opts, &FakeHooks).unwrap();
+            let (archive, _) = bsarchive_native::fo4::Archive::read(mod_dir.join(name).as_path()).unwrap();
+            archive.values().flat_map(|file| file.iter()).any(|chunk| chunk.as_bytes().starts_with(&[0x04, 0x22, 0x4D, 0x18]))
+        };
+        let mut opts = options(&tmp);
+        assert!(!lz4_frames(&opts, "B21_Test - Textures.ba2"));
+        write(&mod_dir.join("xmake.lua"), b"target(\"B21_Test\")\n    fusionframework_use()\n");
+        assert!(lz4_frames(&opts, "B21_Test - Textures.ba2"));
+        opts.xbox = true;
+        assert!(!lz4_frames(&opts, "B21_Test - Textures_xbox.ba2"));
+        opts.faster_archives = Some(false);
+        assert!(!lz4_frames(&opts, "B21_Test - Textures.ba2"));
+        opts.faster_archives = None;
+        opts.lz4 = true;
+        pack_mod(&opts, &FakeHooks).unwrap();
+        let (_, archive) = bsarchive_native::fo4::Archive::read(mod_dir.join("B21_Test - Textures.ba2").as_path()).unwrap();
+        assert_eq!(archive.compression_format(), bsarchive_native::fo4::CompressionFormat::LZ4);
     }
 
     #[test]

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use bacup_driver::regen::chain::{chain_phase_name, split_chain_phase};
-use bacup_driver::{FinalReport, LogEvent, LogLevel, PairId, PhaseProgress, PhaseStatus, PreflightResult, RunEvent};
+use bacup_driver::{FinalReport, LogEvent, LogLevel, PairId, PhaseProgress, PhaseStatus, PreflightResult, ResumePhase, RunEvent};
 
 use super::progress_estimate::{LocalTime, ProgressEstimate, WeightOptions, chain_phase_key, estimated_phase_weights};
 
@@ -197,6 +197,13 @@ impl RunState {
     /// Phases the status column lists: those that have started (pending and skipped are hidden).
     pub fn visible_phases(&self) -> impl Iterator<Item = &PhaseRow> {
         self.phases.iter().filter(|row| !matches!(row.progress.status, PhaseStatus::Pending | PhaseStatus::Skipped))
+    }
+
+    /// The first running phase that can be repeated from the files on disk: the plugin is written just before Build Precombines.
+    pub fn resume_point(&self) -> Option<ResumePhase> {
+        use ResumePhase::*;
+        let running = |phase: &ResumePhase| self.phases.iter().any(|row| row.progress.status == PhaseStatus::Running && row.label() == phase.label());
+        [Precombine, Previs, Animtext, Lodgen, Pack, Deploy].into_iter().find(running)
     }
 
     pub fn apply(&mut self, event: &RunEvent) {

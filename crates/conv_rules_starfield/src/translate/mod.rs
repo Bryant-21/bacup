@@ -9,6 +9,7 @@ pub mod conditions;
 pub mod decals;
 pub mod furniture;
 pub mod gate;
+pub mod greetings;
 pub mod material_swap;
 pub mod navmesh;
 pub mod objects;
@@ -21,6 +22,7 @@ pub mod quests;
 pub mod records;
 pub mod resources;
 pub mod seed;
+pub mod skins;
 pub mod serial;
 pub mod terminals;
 pub mod stand_ins;
@@ -41,10 +43,11 @@ pub const PRE_ORDER: &[&str] = &[
     "sanitize_scalar_flags",
     "gmst_strings",
     "perk_text_strings",
-    "sanitize_destruction_flags",
+    "control_tags",
     "normalize_refr_fixed_width_fields",
     "objectbounds_float_to_int",
     "placed_picks",
+    "quest_containers",
     "decals",
     "refr_position_meters_to_units",
     "announce_animated_model",
@@ -63,6 +66,7 @@ pub const PRE_ORDER: &[&str] = &[
     "lower_conditions",
     "model_lightlayer_to_modt",
     "placed_reference",
+    "location_grids",
     "leveled_and_faction",
     "light",
     "grass",
@@ -103,10 +107,11 @@ pub fn pre(world: &World) -> Named {
         ("sanitize_scalar_flags", h(records::sanitize_scalar_flags)),
         ("gmst_strings", h(records::gmst_string)),
         ("perk_text_strings", h(records::perk_text_string)),
-        ("sanitize_destruction_flags", h(records::sanitize_destruction_flags)),
+        ("control_tags", h(records::control_tags)),
         ("normalize_refr_fixed_width_fields", h(records::normalize_refr_fixed_width_fields)),
         ("objectbounds_float_to_int", h(records::objectbounds_float_to_int)),
         ("placed_picks", placed_picks::step(world)),
+        ("quest_containers", places::quest_containers(world)),
         ("decals", decals::step(world)),
         ("refr_position_meters_to_units", h(records::refr_position_meters_to_units)),
         ("announce_animated_model", h(animation::announce_animated_model)),
@@ -215,6 +220,11 @@ pub(crate) mod tests {
         let plugin = Plugin::from_records("Starfield.esm", &[], &[]).unwrap();
         let config = RunConfig { source_game: "starfield".into(), target_game: "fo4".into(), output_plugin: "Starfield.esm".into(), target_localized: true };
         World::new(config, Arc::new(plugin), false, Default::default(), Vec::new(), Vec::new()).unwrap()
+    }
+
+    #[test]
+    fn every_hook_is_in_the_order_lists() {
+        super::hooks(&world());
     }
 
     #[test]

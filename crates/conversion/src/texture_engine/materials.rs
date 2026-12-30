@@ -35,6 +35,8 @@ pub struct MaterialsEngineParams {
     pub copy_as_authored: bool,
     /// A material's source path (as `phase::vehicles::material_key` gives it) -> extra data paths its output is written to.
     pub copies: std::collections::HashMap<String, Vec<String>>,
+    /// A third-party mod: relocated materials it does not list are the base conversion's.
+    pub user_mod: bool,
 }
 
 /// Converts every material as a job on `core` (the run's sink and budget, rooted at
@@ -83,6 +85,7 @@ pub fn run_materials_engine(
         &params.relocation_members,
         &params.namespace,
         params.source_inventory.as_deref(),
+        params.user_mod,
     );
     relocate_authored_templates(&mut request, &params.source_extracted, &params.namespace);
 
@@ -121,7 +124,7 @@ pub fn run_materials_engine(
         request.base_overwrite_prefixes,
     );
     // What a material's output also depends on: the target's asset set (base-owned skip), the
-    // exact overwrite paths, the target folders and the materials database's bytes.
+    // exact overwrite paths, the target folders and the materials databases' bytes.
     let sorted_hash = |set: &HashSet<String>| {
         let mut keys: Vec<&String> = set.iter().collect();
         keys.sort_unstable();
@@ -131,12 +134,16 @@ pub fn run_materials_engine(
         }
         hasher.finalize().to_hex()
     };
+    let mut databases = blake3::Hasher::new();
+    for path in plan.cdb_path().map(materials_native::cdb_to_bgsm::cdb_files).unwrap_or_default() {
+        databases.update(&regen_core::jobs::input_fingerprint(&path));
+    }
     let settings = format!(
         "{settings} target={} overwrite_paths={} target_dirs={:?} cdb={}",
         sorted_hash(&request.target_asset_paths),
         sorted_hash(&request.base_overwrite_paths),
         plan.target_dirs(),
-        blake3::Hash::from_bytes(plan.cdb_path().map_or([0; 32], regen_core::jobs::input_fingerprint)).to_hex(),
+        databases.finalize().to_hex(),
     );
     let data_root = params.mod_path.join("data");
     let jobs: Vec<MaterialJob<'_>> = plan
@@ -315,6 +322,7 @@ pub(crate) fn apply_relocation_to_material_request(
     relocation_members: &HashSet<String>,
     namespace: &str,
     source_inventory: Option<&crate::source_inventory::SourceAssetInventory>,
+    user_mod: bool,
 ) {
     if namespace.trim().is_empty() || relocation_members.is_empty() {
         return;
@@ -363,7 +371,7 @@ pub(crate) fn apply_relocation_to_material_request(
     }
 
     // Material members move into the namespace so they cannot clobber FO4 base materials.
-    for member in relocation_members.iter() {
+    for member in relocation_members.iter().filter(|_| !user_mod) {
         if (!member.ends_with(".bgsm") && !member.ends_with(".bgem") && !member.ends_with(".mat"))
             || existing.contains(member)
         {
@@ -969,6 +977,7 @@ mod tests {
             base_overwrite_paths: HashSet::new(),
             copy_as_authored: false,
             copies: std::collections::HashMap::new(),
+            user_mod: false,
         }
     }
 
@@ -1094,6 +1103,13 @@ mod tests {
                 .insert("materials/landscape/rock01.bgsm".to_string());
 
             run_engine(params);
+            let mut user_mod = engine_params(&source, &tmp.join("user_mod"));
+            user_mod.convert_all = false;
+            user_mod.namespace = "FO76".to_string();
+            user_mod.relocation_members.insert("materials/landscape/rock01.bgsm".to_string());
+            user_mod.user_mod = true;
+            run_engine(user_mod);
+            assert!(find_bgsm_under(&tmp.join("user_mod")).is_none(), "the base conversion ships it");
 
             let fo76_dir = tmp.join("mod").join("data").join("Materials").join("FO76");
             let output = find_bgsm_under(&fo76_dir).unwrap_or_else(|| {

@@ -102,6 +102,12 @@ pub(crate) fn collect_deferred_inputs(
                     legacy_key
                 ))
             })?;
+        // A user mod's edit of a base record the converted base lacks is dropped, as translate drops every other edit of one.
+        // An edited script is still read by the mod's own records, and an FNV topic hosts its INFOs under per-quest copies.
+        if target_fk.local == 0 && record.sig.as_str() != "SCPT" && !(corpus && record.sig.as_str() == "DIAL") {
+            inputs.skipped_records.push((record.sig.as_str().to_string(), legacy_key, "the converted base has no converted record for it".into()));
+            continue;
+        }
         let target_key = form_key_to_legacy_str(target_fk, &run.interner).ok_or_else(|| {
             FnvScriptingError::Setup(format!(
                 "deferred {} {} target identity cannot be rendered",

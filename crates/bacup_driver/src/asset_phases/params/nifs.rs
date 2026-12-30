@@ -164,7 +164,7 @@ pub fn build_nif_params(
         for decision in inputs.decisions.iter().filter(|d| d.kind == "starfield_animated_model") {
             let Ok(Value::Object(payload)) = serde_json::from_str::<Value>(decision.message) else { continue };
             let (Some(model), Some(rig), Some(animations)) = (payload.get("model").and_then(Value::as_str), payload.get("rig"), payload.get("animations")) else { continue };
-            animated_models.entry(weapon_model_key(model)).or_insert_with(|| serde_json::json!({"rig": rig, "animations": animations}));
+            animated_models.entry(weapon_model_key(model)).or_insert_with(|| serde_json::json!({"rig": rig, "animations": animations, "open_close": payload.get("open_close")}));
         }
     }
     // The first weapon announcing a receiver decides its animation subfolder.

@@ -67,9 +67,7 @@ Function SpawnCreatedActor()
     If WorkshopItemKeyword != None
         createdActorRef.AddKeyword(WorkshopItemKeyword)
     EndIf
-    If CreatedActorBaseRefType != None
-        createdActorRef.SetLinkedRef(Self, CreatedActorBaseRefType)
-    ElseIf CreatedActorBaseLink != None
+    If CreatedActorBaseLink != None
         createdActorRef.SetLinkedRef(linkTarget, CreatedActorBaseLink)
     ElseIf linkTarget != Self
         ; The Biv Bev station (79A1C9) binds no CreatedActorBaseLink; every other

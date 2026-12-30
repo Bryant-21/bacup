@@ -44,6 +44,8 @@ pub struct AssetSeed {
     pub creature_corpus_policy_present: bool,
     /// The converted masters' `<stem> - Main.ba2` (user mods only).
     pub converted_master_archives: Vec<PathBuf>,
+    pub user_mod_asset_roots: Vec<PathBuf>,
+    pub user_mod_base_masters: Vec<PathBuf>,
 }
 
 impl Default for AssetSeed {
@@ -67,6 +69,8 @@ impl Default for AssetSeed {
             inventory: None,
             creature_corpus_policy_present: false,
             converted_master_archives: Vec::new(),
+            user_mod_asset_roots: Vec::new(),
+            user_mod_base_masters: Vec::new(),
         }
     }
 }

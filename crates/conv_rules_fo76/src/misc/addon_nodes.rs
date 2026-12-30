@@ -16,7 +16,6 @@ use conv_core::world::{FormKey, World};
 use crate::decoded::Decoder;
 use crate::family::{Ctx, Tally, target_sigs, u32_at, zstring};
 
-const CONVERSION_RANGE_START: u32 = 31_000;
 /// CK indexes a dense addon-node table with `DATA`; values above 0xFFFF address past it.
 const FO4_MAX_PRESERVED_INDEX: u32 = 0xFFFF;
 /// The subrecords of a node's content identity: not `EDID` (name), `DATA` (the index) or `MODB`/`MODT`
@@ -24,6 +23,20 @@ const FO4_MAX_PRESERVED_INDEX: u32 = 0xFFFF;
 const CONTENT_SIGS: [&[u8; 4]; 8] = [b"OBND", b"MODL", b"MODC", b"MODF", b"MODS", b"SNAM", b"LNAM", b"DNAM"];
 
 pub const REMAP_DIAGNOSTIC: &str = "addon_node_index_remap:";
+
+/// Conversions load together without being each other's masters, so each source game numbers its nodes from its own
+/// start: two nodes with one index make the models of both games play the same effect. FO76 leaves 31646 to 64129 free.
+pub fn range_start(source_game: &str) -> u32 {
+    match source_game {
+        "fnv" => 40_000,
+        "fo3" => 41_000,
+        "skyrimse" => 42_000,
+        "oblivion" => 43_000,
+        "starfield" => 44_000,
+        "folon" => 45_000,
+        _ => 31_000,
+    }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 enum Plan {
@@ -65,7 +78,7 @@ pub fn run(world: &mut World<'_>, ctx: &Ctx) -> Result<Tally, ConversionError> {
         return Ok(tally);
     }
 
-    let (plans, remap) = plan(&converted, &by_content, &master_indices);
+    let (plans, remap) = plan(&converted, &by_content, &master_indices, range_start(&ctx.source_game));
     let mut drops: FxHashMap<u32, FormKey> = FxHashMap::default();
     for plan in plans {
         match plan {
@@ -104,11 +117,11 @@ fn node_index(rec: &Rec) -> Option<u32> {
 }
 
 /// DROP/KEEP per converted node, in order, and the `(old, new)` NIF index remap.
-fn plan(converted: &[(u32, String, u32)], by_content: &FxHashMap<String, (FormKey, u32)>, master_indices: &FxHashSet<u32>) -> (Vec<Plan>, Vec<(u32, u32)>) {
+fn plan(converted: &[(u32, String, u32)], by_content: &FxHashMap<String, (FormKey, u32)>, master_indices: &FxHashSet<u32>, start: u32) -> (Vec<Plan>, Vec<(u32, u32)>) {
     let mut plans = Vec::with_capacity(converted.len());
     let mut remap = Vec::new();
     let mut used = master_indices.clone();
-    let mut next = CONVERSION_RANGE_START;
+    let mut next = start;
     for (raw, content, old) in converted {
         if let Some((master, master_index)) = by_content.get(content) {
             plans.push(Plan::Drop { raw: *raw, master: *master });
@@ -232,17 +245,26 @@ mod tests {
             (0x0100_0804, "huge".to_string(), 0x1_0000),
         ];
         let by_content = FxHashMap::from_iter([("same".to_string(), (fk(0x10), 9))]);
-        let masters = FxHashSet::from_iter([7, 9, CONVERSION_RANGE_START]);
-        let (plans, remap) = plan(&converted, &by_content, &masters);
+        let start = range_start("skyrimse");
+        let masters = FxHashSet::from_iter([7, 9, start]);
+        let (plans, remap) = plan(&converted, &by_content, &masters, start);
         assert_eq!(
             plans,
             [
                 Plan::Drop { raw: 0x0100_0801, master: fk(0x10) },
                 Plan::Keep { raw: 0x0100_0802, index: 50 },
-                Plan::Keep { raw: 0x0100_0803, index: CONVERSION_RANGE_START + 1 },
-                Plan::Keep { raw: 0x0100_0804, index: CONVERSION_RANGE_START + 2 },
+                Plan::Keep { raw: 0x0100_0803, index: start + 1 },
+                Plan::Keep { raw: 0x0100_0804, index: start + 2 },
             ]
         );
-        assert_eq!(remap, [(7, 9), (7, CONVERSION_RANGE_START + 1), (0x1_0000, CONVERSION_RANGE_START + 2)]);
+        assert_eq!(remap, [(7, 9), (7, start + 1), (0x1_0000, start + 2)]);
+    }
+
+    #[test]
+    fn source_games_number_their_nodes_apart() {
+        let mut starts = ["fo76", "fnv", "fo3", "skyrimse", "oblivion", "starfield", "folon"].map(range_start);
+        starts.sort_unstable();
+        assert!(starts.windows(2).all(|pair| pair[1] - pair[0] >= 1_000));
+        assert!(starts[6] + 1_000 <= FO4_MAX_PRESERVED_INDEX);
     }
 }

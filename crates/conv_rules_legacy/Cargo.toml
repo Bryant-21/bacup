@@ -17,6 +17,7 @@ conv_anims = { path = "../conv_anims" }
 nif_core_native = { path = "../../creation-lib-rs/crates/nif_core" }
 # Fixture lights read glow-map and diffuse colours.
 directxtex_native = { path = "../../creation-lib-rs/crates/directxtex" }
+terrain_native = { path = "../../creation-lib-rs/crates/terrain" }
 havok_native = { path = "../../creation-lib-rs/crates/havok" }
 materials_native = { path = "../../creation-lib-rs/crates/materials" }
 conv_rules_fo76 = { path = "../conv_rules_fo76" }

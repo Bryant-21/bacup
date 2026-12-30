@@ -256,7 +256,7 @@ pub fn align_to_blocks(image: &Rgba, pad: bool) -> Rgba {
 pub fn write_ui_dds(image: &Rgba, path: &Path, pad: bool) -> Result<std::path::PathBuf, TalesUiError> {
     let path = path.with_extension("dds");
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
     let aligned = align_to_blocks(image, pad);
     directxtex_native::dds_io::save_dds_rgba(

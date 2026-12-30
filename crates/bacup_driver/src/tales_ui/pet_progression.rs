@@ -73,10 +73,10 @@ fn build(
     }
 
     let output = output_data.join(OUTPUT);
-    std::fs::create_dir_all(&output)?;
+    crate::util::named_fs::create_dir_all(&output)?;
     let mut files = Vec::with_capacity(artifacts.len());
     for (name, artifact) in &artifacts {
-        std::fs::write(output.join(name), artifact)?;
+        crate::util::named_fs::write(output.join(name), artifact)?;
         files.push(json!({"path": format!("{OUTPUT}/{name}"), "sha256": sha256_bytes(artifact)}));
     }
     let manifest = json!({"available": true, "version": 2, "menu": format!("{OUTPUT}/{MENU}"), "files": files});

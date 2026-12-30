@@ -140,7 +140,11 @@ pub fn normalize(world: &World, mapper: &mut Mapper, c: &mut Cand, family: Famil
     let power_armor_training = is_power_armor_training(world, c, family);
     let editor_id = eid(c).unwrap_or_default();
     let mut cx = Cx { world, mapper, family, report: Report::default(), choice: legacy_perks::choice_function(&editor_id), has_choice: false };
-    let input = take(c);
+    let mut input = take(c);
+    // Chemist, Chem Resistant and Paralyzing Palm have the older 4-byte DATA without the Hidden byte.
+    if let Some(data) = input.iter_mut().take_while(|e| !e.is(b"PRKE")).find(|e| e.is(b"DATA") && e.data.len() == 4) {
+        data.data.push(0);
+    }
     let mut output = Vec::with_capacity(input.len());
     let (mut index, mut entry_index, mut top_condition_index) = (0, 0, 0);
     while index < input.len() {
@@ -825,6 +829,10 @@ mod tests {
             trait_perk[1] = Entry::bytes(b"DATA", &[1, 0, 1, 0, 0]);
             let (out, _) = run(&mut w, trait_perk);
             assert!(hidden(&out));
+            let mut short = perk("Chemist", &[]);
+            short[1] = Entry::bytes(b"DATA", &[0, 14, 1, 1]);
+            let (out, _) = run(&mut w, short);
+            assert_eq!(out.iter().find(|e| e.is(b"DATA")).unwrap().data, [0, 14, 1, 1, 1]);
             let (out, _) = run(&mut w, perk("PipHacker", &[(45, 3, 1.5)]));
             assert!(!playable(&out) && !hidden(&out));
         }

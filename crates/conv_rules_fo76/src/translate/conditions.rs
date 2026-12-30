@@ -24,7 +24,10 @@ pub const FO76_GET_NUM_TIMES_COMPLETED_QUEST: u16 = 857;
 pub const FO4_GET_QUEST_COMPLETED: u16 = 543;
 pub const FO76_GET_STAGE_DONE_PLAYER_INSTANCE: u16 = 917;
 pub const FO76_GET_STAGE_DONE_UNIQUE: u16 = 833;
+pub const FO76_GET_STAGE_UNIQUE: u16 = 832;
 pub const FO4_GET_STAGE_DONE: u16 = 59;
+const FO76_GET_VM_QUEST_VARIABLE_UNIQUE: u16 = 834;
+const FO4_GET_VM_QUEST_VARIABLE: u16 = 629;
 const FO76_COMPLETION_COUNT_PROBES: [f32; 6] = [1.0, 2.0, 3.0, 5.0, 10.0, 1.0e9];
 pub const FO76_GET_EVENT_DATA: u16 = 576;
 const FO76_EVENT_DATA_KEYWORD_1_SELECTOR: u32 = 0x314B_0000;
@@ -39,8 +42,19 @@ pub const RUN_ON_QUEST_ALIAS: u32 = 5;
 pub const RUN_ON_EVENT_DATA: u32 = 7;
 const FO4_GET_IS_SEX: u16 = 70;
 const GET_LEVEL: u16 = 80;
+const GET_IS_CURRENT_WEATHER: u16 = 149;
+const FO76_WEATHER_HAS_KEYWORD: u16 = 737;
 const GET_VALUE: u16 = 14;
 const FO76_PLAYER_LEVEL: u32 = 0x32C;
+const FO4_WORKSHOP_PLAYER_OWNERSHIP: u32 = 0x33C;
+/// The workshop belongs to a player, or to a teammate.
+const FO76_WORKSHOP_OWNER_FUNCTIONS: [u16; 2] = [835, 836];
+const USE_ALIASES_FLAG: u8 = 0x02;
+const GET_GLOBAL_VALUE: u16 = 74;
+/// `Update02_Quest_Meat`, 0 in the plugin.
+const PRIMAL_CUTS_SEASON_GLOBAL: u32 = 0x54_E31F;
+/// Primal Cuts and the story node that starts it and the Meat Cook's personal quest.
+const PRIMAL_CUTS_START_RECORDS: [(&[u8; 4], u32); 2] = [(b"QUST", 0x54_B3F3), (b"SMBN", 0x54_F6D3)];
 const WAYWARD_PLAYER_GENDER_INFO_FORM_IDS: [u32; 4] = [0x56_A169, 0x56_A16A, 0x56_A178, 0x56_A179];
 pub const FO76_GET_IS_PLAYER: u16 = 828;
 pub const FO4_GET_IS_ID: u16 = 72;
@@ -66,6 +80,8 @@ pub const FO4_GET_STAGE: u16 = 58;
 pub const QUEST_CONTEXT_RECORD_SIGS: &[[u8; 4]] = &[*b"QUST", *b"SCEN", *b"PACK", *b"INFO", *b"DIAL"];
 pub const FO4_QUEST_ALIAS_PARAMETER_1_FUNCTION_IDS: &[u16] = &[566];
 pub const FO76_NUKE_ZONE: u16 = 849;
+/// The region of the Cranberry Bog, and its location, which FO4 can ask for.
+const CRANBERRY_BOG: (u32, u32) = (0x001C_943F, 0x0000_12A2);
 pub const COMPARISON_GLOBAL_FLAG: u8 = 0x04;
 pub const FO76_CONDITION_FORM: u16 = 875;
 pub const OR_FLAG: u8 = 0x01;
@@ -306,6 +322,24 @@ fn normalize_wayward_player_gender_conditions(sig: &[u8; 4], local: u32, entries
     }
 }
 
+/// Nothing in FO4 turns the season global on, and it has to stay 0: roaming hordes, Grahm's packages and
+/// year-round dialogue ask for 0. So only the rows that hold the hunt back are opened, as `>= 0`.
+fn open_primal_cuts_season(sig: &[u8; 4], local: u32, entries: &mut [Entry]) {
+    if !PRIMAL_CUTS_START_RECORDS.contains(&(sig, local & 0x00FF_FFFF)) {
+        return;
+    }
+    for b in condition_rows(entries) {
+        if function(b) == Some(GET_GLOBAL_VALUE)
+            && parameter_1(b).is_some_and(|p| p & 0x00FF_FFFF == PRIMAL_CUTS_SEASON_GLOBAL)
+            && operator(b) == Some(0)
+            && comparison_value(b) == Some(1.0)
+        {
+            b[0] |= 3 << 5;
+            b[4..8].fill(0);
+        }
+    }
+}
+
 fn get_is_player(entries: &mut [Entry]) {
     for b in condition_rows(entries) {
         if function(b) == Some(FO76_GET_IS_PLAYER) {
@@ -384,6 +418,7 @@ fn player_event_data_run_on(entries: &mut [Entry], run: u32, reference_id: u32) 
 
 pub fn normalize_raw_condition_functions(sig: &[u8; 4], local: u32, entries: &mut [Entry]) {
     normalize_wayward_player_gender_conditions(sig, local, entries);
+    open_primal_cuts_season(sig, local, entries);
     get_is_player(entries);
     editor_location_has_keyword(entries);
     quest_completion_conditions(entries);
@@ -395,6 +430,7 @@ pub fn normalize_raw_condition_functions(sig: &[u8; 4], local: u32, entries: &mu
         player_event_data_run_on(entries, RUN_ON_REFERENCE, FO4_PLAYER_REF_FORM_ID);
     }
     let music_track = sig == b"MUST";
+    let quest = sig == b"QUST";
     for b in condition_rows(entries) {
         let Some(id) = function(b) else { continue };
         if id == 10017 && b.len() >= 32 {
@@ -409,16 +445,27 @@ pub fn normalize_raw_condition_functions(sig: &[u8; 4], local: u32, entries: &mu
             set_function(b, GET_LEVEL);
             b[10..12].fill(0);
             set_parameter_1(b, 0);
+        } else if quest && FO76_WORKSHOP_OWNER_FUNCTIONS.contains(&id) {
+            set_function(b, GET_VALUE);
+            set_parameter_1(b, FO4_WORKSHOP_PLAYER_OWNERSHIP);
+            b[0] &= !USE_ALIASES_FLAG;
         } else if id == FO76_GET_CURRENCY_COUNT && parameter_1(b) == Some(CAPS_FORM_ID) {
             set_function(b, FO4_GET_ITEM_COUNT);
         } else if matches!(id, FO76_GET_STAGE_DONE_PLAYER_INSTANCE | FO76_GET_STAGE_DONE_UNIQUE) {
             set_function(b, FO4_GET_STAGE_DONE);
+        } else if id == FO76_GET_VM_QUEST_VARIABLE_UNIQUE {
+            set_function(b, FO4_GET_VM_QUEST_VARIABLE);
+        } else if id == FO76_GET_STAGE_UNIQUE {
+            set_function(b, FO4_GET_STAGE);
         } else if id == FO76_IS_IN_INTERIOR_ACOUSTIC_SPACE {
             set_function(b, FO4_IS_IN_INTERIOR);
         } else if music_track && id == FO76_GET_STRONGEST_ENEMY_HAS_KEYWORD {
             set_function(b, FO4_GET_COMBAT_TARGET_HAS_KEYWORD);
         } else if id == FO76_GET_IS_CURRENT_LOCATION_EXACT {
             set_function(b, FO4_GET_IN_CURRENT_LOCATION);
+        } else if id == FO76_NUKE_ZONE && parameter_1(b) == Some(CRANBERRY_BOG.0) {
+            set_function(b, FO4_GET_IN_CURRENT_LOCATION);
+            set_parameter_1(b, CRANBERRY_BOG.1);
         } else if matches!(id, FO76_GET_QUEST_RUNNING_UNIQUE | FO76_IS_QUEST_ACTIVE) {
             set_function(b, FO4_GET_QUEST_RUNNING);
         }
@@ -842,6 +889,70 @@ pub fn inline_condition_forms(_: &World, catalog: &ConditionForms, c: &mut Cand)
     Outcome::KEEP
 }
 
+/// Weathers by the keyword they carry. Fallout 4's weathers carry none, so a condition has to name the weathers.
+pub struct WeatherKeywords(FxHashMap<u32, Vec<u32>>);
+
+impl WeatherKeywords {
+    pub fn from_source(world: &World) -> Self {
+        let mut weathers: FxHashMap<u32, Vec<u32>> = FxHashMap::default();
+        for &id in world.source.form_ids(b"WTHR") {
+            let Some(rec) = world.source.read(id) else { continue };
+            for keyword in rec.subs.iter().filter(|s| s.sig == *b"KWDA").flat_map(|s| s.data.chunks_exact(4)) {
+                weathers.entry(u32::from_le_bytes(keyword.try_into().unwrap())).or_default().push(id);
+            }
+        }
+        Self(weathers)
+    }
+
+    fn rows(&self, row: &[u8], previous_ored: bool) -> Option<Vec<Vec<u8>>> {
+        let weathers = self.0.get(&parameter_1(row)?)?;
+        let asked = polarity(row)?;
+        // "None of them" is a run of ANDs, which has no place inside an OR group.
+        if !asked && weathers.len() > 1 && (ored(row) || previous_ored) {
+            return None;
+        }
+        let last = weathers.len() - 1;
+        Some(
+            weathers
+                .iter()
+                .enumerate()
+                .map(|(i, &weather)| {
+                    let mut b = with_or(row, if i == last { ored(row) } else { asked });
+                    set_function(&mut b, GET_IS_CURRENT_WEATHER);
+                    set_parameter_1(&mut b, weather);
+                    b
+                })
+                .collect(),
+        )
+    }
+}
+
+/// Pre hook: a condition on the weather's keyword (FO76 737) becomes one row for each weather that carries it.
+pub fn name_weathers_with_keyword(weathers: &WeatherKeywords, c: &mut Cand) -> Outcome {
+    let asks = c.rec.subs.iter().zip(&c.kinds).any(|(s, k)| s.sig == *b"CTDA" && k.is_bytes() && function(&s.data) == Some(FO76_WEATHER_HAS_KEYWORD));
+    if !asks {
+        return Outcome::KEEP;
+    }
+    edit(c, |fields| {
+        let mut out: Vec<Entry> = Vec::with_capacity(fields.len());
+        let mut previous_ored = false;
+        for e in fields.drain(..) {
+            let row = e.raw().filter(|b| e.is(b"CTDA") && b.len() == ROW_LEN);
+            let rows = row.filter(|b| function(b) == Some(FO76_WEATHER_HAS_KEYWORD)).and_then(|b| weathers.rows(b, previous_ored));
+            previous_ored = row.is_some_and(ored);
+            match rows {
+                Some(rows) => out.extend(rows.iter().map(|b| Entry::bytes(b"CTDA", b))),
+                None => out.push(e),
+            }
+        }
+        *fields = out;
+        if fields.iter().any(|e| e.is(b"CITC")) {
+            sync_condition_count(fields);
+        }
+    });
+    Outcome::KEEP
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -853,6 +964,21 @@ mod tests {
         set_function(&mut b, function_id);
         set_parameter_3(&mut b, u32::MAX);
         b
+    }
+
+    #[test]
+    fn weather_keyword_rows_name_every_weather_with_the_keyword() {
+        let keywords = WeatherKeywords(FxHashMap::from_iter([(7, vec![0x10, 0x11])]));
+        let ask = |value, or| {
+            let mut b = row(FO76_WEATHER_HAS_KEYWORD, 0, value, or);
+            set_parameter_1(&mut b, 7);
+            b
+        };
+        let named = |value, or, previous| Some(keywords.rows(&ask(value, or), previous)?.iter().map(|b| (function(b).unwrap(), parameter_1(b).unwrap(), ored(b))).collect::<Vec<_>>());
+        assert_eq!(named(1.0, false, false).unwrap(), [(GET_IS_CURRENT_WEATHER, 0x10, true), (GET_IS_CURRENT_WEATHER, 0x11, false)]);
+        assert_eq!(named(1.0, true, true).unwrap(), [(GET_IS_CURRENT_WEATHER, 0x10, true), (GET_IS_CURRENT_WEATHER, 0x11, true)]);
+        assert_eq!(named(0.0, false, false).unwrap(), [(GET_IS_CURRENT_WEATHER, 0x10, false), (GET_IS_CURRENT_WEATHER, 0x11, false)]);
+        assert!(named(0.0, true, false).is_none() && named(0.0, false, true).is_none());
     }
 
     #[test]
@@ -934,6 +1060,18 @@ mod tests {
     }
 
     #[test]
+    fn a_quest_asks_for_the_players_own_workshop() {
+        let mut owner = row(836, 0, 1.0, true);
+        owner[0] |= USE_ALIASES_FLAG;
+        set_parameter_1(&mut owner, 0x11);
+        let mut entries = vec![Entry::bytes(b"CTDA", &owner)];
+        normalize_raw_condition_functions(b"QUST", 0, &mut entries);
+        let owned = entries[0].raw().unwrap();
+        assert_eq!((owned[0], function(owned), parameter_1(owned)), (1, Some(GET_VALUE), Some(FO4_WORKSHOP_PLAYER_OWNERSHIP)));
+        assert!(!condition_is_incompatible(b"QUST", GET_VALUE, owned));
+    }
+
+    #[test]
     fn get_value_player_level_becomes_get_level_on_the_same_run_on() {
         let mut level = row(14, 5, 30.0, false);
         set_parameter_1(&mut level, 0x32C);
@@ -948,6 +1086,37 @@ mod tests {
         assert_eq!((operator(b), comparison_value(b)), (Some(5), Some(30.0)));
         assert!(!condition_is_incompatible(b"INFO", GET_LEVEL, b));
         assert_eq!(entries[1].raw(), Some(health.as_slice()), "other actor values stay GetValue");
+    }
+
+    #[test]
+    fn primal_cuts_starts_without_its_season_and_the_global_keeps_its_other_readers() {
+        let mut season = row(GET_GLOBAL_VALUE, 0, 1.0, false);
+        set_parameter_1(&mut season, PRIMAL_CUTS_SEASON_GLOBAL);
+        let mut other = row(GET_GLOBAL_VALUE, 0, 1.0, false);
+        set_parameter_1(&mut other, 0x5A_543C);
+        let passes = |sig: &[u8; 4], local, global_value: f32| {
+            let mut entries = vec![Entry::bytes(b"CTDA", &season), Entry::bytes(b"CTDA", &other)];
+            normalize_raw_condition_functions(sig, local, &mut entries);
+            assert_eq!(entries[1].raw(), Some(other.as_slice()), "other globals keep their row");
+            let b = entries[0].raw().unwrap();
+            numeric_condition_matches(global_value, operator(b).unwrap(), comparison_value(b).unwrap())
+        };
+        for (sig, local) in PRIMAL_CUTS_START_RECORDS {
+            assert!(passes(sig, local, 0.0) && passes(sig, local, 1.0));
+        }
+        assert!(!passes(b"QUST", 0x54_E320, 0.0), "the Meat Week master quest stays seasonal");
+    }
+
+    #[test]
+    fn unique_quest_stage_rows_become_get_stage() {
+        const FEED_THE_PEOPLE: u32 = 0x09_210E;
+        let mut stage = row(FO76_GET_STAGE_UNIQUE, 0, 600.0, false);
+        set_parameter_1(&mut stage, FEED_THE_PEOPLE);
+        let mut entries = vec![Entry::bytes(b"CTDA", &stage)];
+        normalize_raw_condition_functions(b"TERM", 0, &mut entries);
+        let b = entries[0].raw().unwrap();
+        assert_eq!((function(b), parameter_1(b), comparison_value(b)), (Some(FO4_GET_STAGE), Some(FEED_THE_PEOPLE), Some(600.0)));
+        assert!(!condition_is_incompatible(b"TERM", FO4_GET_STAGE, b));
     }
 
     #[test]

@@ -13,6 +13,8 @@
 //! 6. FO4 hides a worn mesh's sub-segments tagged with a slot other than its add-on's
 //!    (`BipedAnim::HideShowSkinParts`): FO76 hats tag HairTop but fill only HairLong, so under a HairTop
 //!    armor they also take HairTop.
+//! 7. For the reason in 5, an ARMO without any slot takes those of the add-ons made for its race. FO76's radhog skins
+//!    have none, which left the pet radhogs invisible.
 
 use conv_core::error::ConversionError;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -98,15 +100,18 @@ struct HandAddons {
     ghoul_body: FxHashSet<FormKey>,
     ghoul_hand: Option<FormKey>,
     human_slots: FxHashMap<FormKey, u32>,
+    race_slots: FxHashMap<FormKey, (Vec<FormKey>, u32)>,
     output: FxHashSet<FormKey>,
 }
 
 impl HandAddons {
     fn index(&mut self, world: &World<'_>, fk: FormKey, view: &View<'_>, output: bool) {
         let masks = view.masks();
+        let slots = masks.iter().fold(0, |all, m| all | m);
         if view.allows_human(world) {
-            self.human_slots.insert(fk, masks.iter().fold(0, |all, m| all | m));
+            self.human_slots.insert(fk, slots);
         }
+        self.race_slots.insert(fk, (view.race(world).into_iter().chain(view.addons(world)).collect(), slots));
         if output {
             self.output.insert(fk);
         }
@@ -293,6 +298,7 @@ pub fn run(world: &mut World<'_>, ctx: &Ctx) -> Result<Tally, ConversionError> {
         changed |= prune_bare_human_hands(world, &decoder, &mut rec, &index);
         changed |= legacy_armor.contains_key(&world.target_key(raw)) && retire_lone_left_glove(world, &decoder, &mut rec);
         changed |= share_a_slot_with_every_addon(world, &decoder, &mut rec, &index);
+        changed |= fill_empty_slots(world, &decoder, &mut rec, &index);
         hair_top_candidates(world, &decoder, &rec, &index, &mut hair_top);
         if changed {
             tally.changed += 1;
@@ -1016,6 +1022,20 @@ fn share_a_slot_with_every_addon(world: &World<'_>, decoder: &Decoder, rec: &mut
     mask != before
 }
 
+fn fill_empty_slots(world: &World<'_>, decoder: &Decoder, rec: &mut Rec, index: &HandAddons) -> bool {
+    let view = View::new(decoder, rec);
+    let Some(i) = view.indices(b"BOD2").next().filter(|i| view.mask(*i) == Some(0)) else { return false };
+    let Some(race) = view.race(world) else { return false };
+    let mask = view
+        .addons(world)
+        .iter()
+        .filter_map(|fk| index.race_slots.get(fk))
+        .filter(|(races, _)| races.contains(&race))
+        .fold(0, |all, (_, slots)| all | slots);
+    rec.subs[i].data[..4].copy_from_slice(&mask.to_le_bytes());
+    mask != 0
+}
+
 fn hair_top_candidates(world: &World<'_>, decoder: &Decoder, rec: &Rec, index: &HandAddons, out: &mut FxHashSet<FormKey>) {
     let view = View::new(decoder, rec);
     let hair_top = slot_mask(SLOT_30_HAIR_TOP);
@@ -1489,5 +1509,28 @@ pub(super) mod tests {
         out.clear();
         hair_top_candidates(&world, &decoder, &armor(&[31, 46], &[hat]), &index, &mut out);
         assert!(out.is_empty());
+    }
+
+    #[test]
+    fn a_skin_without_slots_takes_those_of_its_own_race() {
+        use crate::npc_creature::test_plugin::{plugin, rec, sub};
+        let decoder = Decoder::for_game("fo4").unwrap();
+        let world = World::new(plugin("SeventySix.esm", &["Fallout4.esm"], &[]), vec![], None);
+        let id = |raw: u32| raw.to_le_bytes().to_vec();
+        let (pet, wild, body, mohawk, wild_fur) = (0x0100_0001, 0x0100_0002, 0x0100_0011, 0x0100_0012, 0x0100_0013);
+        let mut index = HandAddons::default();
+        for (raw, race, slot) in [(body, pet, 33), (mohawk, pet, 31), (wild_fur, wild, 52)] {
+            let arma = rec(b"ARMA", raw, vec![sub(b"BOD2", id(slot_mask(slot))), sub(b"RNAM", id(race))]);
+            index.index(&world, world.target_key(raw), &View::new(&decoder, &arma), true);
+        }
+        let skin = |mask: u32| {
+            let mut subs = vec![sub(b"BOD2", id(mask)), sub(b"RNAM", id(pet))];
+            subs.extend([body, wild_fur, mohawk].iter().flat_map(|raw| [sub(b"INDX", vec![0, 0]), sub(b"MODL", id(*raw))]));
+            rec(b"ARMO", 0x0100_0020, subs)
+        };
+        let mut empty = skin(0);
+        assert!(fill_empty_slots(&world, &decoder, &mut empty, &index));
+        assert_eq!(u32_at(&empty.subs[0].data, 0), Some(slot_mask(31) | slot_mask(33)));
+        assert!(!fill_empty_slots(&world, &decoder, &mut skin(slot_mask(33)), &index));
     }
 }

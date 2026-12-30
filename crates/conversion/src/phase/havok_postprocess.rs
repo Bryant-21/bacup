@@ -12,7 +12,7 @@ use crate::hkx_post::normalize_character_properties::normalize_character_propert
 use crate::hkx_post::normalize_spaced_asset_names::{
     normalize_spaced_asset_names_in_mod_path, normalized_reference,
 };
-use crate::hkx_post::normalize_weapon_behavior_contracts::normalize_weapon_behavior_contracts_in_mod_path;
+use crate::hkx_post::normalize_weapon_behavior_contracts::{GraphNames, normalize_weapon_behavior_contracts_in_mod_path};
 use crate::hkx_post::repair_weapon_charge_reference_frames::repair_weapon_charge_reference_frames_in_mod_path;
 use crate::hkx_post::replace_reload_reference_pose::replace_reload_reference_pose_in_mod_path;
 use crate::hkx_post::retime_reload_complete_events::retime_reload_complete_events_in_mod_path;
@@ -26,8 +26,21 @@ use crate::hkx_post::wire_honeybeast_swarm_death::wire_honeybeast_swarm_death_in
 use crate::hkx_post::declare::TreeSnapshot;
 use crate::phase::{LogLevel, Phase, PhaseCtx, PhaseError, PhaseEvent, PhaseReport};
 use regen_core::{JobKey, JobKind, JobRef};
+use std::collections::BTreeMap;
 
 pub struct PostprocessHavokAssetsPhase;
+
+/// Fusion Framework adds these names to the game's own main graphs when it loads them.
+fn write_graph_names(ctx: &PhaseCtx<'_>, names: &BTreeMap<String, GraphNames>) -> Result<(), PhaseError> {
+    if names.is_empty() {
+        return Ok(());
+    }
+    let failed = |error: &dyn std::fmt::Display| PhaseError::Internal(format!("graph names: {error}"));
+    let directory = ctx.mod_path.join(crate::game::FUSION_FRAMEWORK_RUNTIME_DIR).join("GraphNames");
+    std::fs::create_dir_all(&directory).map_err(|e| failed(&e))?;
+    let bytes = serde_json::to_vec(names).map_err(|e| failed(&e))?;
+    std::fs::write(directory.join(format!("{}.json", ctx.run.config.output_plugin_name)), bytes).map_err(|e| failed(&e))
+}
 
 impl Phase for PostprocessHavokAssetsPhase {
     fn name(&self) -> &'static str {
@@ -84,6 +97,7 @@ impl Phase for PostprocessHavokAssetsPhase {
                 )
             })?;
             let generation = crate::fo76_behaviors::recovery::build(ctx, target)?;
+            write_graph_names(ctx, &generation.graph_names)?;
             let generated = generation.assets_written;
             assets_written += generated;
             log_timing!("fo76_behavior_generation", started, generated, 0, 0);

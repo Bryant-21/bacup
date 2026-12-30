@@ -8,7 +8,7 @@ use conv_legacy_model::sym::StringInterner;
 
 use super::catalog::StableFormKey;
 use super::recipe::CreatureFamilyRecipeJob;
-use super::race_data::{scalar_f32, selected_cycle, struct_u16};
+use super::race_data::{scalar_f32, selected_cycle, struct_u16, xp_level};
 
 pub fn controller_scale_keyword() -> conv_rigs::CreatureTargetRecordReference {
     conv_rigs::CreatureTargetRecordReference::new(
@@ -36,7 +36,7 @@ pub fn prepare(
     let base_scale = scalar_f32(record, "BNAM", "float32_0", interner).ok_or(ConversionError::InvalidData("Stats owner BNAM is absent".into()))?;
     let speed_multiplier = struct_u16(record, "ACBS", "speed_multiplier", interner).ok_or(ConversionError::InvalidData("Stats owner ACBS.speed_multiplier is absent".into()))?;
     let turning_speed = scalar_f32(record, "TNAM", "float32_0", interner).ok_or(ConversionError::InvalidData("Stats owner TNAM is absent".into()))?;
-    let source_level = struct_u16(record, "ACBS", "level", interner).ok_or(ConversionError::InvalidData("Stats owner ACBS.level is absent".into()))?;
+    let source_level = xp_level(record, interner).ok_or(ConversionError::InvalidData("Stats owner ACBS.level is absent".into()))?;
     let derivation = derive(family, base_scale, speed_multiplier, turning_speed, source_level)?;
     Ok(CreatureProfileRaceData { stats_owner:stats_owner.clone(), base_scale_bits:base_scale.to_bits(), speed_multiplier, turning_speed_bits:turning_speed.to_bits(), source_level, derivation })
 }

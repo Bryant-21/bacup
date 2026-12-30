@@ -69,5 +69,4 @@ Event OnDeath(ObjectReference akSenderRef, Actor akKiller)
         akSenderRef.AddItem(SFS09_Habitat_Sludge, 1, True)
     EndIf
     RemoveRef(akSenderRef)
-    akSenderRef.Delete()
 EndEvent

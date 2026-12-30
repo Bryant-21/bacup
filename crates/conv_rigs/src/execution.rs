@@ -200,6 +200,7 @@ fn validate_creature_closure(
             .into_iter()
             .map(|part| part.body_nif.to_ascii_lowercase()),
     );
+    required_nifs.extend(recipe.projection.race_runtime.npc_skin_parts().map(|part| part.body_nif.to_ascii_lowercase()));
     let mut received_nifs = BTreeSet::new();
     for artifact in &receipt.artifacts {
         let relative = artifact.target_data_relative_path.replace('/', "\\");

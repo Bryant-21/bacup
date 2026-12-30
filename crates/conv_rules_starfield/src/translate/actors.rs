@@ -985,6 +985,19 @@ fn add_inventory_weapons(e: &mut Vec<Entry>, weapons: &[FormKey]) -> bool {
     true
 }
 
+/// Starfield's thin/muscular/fat weights are offsets from the average body (0, 0, 0). FO4's are shares of a triangle that add up
+/// to 1, and a smaller sum shrinks the whole body.
+fn complete_body_weights(e: &mut [Entry]) {
+    let Some(data) = e.iter_mut().find(|x| x.is(b"MWGT")).and_then(|x| x.raw_mut()).filter(|d| d.len() == 12) else { return };
+    let missing = 1.0 - data.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).sum::<f32>();
+    if missing > 0.0 {
+        for c in data.chunks_exact_mut(4) {
+            let weight = f32::from_le_bytes([c[0], c[1], c[2], c[3]]) + missing / 3.0;
+            c.copy_from_slice(&weight.to_le_bytes());
+        }
+    }
+}
+
 /// A human with a baked face keeps its converted Starfield parts and announces the bake ([`FACEGEN_FACE`]).
 pub fn npc(t: &Tables, world: &World, c: &mut Cand) -> Outcome {
     let grants = source_record(world, c).map(|r| object_template_grants(world, &r)).unwrap_or_default();
@@ -1005,6 +1018,9 @@ pub fn npc(t: &Tables, world: &World, c: &mut Cand) -> Outcome {
         drop_object_template(e);
         // Starfield NTRM names a TMLM terminal menu; FO4 NTRM must be a TERM and nothing converts TMLM.
         e.retain(|x| !x.is(b"NTRM"));
+        if human {
+            complete_body_weights(e);
+        }
         // Starfield SOFT is the space outfit (suit, helmet, pack), FO4 SOFT the sleep outfit. FO4 wears one
         // outfit: the clothes when there are any, otherwise the suit.
         match (e.iter().any(|x| x.is(b"DOFT")), e.iter().position(|x| x.is(b"SOFT"))) {
@@ -1031,7 +1047,11 @@ pub fn npc(t: &Tables, world: &World, c: &mut Cand) -> Outcome {
             if let Some(k) = hcol.and_then(|h| HAIR_COLOURS.iter().find(|(s, _)| s.eq_ignore_ascii_case(&h))).and_then(|(_, f)| t.fo4(b"CLFM", f)) {
                 e.push(Entry::fk(b"HCLF", k));
             }
-            e.push(Entry::bytes(b"QNAM", &skin_tone(ston.unwrap_or(0))));
+            let ston = ston.unwrap_or(0);
+            e.push(Entry::bytes(b"QNAM", &super::skins::tone(ston, female)));
+            if let Some(skin) = super::skins::skin(world, ston).filter(|_| !e.iter().any(|x| x.is(b"WNAM"))) {
+                set_skin(e, skin);
+            }
         } else if human && has_face {
             let names: Vec<&String> = parts.iter().filter_map(|l| t.sf_parts.get(l)).collect();
             let mut heads: Vec<FormKey> = Vec::new();
@@ -1085,6 +1105,17 @@ mod tests {
         drop_object_template(&mut e);
         assert_eq!(e.iter().map(|x| x.sig).collect::<Vec<_>>(), vec![*b"KWDA", *b"CNAM", *b"FULL"]);
         assert_eq!(e[2].data, b"Noel\0", "the record name stays");
+    }
+
+    #[test]
+    fn body_weights_add_up_to_one() {
+        let bytes = |w: [f32; 3]| w.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>();
+        for (starfield, fo4) in [([0.0, 0.0, 0.0], [1.0 / 3.0; 3]), ([0.21, 0.14, 0.0], [0.42667, 0.35667, 0.21667]), ([0.0, 1.0, 0.0], [0.0, 1.0, 0.0])] {
+            let mut e = vec![Entry::bytes(b"MWGT", &bytes(starfield))];
+            complete_body_weights(&mut e);
+            let got: Vec<f32> = e[0].data.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+            assert!(got.iter().zip(fo4).all(|(a, b)| (a - b).abs() < 1e-4), "{starfield:?} -> {got:?}");
+        }
     }
 
     #[test]
@@ -1317,7 +1348,7 @@ mod tests {
         let (_, npc) = run(0x009137);
         assert_eq!(refs(&npc, b"PNAM"), [src(&world, 0x24A022), src(&world, 0x24A023)], "its own Starfield parts, no FO4 eyes");
         assert!(npc.rec.position(b"FMRI").is_none() && npc.rec.position(b"STON").is_none());
-        assert_eq!(npc.rec.first(b"QNAM"), Some(skin_tone(7).as_slice()));
+        assert_eq!(npc.rec.first(b"QNAM"), Some(super::super::skins::tone(7, false).as_slice()));
         let face = decision(&npc, FACEGEN_FACE);
         assert_eq!((face["source_local"].as_u64(), face["target_local"].as_u64()), (Some(0x9137), Some(0x9137)));
         assert_eq!(face["target_plugin"], "Starfield.esm");

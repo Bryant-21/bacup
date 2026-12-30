@@ -162,9 +162,17 @@ fn legacy_actor_core(cx: &Cx<'_>, ents: &mut Vec<Ent>) {
         return;
     }
     let Some(kind) = legacy_actor_source(cx) else { return };
+    let child_race = FormKey { plugin: cx.k.fallout4, local: FO4_HUMAN_CHILD_RACE };
+    let child = ents.iter().find(|e| e.sig == *b"RNAM").and_then(first_form_key) == Some(child_race);
     for e in ents.iter_mut().filter(|e| e.kind.is_bytes()) {
         match (&e.sig, e.data.len()) {
-            (b"ACBS", 24) => e.data = relayout_legacy_acbs(&e.data, kind),
+            (b"ACBS", 24) => {
+                e.data = relayout_legacy_acbs(&e.data, kind);
+                if kind == LegacyActor::Npc && !child {
+                    let xp = legacy_person_xp(&e.data);
+                    e.data[4..6].copy_from_slice(&xp.to_le_bytes());
+                }
+            }
             (b"AIDT", 20) => e.data = relayout_legacy_aidt(&e.data),
             _ => {}
         }
@@ -219,6 +227,23 @@ fn relayout_legacy_acbs(raw: &[u8], kind: LegacyActor) -> Vec<u8> {
     out
 }
 
+/// Half of what FNV/FO3 pay for a person of this level (`iXPLevelKillNPC*`, `iXPRewardKillNPC*`; their level steps cost
+/// twice FO4's), never below the level itself, which is what converted creatures pay. FO4's people races are worth 0, so
+/// without it the kill pays nothing. Same as `PersonXpRules.h` in B21_LegendsOfTheWasteland.
+fn legacy_person_xp(fo4_acbs: &[u8]) -> i16 {
+    const PC_LEVEL_MULT: u32 = 0x80;
+    let word = |at: usize| u16::from_le_bytes([fo4_acbs[at], fo4_acbs[at + 1]]);
+    let flags = u32::from_le_bytes(fo4_acbs[0..4].try_into().unwrap());
+    let level = if flags & PC_LEVEL_MULT != 0 { word(8) } else { word(6) };
+    let reward = match level {
+        0..=1 => 5,
+        2..=7 => 10,
+        8..=10 => 15,
+        _ => 25,
+    };
+    i16::try_from(level).unwrap_or(i16::MAX).max(reward)
+}
+
 fn relayout_legacy_aidt(raw: &[u8]) -> Vec<u8> {
     let mut out = vec![0u8; 24];
     out[0] = raw[0].min(3);
@@ -235,6 +260,7 @@ fn relayout_legacy_aidt(raw: &[u8]) -> Vec<u8> {
 }
 
 const FO4_HUMAN_RACE: u32 = 0x0001_3746;
+const FO4_HUMAN_CHILD_RACE: u32 = 0x0011_D83F;
 const FNV_ARMOR_DNAM_CODEC: &str = "struct:h,B,B,f,H,B,B";
 const FO3_ARMOR_DNAM_CODEC: &str = "struct:h,H";
 const WARN_ETYP: &str = "legacy_armor_numeric_etyp_dropped";
@@ -1166,6 +1192,41 @@ mod legacy_actor_tests {
         let mut kinds = vec![Kind::Bytes, Kind::Bytes];
         kernel.normalize(Some(b"NPC_"), &mut trec, &mut kinds);
         trec.subs.iter().find(|s| s.sig == *b"ACBS").unwrap().data.clone()
+    }
+
+    #[test]
+    fn legacy_people_pay_xp_by_level_and_children_and_creatures_get_none_here() {
+        let source = Plugin::from_records("FalloutNV.esm", &[], &[]).unwrap();
+        let config = RunConfig { source_game: "fnv".into(), target_game: "fo4".into(), output_plugin: "Out.esm".into(), target_localized: true };
+        let w = World::new(config, Arc::new(source), false, FxHashMap::default(), Vec::new(), Vec::new()).unwrap();
+        let kernel = Kernel::new(w.target_defs.clone(), Some(w.source_defs.clone()), &w.names);
+        let xp_offset = |shape: &[u8; 4], race: u32, flags: u32, level: u16, calc_min: u16| {
+            let mut acbs = vec![0u8; 24];
+            acbs[..4].copy_from_slice(&flags.to_le_bytes());
+            acbs[8..10].copy_from_slice(&level.to_le_bytes());
+            acbs[10..12].copy_from_slice(&calc_min.to_le_bytes());
+            let mut trec = TRec {
+                sig: *b"NPC_",
+                key: FormKey { plugin: 0, local: 0x800 },
+                flags: 0,
+                version_control: 0,
+                form_version: 15,
+                version2: 0,
+                subs: vec![Sub { sig: *b"ACBS", data: acbs }, Sub { sig: *b"RNAM", data: vec![0; 4] }],
+                sites: vec![Site { sub: 1, off: 0, kind: SiteKind::FormRef(FormKey { plugin: kernel.fallout4, local: race }) }],
+                warnings: Vec::new(),
+            };
+            let mut kinds = vec![Kind::Bytes, Kind::FormId];
+            kernel.normalize(Some(shape), &mut trec, &mut kinds);
+            let acbs = &trec.subs.iter().find(|s| s.sig == *b"ACBS").unwrap().data;
+            i16::from_le_bytes(acbs[4..6].try_into().unwrap())
+        };
+        for (level, xp) in [(0, 5), (1, 5), (2, 10), (7, 10), (8, 15), (10, 15), (11, 25), (25, 25), (50, 50)] {
+            assert_eq!(xp_offset(b"NPC_", super::FO4_HUMAN_RACE, 0, level, 0), xp, "level {level}");
+        }
+        assert_eq!(xp_offset(b"NPC_", super::FO4_HUMAN_RACE, 0x80, 1000, 10), 15, "a player-levelled person pays for the lowest level, not the multiplier");
+        assert_eq!(xp_offset(b"NPC_", super::FO4_HUMAN_CHILD_RACE, 0, 5, 0), 0);
+        assert_eq!(xp_offset(b"CREA", super::FO4_HUMAN_RACE, 0, 5, 0), 0, "creatures get theirs from the creature rules");
     }
 
     fn normalized_avfl(target_game: &str, avfl: u32) -> u32 {

@@ -119,6 +119,7 @@ Do not apply this transform globally.
 - Decodes complete, single-layer UE5 virtual-texture top mips (BC1/BC3/BC5/BC7,
   RawGPU/ZippedGPU), checks bounds and coverage, and crops tile borders. Required
   channels can use these BGRA exports; missing base-color mips use sRGB filtering.
+  `udim_tiles` gives the tiles across and down a UDIM sheet, whose UV unit covers one tile.
 - Writes FO4 BSTriShape sections with explicit BGSM paths, material-slot overrides,
   affine component transforms and read-back checks. Normals use the inverse
   transpose, with winding corrected for reflected transforms.
@@ -140,10 +141,15 @@ Do not apply this transform globally.
   Havok-degenerate triangles are omitted only from collision and counted in the
   mesh evidence. This does not preserve source physics, moving-body behavior or
   material-dependent collision. It needs an in-game physics test.
-- Standard mesh output uses UV0 and recalculated tangents.
-  Only trees read their Nanite geometry (operation `nanite-mesh`, a binary vertex and triangle file): the importer
+- Layered window materials (tinted glass, iron, grime) are baked to one texture set from their mask, in the mask's UV
+  set. Stained-glass overlays, breakup masks and other blends are refused, and the model keeps its classic NIF.
+- Emissive light planes behind windows are light sources and are left out of the model.
+- Standard mesh output uses UV0, or the UV set its material was baked for, and recalculated tangents.
+  Only trees read their whole Nanite geometry (operation `nanite-mesh`, a binary vertex and triangle file): the importer
   keeps trunk and limbs as simplified geometry, bakes the leaves and twigs into alpha-tested branch cards and writes
-  a distant model (`<model>_lod.nif`) that the object LOD ships as it is. Other meshes use their render LOD0. Separate experimental phases now
+  a distant model (`<model>_lod.nif`) that the object LOD ships as it is. Other meshes use their render LOD0, Unreal's reduced
+  stand-in for Nanite. Where that lost more than a fifth of the surface (walls and steps of separate stones, lattices), the `mesh`
+  operation returns the coarsest Nanite level that keeps the surface, at most 50,000 triangles (`nanite_error`). Separate experimental phases now
   handle skeletal meshes/animation tracks, cooked navigation and BTD4 landscape
   geometry; these phases are not a complete full-world Regen adapter.
 - Experimental Oblivion record rules cover WRLD/CELL/LAND/REFR/STAT layouts,

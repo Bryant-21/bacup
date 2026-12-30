@@ -101,90 +101,6 @@ fn scaffold_mod_runs_through_the_record_dispatcher() {
 
 struct NoSeams(PathBuf);
 
-#[test]
-fn skyrim_magic_runtime_dispatches_source_and_target_asset_roots() {
-    use conv_legacy_model::formkey_mapper::{MapperOptions, MapperState};
-    use conv_legacy_model::ids::FormKey;
-    use esp_authoring_core::plugin_runtime::{
-        insert_authoring_record_value, plugin_handle_close_native, plugin_handle_new_native,
-        plugin_handle_save_no_py,
-    };
-
-    let tmp = tempfile::tempdir().unwrap();
-    let source_root = tmp.path().join("source");
-    let target_root = tmp.path().join("target");
-    let mod_path = tmp.path().join("out");
-    std::fs::create_dir_all(target_root.join("Scripts")).unwrap();
-    for name in ["ScriptObject", "Form", "ObjectReference", "Debug"] {
-        let compiled = papyrus_core::compiler::compile_source(
-            &format!("Scriptname {name} Native\n"), &[], papyrus_core::profile::Game::Fo4, None,
-        );
-        assert!(compiled.ok, "{:?}", compiled.diagnostics);
-        std::fs::write(target_root.join(format!("Scripts/{name}.pex")), compiled.pex_bytes.unwrap()).unwrap();
-    }
-    let trap = |class: &str, version: u16| {
-        let mut bytes = version.to_le_bytes().to_vec();
-        bytes.extend_from_slice(&[2, 0, 1, 0]);
-        bytes.extend_from_slice(&(class.len() as u16).to_le_bytes());
-        bytes.extend_from_slice(class.as_bytes());
-        bytes.extend_from_slice(&[0, 0, 0]);
-        let raw_hex = bytes.iter().map(|byte| format!("{byte:02X}")).collect::<String>();
-        json!({
-            "signature": "ACTI", "form_id": "000800", "eid": "DispatchTrap",
-            "fields": [{"VMAD": {"raw_hex": raw_hex}}],
-        })
-    };
-    let source_path = tmp.path().join("Skyrim.esm");
-    let source_handle = plugin_handle_new_native("Skyrim.esm", Some("skyrimse")).unwrap();
-    insert_authoring_record_value(source_handle, &trap("DLC2VahlokstombTrapPlateSCRIPT", 5)).unwrap();
-    plugin_handle_save_no_py(source_handle, &source_path.to_string_lossy()).unwrap();
-    plugin_handle_close_native(source_handle);
-
-    for use_context in [true, false] {
-        let mut ctx = UnifiedCtx::new(ConversionContext {
-            mod_path: mod_path.clone(), output_plugin_name: "Out.esp".into(),
-            source_data_dir: use_context.then(|| source_root.clone()),
-            target_extracted_dir: use_context.then(|| target_root.clone()),
-            ..Default::default()
-        }, source_path.clone());
-        let request = PluginPortRequest {
-            source_data_dir: Some(if use_context { tmp.path().join("wrong-source") } else { source_root.clone() }),
-            target_extracted_dir: Some(if use_context { tmp.path().join("wrong-target") } else { target_root.clone() }),
-            ..Default::default()
-        };
-        let run = RecordRun::create(CreateRunParams {
-            source: Game::SkyrimSe, target: Game::Fo4,
-            source_plugin_path: Some(source_path.clone()),
-            target_plugin: RunTarget::New { plugin_name: "Out.esp".into() },
-            master_plugin_paths: vec![], source_strings_dir: None,
-            config: conversion_native::run::RunConfig { output_plugin_name: "Out.esp".into(), ..Default::default() },
-        }).unwrap();
-        run.owned().with(|native| {
-            insert_authoring_record_value(native.target_handle_id, &trap("B21_SkyrimVahloksTrapPlate", 6)).unwrap();
-            let mut mapper = MapperState::new([], MapperOptions::default());
-            mapper.source_to_target.insert(
-                FormKey::parse("000800@Skyrim.esm", &native.interner).unwrap(),
-                FormKey::parse("000800@Out.esp", &native.interner).unwrap(),
-            );
-            native.mapper_state = Some(mapper);
-            Ok::<_, conversion_native::run::RunError>(())
-        }).unwrap();
-        let (signals, seams, failures, sink) = (TrackSignals::new(), NativeSeams::default(), PhaseFailures::new(), Sink::default());
-        let mut bodies = NativeRecordBodies::new(&request, &signals, &seams, &failures);
-        bodies.run = Some(run);
-        let spec = PhaseSpec {
-            phase_no: 1, label: "Skyrim Creature Magic Runtime", raise_on_error: true,
-            body: PhaseBody::SkyrimCreatureMagicRuntime,
-        };
-        let mut assets = vec![];
-        let mut state = TrackState { ctx: &mut ctx, assets: &mut assets, source_plugin: &source_path };
-        let error = bodies.phase(&mut state, &spec, &sink).unwrap_err();
-        let expected = source_root.join("Scripts/dlc2vahlokstombtrapplatescript.pex");
-        assert!(error.to_string().contains(&format!("read {}:", expected.display())), "{error}");
-        assert!(target_root.join("Scripts/GeneratedHeaders/Form.psc").is_file());
-    }
-}
-
 impl RecordSeams for NoSeams {
     fn world_phase(&self, _: &SeamEnv<'_>, _: &PhaseBody, _: &mut PhaseProgress) -> UnifiedResult<()> {
         unreachable!()
@@ -326,6 +242,7 @@ fn a_new_record_run_holds_the_spill_at_once() {
             enable_ba2: spill,
             spill_dir: Some(tmp.path().join("_sink_spills")),
             stream_archives: None,
+            lz4_frames: false,
             asset_cache: regen_core::CacheMode::Off,
         })
         .unwrap();

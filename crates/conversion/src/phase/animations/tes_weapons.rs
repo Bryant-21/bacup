@@ -9,6 +9,7 @@ use conv_legacy_model::{
 use serde_json::json;
 
 use super::{
+    AnimationEvent,
     skyrim_weapons::{
         self,
         hand_states::{self, Surgery},
@@ -30,6 +31,8 @@ use crate::{
 
 pub(crate) const EQUIPMENT: &str = "B21_TES_ShieldEquipment";
 pub(crate) const ACTIVE: &str = "B21_TES_WeaponShieldActive";
+/// FusionFramework sets it instead of ACTIVE while the right hand holds no weapon: a spell or nothing.
+const BARE: &str = "B21_TES_BareShieldActive";
 /// The one-handed sets (`set_registration` EditorIDs after the prefix) a shield joins: registering strips the donor's
 /// Anims1hmWeapon gate that FO4's own shield blocks need.
 pub(super) const SHIELD_SETS: [&str; 5] =
@@ -93,6 +96,7 @@ impl Phase for ConvertOblivionWeaponAnimationsPhase {
             target,
             &registrations,
             &[None, None],
+            &[None, None],
         )
         .map_err(|e| PhaseError::Internal(e.to_string()))?;
         publish(ctx.mod_path, &assets, ctx.run.output_sink.as_deref())
@@ -135,6 +139,8 @@ fn shield(record: &Record) -> bool {
         .is_some_and(|mask| mask & (1 << 29) != 0)
 }
 
+/// Per perspective, `spell_hands` is the graph and clip folder of a spell in the right hand.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn stage(
     session: &mut crate::session::PluginSession<'_>,
     mapper: &mut FormKeyMapper,
@@ -145,6 +151,7 @@ pub(crate) fn stage(
     target: &Path,
     registrations: &[LegacyWeaponProfileRegistration],
     grips: &[Option<weapon_retarget::Rigid>; 2],
+    spell_hands: &[Option<(String, String)>; 2],
 ) -> Result<(PhaseReport, BTreeMap<String, Vec<u8>>), ConversionError> {
     let schema = session.schema().map_err(ConversionError::external)?;
     let mut armors = Vec::new();
@@ -173,25 +180,29 @@ pub(crate) fn stage(
         session, &schema, mapper, config, parent,
     )
     .ok_or_else(|| ConversionError::Missing("FO4 human subgraph template for shields".into()))?;
-    let mut donors: Vec<_> = parse_canonical_subgraphs(&template)
-        .into_iter()
-        .filter(|block| {
-            let mut gates: Vec<_> = block
-                .target_keywords
-                .iter()
-                .map(|key| {
-                    if key.plugin == parent.plugin {
-                        key.local
-                    } else {
-                        u32::MAX
-                    }
-                })
-                .collect();
-            gates.sort_unstable();
-            gates == [0x023465] || gates == [0x023465, 0x0d20a6]
-        })
-        .map(|block| (block, false))
-        .collect();
+    let keyed = |mapper: &mut FormKeyMapper, sig: [u8; 4], eid: &str| {
+        crate::fixups::allocate_singleton(mapper, SigCode(sig), eid).map_err(|error| ConversionError::InvalidData(error.to_string()))
+    };
+    let mut donors = Vec::new();
+    for mut block in parse_canonical_subgraphs(&template) {
+        let Some(perspective) = weapon_perspective(&block) else { continue };
+        let mut gates: Vec<_> =
+            block.target_keywords.iter().map(|key| if key.plugin == parent.plugin { key.local } else { u32::MAX }).collect();
+        gates.sort_unstable();
+        if gates == [0x023465] || gates == [0x023465, 0x0d20a6] {
+            donors.push((block, false, ACTIVE));
+        } else if block.subgraph_keywords.is_empty() && gates == if perspective == 1 { vec![] } else { vec![0x02405E, 0x05240E] } {
+            block.target_keywords.clear();
+            if let Some((graph, folder)) = &spell_hands[perspective as usize] {
+                let mut spell = block.clone();
+                spell.behaviour_graph = mapper.interner.intern(graph);
+                spell.paths.insert(0, mapper.interner.intern(folder));
+                spell.subgraph_keywords.push(keyed(mapper, *b"KYWD", skyrim_weapons::phase::HAND_STATE_KEYWORDS[2])?);
+                donors.push((spell, true, BARE));
+            }
+            donors.push((block, false, BARE));
+        }
+    }
     for registration in registrations
         .iter()
         .filter(|row| SHIELD_SETS.iter().any(|set| row.editor_id == format!("{prefix}_{set}")))
@@ -204,17 +215,14 @@ pub(crate) fn stage(
             block
                 .paths
                 .splice(0..0, profile.custom_animation_folders.iter().map(|folder| mapper.interner.intern(folder)));
-            if !donors.iter().any(|(known, custom)| *custom && *known == block) {
-                donors.push((block, true));
+            if !donors.iter().any(|(known, custom, _)| *custom && *known == block) {
+                donors.push((block, true, ACTIVE));
             }
         }
     }
-    let keyed = |mapper: &mut FormKeyMapper, sig: [u8; 4], eid: &str| {
-        crate::fixups::allocate_singleton(mapper, SigCode(sig), eid).map_err(|error| ConversionError::InvalidData(error.to_string()))
-    };
     let mut records = Vec::new();
     let mut keys = Vec::new();
-    for name in [EQUIPMENT, ACTIVE] {
+    for name in [EQUIPMENT, ACTIVE, BARE] {
         let eid = mapper.interner.intern(name);
         let key = keyed(mapper, *b"KYWD", name)?;
         let mut record = Record::new(SigCode(*b"KYWD"), key);
@@ -233,9 +241,21 @@ pub(crate) fn stage(
         assets.extend(clips);
         let surgery = Surgery {
             renames: vec![("Block", "Shield_Block".into())],
+            // FO4's melee block is over after 0.67 s; a shield stays up until the button is released.
+            held: vec!["blockEnd", "blockStop", "attackWinEnd"],
             events: vec![],
-            states: vec![],
-            wildcards: vec![],
+            states: if game == Game::SkyrimSe {
+                vec![hand_states::NewState {
+                    name: "B21_ShieldBash".into(),
+                    clip: "Shield_Bash".into(),
+                    looping: false,
+                    exits: vec![("attackStop".into(), hand_states::Target::Existing(0))],
+                }]
+            } else {
+                vec![]
+            },
+            // HumanRace's own bash attack row. FO4's graphs know the event and never act on it: its melee weapons have no bash.
+            wildcards: if game == Game::SkyrimSe { vec![("meleeAttackBashStart".into(), hand_states::Target::New(0))] } else { vec![] },
         };
         for converted in [false, true] {
             let root = if converted {
@@ -249,14 +269,13 @@ pub(crate) fn stage(
             };
             let selected: Vec<_> = donors
                 .iter()
-                .filter(|(block, custom)| *custom == converted && weapon_perspective(block) == Some(first as u16))
-                .map(|(block, _)| block)
+                .filter(|(block, custom, _)| *custom == converted && weapon_perspective(block) == Some(first as u16))
                 .collect();
             if selected.is_empty() && converted {
                 continue;
             }
             let mut graphs: BTreeMap<String, Vec<u8>> = BTreeMap::new();
-            for block in &selected {
+            for (block, _, _) in &selected {
                 let path = mapper
                     .interner
                     .resolve(block.behaviour_graph)
@@ -283,7 +302,7 @@ pub(crate) fn stage(
                 &mut assets,
                 None,
             )?;
-            for donor in selected {
+            for (donor, _, hand) in selected {
                 let path = mapper
                     .interner
                     .resolve(donor.behaviour_graph)
@@ -294,7 +313,7 @@ pub(crate) fn stage(
                 block
                     .paths
                     .insert(0, mapper.interner.intern(&folder.replace('/', "\\")));
-                block.subgraph_keywords.push(keys[1]);
+                block.subgraph_keywords.push(if *hand == BARE { keys[2] } else { keys[1] });
                 blocks.push(block);
             }
             receipts.push(json!({"first_person":first,"converted_weapon":converted,"clips":stems,"graphs":wrappers}));
@@ -347,6 +366,18 @@ pub(crate) fn stage(
             report.records_added += 1;
         }
     }
+    // Letting go of the button reaches these two IDLEs of FO4's, which send nothing: its block clip ends itself, the shield's does not.
+    for (view, melee_block_stop, first) in [("1P", 0x01B717, true), ("3P", 0x01DB02, false)] {
+        let graph = hand_states::unarmed_graph(first).replace('/', "\\");
+        // WornHasKeyword (682).
+        let worn = (682, FieldValue::FormKey(keys[0]), 1.0);
+        let name = format!("{prefix}_ShieldBlockStop{view}");
+        if skyrim_weapons::phase::register_action_idle(session, mapper, &name, melee_block_stop, &graph, "blockStop", worn)? {
+            report.records_added += 1;
+        } else {
+            report.records_changed += 1;
+        }
+    }
     let path = config
         .mod_path
         .as_ref()
@@ -382,14 +413,25 @@ fn stage_clips(
         let rig = melee::load_rig(&source.join("meshes"), &target_meshes, first, "1hm_idle", &idle)?;
         #[cfg(test)]
         assert_shield_calibration(game, first, &rig.skeletons);
-        let path = format!("meshes/{}/Animations/1hm_blockidle.hkx", melee::actor_root(first));
+        let path = format!("meshes/{}/Animations/shd_blockidle.hkx", melee::actor_root(first));
         let clip = skyrim_weapons::decode_actor_clip(&skyrim_weapons::unpack(&source_bytes(&path)?)?, &rig.skeletons.source_record)?;
         let reference = melee::vanilla_clip(&target_meshes, &profile, first, "Block")
             .ok_or_else(|| ConversionError::Missing("FO4 block clip".into()))?;
         let reference = melee::decode_reference_clip(&melee::read(&reference)?, &rig.skeletons.target_record)?;
         let (bytes, _) =
             melee::encode_clip(&rig, &clip, vec![], &[(melee::RIGHT_WEAPON, melee::SKYRIM_WEAPON_BASIS)], None, grip, (!first).then_some(&reference), 0.0, &output)?;
-        return Ok([(output, bytes)].into_iter().collect());
+        let leaf = "shd_blockbash.hkx";
+        let path = format!("meshes/{}/Animations/{leaf}", melee::actor_root(first));
+        let bash = skyrim_weapons::decode_actor_clip(&skyrim_weapons::unpack(&source_bytes(&path)?)?, &rig.skeletons.source_record)?;
+        let triggers = melee::source_trigger_index(&source.join("meshes"), first, &["bashbehavior.hkx"])?;
+        let hits = ["preHitFrame", "HitFrame"].map(String::from).into();
+        let (mut events, _) = melee::merge_events(&bash, triggers.get(leaf), None, &hits);
+        let end = bash.duration - 1.0 / 30.0;
+        events.push(AnimationEvent { time: end, source_time: end, text: "attackStop".into() });
+        let bash_output = format!("{folder}/Shield_Bash.hkx");
+        let (bash_bytes, _) =
+            melee::encode_clip(&rig, &bash, events, &[(melee::RIGHT_WEAPON, melee::SKYRIM_WEAPON_BASIS)], None, grip, (!first).then_some(&reference), 0.0, &bash_output)?;
+        return Ok([(output, bytes), (bash_output, bash_bytes)].into_iter().collect());
     }
     // The weapon pipeline the Oblivion sets take: the block rests Oblivion's camera on its own first frame, so the 1P
     // view starts where FO4's idle leaves it, and both hands stay where Oblivion holds them.
@@ -583,7 +625,7 @@ mod tests {
         };
         let root = std::env::var_os("B21_REPO").map_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."), std::path::PathBuf::from).join("extracted");
         let master = plugin_handle_load_index_native(
-            "C:/Games/Fallout 4/Data/Fallout4.esm",
+            &format!("{}/Data/Fallout4.esm", std::env::var("FO4_DIR").unwrap_or("C:/Games/Fallout 4".into())),
             Some("fo4"),
             None,
             None,
@@ -717,9 +759,10 @@ mod tests {
                     &root.join("fo4"),
                     &registrations,
                     &[None, None],
+                    &[None, None],
                 )
                 .unwrap();
-                assert_eq!(report.records_added, 3);
+                assert_eq!(report.records_added, 6);
                 assert_eq!(report.records_changed, 1);
                 let armor = session.record_decoded(&key, &schema, mapper.interner).unwrap();
                 let keywords: Vec<_> = session.form_keys_of_sig(SigCode(*b"KYWD"), mapper.interner).unwrap();
@@ -739,12 +782,14 @@ mod tests {
                 };
                 let equipment = named(EQUIPMENT);
                 let active = named(ACTIVE);
+                let bare = named(BARE);
                 assert!(armor.fields.iter().any(|entry| entry.sig.0 == *b"KWDA" && matches!(&entry.value, FieldValue::List(values) if values.contains(&FieldValue::FormKey(equipment)))));
                 let race_key = session.form_keys_of_sig(SigCode(*b"RACE"), mapper.interner).unwrap()[0];
                 let race = session.record_decoded(&race_key, &schema, mapper.interner).unwrap();
                 let blocks = parse_canonical_subgraphs(&race);
                 for first in [0, 1] {
-                    assert!(blocks.iter().any(|block| weapon_perspective(block) == Some(first)));
+                    let hand = |keyword| blocks.iter().any(|block| weapon_perspective(block) == Some(first) && block.subgraph_keywords.contains(keyword));
+                    assert!(hand(&active) && hand(&bare));
                 }
                 for (keyword, eligible) in weapon_keywords {
                     for first in [0, 1] {
@@ -757,7 +802,8 @@ mod tests {
                 }
                 for (index, block) in blocks.iter().enumerate() {
                     assert!(!blocks[..index].contains(block), "duplicate weapon profile");
-                    assert!(block.subgraph_keywords.contains(&active));
+                    assert_ne!(block.subgraph_keywords.contains(&active), block.subgraph_keywords.contains(&bare));
+                    assert_eq!(block.target_keywords.is_empty(), block.subgraph_keywords.contains(&bare));
                     assert!(
                         assets.contains_key(
                             &mapper
@@ -771,7 +817,24 @@ mod tests {
                 for (path, bytes) in &assets {
                     havok_native::hkx::HkxFile::read(bytes).unwrap();
                     if path.to_ascii_lowercase().ends_with("_meleebehavior.hkx") {
-                        assert!(skyrim_weapons::unpack(bytes).unwrap().contains("Shield_Block.hkx"));
+                        let xml = skyrim_weapons::unpack(bytes).unwrap();
+                        let doc = roxmltree::Document::parse(&xml).unwrap();
+                        let param = |node: roxmltree::Node<'_, '_>, name: &str| {
+                            node.children().find(|child| child.attribute("name") == Some(name)).and_then(|child| child.text()).unwrap_or("").trim().to_string()
+                        };
+                        let events: Vec<_> = doc.descendants().find(|node| node.attribute("name") == Some("eventNames")).unwrap().children().filter_map(|node| node.is_element().then(|| node.text().unwrap_or(""))).collect();
+                        let blocks: Vec<_> = doc.descendants().filter(|node| param(*node, "animationName").ends_with("Shield_Block.hkx")).collect();
+                        assert!(!blocks.is_empty(), "{path}");
+                        assert_eq!(xml.contains("Shield_Bash.hkx"), game == Game::SkyrimSe, "{path}");
+                        for clip in blocks {
+                            assert_eq!(param(clip, "mode"), "MODE_LOOPING", "{path}: a held block loops");
+                            let triggers = param(clip, "triggers");
+                            let sent = doc.descendants().filter(|node| node.attribute("name") == Some(triggers.as_str())).flat_map(|node| node.descendants()).filter(|node| node.attribute("name") == Some("id"));
+                            for id in sent {
+                                let event = events[id.text().unwrap().trim().parse::<usize>().unwrap()];
+                                assert!(!event.starts_with("block"), "{path}: the block clip sends {event}");
+                            }
+                        }
                         if path.contains("ConvertedFixture") {
                             assert!(skyrim_weapons::unpack(bytes).unwrap().contains("Idle.hkx"));
                         }
@@ -798,7 +861,13 @@ mod tests {
                     None,
                 )
                 .unwrap();
-                assert_eq!(assets.len(), 1);
+                assert_eq!(assets.len(), if game == Game::SkyrimSe { 2 } else { 1 });
+                if let Some(bash) = assets.get("Actors/Test/Animations/Shields/Shield_Bash.hkx") {
+                    let clip = havok_native::animation::clip::extract_clip(&skyrim_weapons::unpack(bash).unwrap(), None).unwrap();
+                    let at = |name: &str| clip.events.iter().find(|event| event.text == name).map(|event| event.time);
+                    let (hit, stop) = (at("HitFrame").unwrap(), at("attackStop").unwrap());
+                    assert!(0.05 < hit && hit < stop && stop < clip.duration, "first={first}: hit {hit} stop {stop} of {}", clip.duration);
+                }
                 for bytes in assets.values() {
                     conv_anims::validate_staged_fo4_animation(bytes).unwrap();
                     if game == Game::Oblivion {

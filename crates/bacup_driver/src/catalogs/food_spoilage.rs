@@ -49,7 +49,7 @@ fn read_curve(source_root: &Path, relative: &str) -> Result<Value> {
     if rel.split('/').any(|part| part == "..") || Path::new(&rel).has_root() || rel.contains(':') {
         return invalid("Food curve escapes source root");
     }
-    let document: Value = serde_json::from_str(&source_vfs::read_to_string(&path)?)
+    let document: Value = serde_json::from_str(&crate::util::named_fs::source::read_to_string(&path)?)
         .map_err(|error| CatalogError::Invalid(error.to_string()))?;
     let points = document["curve"].as_array().cloned().unwrap_or_default();
     let mut previous = f64::NEG_INFINITY;

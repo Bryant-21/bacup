@@ -23,6 +23,8 @@ pub struct SinkConfig {
     /// Required when `enable_ba2` is set and `stream_archives` is not.
     pub spill_dir: Option<PathBuf>,
     pub stream_archives: Option<StreamArchivesConfig>,
+    /// The BA2 writers pack LZ4 frames (Faster Archives) instead of zlib.
+    pub lz4_frames: bool,
     pub asset_cache: regen_core::CacheMode,
 }
 
@@ -56,6 +58,7 @@ pub fn create_sink(config: SinkConfig) -> ApiResult<u64> {
     } else {
         None
     };
+    let ba2 = if config.lz4_frames { ba2.map(crate::sinks::Ba2ShardWriter::with_lz4_frames) } else { ba2 };
     let asset_cache = config.asset_cache;
     let sink = crate::sinks::SinkSet {
         ba2,
@@ -282,6 +285,7 @@ mod tests {
             enable_ba2: false,
             spill_dir: None,
             stream_archives: None,
+            lz4_frames: false,
             asset_cache: regen_core::CacheMode::Off,
         };
         let (sink_a, sink_b) = (create_sink(config(dir.path())).unwrap(), create_sink(config(dir.path())).unwrap());

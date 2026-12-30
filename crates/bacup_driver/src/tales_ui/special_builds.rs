@@ -167,7 +167,7 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
     let movie = bind_button_bars(&movie)?;
 
     let output = output_data.join(OUTPUT);
-    std::fs::create_dir_all(&output)?;
+    crate::util::named_fs::create_dir_all(&output)?;
     let mut names: Vec<&String> = closure.movies.keys().collect();
     names.sort();
     let mut files = Vec::new();
@@ -178,7 +178,7 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
         if let Some(fonts) = closure.get("fonts_en.swf") {
             converted = embed_lettering_fonts(&converted, fonts)?;
         }
-        std::fs::write(output.join(name), &converted)?;
+        crate::util::named_fs::write(output.join(name), &converted)?;
         files.push(json!({
             "path": format!("{OUTPUT}/{name}"),
             "source_sha256": sha256_bytes(source),

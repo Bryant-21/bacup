@@ -2,7 +2,8 @@
 //! target-only, see `Materialize::target_only`). FO4's CK rejects template actors inside LVLN lists, so every
 //! LVLN entry naming an active template actor is repointed at a new LVLN of concrete clones.
 //! - Slots: the actor's TPTA (13 template slots). A master actor takes its slots from the FO76 source actor
-//!   that maps to it, with unset slots filled from TPLT per the ACBS template flags.
+//!   that maps to it, with unset slots filled from TPLT per the ACBS template flags; so does an actor of our own
+//!   whose TPLT is a list.
 //! - Scripted actors (VMAD on the source, the actor, or the Script slot's terminals) are skipped, and so are
 //!   FNV/FO3 creatures, whose templates the creature corpus resolves after the fixups.
 //! - Variants: the Traits slot's terminals (LVLN leaves and NPC_ chains, duplicates kept as weights),
@@ -325,8 +326,9 @@ impl Run<'_, '_> {
             return None;
         }
         let mut slots = self.template_slots_of(&base, false);
-        if self.rule.target_only {
-            let default = base.first(b"TPLT").and_then(|d| u32_at(d, 0)).filter(|r| *r != 0).map(|r| self.w.target_key(r));
+        let default = base.first(b"TPLT").and_then(|d| u32_at(d, 0)).filter(|r| *r != 0).map(|r| self.w.target_key(r));
+        // FO4 follows a TPLT to an NPC_ by itself, but one to a second list ends in its default NPC, a bodiless synth.
+        if self.rule.target_only || default.is_some_and(|d| self.read(d).is_some_and(|r| r.sig == LVLN)) {
             fill_default_slots(&mut slots, &base, default);
         }
         let source = if own { None } else { self.source_template(actor) };
@@ -885,6 +887,27 @@ mod tests {
         for clone in list.subs.iter().filter(|s| s.sig == *b"LVLO").map(|s| w.target_record(u32_at(&s.data, 4).unwrap()).unwrap()) {
             assert!(clone.first(b"TPLT").is_none(), "{clone:?}");
         }
+    }
+
+    #[test]
+    fn fo76_materializes_an_actor_whose_only_template_is_a_list() {
+        let tier = rec(&NPC_, 0x810, vec![sub(b"EDID", b"Tier01\0".to_vec()), acbs(5, 0), sub(b"RNAM", 0x700u32.to_le_bytes().to_vec())]);
+        let tiers = rec(&LVLN, 0x820, vec![sub(b"LLCT", vec![1]), lvlo(1, 0x810)]);
+        let actor = |id, template: u32| {
+            rec(&NPC_, id, vec![sub(b"EDID", format!("Rifle{id:X}\0").into_bytes()), acbs(1, 0x0001), sub(b"TPLT", template.to_le_bytes().to_vec())])
+        };
+        let outer = rec(&LVLN, 0x840, vec![sub(b"LLCT", vec![2]), lvlo(1, 0x830), lvlo(1, 0x831)]);
+        let mut w = world(&[tier, tiers, actor(0x830, 0x820), actor(0x831, 0x810), outer]);
+        let rule = build(&BuildCtx { source_game: "fo76", target_game: "fo4", ..Default::default() }).unwrap().unwrap();
+        rule.run(&mut w);
+        let outer = w.target_record(0x840).unwrap();
+        let entries: Vec<u32> = outer.subs.iter().filter(|s| s.sig == *b"LVLO").map(|s| u32_at(&s.data, 4).unwrap()).collect();
+        assert_eq!(entries[1], 0x831, "a template that is an NPC stays");
+        let list = w.target_record(entries[0]).unwrap();
+        assert_eq!(list.sig, LVLN);
+        let clone = w.target_record(u32_at(list.first(b"LVLO").unwrap(), 4).unwrap()).unwrap();
+        assert!(clone.first(b"TPLT").is_none(), "{clone:?}");
+        assert_eq!(clone.first(b"RNAM").and_then(|d| u32_at(d, 0)), Some(0x700));
     }
 
     fn keyed_ids(records: &[Rec], registry: conv_core::converter_ids::Registry) -> Vec<conv_core::converter_ids::RegistryEntry> {

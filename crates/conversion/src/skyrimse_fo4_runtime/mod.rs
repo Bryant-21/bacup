@@ -11,6 +11,7 @@ pub mod creature_catalog;
 pub mod creature_motion;
 pub mod creature_candidate_adapter;
 pub mod creature_live;
+mod creature_npc_skins;
 pub mod creature_race_data;
 pub(crate) mod creature_race_runtime;
 pub mod creature_recipe;

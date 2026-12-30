@@ -50,7 +50,7 @@ Function GHL00_PrepareWhitespringLeamon()
     EndIf
     playerRef.SetValue(GHL00_LeamonPrice_Whitespring_AwayValue, 0.0)
     If Alias_Actor_Leamon_Whitespring != None
-        BS01_InstSwapEnableStatePlus swap = Alias_Actor_Leamon_Whitespring.GetActorReference() as BS01_InstSwapEnableStatePlus
+        BS01_InstSwapEnableStatePlus swap = Alias_Actor_Leamon_Whitespring.GetReference() as BS01_InstSwapEnableStatePlus
         If swap != None
             swap.ApplyEnableState()
         EndIf
@@ -68,6 +68,26 @@ Function Fragment_Stage_0020_Item_00()
     If leamon != None
         leamon.Enable()
         leamon.EvaluatePackage()
+    EndIf
+    GHL00_ShowCaveGhouls()
+EndFunction
+
+; Their away values also default to 1. Asher is away between his trip to Emmett (30) and the return (1000).
+Function GHL00_ShowCaveGhouls()
+    GHL00_ShowCaveGhoul(GHL00_PartheniaBlankenship_AwayValue, GetAlias(7) as ReferenceAlias)
+    If !IsStageDone(30) || IsStageDone(1000)
+        GHL00_ShowCaveGhoul(GHL00_KevanAsherton_AwayValue, Alias_Actor_Asher_GhoulCamp)
+    EndIf
+EndFunction
+
+Function GHL00_ShowCaveGhoul(ActorValue akAwayValue, ReferenceAlias akGhoul)
+    If akAwayValue == None || akGhoul == None
+        Return
+    EndIf
+    Game.GetPlayer().SetValue(akAwayValue, 0.0)
+    BS01_InstSwapEnableStatePlus swap = akGhoul.GetReference() as BS01_InstSwapEnableStatePlus
+    If swap != None
+        swap.ApplyEnableState()
     EndIf
 EndFunction
 
@@ -141,6 +161,16 @@ EndFunction
 Function Fragment_Stage_0410_Item_00()
     SetObjectiveCompleted(30)
     SetObjectiveDisplayed(35)
+    GHL00_ExplainCure()
+EndFunction
+
+; Parthenia's last line should start this scene, but converted plugins let only Leamon say it, so nobody does.
+Function GHL00_ExplainCure()
+    Utility.Wait(1.0)
+    Scene explainCure = Game.GetFormFromFile(0x00797EEC, "SeventySix.esm") as Scene
+    If explainCure != None && !IsStageDone(420) && !IsStageDone(500) && !explainCure.IsPlaying()
+        explainCure.Start()
+    EndIf
 EndFunction
 
 Function Fragment_Stage_0500_Item_00()

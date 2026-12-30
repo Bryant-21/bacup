@@ -287,8 +287,8 @@ fn artwork_class(movie: &[u8], name: &str) -> Result<String> {
 
 fn convert_ui(source_root: &Path, icons: &[String]) -> Result<(Vec<u8>, Value, Vec<u8>)> {
     let interface = source_root.join("interface");
-    let radial = source_vfs::read(interface.join("radialmenu.swf"))?;
-    let library = source_vfs::read(interface.join("emoteslibrary.swf"))?;
+    let radial = crate::util::named_fs::source::read(interface.join("radialmenu.swf"))?;
+    let library = crate::util::named_fs::source::read(interface.join("emoteslibrary.swf"))?;
     let symbols: HashSet<String> = swf(swf_native::list_symbols(&radial))?.into_iter().map(|(_, name)| name).collect();
     let names = || symbols.iter().map(String::as_str);
     let background = resolve_numbered_name(names(), "RadialMenu_fla.radialBackground_mc_", "emote background")?;
@@ -325,7 +325,7 @@ fn convert_ui(source_root: &Path, icons: &[String]) -> Result<(Vec<u8>, Value, V
             .replace("IDLE_FRAME", if inner { "3" } else { "22" });
         bridges.insert(name, text);
     }
-    let fonts = source_vfs::read(interface.join("fonts_en.swf"))?;
+    let fonts = crate::util::named_fs::source::read(interface.join("fonts_en.swf"))?;
     let adapter =
         resource_text("emotes/B21EmoteMenu.as")?.replace("BACKGROUND_CLASS", &background).replace("CENTER_CLASS", &center);
     let mut classes = Vec::new();
@@ -505,11 +505,11 @@ pub fn convert(source_root: &Path, output_mod: &Path, plugin: &Plugin, source_sh
     route["power_armor"] = armor.unwrap_or(Value::Null);
     let has_power_armor = !route["power_armor"].is_null();
     let mut clips = ClipConverter::new(source_root, target_root)?;
-    let armor_bones = skeleton_bones(&source_vfs::read(target_root.join(POWER_ARMOR_SKELETON))?)?;
-    let source_bones = skeleton_bones(&source_vfs::read(source_root.join(POWER_ARMOR_SKELETON))?)?;
+    let armor_bones = skeleton_bones(&crate::util::named_fs::source::read(target_root.join(POWER_ARMOR_SKELETON))?)?;
+    let source_bones = skeleton_bones(&crate::util::named_fs::source::read(source_root.join(POWER_ARMOR_SKELETON))?)?;
     let dropped_tracks = source_bones[armor_bones.len()..].to_vec();
     let library_symbols: HashSet<String> =
-        swf(swf_native::list_symbols(&source_vfs::read(source_root.join("interface/emoteslibrary.swf"))?))?
+        swf(swf_native::list_symbols(&crate::util::named_fs::source::read(source_root.join("interface/emoteslibrary.swf"))?))?
             .into_iter()
             .map(|(_, name)| name)
             .collect();
@@ -666,7 +666,7 @@ pub fn convert(source_root: &Path, output_mod: &Path, plugin: &Plugin, source_sh
                 if !source_vfs::is_file(&source_root.join(&path)) && source_vfs::is_file(&source_root.join(&xwm)) {
                     path = xwm;
                 }
-                let bytes = source_vfs::read(source_root.join(&path)).map_err(|error| error.to_string())?;
+                let bytes = crate::util::named_fs::source::read(source_root.join(&path)).map_err(|error| error.to_string())?;
                 Ok((sound_record["form_id"].as_str().unwrap_or_default().to_owned(), path, bytes))
             })();
             match loaded {
@@ -713,22 +713,22 @@ pub fn convert(source_root: &Path, output_mod: &Path, plugin: &Plugin, source_sh
     }
     let (movie, ui, fonts) = convert_ui(source_root, &icons)?;
     let interface = source_root.join("interface");
-    let combined = [source_vfs::read(interface.join("radialmenu.swf"))?, source_vfs::read(interface.join("emoteslibrary.swf"))?].concat();
+    let combined = [crate::util::named_fs::source::read(interface.join("radialmenu.swf"))?, crate::util::named_fs::source::read(interface.join("emoteslibrary.swf"))?].concat();
     files.put(format!("{OUTPUT}/menu.swf"), movie, "interface/radialmenu.swf + emoteslibrary.swf".to_owned(), combined);
     files.put(
         format!("{OUTPUT}/fonts_en.swf"),
         fonts,
         "interface/fonts_en.swf".to_owned(),
-        source_vfs::read(interface.join("fonts_en.swf"))?,
+        crate::util::named_fs::source::read(interface.join("fonts_en.swf"))?,
     );
 
     let mut written = Vec::new();
     for output in files.0.values() {
         let target = output_mod.join("data").join(&output.path);
         if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
-        std::fs::write(&target, &output.data)?;
+        crate::util::named_fs::write(&target, &output.data)?;
         written.push(json!({
             "path": output.path, "sha256": sha(&output.data), "source": output.source,
             "source_sha256": if output.original.is_empty() { Value::Null } else { json!(sha(&output.original)) },

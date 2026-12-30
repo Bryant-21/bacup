@@ -33,8 +33,9 @@ Event OnTimer(Int aiTimerID)
     If IsStopping() || IsStopped() || IsCompleted()
         Return
     EndIf
-    TickObjectiveTimers()
+    ; Started first: the rows take up to a third of a second, and the event's own clock would run ahead of these.
     StartTimer(1.0, 7901)
+    TickObjectiveTimers()
 EndEvent
 
 Event OnQuestShutdown()
@@ -88,6 +89,16 @@ EndFunction
 Bool Function HoldTimers(Bool abHold)
     TimersHeld = abHold
     Return True
+EndFunction
+
+Function AddObjectiveTime(Int aiObjective, Float afSeconds)
+    If !IsValid() || Armed == None
+        Return
+    EndIf
+    Int row = TimedObjectives.Find(aiObjective)
+    If row >= 0 && Armed[row]
+        Remaining[row] = Remaining[row] + afSeconds
+    EndIf
 EndFunction
 
 Float Function GetObjectiveTimeRemaining(Int aiObjective)

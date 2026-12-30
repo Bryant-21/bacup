@@ -265,7 +265,7 @@ fn build_vaultboy(
 }
 
 pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
-    let source = source_vfs::read(source_root.join("interface").join(LIBRARY))?;
+    let source = crate::util::named_fs::source::read(source_root.join("interface").join(LIBRARY))?;
     let body = decompress(&source).map_err(TalesUiError::Swf)?.body;
     let rate_at = (5 + 4 * (byte(&body, 0)? >> 3) as usize).div_ceil(8);
     let rate = body.get(rate_at..rate_at + 2).unwrap_or(&[]).to_vec();
@@ -274,7 +274,7 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
     let defs = definitions(&tags)?;
     let abc = swf_native::compile_as3_do_abc(&[resource_text(SCRIPT)?]).map_err(TalesUiError::Swf)?;
     let output = output_data.join(OUTPUT);
-    std::fs::create_dir_all(&output)?;
+    crate::util::named_fs::create_dir_all(&output)?;
     let mut files = Vec::new();
     let mut skipped = Map::new();
     let mut names: Vec<(String, u16)> = symbol_ids(&tags)?.into_iter().collect();
@@ -293,7 +293,7 @@ pub fn convert(source_root: &Path, output_data: &Path) -> Result<Value> {
             Err(Fail::Hard(error)) => return Err(error),
         };
         // FO76 resolves the class from the space-stripped file name; a stale loose copy of the same name is replaced.
-        std::fs::write(output.join(format!("{name}.swf")), &movie)?;
+        crate::util::named_fs::write(output.join(format!("{name}.swf")), &movie)?;
         files.push(json!({"path": format!("{OUTPUT}/{name}.swf"), "class": name, "sha256": sha256_bytes(&movie)}));
     }
     // The recorded hash is over the CRLF form of the script.

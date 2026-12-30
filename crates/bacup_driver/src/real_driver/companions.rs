@@ -71,10 +71,10 @@ const RETIRED_FRAMEWORK_MODULES: [&str; 3] = ["B21_TES", "B21_AnimationBridge", 
 const RETIRED_SPLIT_MODS: [&str; 3] = ["B21_Stash", "B21_PowerArmor", "B21_KarmaReputation"];
 const FUSION_FRAMEWORK_PLUGIN: &str = "FusionFramework.esl";
 const DEVTOOLS_MOD: &str = "fusion-tools-fo4";
-const F4FS_MOD: &str = "fusion-shaders-fo4";
+pub(crate) const F4FS_MOD: &str = "fusion-shaders-fo4";
 const F4FS_PLUGIN: &str = "F4FS";
-// Every conversion installs it; the companions above hold each world's landing pad.
-const VERTIBIRD_TRAVEL_MOD: &str = "B21_VertibirdTravel";
+// Every conversion installs it unless the player switched it off; the companions above hold each world's landing pad.
+pub const VERTIBIRD_TRAVEL_MOD: &str = "B21_VertibirdTravel";
 const RUNTIME_COMPANIONS: [&str; 6] = [
     "B21_LegendsOfTheWasteland",
     "B21_NorthernFables",
@@ -84,10 +84,11 @@ const RUNTIME_COMPANIONS: [&str; 6] = [
     VERTIBIRD_TRAVEL_MOD,
 ];
 // Each patch belongs to its conversion, even when the player skips the shared mod or gets it from Nexus.
-const PAIR_PLUGINS: [(&str, &str, &str); 4] = [
+const PAIR_PLUGINS: [(&str, &str, &str); 5] = [
     ("B21_Vehicles", "fo76", "B21_Vehicles76"),
     ("B21_Vehicles", "fnv", "B21_VehiclesNV"),
     ("B21_Vehicles", "folon", "B21_VehiclesLondon"),
+    ("B21_Vehicles", "starfield", "B21_VehiclesStarfield"),
     ("B21_Trains", "fo76", "B21_Trains76"),
 ];
 // Hold the user's settings, so a redeploy never overwrites them.
@@ -136,7 +137,7 @@ impl CompanionJob<'_> {
         from_nexus(self.nexus, name)
     }
 
-    /// Fusion HUD and Fusion Map have their own switches in Companion mods; unticked, they are excluded.
+    /// Fusion HUD, Fusion Map and Vertibird Travel have their own switches in Companion mods; unticked, they are excluded.
     fn excluded(&self, name: &str) -> bool {
         self.excluded_mods.iter().any(|excluded| excluded == name)
     }
@@ -194,7 +195,9 @@ fn bundled(name: &str, dirs: &[PathBuf], sink: Option<&dyn RunnerSink>) -> bool 
     if dirs.iter().all(|dir| source_vfs::is_dir(&dir)) {
         return true;
     }
-    log(sink, LogLevel::Warn, &format!("{name} is missing from this BACUP build; skipped, its features stay inactive"));
+    if nexus_companions::released(name) {
+        log(sink, LogLevel::Warn, &format!("{name} is missing from this BACUP build; skipped, its features stay inactive"));
+    }
     false
 }
 
@@ -477,6 +480,10 @@ fn deploy_split_mods(
     for module in SPLIT_MODS.iter().filter(|_| job.install_shared) {
         let root = mods.join(module.name);
         if !split_mods::installs(module, job.excluded_mods, source) {
+            // In the game's Data folder the files can be the player's own Nexus install.
+            if deploy == job.target_data_dir && !source_vfs::is_dir(&root.join("F4SE")) {
+                continue;
+            }
             let removed = undeploy_split_mod(&root, module.name, deploy, true)?;
             if !removed.is_empty() {
                 log(sink, LogLevel::Info, &format!("{} not selected; removed {} file(s)", module.name, removed.len()));
@@ -510,7 +517,7 @@ fn deploy_split_mods(
         log(sink, LogLevel::Info, &format!("{} deployed", module.name));
     }
     for (module, game, stem) in PAIR_PLUGINS {
-        if game != source {
+        if game != source || !nexus_companions::released(module) {
             continue;
         }
         let plugin = format!("{stem}.esp");
@@ -749,8 +756,15 @@ pub fn deploy_runtime_companion(
             install_mod_archives(&companion_root, name, deploy_data_dir, &mut deployed)?;
         }
         let plugin = format!("{name}.esp");
-        if source_vfs::is_file(&companion_root.join(&plugin)) {
-            copy_file(&companion_root.join(&plugin), &deploy_data_dir.join(&plugin))?;
+        // The Legends plugin masters FO3.esm; its installer's option for New Vegas alone does not.
+        let new_vegas_only = companion_root.join(nexus_companions::NEW_VEGAS_ONLY_DIR).join(&plugin);
+        let source = if source_game == "fnv" && !nexus_companions::fallout3_installed(deploy_data_dir) && source_vfs::is_file(&new_vegas_only) {
+            new_vegas_only
+        } else {
+            companion_root.join(&plugin)
+        };
+        if source_vfs::is_file(&source) {
+            copy_file(&source, &deploy_data_dir.join(&plugin))?;
             deployed.push(plugin);
         }
         log(sink, LogLevel::Info, &format!("Companion mod {name} deployed ({} file(s))", deployed.len() - before));
@@ -945,7 +959,7 @@ pub fn deploy_companions_with(
 /// latest build.
 fn nexus_installs(app_root: &Path, paths: &RegenPaths, request: &RunRequest) -> Vec<(&'static NexusCompanion, PathBuf)> {
     let deploy = paths.deploy_data_dir.as_deref().unwrap_or(&paths.target_data_dir);
-    nexus_companions::installed(request, app_root, &paths.target_data_dir, deploy)
+    nexus_companions::installed(request, app_root, &paths.target_data_dir, deploy, paths.mods_dir.as_deref())
 }
 
 /// A copy deployed into the conversion's own folder would load over the player's Nexus install in another mod folder.
@@ -1013,12 +1027,14 @@ fn deploy_companions_to(
         deploy_split_mods(&job, source, sink, &mut deployed)?;
         deployed
     };
-    if job.install_shared {
+    if job.install_shared && !job.from_nexus(VERTIBIRD_TRAVEL_MOD) && !job.excluded(VERTIBIRD_TRAVEL_MOD) {
         deploy_vertibird_travel(app_root, deploy, sink, &mut deployed)?;
     }
     if request.ba2_lz4 {
-        let config = enable_lz4_archives(deploy)?;
-        log(sink, LogLevel::Info, &format!("Enabled Fusion Framework LZ4 archives in {}", config.display()));
+        let installs: Vec<&Path> = nexus.iter().map(|(_, at)| at.as_path()).collect();
+        for config in enable_lz4_archives(deploy, &installs)? {
+            log(sink, LogLevel::Info, &format!("Enabled Fusion Framework LZ4 archives in {}", config.display()));
+        }
     }
     Ok(deployed)
 }
@@ -1088,15 +1104,24 @@ pub fn companion_source(pair: PairId) -> Option<&'static str> {
 }
 
 // The Starfield-format (v3, LZ4) reader lives in FusionFramework. Without it AE still accepts a v3 header but reads
-// its extension as records, which corrupts the archive index and crashes at startup.
-fn enable_lz4_archives(deploy: &Path) -> Result<PathBuf, DriverError> {
-    let config = deploy.join("F4SE/Plugins/FusionFramework.toml");
-    if !source_vfs::exists(&config) {
-        fs::create_dir_all(config.parent().unwrap_or(deploy)).map_err(io_at(deploy))?;
-        fs::write(&config, "").map_err(io_at(&config))?;
+// its extension as records, which corrupts the archive index and crashes at startup. The mod manager's order decides
+// which copy of the settings the game reads, so every copy is switched on; a new one would hide the player's own.
+fn enable_lz4_archives(deploy: &Path, installs: &[&Path]) -> Result<Vec<PathBuf>, DriverError> {
+    let own = deploy.join(FUSION_FRAMEWORK_USER_CONFIG);
+    let mut configs: Vec<PathBuf> = installs.iter().map(|at| at.join(FUSION_FRAMEWORK_USER_CONFIG)).collect();
+    configs.retain(|config| *config != own && source_vfs::is_file(config));
+    configs.extend(mo2_overwrite_config(deploy));
+    if configs.is_empty() && !source_vfs::exists(&own) {
+        fs::create_dir_all(own.parent().unwrap_or(deploy)).map_err(io_at(deploy))?;
+        fs::write(&own, "").map_err(io_at(&own))?;
     }
-    set_f4fs_config_keys(&config, "Archives", &[("bStarfieldArchives", true)])?;
-    Ok(config)
+    if source_vfs::exists(&own) {
+        configs.push(own);
+    }
+    for config in &configs {
+        set_f4fs_config_keys(config, "Archives", &[("bStarfieldArchives", true)])?;
+    }
+    Ok(configs)
 }
 
 #[cfg(test)]
@@ -1197,6 +1222,26 @@ mod tests {
         assert_eq!(sstart(&overwrite), "legends.fnv");
         let text = source_vfs::read_to_string(&overwrite).unwrap();
         assert!(text.contains("# player note") && text.contains("# keep") && text.contains("bCold = false"), "{text}");
+    }
+
+    #[test]
+    fn the_bundled_legends_plugin_needs_fallout_3_only_when_it_is_there() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (app, paths) = regen_checkout(tmp.path());
+        let legends = app.join("mods/B21_LegendsOfTheWasteland");
+        let option = legends.join(nexus_companions::NEW_VEGAS_ONLY_DIR);
+        fs::create_dir_all(&option).unwrap();
+        fs::write(legends.join("B21_LegendsOfTheWasteland.esp"), "both").unwrap();
+        fs::write(option.join("B21_LegendsOfTheWasteland.esp"), "new vegas").unwrap();
+        let deploy = paths.deploy_data_dir.clone().unwrap();
+        let plugin = |source: &str| {
+            deploy_runtime_companion(&app, &deploy, source, "fo4", None, false, &[]).unwrap();
+            fs::read_to_string(deploy.join("B21_LegendsOfTheWasteland.esp")).unwrap()
+        };
+        assert_eq!(plugin("fnv"), "new vegas");
+        assert_eq!(plugin("fo3"), "both");
+        fs::write(deploy.join("FO3.esm"), "x").unwrap();
+        assert_eq!(plugin("fnv"), "both", "New Vegas converted again beside an installed Fallout 3");
     }
 
     #[test]
@@ -1347,6 +1392,22 @@ mod tests {
     }
 
     #[test]
+    fn lz4_archives_are_switched_on_in_every_copy_of_the_framework_settings() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (deploy, nexus) = (tmp.path().join("mods/FNV"), tmp.path().join("mods/Fusion Framework"));
+        let configs = [&nexus, &tmp.path().join("overwrite")].map(|folder| folder.join(FUSION_FRAMEWORK_USER_CONFIG));
+        for config in &configs {
+            fs::create_dir_all(config.parent().unwrap()).unwrap();
+            fs::write(config, "[Archives]\nbStarfieldArchives = false # keep\n").unwrap();
+        }
+        assert_eq!(enable_lz4_archives(&deploy, &[&nexus]).unwrap(), configs);
+        for config in &configs {
+            assert_eq!(fs::read_to_string(config).unwrap(), "[Archives]\nbStarfieldArchives = true # keep\n");
+        }
+        assert!(!deploy.exists());
+    }
+
+    #[test]
     fn fusion_hud_installs_its_plugin_and_archive_over_old_loose_files_and_uninstalls_them() {
         let tmp = tempfile::tempdir().unwrap();
         let app = tmp.path().join("app");
@@ -1454,6 +1515,20 @@ iLightCompanionSlots = 5
     }
 
     #[test]
+    fn switching_a_mod_off_keeps_the_players_own_install_in_data() {
+        let tmp = tempfile::tempdir().unwrap();
+        let app = tmp.path().join("app");
+        let data = tmp.path().join("Data");
+        put(&app, "mods/B21_Teams/data/Scripts/B21/TeamsQuest.pex");
+        let own = ["B21_Teams.esp", "F4SE/Plugins/B21_Teams.dll", "Scripts/B21/TeamsQuest.pex"];
+        for rel in own {
+            put(&data, rel);
+        }
+        deploy_split_mods_for_test(&app, &data, "fnv", &BTreeMap::new(), &["B21_Teams".to_owned()]);
+        assert!(own.iter().all(|rel| data.join(rel).is_file()));
+    }
+
+    #[test]
     fn a_nexus_install_retires_the_split_mod_an_earlier_zip_deployed() {
         let tmp = tempfile::tempdir().unwrap();
         let mods = tmp.path().join("BACUP/mods");
@@ -1508,40 +1583,22 @@ iLightCompanionSlots = 5
     }
 
     #[test]
-    fn train_patch_always_ships_with_appalachia_only() {
+    fn train_patch_is_not_installed_while_trains_is_unreleased() {
         const TRAIN_PATCH: &str = "B21_Trains76.esp";
         let tmp = tempfile::tempdir().unwrap();
         let app = tmp.path().join("app");
         let data = tmp.path().join("game/Data");
         let output = tmp.path().join("mods/fo76");
         put(&app, "mods/B21_Trains/B21_Trains76.esp");
-        let install = |pair, skip_shared_mods| {
-            let request = RunRequest {
-                pair,
-                skip_shared_mods,
-                excluded_mods: vec!["B21_Vehicles".into(), "B21_Trains".into()],
-                ..RunRequest::default()
-            };
-            deploy_companions_to(&app, &output, &data, &request, None, &|_| unreachable!(), &[], &[]).unwrap()
-        };
-        let patch = output.join(TRAIN_PATCH);
-        install(PairId::FnvFo4, false);
-        assert!(!patch.exists());
-        let deployed = install(PairId::Fo76Fo4, false);
-        assert!(patch.is_file() && deployed.iter().any(|p| p == TRAIN_PATCH));
-        assert!(!output.join("B21_Trains.esp").exists());
-        assert!(!output.join("F4SE/Plugins/B21_Trains.dll").exists());
-        fs::remove_file(&patch).unwrap();
+        let request = RunRequest { pair: PairId::Fo76Fo4, excluded_mods: vec!["B21_Vehicles".into()], ..RunRequest::default() };
+        let deployed = deploy_companions_to(&app, &output, &data, &request, None, &|_| unreachable!(), &[], &[]).unwrap();
+        assert!(!output.join(TRAIN_PATCH).exists() && !deployed.iter().any(|path| path == TRAIN_PATCH));
+        // One an earlier version installed still goes with an uninstall; the player's own copy stays.
         let separate = tmp.path().join("mods/Fusion Trains");
-        put(&separate, "B21_Trains.esp");
-        put(&separate, "F4SE/Plugins/B21_Trains.dll");
+        put(&output, TRAIN_PATCH);
         put(&separate, TRAIN_PATCH);
-        install(PairId::Fo76Fo4, true);
-        assert!(patch.is_file());
         undeploy_bundled_mods(&app, &output, None).unwrap();
-        assert!(!patch.exists());
-        assert!(separate.join(TRAIN_PATCH).is_file());
-        assert!(separate.join("B21_Trains.esp").is_file());
+        assert!(!output.join(TRAIN_PATCH).exists() && separate.join(TRAIN_PATCH).is_file());
     }
 
     #[test]
@@ -1549,7 +1606,7 @@ iLightCompanionSlots = 5
         let tmp = tempfile::tempdir().unwrap();
         let app = tmp.path().join("app");
         put(&app, "mods/B21_Vehicles/F4SE/Plugins/B21_Vehicles.dll");
-        let pair_plugins = ["B21_Vehicles76.esp", "B21_VehiclesNV.esp", "B21_VehiclesLondon.esp"];
+        let pair_plugins = ["B21_Vehicles76.esp", "B21_VehiclesNV.esp", "B21_VehiclesLondon.esp", "B21_VehiclesStarfield.esp"];
         for plugin in ["B21_Vehicles.esp"].iter().chain(&pair_plugins) {
             put(&app, &format!("mods/B21_Vehicles/{plugin}"));
         }
@@ -1584,6 +1641,7 @@ iLightCompanionSlots = 5
             (PairId::Fo76Fo4, "B21_Vehicles76.esp"),
             (PairId::FnvFo4, "B21_VehiclesNV.esp"),
             (PairId::FolonFo4, "B21_VehiclesLondon.esp"),
+            (PairId::StarfieldFo4, "B21_VehiclesStarfield.esp"),
         ];
         for (_, plugin) in pairs {
             put(&app, &format!("mods/B21_Vehicles/{plugin}"));

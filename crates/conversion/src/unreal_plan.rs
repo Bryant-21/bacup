@@ -521,7 +521,8 @@ fn plan_with_pool(plan: &mut WorldAssetPlan, prefix: &str, pool: &mk_core::unrea
     use rayon::prelude::*;
     complete_asset_plan(plan, prefix, workers, cancel, progress, |operation, package| pool.export_metadata(operation, package, cancel))?;
     let mut payloads = BTreeMap::new();
-    for part in plan.manifest.meshes.iter().flat_map(|model| model.parts()) {
+    // A tree reads its own Nanite export and takes only its slots from this one, which the metadata has.
+    for part in plan.manifest.meshes.iter().filter(|model| !model.tree).flat_map(|model| model.parts()) {
         payloads.entry(part.package.to_ascii_lowercase()).or_insert(("mesh", part.package.clone()));
     }
     for material in &plan.manifest.materials {

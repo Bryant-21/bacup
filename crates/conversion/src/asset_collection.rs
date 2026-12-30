@@ -22,6 +22,8 @@ pub struct Options {
     pub additional_source_asset_roots: Vec<PathBuf>,
     pub output_plugin_name: String,
     pub full_plugin_nifs: bool,
+    /// A third-party mod: the source game's whole music and FX folders are the base conversion's.
+    pub user_mod: bool,
     pub nifs: bool,
     pub sounds: bool,
     pub havok: bool,
@@ -562,6 +564,9 @@ impl Collector<'_> {
                 "sound FX",
             ),
         ] {
+            if self.options.user_mod && label != "voice" {
+                continue;
+            }
             let mut roots = Vec::new();
             let mut root_keys = HashSet::new();
             for root in &self.roots {
@@ -1488,6 +1493,11 @@ mod tests {
         );
         let assets = result["assets"].as_array().unwrap();
         assert_eq!(assets.len(), 8);
+        let sounds = |user_mod: bool| {
+            let options = json!({"source_game":"fo76","target_game":"fo4","source_roots":[temp.path()],"source_plugin":"Source.esm","output_plugin_name":"Output.esm","sounds":true,"user_mod":user_mod});
+            collect_value(json!([]), options)["assets"].as_array().unwrap().len()
+        };
+        assert_eq!((sounds(false), sounds(true)), (2, 1), "a user mod takes its voices, not the game's music");
         assert_eq!(assets[2]["source_path"], "Sound/Voice/Output.esm/line.fuz");
         assert_eq!(assets[3]["source_path"], "Music/track.xwm");
         assert_eq!(

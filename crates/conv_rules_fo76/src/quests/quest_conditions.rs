@@ -20,6 +20,7 @@ use conv_core::world::{FormKey, World};
 use super::common::{key_in, sync_condition_counts};
 use super::vmad_refs::edit_vmad;
 use super::{OBJECT_ID, u16_at, u32_at};
+use crate::actor_values::fo4_hardcoded_actor_value;
 
 const QUEST_PARAMETER_1_FUNCTIONS: &[u16] = &[56, 58, 59, 543, 629, 664];
 const GET_VALUE: u16 = 14;
@@ -614,6 +615,10 @@ impl QuestConditions {
 
     fn invalid_typed_param1(&self, c: &Ctda) -> bool {
         let Some(ids) = self.typed.get(&c.function) else { return false };
+        // The engine's own actor values have no record to list.
+        if c.function == GET_VALUE && fo4_hardcoded_actor_value(c.param1, true).is_some() {
+            return false;
+        }
         c.param1 == 0 || (!ids.is_empty() && !ids.contains(&c.param1))
     }
 
@@ -853,6 +858,14 @@ mod menu_condition_tests {
         assert_eq!(groups, vec![(2, expected(1.0)), (3, expected(0.0))]);
         assert!(index.menu_groups_of(&source, owner, &FxHashMap::default(), |_| Some(TARGET_QUEST)).is_empty());
         assert!(index.menu_groups_of(&source, owner, &FxHashMap::default(), |_| None).is_empty());
+    }
+
+    #[test]
+    fn an_actor_value_of_the_engine_is_valid_without_a_record() {
+        let mut index = index();
+        index.typed.insert(GET_VALUE, [0x0800_1000].into_iter().collect());
+        let invalid = |value| index.invalid_typed_param1(&ctda(&row(0, 0.0, GET_VALUE, value, 0, 0).data).unwrap());
+        assert_eq!([0x336, 0x0800_1000, 0x2F5, 0x0800_1001, 0].map(invalid), [false, false, true, true, true]);
     }
 
     #[test]

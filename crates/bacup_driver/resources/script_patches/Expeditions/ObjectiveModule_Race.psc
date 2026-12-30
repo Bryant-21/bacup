@@ -1,5 +1,4 @@
 Event OnQuestInit()
-	EnsureLocalModuleLocation()
 	InitializeLocalRaceStages()
 	Actor playerRef = Game.GetPlayer()
 	If playerRef != None
@@ -10,17 +9,6 @@ Event OnQuestInit()
 	EndIf
 	PrepareLocalRace()
 EndEvent
-
-Function EnsureLocalModuleLocation()
-	LocationAlias moduleLocation = GetAlias(3) as LocationAlias
-	Actor playerRef = Game.GetPlayer()
-	If moduleLocation != None && playerRef != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None && moduleLocation.GetLocation() != currentLocation
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
-	EndIf
-EndFunction
 
 Event OnQuestShutdown()
 	CancelTimer(1)
@@ -132,6 +120,8 @@ Function PrepareLocalRace()
 	NextCP = 0
 	RaceActive = False
 	RaceCompleted = False
+	B21:QuestVariables.Show(Self, "CPsActivated", 0)
+	B21:QuestVariables.Show(Self, "CPsTotal", CPArray.Length)
 	RegisterLocalRaceCheckpoints()
 EndFunction
 
@@ -159,6 +149,7 @@ Function HandleLocalRaceCheckpoint(ObjectReference checkpointRef)
 		StartTimer(TimeLimit, 1)
 	EndIf
 	NextCP += 1
+	B21:QuestVariables.Show(Self, "CPsActivated", NextCP)
 	If NextCP >= CPArray.Length
 		RaceCompleted = True
 		RaceActive = False

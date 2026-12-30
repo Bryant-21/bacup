@@ -25,8 +25,10 @@ use conv_legacy_model::sym::{StringInterner, Sym};
 use crate::target_write::replace_records_native;
 
 mod anim_tri;
-mod fo4_morphs;
 mod legacy_parts;
+mod own_eyes;
+mod own_hair;
+mod own_heads;
 mod race_heads;
 pub(crate) mod sf_morph;
 pub(crate) mod skyrim_skin;
@@ -705,34 +707,6 @@ fn parse_tri_neutral_vertices(path: &Path) -> Result<Vec<[f32; 3]>, ConversionEr
     Ok(vertices)
 }
 
-/// The base triangles of an FNV .tri file, which follow its base and modifier vertices.
-fn parse_tri_triangles(path: &Path) -> Result<Vec<[usize; 3]>, ConversionError> {
-    let data = source_vfs::read(path).map_err(|e| ConversionError::context(format!("read TRI {}: {e}", path.display()), e))?;
-    if data.len() < TRI_HEADER_SIZE || &data[..8] != TRI_MAGIC {
-        return Err(ConversionError::InvalidData(format!("not a TRI file: {}", path.display())));
-    }
-    let (vertex_count, triangle_count) = (word_at(&data, 8), word_at(&data, 12));
-    let start = TRI_HEADER_SIZE + (vertex_count + word_at(&data, 44)) * 12;
-    let bytes = data
-        .get(start..start + triangle_count * 12)
-        .ok_or_else(|| ConversionError::InvalidData(format!("TRI truncated: {}", path.display())))?;
-    bytes
-        .chunks_exact(12)
-        .map(|chunk| {
-            let triangle: [usize; 3] = std::array::from_fn(|k| word_at(chunk, k * 4));
-            if triangle.iter().all(|&index| index < vertex_count) {
-                Ok(triangle)
-            } else {
-                Err(ConversionError::InvalidData(format!("TRI triangle {triangle:?} past {vertex_count} vertices: {}", path.display())))
-            }
-        })
-        .collect()
-}
-
-fn word_at(bytes: &[u8], at: usize) -> usize {
-    u32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]]) as usize
-}
-
 const EGM_HEADER_SIZE: usize = 64;
 const EGM_MAGIC: &[u8; 5] = b"FREGM";
 
@@ -1072,8 +1046,8 @@ struct HairTable {
     female_default: Option<HairRef>,
     /// FalloutNV.esm HAIR object id (upper hex) -> the FO4 hair a face-morph head wears, `[male, female]`.
     fo4_styles: HashMap<String, [HairRef; 2]>,
-    /// Fallout4.esm hair object id (upper hex) -> its `*_Hairline` extra parts' object ids.
-    fo4_hairlines: HashMap<String, Vec<u32>>,
+    /// The styles above that are FO4's own version of the same hairstyle, `[male, female]`.
+    fo4_same_styles: [HashSet<String>; 2],
 }
 
 impl HairTable {
@@ -1156,47 +1130,39 @@ impl HairTable {
             };
             fo4_styles.insert(fnv.to_ascii_uppercase(), [fo4_hair(male), fo4_hair(female)]);
         }
-        let mut fo4_hairlines = HashMap::new();
-        for (hair, parts) in val.get("fo4_hairlines").and_then(|table| table.as_object()).into_iter().flatten() {
-            let parts = parts
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|part| part.as_str().and_then(|id| u32::from_str_radix(id, 16).ok()))
-                .collect::<Option<Vec<u32>>>()
-                .ok_or_else(|| ConversionError::InvalidData(format!("hair_table fo4_hairlines {hair}: want hex object ids")))?;
-            fo4_hairlines.insert(hair.to_ascii_uppercase(), parts);
-        }
+        let fo4_same_styles = ["male", "female"].map(|sex| {
+            let ids = val.get("fo4_same_styles").and_then(|table| table.get(sex)).and_then(|ids| ids.as_array());
+            ids.into_iter().flatten().filter_map(|id| id.as_str()).map(str::to_ascii_uppercase).collect()
+        });
 
         Ok(Self {
             explicit,
             male_default,
             female_default,
             fo4_styles,
-            fo4_hairlines,
+            fo4_same_styles,
         })
     }
 
-    /// The hairline extra parts (Fallout4.esm object ids) of the FO4 hair a face-morph head would wear.
-    fn fo4_hairlines(&self, fo4_hair: Option<&HairRef>) -> &[u32] {
-        fo4_hair
-            .filter(|hair| hair.plugin.eq_ignore_ascii_case("Fallout4.esm"))
-            .and_then(|hair| self.fo4_hairlines.get(&hair.object_id.to_ascii_uppercase()))
-            .map_or(&[], Vec::as_slice)
+    fn fnv_style(source: &HairRef) -> Option<String> {
+        let shared = ["FalloutNV.esm", "Fallout3.esm"].iter().any(|plugin| source.plugin.eq_ignore_ascii_case(plugin));
+        shared.then(|| source.object_id.trim_start_matches("0x").to_ascii_uppercase())
     }
 
-    /// The FO4 hair a face-morph head wears for its source hair; sources the style table lacks keep `lookup`'s.
+    /// Whether `fo4_style` is the source hair's own hairstyle, not only the nearest one.
+    fn fo4_style_is_the_same(&self, source: &HairRef, race_class: RaceClass) -> bool {
+        Self::fnv_style(source).is_some_and(|style| self.fo4_same_styles[usize::from(race_class.is_female())].contains(&style))
+    }
+
+    /// The FO4 hair a face-morph head wears for its source hair; sources the style table lacks keep `lookup`'s. Who has no HAIR is bald.
     fn fo4_style(&self, source: Option<&HairRef>, race_class: RaceClass) -> Option<HairRef> {
         let female = match race_class {
             RaceClass::HumanMale => false,
             RaceClass::HumanFemale => true,
-            // A ghoul without a HAIR is bald, not in the human default style.
-            RaceClass::GhoulMale | RaceClass::GhoulFemale => return source.and_then(|_| self.lookup(source, race_class)),
-            _ => return self.lookup(source, race_class),
+            _ => return self.lookup(Some(source?), race_class),
         };
-        source
-            .filter(|hair| ["FalloutNV.esm", "Fallout3.esm"].iter().any(|plugin| hair.plugin.eq_ignore_ascii_case(plugin)))
-            .and_then(|hair| self.fo4_styles.get(&hair.object_id.trim_start_matches("0x").to_ascii_uppercase()))
+        Self::fnv_style(source?)
+            .and_then(|style| self.fo4_styles.get(&style))
             .map(|styles| styles[usize::from(female)].clone())
             .or_else(|| self.lookup(source, race_class))
     }
@@ -1391,18 +1357,24 @@ fn apply_age_fields(
             }),
         },
     );
-    let mut at = position_before(record, &["MRSV", "FMRI", "FMRS", "FMIN"]);
     for (index, value) in [(cheek_creases, 100u8), (eyes_gaunt, 60)] {
-        let mut teti = smallvec::SmallVec::new();
-        teti.extend_from_slice(&FO4_TINT_VALUE.to_le_bytes());
-        teti.extend_from_slice(&index.to_le_bytes());
-        record.fields.insert(at, FieldEntry { sig: sig("TETI"), value: FieldValue::Bytes(teti) });
-        record.fields.insert(
-            at + 1,
-            FieldEntry { sig: sig("TEND"), value: FieldValue::Bytes(smallvec::smallvec![value]) },
-        );
-        at += 2;
+        add_fo4_tint(record, index, value);
     }
+}
+
+/// A face tint layer of the NPC's race, `value` percent strong, behind those it has.
+fn add_fo4_tint(record: &mut Record, index: u16, value: u8) {
+    let sig = |name: &str| conv_legacy_model::ids::SubrecordSig::from_str(name).expect("4-byte signature");
+    let at = record
+        .fields
+        .iter()
+        .position(|entry| ["MRSV", "FMRI", "FMRS", "FMIN"].contains(&entry.sig.as_str()))
+        .unwrap_or(record.fields.len());
+    let mut teti = smallvec::SmallVec::new();
+    teti.extend_from_slice(&FO4_TINT_VALUE.to_le_bytes());
+    teti.extend_from_slice(&index.to_le_bytes());
+    record.fields.insert(at, FieldEntry { sig: sig("TETI"), value: FieldValue::Bytes(teti) });
+    record.fields.insert(at + 1, FieldEntry { sig: sig("TEND"), value: FieldValue::Bytes(smallvec::smallvec![value]) });
 }
 
 fn target_beard_spec(source: &HairRef, race_class: RaceClass) -> Option<HeadPartSpec> {
@@ -1525,27 +1497,16 @@ fn source_bake_head_parts(
     parts
 }
 
-/// A face-morph NPC's beards in authored order, as (part, record, from a composite, the FO4 beard the bake skins it from): PNAM beards and
-/// composite leaves in both games (the bake expands FNV's only), not hair or brows. Every beard after the first is Misc: the engine drives one facial-hair part.
-fn morph_beards(
-    npc: &Record,
-    race_class: RaceClass,
-    interner: &StringInterner,
-    read: impl Fn(FormKey) -> Option<Record>,
-) -> Vec<(FormKey, Record, bool, HeadPartSpec)> {
-    source_bake_head_parts(npc, true, interner, |key| read(key).ok_or_else(String::new))
+/// A face-morph NPC's beards in authored order, as (part, record, from a composite, the FO4 beard the bake skins it from): not hair or brows. Every beard
+/// after the first is Misc: the engine drives one facial-hair part.
+fn morph_beards(parts: Vec<SourceHeadPart>, race_class: RaceClass, interner: &StringInterner) -> Vec<(FormKey, Record, bool, HeadPartSpec)> {
+    parts
         .into_iter()
         .filter_map(|SourceHeadPart { key, record, from_composite }| {
             let record = record.ok().filter(|part| part.sig.0 != *b"HAIR" && !legacy_parts::is_eyebrow(part, interner))?;
             Some((key, record, from_composite, target_beard_spec(&HairRef::from_key(key, interner), race_class)?))
         })
         .collect()
-}
-
-/// The source head a beard was modelled on (the `Beard*Old` models sit on HeadOld, the others on HeadHuman), whichever head its wearer has: FaceFit keeps a beard's gap to that head.
-fn beard_head_profile(beard: &Record, race_class: RaceClass, interner: &StringInterner) -> SourceHeadProfile {
-    let on_old_head = field_strings(beard, "MODL", interner).any(|model| model.to_ascii_lowercase().ends_with("old.nif"));
-    if race_class == RaceClass::HumanMale && on_old_head { SourceHeadProfile::Old } else { SourceHeadProfile::Standard }
 }
 
 /// FO4 reads MWGT as barycentric Thin/Muscular/Fat weights (vanilla NPCs sum to 1) and scales every `_skin` bone by them:
@@ -1983,14 +1944,14 @@ fn fo4_body_morph_bytes(body_weight: f32) -> smallvec::SmallVec<[u8; 32]> {
 fn attach_morph_parts(
     records: &mut [Record],
     morph_parts: Vec<(usize, LegacyPartKey, Option<HairRef>)>,
-    parts: &HashMap<LegacyPartKey, Option<Arc<FacePartAsset>>>,
+    parts: &HashMap<LegacyPartKey, (String, u32)>,
     interner: &StringInterner,
 ) {
     let mut failed = HashSet::new();
     for (index, part, fo4_part) in morph_parts {
         let record = &mut records[index];
         match parts.get(&part) {
-            Some(Some(asset)) => add_head_part(record, &asset.spec.plugin, asset.spec.local, interner),
+            Some((plugin, local)) => add_head_part(record, plugin, *local, interner),
             _ => {
                 if failed.insert(part.clone()) {
                     let stand_in = fo4_part.as_ref().map_or("nothing".into(), |fo4| format!("{}:{}", fo4.plugin, fo4.object_id));
@@ -2004,6 +1965,18 @@ fn attach_morph_parts(
             }
         }
     }
+}
+
+fn read_fo4_record(
+    local: u32,
+    interner: &StringInterner,
+    output_plugin_name: &str,
+    target_handle_id: u64,
+    masters: &[crate::run::TargetMasterRecordContext],
+    schema_target: &conv_legacy_model::schema::AuthoringSchema,
+) -> Option<Record> {
+    let key = FormKey { plugin: interner.intern("Fallout4.esm"), local };
+    crate::run::read_target_record_if_available(interner, output_plugin_name, target_handle_id, masters, schema_target, key).ok().flatten()
 }
 
 fn add_head_part(record: &mut Record, plugin: &str, local: u32, interner: &StringInterner) {
@@ -2053,6 +2026,7 @@ const FO4_HAIR_COLORS: [(u32, f32, [u8; 3]); 22] = [
 
 /// Gamebryo hair (SM3002.pso) renders diffuse x 2 x HCLR; 0.41 is the HairBun diffuse mean and 1.5 the FNV-over-FO4 light gain.
 const GAMEBRYO_HAIR_TINT_GAIN: f32 = 1.2;
+const GAMEBRYO_HAIR_MEAN: f32 = 0.41;
 
 /// FO4 looks the diffuse luminance up in the HCLF palette row where FNV/FO3 compute diffuse x 2 x HCLR: with the converted diffuse
 /// at mean 150/255, the row whose color there is closest to the source's rendered color gives the same hair color.
@@ -2073,20 +2047,21 @@ fn hair_color_index(local: u32) -> Option<f32> {
     FO4_HAIR_COLORS.iter().find(|(color, ..)| *color == local).map(|(_, index, _)| *index)
 }
 
-fn set_template_hair_color(
-    record: &mut Record,
-    source_rgb: Option<[u8; 3]>,
-    race_class: RaceClass,
-    interner: &StringInterner,
-) {
-    if let Some(local) = target_hair_color(source_rgb, race_class) {
-        set_hair_color(record, local, interner);
-    }
+/// The source color FO4's default for the race stands for, for people without one.
+fn template_source_hair_color(race_class: RaceClass) -> Option<[u8; 3]> {
+    let template = race_class.template_hair_color()?;
+    let (_, _, shown) = FO4_HAIR_COLORS.iter().find(|(color, ..)| *color == template)?;
+    Some(shown.map(|value| (f32::from(value) / GAMEBRYO_HAIR_TINT_GAIN).round() as u8))
 }
 
-fn set_hair_color(record: &mut Record, local: u32, interner: &StringInterner) {
+/// FO4's own hair color nearest the source's.
+fn fo4_hair_color(source_rgb: Option<[u8; 3]>, race_class: RaceClass, interner: &StringInterner) -> Option<FormKey> {
+    target_hair_color(source_rgb, race_class).map(|local| FormKey { local, plugin: interner.intern("Fallout4.esm") })
+}
+
+fn set_hair_color(record: &mut Record, color: FormKey) {
     let hclf_sig = conv_legacy_model::ids::SubrecordSig::from_str("HCLF").expect("HCLF is 4 bytes");
-    let value = FieldValue::FormKey(FormKey { local, plugin: interner.intern("Fallout4.esm") });
+    let value = FieldValue::FormKey(color);
     match record.fields.iter_mut().find(|entry| entry.sig == hclf_sig) {
         Some(entry) => entry.value = value,
         None => record.fields.push(FieldEntry { sig: hclf_sig, value }),
@@ -2097,8 +2072,7 @@ fn replace_face_fields_in_record(
     record: &mut Record,
     pnam_refs: &[(String, String)], // (plugin, object_id)
     body_weight: f32,
-    source_hair_color: Option<[u8; 3]>,
-    race_class: RaceClass,
+    hair_color: Option<FormKey>,
     interner: &StringInterner,
 ) {
     const FACE_SIGS: &[&str] = &[
@@ -2123,7 +2097,9 @@ fn replace_face_fields_in_record(
         };
         add_head_part(record, plugin, local, interner);
     }
-    set_template_hair_color(record, source_hair_color, race_class, interner);
+    if let Some(color) = hair_color {
+        set_hair_color(record, color);
+    }
 
     // FMIN: facial morph intensity (f32 = 1.0).
     let fmin_sig = conv_legacy_model::ids::SubrecordSig::from_str("FMIN").expect("FMIN is 4 bytes");
@@ -2443,6 +2419,8 @@ struct FacePartAsset {
     nif: nif_core_native::model::NifFile,
     shape_ids: Vec<usize>,
     skin_reference: Option<nif_core_native::model::NifFile>,
+    /// The palette row of a part in a color of its own, not its NPC's hair color.
+    color_index: Option<f32>,
     /// A legacy hair's extra part (the Hat cut): baked into the FaceGeom with it, listed by its HNAM, not by the NPC.
     extra: Option<Arc<FacePartAsset>>,
 }
@@ -2457,15 +2435,13 @@ struct PartTask {
     race_class: RaceClass,
     reference: HeadPartSpec,
     head_frame: Option<HeadFrame>,
-    /// Face-morph NPCs' unmorphed parts: the fit onto FO4's runtime head.
-    scalp: Option<Arc<legacy_parts::ScalpFit>>,
-    /// Face-morph NPCs' unmorphed beards: their place and tris on FO4's runtime head.
-    face: Option<Arc<FaceFit>>,
-    /// Vanilla head parts the converted part carries as extra parts (a face-morph hair's FO4 hairlines).
-    extra_parts: Vec<FormKey>,
     morph: Option<Vec<f32>>,
     /// The NPC's source head tri; one per race class and head profile, as the cache key assumes.
     head_tri: Option<PathBuf>,
+    /// Takes its color from the run's own hair palette (`own_hair`), not FO4's.
+    own_palette: bool,
+    /// Not in its NPC's hair color: the color record of the part itself.
+    color: Option<FormKey>,
     eid: String,
 }
 
@@ -2492,7 +2468,7 @@ struct FaceBakeJob {
     coefficients: Vec<f32>,
     race_class: RaceClass,
     body_weight: f32,
-    source_hair_color: Option<[u8; 3]>,
+    hair_color: Option<FormKey>,
     source_head_profile: SourceHeadProfile,
     hair_ref_source: Option<HairRef>,
     pnam_refs_target: Vec<(String, String)>,
@@ -2515,7 +2491,7 @@ struct SkyrimFaceBakeJob {
     source_face_kind: SkyrimHumanoidFaceKind,
     race_class: RaceClass,
     body_weight: f32,
-    source_hair_color: Option<[u8; 3]>,
+    hair_color: Option<FormKey>,
     pnam_refs_target: Vec<(String, String)>,
     /// Wears FO4's human body (no race skin of its own): it takes its color from the Skin tone, and the head its neck.
     human_body: bool,
@@ -2536,6 +2512,7 @@ struct BeastFaceParts {
     source_part_refs: Vec<(String, String)>,
     /// The kept source parts the face moves: facial hair, scars and brows.
     driven_parts: Vec<FormKey>,
+    bald: bool,
 }
 
 const BEAST_FACE_PART_TYPES: [u64; 3] = [1, 2, 8];
@@ -2744,14 +2721,19 @@ fn beast_face_part_record(
     record
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum BeastPartKind {
-    Head,
-    /// An eye shape whose lashes and tear ducts were split off, and those extras.
-    Eyeball,
-    EyeExtras,
-    /// Keeps the material its shape was converted with.
-    AsConverted,
+/// Parts without a model, which draw nothing, for the slots a baked Skyrim face leaves empty: on load an NPC gets its race's own part of every type it
+/// names none of (`TESNPC::InitItemImpl`), here FO4's larger skull and, on a bald head, FO4's default hair. Both sexes share them.
+const EMPTY_HEAD_PARTS: [(&str, u64); 2] = [("SkyrimFaceNoRearHead", 9), ("SkyrimFaceNoHair", 3)];
+/// The same for the bald FNV/FO3 people on FO4's own head.
+const NO_HAIR: &str = "B21_FaceNoHair";
+
+fn empty_head_part_record(key: FormKey, eid: &str, kind: u64, interner: &StringInterner) -> Record {
+    let mut record = beast_face_part_record(key, eid, "", kind, false, interner);
+    record.fields.retain(|entry| entry.sig.as_str() != "MODL");
+    if let Some(flags) = record.fields.iter_mut().find(|entry| entry.sig.as_str() == "DATA") {
+        flags.value = FieldValue::Uint(2 | 4);
+    }
+    record
 }
 
 /// One face shape as a runtime head-part model: the shape directly under the root next to the bone nodes, skinned against the root.
@@ -2760,18 +2742,16 @@ enum BeastPartKind {
 fn write_beast_face_part_nif(
     assembled: &nif_core_native::model::NifFile,
     shape: usize,
-    kind: BeastPartKind,
+    is_head: bool,
     out: &Path,
 ) -> Result<(), ConversionError> {
-    let mut part = beast_face_part_nif(assembled, shape, kind == BeastPartKind::Head)?;
+    let mut part = beast_face_part_nif(assembled, shape, is_head)?;
     if let Some(parent) = out.parent() {
         std::fs::create_dir_all(parent)
             .map_err(|error| ConversionError::context(format!("create {}: {error}", parent.display()), error))?;
     }
-    match kind {
-        BeastPartKind::Head => write_beast_head_material(&mut part, out)?,
-        BeastPartKind::Eyeball | BeastPartKind::EyeExtras => write_split_eye_material(&mut part, kind == BeastPartKind::Eyeball, out)?,
-        BeastPartKind::AsConverted => {}
+    if is_head {
+        write_beast_head_material(&mut part, out)?;
     }
     part.save(Some(out.to_path_buf()))
         .map_err(|error| ConversionError::context(format!("write {}: {error}", out.display()), error))
@@ -2886,19 +2866,18 @@ fn write_part_material(
 
 /// The whole Skyrim eye shape shares one alpha-tested BGSM, which cuts the soft lashes and lid shadows down to black scraps and leaves the
 /// lid's inner edge bare round the eye. Once split, the eyeball draws opaque and the rest blends as a decal, as FO4's Eyes and EyeLashes do.
-fn write_split_eye_material(part: &mut nif_core_native::model::NifFile, is_eyeball: bool, out: &Path) -> Result<(), ConversionError> {
+fn write_split_eye_material(nif: &mut nif_core_native::model::NifFile, shape: usize, is_eyeball: bool, out: &Path) -> Result<(), ConversionError> {
     use nif_core_native::model::NifValue;
-    let linked = |block: &nif_core_native::model::NifBlock, field: &str| match block.get_field(field) {
+    let linked = |field: &str| match nif.blocks[shape].get_field(field) {
         Some(NifValue::Ref(id)) if *id >= 0 => Some(*id as usize),
         _ => None,
     };
-    let Some((shader, alpha)) = part.blocks.iter().find_map(|block| Some((linked(block, "Shader Property")?, linked(block, "Alpha Property")))) else {
-        return Ok(());
-    };
+    let Some(shader) = linked("Shader Property") else { return Ok(()) };
+    let alpha = linked("Alpha Property");
     let Some(data_root) = out.ancestors().find(|dir| dir.file_name().is_some_and(|name| name.eq_ignore_ascii_case("Meshes"))).and_then(Path::parent) else {
         return Ok(());
     };
-    let Some(NifValue::String(name)) = part.blocks[shader].get_field("Name") else { return Ok(()) };
+    let Some(NifValue::String(name)) = nif.blocks[shader].get_field("Name") else { return Ok(()) };
     let Some(mut material) = std::fs::read(data_root.join(name.trim_end_matches('\0').replace('\\', "/")))
         .ok()
         .and_then(|bytes| materials_native::bgsm::parse(&bytes).ok())
@@ -2917,14 +2896,14 @@ fn write_split_eye_material(part: &mut nif_core_native::model::NifFile, is_eyeba
         material.SpecularMult = 0.0;
         // FO4 draws a blended lit shape only as a decal.
         const DECAL: u64 = 1 << 26 | 1 << 27;
-        let flags = part.blocks[shader].get_field("Shader Flags 1").map_or(0, |value| value.as_i64() as u64);
-        part.blocks[shader].set_field("Shader Flags 1", NifValue::UInt(flags | DECAL));
+        let flags = nif.blocks[shader].get_field("Shader Flags 1").map_or(0, |value| value.as_i64() as u64);
+        nif.blocks[shader].set_field("Shader Flags 1", NifValue::UInt(flags | DECAL));
         4333
     };
     if let Some(alpha) = alpha {
-        part.blocks[alpha].set_field("Flags", NifValue::UInt(alpha_flags));
+        nif.blocks[alpha].set_field("Flags", NifValue::UInt(alpha_flags));
     }
-    write_part_material(part, shader, out, &material)
+    write_part_material(nif, shader, out, &material)
 }
 
 fn beast_face_part_nif(
@@ -3460,24 +3439,39 @@ fn skyrim_head_part_type(record: &Record) -> Option<u64> {
     })
 }
 
+/// One sex's default head parts of a Skyrim race.
+fn skyrim_race_head_parts(race: &Record, female: bool) -> Vec<FormKey> {
+    let (mut in_head, mut section, mut parts) = (false, None, Vec::new());
+    for entry in &race.fields {
+        match (entry.sig.as_str(), &entry.value) {
+            ("NAM0", _) => in_head = true,
+            ("MNAM", _) if in_head => section = Some(false),
+            ("FNAM", _) if in_head => section = Some(true),
+            ("HEAD", FieldValue::FormKey(part)) if section == Some(female) => parts.push(*part),
+            _ => {}
+        }
+    }
+    parts
+}
+
+/// The hair, facial hair, scars and brows a Skyrim NPC wears, with their types: its own and, of every type it names none of, its race's
+/// (`race_parts`), as Skyrim fills them. The race it gets here is FO4's, so it must name them all.
+fn skyrim_worn_parts(source_npc: &Record, race_parts: &[FormKey], part_type: impl Fn(FormKey) -> Option<u64>) -> Vec<(u64, FormKey)> {
+    let typed = |part: FormKey| part_type(part).filter(|kind| matches!(kind, 3..=6)).map(|kind| (kind, part));
+    let own: Vec<_> = field_form_keys(source_npc, *b"PNAM").filter_map(typed).collect();
+    let race = race_parts.iter().copied().filter_map(typed).filter(|(kind, _)| own.iter().all(|(named, _)| named != kind));
+    own.iter().copied().chain(race).collect()
+}
+
 /// The preserved beast FaceGeom keeps hair, facial hair, scar and brow shapes under their source HDPT names, so the NPC keeps those translated parts;
 /// face, eyes and mouth are renamed onto FO4's human parts by `preserved_face_shape_name`.
 fn preserved_source_part_refs(
-    source_npc: &Record,
-    part_type: impl Fn(FormKey) -> Option<u64>,
+    worn: &[(u64, FormKey)],
     source_to_target: &rustc_hash::FxHashMap<FormKey, FormKey>,
     interner: &StringInterner,
 ) -> Vec<(String, String)> {
-    source_npc
-        .fields
-        .iter()
-        .filter(|entry| entry.sig.as_str() == "PNAM")
-        .filter_map(|entry| match entry.value {
-            FieldValue::FormKey(part) => Some(part),
-            _ => None,
-        })
-        .filter(|part| matches!(part_type(*part), Some(3..=6)))
-        .filter_map(|part| source_to_target.get(&part))
+    worn.iter()
+        .filter_map(|(_, part)| source_to_target.get(part))
         .filter_map(|target| Some((interner.resolve(target.plugin)?.to_string(), format!("{:06X}", target.local))))
         .collect()
 }
@@ -4143,6 +4137,7 @@ fn run_skyrim_face_phase(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseErr
     let mut race_skins = HashMap::<(FormKey, FormKey), Option<FormKey>>::new();
     let mut race_skin_records = Vec::new();
     let mut source_face_kinds = HashMap::<FormKey, Option<SkyrimHumanoidFaceKind>>::new();
+    let mut race_head_parts = HashMap::<(FormKey, bool), Vec<FormKey>>::new();
     let mut records_dropped = 0u32;
     let mut warnings = 0u32;
     let mut completed = 0u32;
@@ -4217,23 +4212,21 @@ fn run_skyrim_face_phase(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseErr
                     .ok()
                     .and_then(|record| skyrim_head_part_type(&record))
             };
-            let source_part_refs = preserved_source_part_refs(&source_record, &part_type, &source_to_target, interner);
-            let driven_parts = source_record
-                .fields
-                .iter()
-                .filter(|entry| entry.sig.as_str() == "PNAM")
-                .filter_map(|entry| match entry.value {
-                    FieldValue::FormKey(part) => Some(part),
-                    _ => None,
-                })
-                .filter(|part| source_to_target.contains_key(part) && matches!(part_type(*part), Some(4..=6)))
-                .collect();
+            let race_parts = race_head_parts.entry((source_race, is_female)).or_insert_with(|| {
+                read_record(source_handle_id, &form_key_to_read_str(&source_race, interner), &schema_source, interner)
+                    .map(|race| skyrim_race_head_parts(&race, is_female))
+                    .unwrap_or_default()
+            });
+            let worn = skyrim_worn_parts(&source_record, race_parts, part_type);
+            let source_part_refs = preserved_source_part_refs(&worn, &source_to_target, interner);
+            let driven_parts = worn.iter().filter(|(kind, part)| *kind != 3 && source_to_target.contains_key(part)).map(|(_, part)| *part).collect();
             let mut refs = target_preserved_face_part_refs(race_class);
             refs.extend(source_part_refs.iter().cloned());
             beast_face = Some(BeastFaceParts {
                 eids: beast_face_part_eids(&eid, &format!("{:08X}", target_form_key.local)),
                 source_part_refs,
                 driven_parts,
+                bald: worn.iter().all(|(kind, _)| *kind != 3),
             });
             refs
         } else {
@@ -4279,16 +4272,15 @@ fn run_skyrim_face_phase(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseErr
             }
         }
         let body_weight = extract_skyrim_body_weight(&source_record);
-        let source_hair_color = None;
+        let hair_color = fo4_hair_color(None, race_class, interner);
 
         if matches!(race_class, RaceClass::ChildMale | RaceClass::ChildFemale) {
             apply_race_default_fields(
                 &mut target_record,
                 &hair_table,
                 None,
-                race_class,
                 body_weight,
-                source_hair_color,
+                hair_color,
                 &pnam_refs_target,
                 interner,
             );
@@ -4310,9 +4302,8 @@ fn run_skyrim_face_phase(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseErr
                 &mut target_record,
                 &hair_table,
                 None,
-                race_class,
                 body_weight,
-                source_hair_color,
+                hair_color,
                 &pnam_refs_target,
                 interner,
             );
@@ -4328,7 +4319,7 @@ fn run_skyrim_face_phase(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseErr
             source_face_kind,
             race_class,
             body_weight,
-            source_hair_color,
+            hair_color,
             pnam_refs_target,
             human_body,
             beast_face,
@@ -4400,6 +4391,7 @@ fn run_skyrim_face_phase(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseErr
     warnings += palette_failures.len() as u32;
     let mut records_changed = 0u32;
     let mut beast_face_part_records = Vec::new();
+    let mut empty_parts = BTreeMap::new();
     let anim_tris = anim_tri::AnimTris::new(ctx.mod_path.join("data"), anim_tri::out_dir(&output_plugin_name));
     let mut retargeted_parts = HashSet::new();
     let interner = &ctx.run.interner;
@@ -4431,6 +4423,11 @@ fn run_skyrim_face_phase(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseErr
                             female,
                             interner,
                         ));
+                    }
+                    for (eid, kind) in EMPTY_HEAD_PARTS.into_iter().filter(|(_, kind)| *kind != 3 || beast_face.bald) {
+                        let key = allocate_head_part(&mut mapper, "HDPT.singleton", eid)?;
+                        pnam_refs.push((interner.resolve(key.plugin).unwrap_or("").to_string(), format!("{:06X}", key.local)));
+                        empty_parts.insert(eid, (key, kind));
                     }
                     let mut eye_parts_record = None;
                     if result.eye_parts.is_some() {
@@ -4510,12 +4507,11 @@ fn run_skyrim_face_phase(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseErr
                     &mut target_record,
                     &pnam_refs,
                     job.body_weight,
-                    job.source_hair_color,
-                    job.race_class,
+                    job.hair_color,
                     interner,
                 );
                 if let Some(color) = result.hair_color {
-                    set_hair_color(&mut target_record, color, interner);
+                    set_hair_color(&mut target_record, FormKey { local: color, plugin: interner.intern("Fallout4.esm") });
                 }
                 if let Some(tone) = result.skin_tone.filter(|_| job.human_body) {
                     set_skin_tone(&mut target_record, tone, job.race_class);
@@ -4531,9 +4527,8 @@ fn run_skyrim_face_phase(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseErr
                     &mut target_record,
                     &hair_table,
                     None,
-                    job.race_class,
                     job.body_weight,
-                    job.source_hair_color,
+                    job.hair_color,
                     &job.pnam_refs_target,
                     interner,
                 );
@@ -4548,6 +4543,7 @@ fn run_skyrim_face_phase(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseErr
         crate::target_write::add_record_native(target_handle_id, record, &schema_target, interner)
             .map_err(|error| PhaseError::Internal(format!("write race skin: {error}")))?;
     }
+    beast_face_part_records.extend(empty_parts.into_iter().map(|(eid, (key, kind))| empty_head_part_record(key, eid, kind, interner)));
     for record in beast_face_part_records {
         crate::target_write::add_record_native(target_handle_id, record, &schema_target, interner)
             .map_err(|error| PhaseError::Internal(format!("write beast head part: {error}")))?;
@@ -4683,14 +4679,20 @@ impl Phase for ConvertFacePhase {
         let face_resources = FaceResourcePaths::from_params(p);
         let fo4_morph_faces = p.get("fo4_morph_faces").and_then(|v| v.as_bool()).unwrap_or(false);
         let wear_fo4_hair = p.get("fo4_hair").and_then(|v| v.as_bool()).unwrap_or(false);
-        // Per race: the chargen model, the FNV→FO4 correspondence and FNV's race head on FO4's (`fnv_race_head_offsets`).
-        let mut morph_models = MorphModels::new();
-        let mut morph_fits = Vec::<MorphFit>::new();
-        let mut scalp_fits = HashMap::<(RaceClass, SourceHeadProfile), Option<Arc<legacy_parts::ScalpFit>>>::new();
-        let mut face_fits = HashMap::<(RaceClass, SourceHeadProfile), Option<Arc<FaceFit>>>::new();
+        let mut head_models = HashMap::<RaceClass, Result<own_heads::HeadModel, ConversionError>>::new();
+        let mut source_heads = HashMap::<PathBuf, Result<Arc<own_heads::SourceHead>, ConversionError>>::new();
+        let mut brows = HashMap::<(FormKey, RaceClass, SourceHeadProfile), Option<Arc<own_heads::Brow>>>::new();
+        let mut morph_faces = Vec::<MorphFace>::new();
+        let mut morph_face_ids = HashMap::<[u8; 32], usize>::new();
+        let (mut face_textures, mut face_expressions) = (HashMap::new(), HashMap::new());
+        // Face-morph NPCs: (index in `records_to_replace`, index in `morph_faces`).
+        let mut face_wearers = Vec::<(usize, usize)>::new();
+        let mut hair_colors = BTreeMap::<[u8; 3], FormKey>::new();
+        let mut fo4_hair_copies = own_hair::Fo4Hair::new();
+        let mut no_hair = None;
+        let mut hair_tints = HashMap::new();
         // Face-morph NPCs waiting on their converted FNV hair and beards: (index in `records_to_replace`, part, FO4 fallback).
         let mut morph_parts = Vec::<(usize, LegacyPartKey, Option<HairRef>)>::new();
-        let mut egms = HashMap::new();
 
         let output_plugin_name = p
             .get("output_plugin_name")
@@ -4774,7 +4776,7 @@ impl Phase for ConvertFacePhase {
                 let target = source_to_target[source].local;
                 if !target_ids.insert(target) {
                     let diffuse = facetint_relpath(&output_plugin_name, &format!("{target:08X}"));
-                    for suffix in ["_d.dds", "_msn.dds", "_head_msn.dds", "_s.dds"] {
+                    for suffix in ["_d.dds", "_msn.dds", "_head_msn.dds", "_s.dds", "_ears_d.dds"] {
                         inputs.loose_only.insert(mod_path.join("data").join(diffuse.replace("_d.dds", suffix)));
                     }
                 }
@@ -4887,6 +4889,16 @@ impl Phase for ConvertFacePhase {
             let body_weight = extract_nam7_weight(&source_record);
             let source_hair_color = extract_hclr_rgb(&source_record, interner);
             let hair_ref_source = extract_hnam_ref(&source_record, interner);
+            let source_hair = hair_ref_source.as_ref().and_then(|hair| {
+                let local = u32::from_str_radix(hair.object_id.trim_start_matches("0x"), 16).ok()?;
+                read_source(FormKey { plugin: interner.intern(&hair.plugin), local }).filter(|part| part.sig.0 == *b"HAIR")
+            });
+            // The color the hair shows in the source game. Oblivion's people take the nearest of FO4's.
+            let shown_hair_color = match (source_hair_color, &source_hair) {
+                _ if oblivion => None,
+                (Some(color), Some(part)) => Some(own_hair::shown_color(color, (part, false), &mut hair_tints, &source_roots, &inputs, interner)),
+                (color, _) => color.or_else(|| template_source_hair_color(race_class)),
+            };
             let mut part_keys = Vec::new();
             let head_frame = profiles
                 .entry((race_class, source_head_profile))
@@ -4904,72 +4916,119 @@ impl Phase for ConvertFacePhase {
                 .as_ref()
                 .ok()
                 .map(|profile| profile.frame);
+            let read_fo4 = |local| read_fo4_record(local, interner, &output_plugin_name, target_handle_id, &ctx.run.target_master_record_contexts, &schema_target);
             if fo4_morph_faces
                 && matches!(race_class, RaceClass::HumanMale | RaceClass::HumanFemale | RaceClass::GhoulMale | RaceClass::GhoulFemale)
                 && !matches!(source_head_profile, SourceHeadProfile::Tes4(_))
                 && should_attempt_bake(race_class, &coefficients)
-                && let Some(frame) = head_frame
+                && head_frame.is_some()
             {
-                let fitted = morph_models
+                let source_parts = source_bake_head_parts(&source_record, true, interner, |key| read_source(key).ok_or_else(String::new));
+                let face = head_models
                     .entry(race_class)
                     .or_insert_with(|| {
-                        // The base head the correspondence lands on, as `load_face_bake_profile` finds it.
-                        let head = target_face_assets
+                        let head = find_source_head_nif(&source_roots, race_class, SourceHeadProfile::Standard)
+                            .ok_or_else(|| ConversionError::Missing(format!("source head NIF for {race_class:?}")))
+                            .and_then(|nif| source_head(&mut source_heads, nif))?;
+                        let nif = target_face_assets
                             .head(race_class)
                             .map(Path::to_path_buf)
                             .or_else(|| find_target_base_head_nif(&target_extracted, race_class))
                             .ok_or_else(|| ConversionError::Missing(format!("target base head NIF for {race_class:?}")))?;
-                        let mesh = load_fo4_head_mesh(&head)?;
-                        let shipped = face_resources
-                            .correspondence(race_class)
-                            .ok_or_else(|| ConversionError::Missing(format!("correspondence for {race_class:?}")))
-                            .and_then(Correspondence::load)?;
-                        morph_fit_inputs(&target_extracted, &source_roots, race_class, &mesh, &shipped)
+                        own_heads::HeadModel::load(&target_extracted, race_class, nif, head, read_fo4)
                     })
                     .as_ref()
                     .map_err(Clone::clone)
-                    .and_then(|(model, correspondence, race_head)| {
-                        let head = find_source_head_nif(&source_roots, race_class, source_head_profile)
+                    .and_then(|_| {
+                        let nif = find_source_head_nif(&source_roots, race_class, source_head_profile)
                             .ok_or_else(|| ConversionError::Missing(format!("source head NIF for {race_class:?}")))?;
-                        let (deviation, source) = fo4_morph_face_offsets(&head, &coefficients, &frame, correspondence, &mut egms)?;
-                        if deviation.len() != model.vertex_count() {
-                            return Err(ConversionError::InvalidData(format!(
-                                "{} correspondence samples for a {}-vertex FO4 head",
-                                deviation.len(),
-                                model.vertex_count()
-                            )));
-                        }
-                        let offsets: Vec<[f32; 3]> =
-                            deviation.iter().zip(race_head).map(|(npc, race)| std::array::from_fn(|axis| npc[axis] + race[axis])).collect();
-                        Ok((offsets, source))
+                        let head = source_head(&mut source_heads, nif)?;
+                        let brow = source_parts.iter().find_map(|part| {
+                            let record = part.record.as_ref().ok().filter(|record| legacy_parts::is_eyebrow(record, interner))?;
+                            let brow = brows.entry((part.key, race_class, source_head_profile)).or_insert_with(|| {
+                                own_heads::Brow::load(record, &head, &source_roots, &inputs, interner)
+                                    .map_err(|error| eprintln!("[convert_face] WARN eyebrows {}: {error}", form_key_to_read_str(&part.key, interner)))
+                                    .ok()
+                                    .map(Arc::new)
+                            });
+                            brow.clone().zip(source_hair_color).map(|(brow, color)| (part.key, brow, color))
+                        });
+                        let origin = legacy_npc_origin(&npc_origins, *source_form_key, interner);
+                        Ok(own_heads::Face {
+                            class: race_class,
+                            old,
+                            head,
+                            coefficients: coefficients.clone(),
+                            texture: source_head_diffuse.clone().ok_or_else(|| ConversionError::Missing("the race head's texture".into()))?,
+                            detail: find_source_facetint_dds(&source_roots, &origin.0, &format!("{:08X}", origin.1), source_race.map(|race| race.local)),
+                            bare: hair_ref_source.is_none() || matches!(race_class, RaceClass::GhoulMale | RaceClass::GhoulFemale),
+                            brow,
+                            eyes: own_eyes::SourceEyes {
+                                models: face_models.iter().filter(|model| matches!(model.index, 6 | 7)).cloned().collect(),
+                                texture: eye_texture.clone(),
+                                facegen_origin: profiles[&(race_class, source_head_profile)].as_ref().ok().and_then(|profile| profile.facegen_origin),
+                            },
+                        })
                     });
-                match fitted {
-                    Ok((offsets, source)) => {
+                match face {
+                    Ok(face) => {
+                        let source_npc = form(interner.resolve(source_form_key.plugin).unwrap_or(""), source_form_key.local).to_string();
+                        let face_index = match morph_face_ids.entry(face.identity(interner)) {
+                            std::collections::hash_map::Entry::Occupied(shared) => *shared.get(),
+                            std::collections::hash_map::Entry::Vacant(new) => {
+                                let state = ctx.run.mapper_state.as_mut().ok_or_else(|| PhaseError::Internal("head parts require mapper state".into()))?;
+                                let mut mapper = FormKeyMapper::from_state(state, interner);
+                                let mut part = |name: &str| allocate_head_part(&mut mapper, "HDPT.face", format!("{source_npc}|{name}"));
+                                let (head, eyes, lashes) = (part(legacy_parts::FACE_SLOTS[0].1)?, part("Eyes")?, part("Lashes")?);
+                                let rear = if face.bare {
+                                    part("Rear")?
+                                } else {
+                                    allocate_head_part(&mut mapper, "HDPT.rear_head", format!("{race_class:?}"))?
+                                };
+                                let texture_set = crate::fixups::allocate_keyed(&mut mapper, "TXST.face", &source_npc)
+                                    .map_err(|error| PhaseError::Internal(error.to_string()))?;
+                                let own = format!("Actors/Character/FaceParts/{output_plugin_name}/{:08X}_Head", head.local);
+                                let first = |files: &mut HashMap<[u8; 32], String>, identity| files.entry(identity).or_insert_with(|| own.clone()).clone();
+                                let texture = first(&mut face_textures, face.skin(interner));
+                                let expressions = first(&mut face_expressions, face.shape());
+                                morph_faces.push(MorphFace {
+                                    face,
+                                    npc: source_npc.clone(),
+                                    eid: legacy_parts::face_part_eid(&eid, &format!("{:08X}", target_form_key.local), 0),
+                                    files: own_heads::FaceFiles { own, texture, expressions },
+                                    keys: own_heads::FaceKeys { head, rear, texture_set, eyes, lashes },
+                                    parts: Vec::new(),
+                                });
+                                *new.insert(morph_faces.len() - 1)
+                            }
+                        };
+                        let own_frame = head_models[&race_class].as_ref().map_err(|error| PhaseError::Internal(error.to_string()))?.frame();
+                        let face = &mut morph_faces[face_index];
+                        face_wearers.push((records_to_replace.len(), face_index));
                         let mut parts = target_head_part_refs(race_class, &[]);
-                        if let Some(eyes) = field_form_key(&source_record, "ENAM").and_then(read_source).and_then(|eyes| fo4_eyes(&eyes, race_class, interner)) {
-                            let default = format!("{:06X}", if race_class.is_female() { FO4_FEMALE_DEFAULT_EYES } else { FO4_MALE_DEFAULT_EYES });
-                            parts.iter_mut().filter(|part| part.1 == default).for_each(|part| part.1 = format!("{eyes:06X}"));
-                        }
-                        // The NPC's FNV hair as its own FO4 head part, one per style and head; the FO4 style named like it if that part fails or the run asks for FO4 hair.
-                        // Ghouls keep theirs: FO4 has no ghoul hair.
+                        // FO4's ghoul women come with a hairstyle, these with their own or none.
+                        parts.retain(|(_, part)| !matches!(part.as_str(), "144A9F" | "144A9E"));
+                        // The NPC's FNV hair as its own FO4 head part, one per style and face; the nearest FO4 style if that part fails, and FO4's version of the
+                        // same style if the run asks for FO4 hair. Ghouls keep theirs: FO4 has no ghoul hair.
                         let fo4_hair = hair_table.fo4_style(hair_ref_source.as_ref(), race_class);
-                        let takes_fo4_hair = wear_fo4_hair && matches!(race_class, RaceClass::HumanMale | RaceClass::HumanFemale);
-                        let fnv_hair = hair_ref_source.as_ref().filter(|_| !takes_fo4_hair).and_then(|hair| {
-                            let local = u32::from_str_radix(hair.object_id.trim_start_matches("0x"), 16).ok()?;
-                            let part = read_source(FormKey { plugin: interner.intern(&hair.plugin), local }).filter(|part| part.sig.0 == *b"HAIR")?;
+                        let takes_fo4_hair = wear_fo4_hair
+                            && matches!(race_class, RaceClass::HumanMale | RaceClass::HumanFemale)
+                            && hair_ref_source.as_ref().is_some_and(|hair| hair_table.fo4_style_is_the_same(hair, race_class));
+                        let fnv_hair = hair_ref_source.as_ref().zip(source_hair).filter(|_| !takes_fo4_hair).and_then(|(hair, part)| {
                             let reference = hair_table.lookup(Some(hair), race_class).and_then(|fo4| target_hair_spec(&fo4))?;
                             Some((hair, part, reference))
                         });
                         match fnv_hair {
                             Some((hair, part, reference)) => {
                                 let cache_key = LegacyPartKey {
-                                    part_name: hair.normalize_key(),
+                                    // Apart from a bake NPC's part of the same style, which rides its FNV head.
+                                    part_name: format!("{}|fo4head", hair.normalize_key()),
                                     race_class,
                                     source_head_profile,
-                                    npc: None,
+                                    npc: Some(face.npc.clone()),
                                     from_composite: false,
                                 };
-                                if !legacy_face_parts.contains_key(&cache_key) {
+                                if !face.parts.contains(&cache_key) {
                                     let state = ctx.run.mapper_state.as_mut().ok_or_else(|| {
                                         PhaseError::Internal("head parts require mapper state".into())
                                     })?;
@@ -4983,82 +5042,63 @@ impl Phase for ConvertFacePhase {
                                         hat_key,
                                         race_class,
                                         reference,
-                                        head_frame,
-                                        scalp: scalp_fits
-                                            .entry((race_class, source_head_profile))
-                                            .or_insert_with(|| {
-                                                morph_scalp_fit(&source_roots, &target_extracted, &target_face_assets, race_class, source_head_profile, &frame)
-                                                    .map_err(|error| eprintln!("[convert_face] WARN: {race_class:?} hair keeps its source head's scalp: {error}"))
-                                                    .ok()
-                                                    .map(Arc::new)
-                                            })
-                                            .clone(),
-                                        face: None,
-                                        extra_parts: hair_table
-                                            .fo4_hairlines(fo4_hair.as_ref())
-                                            .iter()
-                                            .map(|&local| FormKey { plugin: interner.intern("Fallout4.esm"), local })
-                                            .collect(),
-                                        morph: None,
+                                        head_frame: Some(own_frame),
+                                        morph: Some(coefficients.clone()),
                                         head_tri: None,
+                                        own_palette: true,
+                                        color: None,
                                         eid: eid.clone(),
                                     });
-                                    legacy_face_parts.insert(cache_key.clone(), None);
+                                    face.parts.push(cache_key.clone());
                                 }
                                 morph_parts.push((records_to_replace.len(), cache_key, fo4_hair));
                             }
-                            None => parts.extend(fo4_hair.map(|hair| (hair.plugin, hair.object_id))),
+                            None => {
+                                let state = ctx.run.mapper_state.as_mut().ok_or_else(|| PhaseError::Internal("head parts require mapper state".into()))?;
+                                let mut mapper = FormKeyMapper::from_state(state, interner);
+                                let own = |key: FormKey| (output_plugin_name.clone(), format!("{:06X}", key.local));
+                                match fo4_hair.map(|hair| (u32::from_str_radix(&hair.object_id, 16), hair)) {
+                                    Some((Ok(local), hair)) => {
+                                        let copy = own_hair::fo4_hair((local, face_index), &face.npc, &mut fo4_hair_copies, &read_fo4, &mut mapper)?;
+                                        parts.push(copy.map_or((hair.plugin, hair.object_id), own));
+                                    }
+                                    _ => {
+                                        let key = allocate_head_part(&mut mapper, "HDPT.singleton", NO_HAIR)?;
+                                        no_hair = Some(key);
+                                        parts.push(own(key));
+                                    }
+                                }
+                            }
                         }
-                        // The NPC's FNV beards as their own FO4 head parts, one per style and head like the hair, riding FO4's runtime head as vanilla beards do
-                        // (`FaceFit`); the FO4 beard the bake skins them from if a part fails.
-                        for (index, (key, part, from_composite, reference)) in morph_beards(&source_record, race_class, interner, &read_source).into_iter().enumerate() {
-                            let beard_profile = beard_head_profile(&part, race_class, interner);
-                            let Some(beard_frame) = profiles
-                                .entry((race_class, beard_profile))
-                                .or_insert_with(|| {
-                                    load_face_bake_profile(race_class, beard_profile, &face_models, &source_roots, &target_extracted, &target_face_assets, &face_resources)
-                                })
-                                .as_ref()
-                                .ok()
-                                .map(|profile| profile.frame)
-                            else {
-                                parts.push((reference.plugin, format!("{:06X}", reference.local)));
-                                continue;
-                            };
+                        // The NPC's FNV beards as head parts in the shape of its face, one per style and face; the FO4 beard the bake skins them from if a part fails.
+                        for (index, (key, part, from_composite, reference)) in morph_beards(source_parts, race_class, interner).into_iter().enumerate() {
                             let source = HairRef::from_key(key, interner);
                             let fallback = HairRef { plugin: reference.plugin.clone(), object_id: format!("{:06X}", reference.local) };
-                            let face = face_fits
-                                .entry((race_class, beard_profile))
-                                .or_insert_with(|| {
-                                    let Some(Ok((model, _, race_head))) = morph_models.get(&race_class) else { return None };
-                                    morph_face_fit(&source_roots, &target_extracted, &target_face_assets, race_class, beard_profile, &beard_frame, model, race_head)
-                                        .map_err(|error| eprintln!("[convert_face] WARN: {race_class:?} face-morph NPCs wear FO4 beards: {error}"))
-                                        .ok()
-                                        .map(Arc::new)
-                                })
-                                .clone();
-                            let Some(face) = face else {
-                                parts.push((fallback.plugin, fallback.object_id));
-                                continue;
-                            };
                             let repeat_type = index > 0;
+                            if from_composite {
+                                inputs.collect_beard_textures(&part, &source_handles, &schema_source, interner);
+                            }
+                            let color = source_hair_color.map(|color| own_hair::shown_color(color, (&part, from_composite), &mut hair_tints, &source_roots, &inputs, interner));
                             let cache_key = LegacyPartKey {
-                                // Apart from a bake NPC's unmorphed part of the same style, which rides its FNV head.
-                                part_name: format!("{}|fo4head{}", source.normalize_key(), if repeat_type { "|misc" } else { "" }),
+                                // Apart from a bake NPC's part of the same style, which rides its FNV head. People of one face may differ in color.
+                                part_name: format!(
+                                    "{}|fo4head{}{}",
+                                    source.normalize_key(),
+                                    if repeat_type { "|misc" } else { "" },
+                                    own_hair::name_suffix(color),
+                                ),
                                 race_class,
-                                source_head_profile: beard_profile,
-                                npc: None,
+                                source_head_profile,
+                                npc: Some(face.npc.clone()),
                                 from_composite,
                             };
-                            if !legacy_face_parts.contains_key(&cache_key) {
-                                if from_composite {
-                                    inputs.collect_beard_textures(&part, &source_handles, &schema_source, interner);
-                                }
+                            if !face.parts.contains(&cache_key) {
                                 let state = ctx.run.mapper_state.as_mut().ok_or_else(|| {
                                     PhaseError::Internal("head parts require mapper state".into())
                                 })?;
                                 let mut mapper = FormKeyMapper::from_state(state, interner);
                                 let (key, _) = allocate_legacy_part(&mut mapper, &cache_key, false, interner)?;
+                                let color = color.map(|color| own_hair::color(color, &mut hair_colors, &mut mapper)).transpose()?;
                                 part_tasks.push(PartTask {
                                     cache_key: cache_key.clone(),
                                     repeat_type,
@@ -5067,50 +5107,39 @@ impl Phase for ConvertFacePhase {
                                     hat_key: None,
                                     race_class,
                                     reference,
-                                    head_frame: Some(beard_frame),
-                                    scalp: None,
-                                    face: Some(face),
-                                    extra_parts: Vec::new(),
-                                    morph: None,
+                                    head_frame: Some(own_frame),
+                                    morph: Some(coefficients.clone()),
                                     head_tri: None,
+                                    own_palette: true,
+                                    color,
                                     eid: eid.clone(),
                                 });
-                                legacy_face_parts.insert(cache_key.clone(), None);
+                                face.parts.push(cache_key.clone());
                             }
                             morph_parts.push((records_to_replace.len(), cache_key, Some(fallback)));
                         }
+                        let state = ctx.run.mapper_state.as_mut().ok_or_else(|| PhaseError::Internal("hair colors require mapper state".into()))?;
+                        let mut mapper = FormKeyMapper::from_state(state, interner);
+                        let hair_color = shown_hair_color.map(|color| own_hair::color(color, &mut hair_colors, &mut mapper)).transpose()?;
                         apply_race_default_fields(
                             &mut target_record,
                             &hair_table,
                             hair_ref_source.as_ref(),
-                            race_class,
                             body_weight,
-                            source_hair_color,
+                            hair_color,
                             &parts,
                             interner,
                         );
                         // The engine builds the head from the record only when no FaceGeom names it.
                         remove_baked_face_files(&ctx.mod_path.join("data"), &output_plugin_name, &format!("{:08X}", target_form_key.local));
                         records_to_replace.push(target_record);
-                        morph_fits.push(MorphFit {
-                            race_class,
-                            old,
-                            offsets,
-                            source,
-                            head_diffuse: source_head_diffuse,
-                            source_npc: legacy_npc_origin(&npc_origins, *source_form_key, interner),
-                            source_race: source_race.map(|race| race.local),
-                        });
-                        if morph_fits.len() == MORPH_FIT_BATCH {
-                            finish_morph_faces(&mut records_to_replace, &mut morph_fits, &morph_models, &inputs, &source_roots);
-                        }
                         records_changed += 1;
                         completed += 1;
                         let _ = ctx.run.event_tx.try_send(PhaseEvent::Progress { phase: self.name(), current: completed, total, item: Some(eid) });
                         continue;
                     }
                     Err(error) => {
-                        eprintln!("[convert_face] WARN [{eid}] FO4 morph fit failed, keeping the FaceGen head: {error}");
+                        eprintln!("[convert_face] WARN [{eid}] no FO4 head for this face, keeping the FaceGen head: {error}");
                         warnings += 1;
                     }
                 }
@@ -5132,7 +5161,14 @@ impl Phase for ConvertFacePhase {
                 let repeat_type = source_part
                     .as_ref()
                     .is_ok_and(|part| !part_kinds.insert(legacy_parts::part_kind(part, interner)));
-                let part_name = if repeat_type { format!("{}|misc", source.normalize_key()) } else { source.normalize_key() };
+                let mut part_name = if repeat_type { format!("{}|misc", source.normalize_key()) } else { source.normalize_key() };
+                // A beard and a brow show the hair color on a texture of their own.
+                let own_color = source_part.as_ref().ok().filter(|part| part.sig.0 != *b"HAIR" && !oblivion).zip(source_hair_color).map(|(part, color)| {
+                    own_hair::shown_color(color, (part, from_composite), &mut hair_tints, &source_roots, &inputs, interner)
+                });
+                if npc_morph.is_none() {
+                    part_name.push_str(&own_hair::name_suffix(own_color));
+                }
                 let cache_key = LegacyPartKey { part_name, race_class, source_head_profile, npc: npc_morph.clone(), from_composite };
                 if !legacy_face_parts.contains_key(&cache_key) {
                     let reference = if source_part
@@ -5154,6 +5190,7 @@ impl Phase for ConvertFacePhase {
                             })?;
                             let mut mapper = FormKeyMapper::from_state(state, interner);
                             let (key, hat_key) = allocate_legacy_part(&mut mapper, &cache_key, part.sig.0 == *b"HAIR" && !repeat_type, interner)?;
+                            let color = own_color.map(|color| own_hair::color(color, &mut hair_colors, &mut mapper)).transpose()?;
                             part_tasks.push(PartTask {
                                 cache_key: cache_key.clone(),
                                 repeat_type,
@@ -5163,11 +5200,10 @@ impl Phase for ConvertFacePhase {
                                 race_class,
                                 reference,
                                 head_frame,
-                                scalp: None,
-                                face: None,
-                                extra_parts: Vec::new(),
                                 morph: npc_morph.as_ref().map(|_| coefficients.clone()),
                                 head_tri: head_tri.clone(),
+                                own_palette: !oblivion,
+                                color,
                                 eid: eid.clone(),
                             });
                         }
@@ -5182,6 +5218,13 @@ impl Phase for ConvertFacePhase {
                 part_keys.push(cache_key);
             }
 
+            let hair_color = match shown_hair_color {
+                Some(color) => {
+                    let state = ctx.run.mapper_state.as_mut().ok_or_else(|| PhaseError::Internal("hair colors require mapper state".into()))?;
+                    Some(own_hair::color(color, &mut hair_colors, &mut FormKeyMapper::from_state(state, interner))?)
+                }
+                None => fo4_hair_color(source_hair_color, race_class, interner),
+            };
             let source_origin = legacy_npc_origin(&npc_origins, *source_form_key, interner);
             pending.push((
                 FaceBakeJob {
@@ -5189,7 +5232,7 @@ impl Phase for ConvertFacePhase {
                     coefficients,
                     race_class,
                     body_weight,
-                    source_hair_color,
+                    hair_color,
                     source_head_profile,
                     hair_ref_source,
                     pnam_refs_target: Vec::new(),
@@ -5207,8 +5250,6 @@ impl Phase for ConvertFacePhase {
             ));
         }
 
-        finish_morph_faces(&mut records_to_replace, &mut morph_fits, &morph_models, &inputs, &source_roots);
-
         // Keys were allocated above in the serial (mapper) order. A morphed part belongs to one NPC: it converts inside that NPC's bake and is dropped
         // with it, so the parts never all sit in memory at once. Shared (unmorphed) parts convert up front.
         let mut owners = HashMap::<_, usize>::new();
@@ -5216,6 +5257,9 @@ impl Phase for ConvertFacePhase {
             for key in part_keys.iter().filter(|key| key.npc.is_some()).collect::<HashSet<_>>() {
                 *owners.entry(key.clone()).or_default() += 1;
             }
+        }
+        for key in morph_faces.iter().flat_map(|face| &face.parts) {
+            *owners.entry(key.clone()).or_default() += 1;
         }
         let worker_count = rayon::current_num_threads();
         let _ = ctx.run.event_tx.try_send(PhaseEvent::Log {
@@ -5232,10 +5276,15 @@ impl Phase for ConvertFacePhase {
         let head_parts_started = Instant::now();
         // Owned (morphed) parts convert inside their NPC's bake, so this row times the shared ones.
         let head_part_count = shared.len();
-        let convert = |task: &PartTask| {
+        let hair_palette = own_hair::palette_file(&output_plugin_name);
+        let hair_color_indices = own_hair::color_indices(&hair_colors);
+        let convert = |task: &PartTask, fits: Option<&own_heads::PartFits>| {
             if cancel.load(Ordering::Relaxed) {
                 Err(ConversionError::Cancelled)
             } else {
+                let hair = task.part.sig.0 == *b"HAIR";
+                let scalp = fits.filter(|_| hair).map(|fits| &fits.hair);
+                let beard = fits.filter(|_| !hair).map(|fits| &fits.beard);
                 legacy_parts::convert_part(
                     &task.part,
                     &part_names[&task.cache_key],
@@ -5244,8 +5293,8 @@ impl Phase for ConvertFacePhase {
                     task.race_class,
                     &task.reference,
                     task.head_frame.as_ref(),
-                    task.scalp.as_deref(),
-                    task.face.as_deref(),
+                    scalp,
+                    beard,
                     task.morph.as_deref(),
                     &source_roots,
                     &target_extracted,
@@ -5254,14 +5303,18 @@ impl Phase for ConvertFacePhase {
                     &inputs,
                     task.head_tri.as_deref().map(|head| (&anim_tris, head)),
                     task.cache_key.from_composite,
+                    task.own_palette.then_some(hair_palette.as_str()),
                 )
-                .map(|(asset, mut records)| {
+                .map(|(mut asset, mut records)| {
                     if task.repeat_type {
                         legacy_parts::retype_as_misc(&mut records[0]);
                     }
-                    legacy_parts::add_extra_parts(&mut records[0], &task.extra_parts);
-                    if let Some(face) = &task.face {
-                        face.add_tris(&mut records[0], &asset, &anim_tris, interner);
+                    if let Some(color) = task.color {
+                        own_hair::set_part_color(&mut records[0], color);
+                        asset.color_index = hair_color_indices.get(&color).copied();
+                    }
+                    if let Some(beard) = beard {
+                        beard.add_tri(&mut records[0], &asset, &anim_tris, interner);
                     }
                     (asset, records)
                 })
@@ -5269,7 +5322,7 @@ impl Phase for ConvertFacePhase {
         };
         let converted: Vec<_> = shared
             .into_par_iter()
-            .map(|(index, task)| (index, task.cache_key.clone(), task.eid.clone(), convert(&task)))
+            .map(|(index, task)| (index, task.cache_key.clone(), task.eid.clone(), convert(&task, None)))
             .collect();
         let parent = || ("parent".to_string(), serde_json::json!("convert_face"));
         ctx.run.event_tx.timing("convert_face:head_parts", head_parts_started.elapsed().as_secs_f64(),
@@ -5287,7 +5340,105 @@ impl Phase for ConvertFacePhase {
                 }
             }
         }
-        attach_morph_parts(&mut records_to_replace, morph_parts, &legacy_face_parts, interner);
+        let faces_started = Instant::now();
+        let mut rears = HashSet::new();
+        for face in morph_faces.iter().filter(|face| rears.insert((face.face.class, face.face.bare))) {
+            let model = head_models.get_mut(&face.face.class).expect("a face has its head");
+            match model.as_ref().map_err(Clone::clone).and_then(|model| model.write_shared(face.keys.rear, face.face.bare, &face.face.texture, &mod_path.join("data"), &output_plugin_name, &inputs, interner)) {
+                Ok(Some(record)) => crate::target_write::add_record_native(target_handle_id, record, &schema_target, interner)
+                    .map_err(|error| PhaseError::Internal(format!("write face-morph rear head: {error}")))?,
+                Ok(None) => {}
+                Err(error) => *model = Err(error),
+            }
+        }
+        let normals = own_heads::write_normals(&head_models, morph_faces.iter().map(|face| &face.face), &mod_path, &output_plugin_name, &inputs);
+        let face_tasks: Vec<_> = morph_faces.iter().map(|face| face.parts.iter().filter_map(|key| owned.remove(key)).collect::<Vec<_>>()).collect();
+        let namespace = Path::new(&output_plugin_name).file_stem().and_then(|name| name.to_str()).unwrap_or(&output_plugin_name);
+        let written: Vec<_> = morph_faces
+            .par_iter()
+            .zip(face_tasks)
+            .map(|(face, parts)| {
+                if cancel.load(Ordering::Relaxed) {
+                    return Err(ConversionError::Cancelled);
+                }
+                let model = head_models[&face.face.class].as_ref().map_err(Clone::clone)?;
+                let (tone, fits) = model.write(&face.face, &face.eid, &face.files, &output_plugin_name, (&source_roots, &mod_path, namespace), &inputs)?;
+                let parts: Vec<_> = parts
+                    .into_iter()
+                    .map(|(index, task)| {
+                        let converted = convert(&task, Some(&fits)).map(|(asset, records)| ((asset.spec.plugin, asset.spec.local), records));
+                        (index, task.cache_key, task.eid, converted)
+                    })
+                    .collect();
+                Ok((tone, parts))
+            })
+            .collect();
+        ctx.run.event_tx.timing("convert_face:own_heads", faces_started.elapsed().as_secs_f64(),
+            vec![parent(), ("faces".into(), serde_json::json!(morph_faces.len()))]);
+        if let Some(error) = inputs.spill_error.get() {
+            return Err(PhaseError::Internal(error.clone()));
+        }
+        ctx.check_cancel()?;
+        let mut morph_part_refs: HashMap<LegacyPartKey, (String, u32)> = legacy_face_parts
+            .iter()
+            .filter_map(|(key, asset)| asset.as_ref().map(|asset| (key.clone(), (asset.spec.plugin.clone(), asset.spec.local))))
+            .collect();
+        let mut tones = Vec::with_capacity(written.len());
+        let failed: HashSet<&str> = morph_faces.iter().zip(&written).filter(|(_, result)| result.is_err()).map(|(face, _)| face.files.own.as_str()).collect();
+        for (face, result) in morph_faces.iter().zip(written) {
+            let shared = [&face.files.texture, &face.files.expressions].into_iter().find(|file| failed.contains(file.as_str()));
+            let (tone, parts) = match result.and_then(|written| shared.map_or(Ok(written), |file| Err(ConversionError::Missing(format!("files of {file}"))))) {
+                Ok(written) => written,
+                Err(error) => {
+                    eprintln!("[convert_face] WARN [{}] keeps FO4's own face: {error}", face.eid);
+                    warnings += 1;
+                    tones.push(None);
+                    continue;
+                }
+            };
+            for (index, cache_key, eid, converted) in parts {
+                match converted {
+                    Ok((part, records)) => {
+                        generated_parts.extend(records.into_iter().map(|record| (index, record)));
+                        morph_part_refs.insert(cache_key, part);
+                    }
+                    Err(error) => {
+                        eprintln!("[convert_face] WARN [{eid}] {error}");
+                        warnings += 1;
+                    }
+                }
+            }
+            if let Ok(model) = &head_models[&face.face.class] {
+                let normal = normals.get(&(face.face.class, face.face.texture.clone())).map(String::as_str);
+                for record in model.records(&face.eid, &face.keys, &face.files, face.face.bare, &output_plugin_name, normal, interner) {
+                    crate::target_write::add_record_native(target_handle_id, record, &schema_target, interner)
+                        .map_err(|error| PhaseError::Internal(format!("write face-morph head: {error}")))?;
+                }
+            }
+            tones.push(Some(tone));
+        }
+        for (record, face) in face_wearers {
+            if let Some(tone) = tones[face] {
+                let face = &morph_faces[face];
+                own_heads::write_fields(&mut records_to_replace[record], face.face.class, &face.keys, tone, interner);
+            }
+        }
+        attach_morph_parts(&mut records_to_replace, morph_parts, &morph_part_refs, interner);
+        if !hair_colors.is_empty() {
+            let data = mod_path.join("data");
+            let mut records = own_hair::write_palette(&hair_colors, &output_plugin_name, &data, interner, &inputs)
+                .map_err(|error| PhaseError::Internal(error.to_string()))?;
+            let skin = |face: usize| {
+                let face = &morph_faces[face].face;
+                head_models[&face.class].as_ref().ok().and_then(|model| Some(model.skin_moves(&model.moves(face).ok()?)))
+            };
+            records.extend(own_hair::write_fo4_hair(&fo4_hair_copies, &skin, &output_plugin_name, &target_extracted, &data, interner));
+            records.extend(no_hair.map(|key| empty_head_part_record(key, NO_HAIR, 3, interner)));
+            for record in records {
+                crate::target_write::add_record_native(target_handle_id, record, &schema_target, interner)
+                    .map_err(|error| PhaseError::Internal(format!("write hair colors: {error}")))?;
+            }
+        }
 
         let interner = &ctx.run.interner;
         for (mut job, part_keys) in pending {
@@ -5300,9 +5451,8 @@ impl Phase for ConvertFacePhase {
                     &mut job.target_record,
                     &hair_table,
                     job.hair_ref_source.as_ref(),
-                    job.race_class,
                     job.body_weight,
-                    job.source_hair_color,
+                    job.hair_color,
                     &job.pnam_refs_target,
                     interner,
                 );
@@ -5351,12 +5501,13 @@ impl Phase for ConvertFacePhase {
         let mut bake_results: Vec<_> = bake_jobs
             .par_iter()
             .map(|(job, part_keys, own_tasks)| {
-                let baked = bake_legacy_job_with_parts(job, part_keys, own_tasks, &legacy_face_parts, &convert, |parts| {
+                let baked = bake_legacy_job_with_parts(job, part_keys, own_tasks, &legacy_face_parts, &|task: &PartTask| convert(task, None), |parts| {
                     if cancel.load(Ordering::Relaxed) {
                         return Err(ConversionError::Cancelled);
                     }
+                    let color_index = job.hair_color.and_then(|color| hair_color_indices.get(&color).copied().or_else(|| hair_color_index(color.local)));
                     match profiles.get(&(job.race_class, job.source_head_profile)) {
-                        Some(Ok(profile)) => attempt_legacy_face_bake(job, parts, profile, &source_roots, &mod_path, &output_plugin_name, &inputs),
+                        Some(Ok(profile)) => attempt_legacy_face_bake(job, parts, color_index, profile, &source_roots, &mod_path, &output_plugin_name, &inputs),
                         Some(Err(error)) => Err(error.clone()),
                         None => Err(ConversionError::Missing(format!("missing cached profile for {:?}", job.race_class))),
                     }
@@ -5484,8 +5635,7 @@ impl Phase for ConvertFacePhase {
                         &mut target_record,
                         &pnam_refs,
                         job.body_weight,
-                        job.source_hair_color,
-                        job.race_class,
+                        job.hair_color,
                         interner,
                     );
                     if let Some(tone) = result.skin_tone {
@@ -5505,9 +5655,8 @@ impl Phase for ConvertFacePhase {
                         &mut target_record,
                         &hair_table,
                         job.hair_ref_source.as_ref(),
-                        job.race_class,
                         job.body_weight,
-                        job.source_hair_color,
+                        job.hair_color,
                         &baked.pnam_refs_target,
                         interner,
                     );
@@ -5587,417 +5736,25 @@ fn remove_baked_face_files(data_dir: &Path, output_plugin_name: &str, formid_hex
     }
 }
 
-type MorphModels = HashMap<RaceClass, Result<(fo4_morphs::ChargenModel, Correspondence, Vec<[f32; 3]>), ConversionError>>;
-
-/// The fits held at once: enough to keep the workers busy, without every NPC's offsets in memory.
-const MORPH_FIT_BATCH: usize = 256;
-
-/// A face-morph NPC whose record still lacks its fitted face and skin tone.
-struct MorphFit {
-    race_class: RaceClass,
-    old: bool,
-    offsets: Vec<[f32; 3]>,
-    source: Vec<[f32; 3]>,
-    head_diffuse: Option<PathBuf>,
-    source_npc: (String, u32),
-    source_race: Option<u32>,
+struct MorphFace {
+    face: own_heads::Face,
+    /// The first NPC with this face, by whose identity its records are named.
+    npc: String,
+    eid: String,
+    files: own_heads::FaceFiles,
+    keys: own_heads::FaceKeys,
+    /// Its hair and beards.
+    parts: Vec<LegacyPartKey>,
 }
 
-/// Fits the last `fits.len()` records' faces, in the order they were pushed.
-fn finish_morph_faces(records: &mut [Record], fits: &mut Vec<MorphFit>, models: &MorphModels, inputs: &legacy_parts::SharedFaceInputs, source_roots: &[&Path]) {
-    let first = records.len() - fits.len();
-    records[first..].par_iter_mut().zip(fits.par_drain(..)).for_each(|(record, fit)| {
-        let Some(Ok((model, ..))) = models.get(&fit.race_class) else { return };
-        let fitted = model.fit_face(&fit.offsets, &fit.source);
-        let fitted = if fit.old { fitted.on_old_skin(fit.race_class.is_female()) } else { fitted };
-        fo4_morphs::write_fields(record, &fitted);
-        add_fo4_brow_tint(record, fit.race_class);
-        add_fo4_old_age_tints(record, fit.race_class, fit.old);
-        let detail = find_source_facetint_dds(source_roots, &fit.source_npc.0, &format!("{:08X}", fit.source_npc.1), fit.source_race);
-        // The tone that gives FO4's face texture the FNV face's skin. FO4's head texture is darker and more saturated than its body, so a tone
-        // matched on the neck would make faces darker and more orange than FNV's; the body takes the difference.
-        if let (Some(fo4_face), Some(fnv_face)) = (
-            fo4_face_mean(fit.race_class, fit.old),
-            fit.head_diffuse.as_deref().and_then(|head| facegen_face_skin(inputs, head, detail.as_deref(), fit.race_class.is_female())),
-        ) {
-            set_skin_tone(record, soft_light_tint_matching(fo4_face, fnv_face), fit.race_class);
-        }
-    });
+fn source_head(
+    heads: &mut HashMap<PathBuf, Result<Arc<own_heads::SourceHead>, ConversionError>>,
+    nif: PathBuf,
+) -> Result<Arc<own_heads::SourceHead>, ConversionError> {
+    heads.entry(nif.clone()).or_insert_with(|| own_heads::SourceHead::load(&nif).map(Arc::new)).clone()
 }
 
-/// The NPC's FaceGen shape (race + NPC coefficients through the race head's EGM) as offsets on FO4's head
-/// vertices and on the original topology. The latter retains profile extrema missed by the correspondence.
-fn fo4_morph_face_offsets(
-    head_nif: &Path,
-    coefficients: &[f32],
-    frame: &HeadFrame,
-    correspondence: &Correspondence,
-    egms: &mut HashMap<PathBuf, Option<(usize, usize, Vec<f32>)>>,
-) -> Result<(Vec<[f32; 3]>, Vec<[f32; 3]>), ConversionError> {
-    let egm_path = head_nif.with_extension("egm");
-    let (count, verts, basis) = egms
-        .entry(egm_path.clone())
-        .or_insert_with(|| parse_egm_basis(&egm_path).ok())
-        .as_ref()
-        .ok_or_else(|| ConversionError::Missing(format!("FaceGen EGM {}", egm_path.display())))?;
-    let mut deviation = reconstruct_fnv_face_from_basis(&vec![[0.0; 3]; *verts], *count, *verts, basis, coefficients)?;
-    let mut mapped = correspondence.interpolate(&deviation)?;
-    for offset in mapped.iter_mut().chain(&mut deviation) {
-        *offset = std::array::from_fn(|axis| offset[axis] * frame[axis][0]);
-    }
-    Ok((mapped, deviation))
-}
-
-/// FNV's race head on FO4's head vertices minus FO4's, through the correspondence and the head frame. An NPC's FaceGen offsets alone keep FO4's proportions under every face, so this difference carries the broad shape (old NPCs take the young head too).
-/// Smoothed over FO4's head (`RACE_HEAD_SMOOTHING`), since the correspondence maps FNV's closed lips and lids onto FO4's badly; the nose keeps the unsmoothed difference, and the lips are drawn in until FO4's mouth corners sit on FNV's ([`fo4_morphs::mouth_corners`]).
-/// With the eyes and lips `aligned` ([`align_features`]) none of that is needed: the raw difference is used, made mirror-symmetric.
-fn fnv_race_head_offsets(
-    source_roots: &[&Path],
-    race_class: RaceClass,
-    (shipped, correspondence): (&Correspondence, &Correspondence),
-    (fo4_neutral, fo4_triangles): &HeadMesh,
-    model: &fo4_morphs::ChargenModel,
-    aligned: bool,
-) -> Result<Vec<[f32; 3]>, ConversionError> {
-    if correspondence.sample_count != fo4_neutral.len() {
-        return Err(ConversionError::InvalidData(format!(
-            "{} correspondence samples for a {}-vertex FO4 {race_class:?} head",
-            correspondence.sample_count,
-            fo4_neutral.len()
-        )));
-    }
-    let head = find_source_head_nif(source_roots, race_class, SourceHeadProfile::Standard)
-        .ok_or_else(|| ConversionError::Missing(format!("source head NIF for {race_class:?}")))?;
-    let tri = head.with_extension("tri");
-    let source = parse_tri_neutral_vertices(&tri)?;
-    let fnv = correspondence.interpolate(&source)?;
-    let frame = fit_head_frame(&shipped.interpolate(&source)?, fo4_neutral);
-    let offsets: Vec<[f32; 3]> = fnv
-        .iter()
-        .zip(fo4_neutral)
-        .map(|(&vertex, fo4)| {
-            let framed = apply_head_frame(&frame, vertex);
-            std::array::from_fn(|axis| framed[axis] - fo4[axis])
-        })
-        .collect();
-    if aligned {
-        let mirrored: Vec<[f32; 3]> = fo4_neutral.iter().map(|&[x, y, z]| [-x, y, z]).collect();
-        let mirror = fo4_morphs::nearest_vertices(&mirrored, fo4_neutral, "mirrored FO4 head")?;
-        return Ok(offsets
-            .iter()
-            .zip(&mirror)
-            .map(|(own, &twin)| [(own[0] - offsets[twin][0]) / 2.0, (own[1] + offsets[twin][1]) / 2.0, (own[2] + offsets[twin][2]) / 2.0])
-            .collect());
-    }
-    let smoothed = smooth_over_mesh(&offsets, fo4_neutral, fo4_triangles, &model.hidden(fo4_neutral), RACE_HEAD_SMOOTHING);
-    let mut race_head: Vec<[f32; 3]> = smoothed
-        .iter()
-        .zip(&offsets)
-        .zip(model.nose_share())
-        .map(|((smooth, raw), &share)| std::array::from_fn(|axis| smooth[axis] + share * (raw[axis] - smooth[axis])))
-        .collect();
-    let framed: Vec<[f32; 3]> = source.iter().map(|&vertex| apply_head_frame(&frame, vertex)).collect();
-    let fnv_triangles = parse_tri_triangles(&tri)?;
-    let fnv_corners = fo4_morphs::mouth_corners(&framed, &fnv_triangles, &fo4_morphs::hidden_from_the_front(&framed, &fnv_triangles));
-    let fo4_corners = fo4_morphs::mouth_corners(fo4_neutral, fo4_triangles, &model.hidden(fo4_neutral));
-    if let ([Some(fnv_left), Some(fnv_right)], [Some(fo4_left), Some(fo4_right)]) = (fnv_corners, fo4_corners) {
-        let x = |race_head: &[[f32; 3]], vertex: usize| fo4_neutral[vertex][0] + race_head[vertex][0];
-        let squeeze = [framed[fnv_left][0] / x(&race_head, fo4_left), framed[fnv_right][0] / x(&race_head, fo4_right)];
-        let mouth = model.mouth_share();
-        let corner = [mouth[fo4_left].max(1e-3), mouth[fo4_right].max(1e-3)];
-        for (vertex, &share) in mouth.iter().enumerate() {
-            let at = x(&race_head, vertex);
-            let side = usize::from(at > 0.0);
-            race_head[vertex][0] += (share / corner[side]).min(1.0) * (squeeze[side] - 1.0) * at;
-        }
-    }
-    Ok(race_head)
-}
-
-/// The correspondence with FO4's nose sampled on FNV's nose: the shipped table lands FO4's nose tip on the side of FNV's, so noses came out short and flat.
-/// Each vertex FO4's nose bones carry (`nose_share`, 0-1) moves its sample by that share toward where its normal meets FNV's surface (`NORMAL_REACH`;
-/// else the nearest surface point), and the sample stays on FNV's surface. Along the normal, because from inside a pointed nose the nearest points lie on its sides.
-fn resample_nose(
-    correspondence: &Correspondence,
-    source_roots: &[&Path],
-    race_class: RaceClass,
-    (fo4_neutral, fo4_triangles): &HeadMesh,
-    model: &fo4_morphs::ChargenModel,
-) -> Result<Correspondence, ConversionError> {
-    let nose = model.nose_share();
-    if correspondence.sample_count != fo4_neutral.len() || nose.len() != fo4_neutral.len() {
-        return Err(ConversionError::InvalidData(format!(
-            "{} correspondence samples and {} nose weights for a {}-vertex FO4 {race_class:?} head",
-            correspondence.sample_count,
-            nose.len(),
-            fo4_neutral.len()
-        )));
-    }
-    let tri = find_source_head_nif(source_roots, race_class, SourceHeadProfile::Standard)
-        .ok_or_else(|| ConversionError::Missing(format!("source head NIF for {race_class:?}")))?
-        .with_extension("tri");
-    let fnv = parse_tri_neutral_vertices(&tri)?;
-    let triangles = parse_tri_triangles(&tri)?;
-    let sampled = correspondence.interpolate(&fnv)?;
-    let frame = fit_head_frame(&sampled, fo4_neutral);
-    let framed: Vec<[f32; 3]> = fnv.iter().map(|&vertex| apply_head_frame(&frame, vertex)).collect();
-    let mut normals = vec![[0.0f32; 3]; fo4_neutral.len()];
-    for &[a, b, c] in fo4_triangles {
-        let face = cross(sub(fo4_neutral[b], fo4_neutral[a]), sub(fo4_neutral[c], fo4_neutral[a]));
-        for corner in [a, b, c] {
-            normals[corner] = std::array::from_fn(|axis| normals[corner][axis] + face[axis]);
-        }
-    }
-    let nearest = |point: [f32; 3]| {
-        triangles
-            .iter()
-            .map(|&triangle| {
-                let weights = closest_on_triangle(point, triangle.map(|index| framed[index]));
-                let at: [f32; 3] = std::array::from_fn(|axis| (0..3).map(|corner| framed[triangle[corner]][axis] * weights[corner]).sum());
-                (triangle, weights, at)
-            })
-            .min_by(|a, b| distance_squared(a.2, point).total_cmp(&distance_squared(b.2, point)))
-            .ok_or_else(|| ConversionError::InvalidData(format!("no triangles in {}", tri.display())))
-    };
-    let along = |point: [f32; 3], direction: [f32; 3], reach: f32| {
-        triangles
-            .iter()
-            .filter_map(|&triangle| line_meets_triangle(point, direction, triangle.map(|index| framed[index])))
-            .filter(|distance| distance.abs() <= reach)
-            .min_by(|a, b| a.abs().total_cmp(&b.abs()))
-            .map(|distance| std::array::from_fn::<f32, 3, _>(|axis| point[axis] + distance * direction[axis]))
-    };
-    let mut resampled = correspondence.clone();
-    for (index, &share) in nose.iter().enumerate().filter(|(_, share)| **share > 0.0) {
-        let point = fo4_neutral[index];
-        let closest = nearest(point)?.2;
-        let reach = NORMAL_REACH * length(sub(closest, point)) + 0.05;
-        let surface = unit(normals[index]).and_then(|normal| along(point, normal, reach)).unwrap_or(closest);
-        let sample = apply_head_frame(&frame, sampled[index]);
-        let (triangle, weights, _) = nearest(std::array::from_fn(|axis| sample[axis] + share * (surface[axis] - sample[axis])))?;
-        resampled.triangle_indices[index] = triangle.map(|corner| corner as i32);
-        resampled.barycentrics[index] = weights;
-    }
-    Ok(resampled)
-}
-
-/// What every face-morph NPC of a race is fitted with: FO4's chargen model (once the eyes and lips are aligned, weighted
-/// toward them and measured against FNV's surface, [`fo4_morphs::ChargenModel::emphasize`]), the correspondence its
-/// FaceGen offsets go through, and FNV's race head on FO4's.
-fn morph_fit_inputs(
-    target_extracted: &Path,
-    source_roots: &[&Path],
-    race_class: RaceClass,
-    mesh: &HeadMesh,
-    shipped: &Correspondence,
-) -> Result<(fo4_morphs::ChargenModel, Correspondence, Vec<[f32; 3]>), ConversionError> {
-    let model = fo4_morphs::ChargenModel::load(target_extracted, race_class, &mesh.0)?;
-    let correspondence = resample_nose(shipped, source_roots, race_class, mesh, &model)?;
-    let (correspondence, features) = match align_features(shipped, &correspondence, source_roots, race_class, mesh, &model)? {
-        Some((aligned, emphasis, eyes, source)) => (aligned, Some((emphasis, eyes, source))),
-        None => (correspondence, None),
-    };
-    let race_head = fnv_race_head_offsets(source_roots, race_class, (shipped, &correspondence), mesh, &model, features.is_some())?;
-    let model = match features {
-        Some((emphasis, eyes, source)) => {
-            let fnv_on_fo4: Vec<[f32; 3]> =
-                mesh.0.iter().zip(&race_head).map(|(vertex, offset)| std::array::from_fn(|axis| vertex[axis] + offset[axis])).collect();
-            // The landmarks and the skin around them fit point to point; the rest, the chin too, along FNV's surface.
-            let normals: Vec<Option<[f32; 3]>> =
-                outward_normals(&fnv_on_fo4, &mesh.1).into_iter().zip(&emphasis).map(|(normal, &weight)| (weight <= 1.0).then_some(normal)).collect();
-            let weights: Vec<f32> =
-                emphasis.iter().zip(&mesh.0).map(|(&weight, &vertex)| if weight <= 1.0 && in_chin(vertex) { CHIN_EMPHASIS } else { weight }).collect();
-            model.emphasize(&weights, &normals, &eyes).with_profiles(source, mesh)?
-        }
-        None => model,
-    };
-    Ok((model, correspondence, race_head))
-}
-
-/// How much a landmark's fit error counts, and the skin within `NEAR_FEATURE` of one: the eyes and lips are few vertices and would lose a plain fit.
-const FEATURE_EMPHASIS: f32 = 10.0;
-const NEAR_FEATURE_EMPHASIS: f32 = 3.0;
-const NEAR_FEATURE: f32 = 0.6;
-/// The chin's weight: it is few vertices and loses to the rest of the face, even with the neck pin below.
-const CHIN_EMPHASIS: f32 = 5.0;
-
-/// FO4's chin (head space): in front, below the lips, above the jaw's underside.
-fn in_chin(vertex: [f32; 3]) -> bool {
-    vertex[0].abs() < 1.6 && (-6.6..-4.6).contains(&vertex[2]) && vertex[1] > 5.0
-}
-/// The skin re-solved around the features: within this of an eye's lid margin centre, and around the mouth.
-const EYE_ZONE: f32 = 2.0;
-/// How far above the upper lid edge the skin keeps its place over the lid ([`fo4_morphs::Eyes`]): through the fold to
-/// the brow. Held only to the fold and in height alone, the eye preset that hoods the lid stays.
-const LID_FOLD_REACH: f32 = 1.0;
-const LIP_SEAM_COLUMNS: usize = 12;
-
-/// FO4's eyelids and lips sampled on FNV's, with fit weights that hold them there: the shipped table leaves FO4's eyes in their own place and its lips on the hole behind FNV's. Landmarks:
-/// - each lid margin (the ring around the vertex buried in FO4's eyeball) on FNV's eye hole rim, upper and lower lid by arc length from the inner corner to the outer;
-/// - the mouth corners (skin FO4's mouth corner bones carry) on FNV's visible corners ([`fo4_morphs::mouth_corners`]), and the lip seam ([`lip_seam`]) on FNV's at the same place between them.
-/// Around them each sample point is re-solved as a harmonic blend of the landmarks and the table outside, then laid back on FNV's surface.
-/// Also returns each head vertex's fit weight and each eye's lid margin. `None` for a head with no eyeball-buried vertices (ghouls) or no mouth corner bones.
-fn align_features(
-    shipped: &Correspondence,
-    correspondence: &Correspondence,
-    source_roots: &[&Path],
-    race_class: RaceClass,
-    (fo4_neutral, fo4_triangles): &HeadMesh,
-    model: &fo4_morphs::ChargenModel,
-) -> Result<Option<(Correspondence, Vec<f32>, fo4_morphs::Eyes, HeadMesh)>, ConversionError> {
-    let tri = find_source_head_nif(source_roots, race_class, SourceHeadProfile::Standard)
-        .ok_or_else(|| ConversionError::Missing(format!("source head NIF for {race_class:?}")))?
-        .with_extension("tri");
-    let source = parse_tri_neutral_vertices(&tri)?;
-    let fnv_triangles = parse_tri_triangles(&tri)?;
-    let frame = fit_head_frame(&shipped.interpolate(&source)?, fo4_neutral);
-    let fnv: Vec<[f32; 3]> = source.iter().map(|&vertex| apply_head_frame(&frame, vertex)).collect();
-    let fnv_hidden = fo4_morphs::hidden_from_the_front(&fnv, &fnv_triangles);
-    let fo4_hidden = model.hidden(fo4_neutral);
-    let neighbours = welded_neighbours(fo4_neutral, fo4_triangles);
-    let mut landmarks: Vec<(usize, [f32; 3])> = Vec::new();
-    let mut eyes = fo4_morphs::Eyes::default();
-    let mut zone = fo4_hidden.clone();
-
-    let rims: Vec<Vec<usize>> = boundary_loops(&fnv_triangles)
-        .into_iter()
-        .filter(|rim| {
-            let centre = centroid(&fnv, rim);
-            centre[2] > 0.0 && (1.0..4.0).contains(&centre[0].abs())
-        })
-        .collect();
-    for side in [-1.0f32, 1.0] {
-        let fans: Vec<usize> = (0..fo4_neutral.len()).filter(|&v| fo4_hidden[v] && fo4_neutral[v][2] > 0.0 && fo4_neutral[v][0] * side > 0.0).collect();
-        let mut ring: Vec<usize> = fans.iter().flat_map(|&fan| neighbours[fan].iter().copied()).filter(|&v| !fo4_hidden[v]).collect();
-        ring.sort_unstable();
-        ring.dedup();
-        let Some(rim) = rims.iter().find(|rim| fnv[rim[0]][0] * side > 0.0) else { return Ok(None) };
-        if ring.len() < 4 {
-            return Ok(None);
-        }
-        for (fo4_lid, fnv_lid) in almond_lids(fo4_neutral, &ring).into_iter().zip(almond_lids(&fnv, rim)) {
-            for (&vertex, t) in fo4_lid.iter().zip(arc_fractions(fo4_neutral, &fo4_lid)) {
-                landmarks.push((vertex, point_along(&fnv, &fnv_lid, t)));
-            }
-        }
-        let centre = centroid(fo4_neutral, &ring);
-        for (vertex, in_zone) in zone.iter_mut().enumerate() {
-            *in_zone |= length(sub(fo4_neutral[vertex], centre)) < EYE_ZONE;
-        }
-        eyes.folds.extend(upper_lid_skin(fo4_neutral, &fo4_hidden, &ring, centre));
-        eyes.lids.push(ring);
-    }
-
-    let fnv_corners = match fo4_morphs::mouth_corners(&fnv, &fnv_triangles, &fnv_hidden) {
-        [Some(left), Some(right)] => [fnv[left], fnv[right]],
-        _ => return Ok(None),
-    };
-    let mut fo4_corners = [[0.0f32; 3]; 2];
-    for (side, (fo4_corner, fnv_corner)) in [-1.0f32, 1.0].into_iter().zip(fo4_corners.iter_mut().zip(fnv_corners)) {
-        let Some((corner, patch)) = fo4_mouth_corner(fo4_neutral, &fo4_hidden, model.mouth_corner_share(), side) else { return Ok(None) };
-        *fo4_corner = corner;
-        landmarks.extend(patch.iter().map(|&v| (v, std::array::from_fn(|axis| fnv_corner[axis] + fo4_neutral[v][axis] - fo4_corner[axis]))));
-    }
-    let fnv_seam: Vec<(f32, [f32; 3])> =
-        lip_seam(&fnv, &outward_normals(&fnv, &fnv_triangles), &fnv_hidden, fnv_corners).into_iter().map(|(f, v)| (f, fnv[v])).collect();
-    if fnv_seam.is_empty() {
-        return Ok(None);
-    }
-    for (f, vertex) in lip_seam(fo4_neutral, &outward_normals(fo4_neutral, fo4_triangles), &fo4_hidden, fo4_corners) {
-        let after = fnv_seam.iter().position(|&(g, _)| g >= f).unwrap_or(fnv_seam.len() - 1);
-        let before = after.saturating_sub(1);
-        let ((f0, p0), (f1, p1)) = (fnv_seam[before], fnv_seam[after]);
-        let t = if f1 > f0 { ((f - f0) / (f1 - f0)).clamp(0.0, 1.0) } else { 0.0 };
-        landmarks.push((vertex, std::array::from_fn(|axis| p0[axis] + t * (p1[axis] - p0[axis]))));
-    }
-    let [left, right] = fo4_corners;
-    for (vertex, in_zone) in zone.iter_mut().enumerate() {
-        let p = fo4_neutral[vertex];
-        *in_zone |= p[0].abs() < left[0].abs().max(right[0].abs()) + 0.8 && (p[2] - left[2]).abs() < 1.45 && p[1] > left[1] - 2.2;
-    }
-
-    let sampled = correspondence.interpolate(&source)?;
-    let mut offset: Vec<[f32; 3]> = sampled.iter().zip(fo4_neutral).map(|(&s, &p)| sub(apply_head_frame(&frame, s), p)).collect();
-    let mut fixed = vec![false; fo4_neutral.len()];
-    for &(vertex, target) in &landmarks {
-        offset[vertex] = sub(target, fo4_neutral[vertex]);
-        fixed[vertex] = true;
-    }
-    let free: Vec<usize> = (0..fo4_neutral.len()).filter(|&v| zone[v] && !fixed[v] && !neighbours[v].is_empty()).collect();
-    for _ in 0..HARMONIC_PASSES {
-        let previous = offset.clone();
-        for &vertex in &free {
-            let near = &neighbours[vertex];
-            offset[vertex] = std::array::from_fn(|axis| near.iter().map(|&n| previous[n][axis]).sum::<f32>() / near.len() as f32);
-        }
-    }
-    let mut aligned = correspondence.clone();
-    for vertex in (0..fo4_neutral.len()).filter(|&v| (zone[v] || fixed[v]) && !fo4_hidden[v]) {
-        let point: [f32; 3] = std::array::from_fn(|axis| fo4_neutral[vertex][axis] + offset[vertex][axis]);
-        let (triangle, weights) = fnv_triangles
-            .iter()
-            .map(|&triangle| {
-                let weights = closest_on_triangle(point, triangle.map(|index| fnv[index]));
-                let at: [f32; 3] = std::array::from_fn(|axis| (0..3).map(|corner| fnv[triangle[corner]][axis] * weights[corner]).sum());
-                (triangle, weights, distance_squared(at, point))
-            })
-            .min_by(|a, b| a.2.total_cmp(&b.2))
-            .map(|(triangle, weights, _)| (triangle, weights))
-            .ok_or_else(|| ConversionError::InvalidData(format!("no triangles in {}", tri.display())))?;
-        aligned.triangle_indices[vertex] = triangle.map(|corner| corner as i32);
-        aligned.barycentrics[vertex] = weights;
-    }
-
-    let mut emphasis = vec![1.0f32; fo4_neutral.len()];
-    for (vertex, weight) in emphasis.iter_mut().enumerate() {
-        if landmarks.iter().any(|&(landmark, _)| length(sub(fo4_neutral[vertex], fo4_neutral[landmark])) < NEAR_FEATURE) {
-            *weight = NEAR_FEATURE_EMPHASIS;
-        }
-    }
-    for &(vertex, _) in &landmarks {
-        emphasis[vertex] = FEATURE_EMPHASIS;
-    }
-    Ok(Some((aligned, emphasis, eyes, (fnv, fnv_triangles))))
-}
-
-/// The skin above an upper lid, up to the brow (`LID_FOLD_REACH`, at most 0.8 further back), each vertex paired with
-/// the upper lid margin vertex nearest it across the face (within 0.2).
-fn upper_lid_skin(points: &[[f32; 3]], hidden: &[bool], ring: &[usize], centre: [f32; 3]) -> Vec<(usize, usize)> {
-    let upper: Vec<usize> = ring.iter().copied().filter(|&v| points[v][2] > centre[2]).collect();
-    let (lo, hi) = ring.iter().fold((f32::MAX, f32::MIN), |(lo, hi), &v| (lo.min(points[v][0]), hi.max(points[v][0])));
-    (0..points.len())
-        .filter(|&v| !hidden[v] && !ring.contains(&v) && lo < points[v][0] && points[v][0] < hi)
-        .filter_map(|v| {
-            let across = |edge: usize| (points[edge][0] - points[v][0]).abs();
-            let edge = upper.iter().copied().min_by(|&a, &b| across(a).total_cmp(&across(b)))?;
-            let rise = points[v][2] - points[edge][2];
-            (across(edge) < 0.2 && rise > 0.0 && rise < LID_FOLD_REACH && points[v][1] > points[edge][1] - 0.8).then_some((v, edge))
-        })
-        .collect()
-}
-
-/// FO4's visible mouth corner on one `side` (sign of x) and the vertices that make it: the `CORNER_POINTS` visible vertices nearest the middle of the face that the mouth corner bones carry (at least 0.75).
-/// The bones carry a patch from the corner out over the cheek, and on the male head into the mouth; pinning its frontmost vertex (cheek above the lips) on FNV's corner pulls the mouth into a frown.
-fn fo4_mouth_corner(fo4_neutral: &[[f32; 3]], hidden: &[bool], corner_share: &[f32], side: f32) -> Option<([f32; 3], Vec<usize>)> {
-    const CORNER_POINTS: usize = 4;
-    let mut carried: Vec<usize> = (0..fo4_neutral.len()).filter(|&v| corner_share[v] >= 0.75 && !hidden[v] && fo4_neutral[v][0] * side > 0.0).collect();
-    if carried.len() < CORNER_POINTS {
-        return None;
-    }
-    carried.sort_by(|&a, &b| fo4_neutral[a][0].abs().total_cmp(&fo4_neutral[b][0].abs()).then(a.cmp(&b)));
-    carried.truncate(CORNER_POINTS);
-    Some((centroid(fo4_neutral, &carried), carried))
-}
-
-/// Jacobi passes of the harmonic blend: the zones are ~10 edges across.
-const HARMONIC_PASSES: usize = 400;
-
-fn centroid(points: &[[f32; 3]], indices: &[usize]) -> [f32; 3] {
-    std::array::from_fn(|axis| indices.iter().map(|&index| points[index][axis]).sum::<f32>() / indices.len().max(1) as f32)
-}
-
-/// Each vertex's neighbours across the mesh, seam copies (same position) welded: a copy sees its twin's neighbours
-/// and never itself or its twin.
+/// Each vertex's neighbours over the mesh, its seam copies' included.
 fn welded_neighbours(points: &[[f32; 3]], triangles: &[[usize; 3]]) -> Vec<Vec<usize>> {
     let key = |vertex: [f32; 3]| vertex.map(|c| (c * 1000.0).round() as i64);
     let mut copies: HashMap<[i64; 3], Vec<usize>> = HashMap::new();
@@ -6020,153 +5777,6 @@ fn welded_neighbours(points: &[[f32; 3]], triangles: &[[usize; 3]]) -> Vec<Vec<u
         near.retain(|&other| key(points[other]) != key(points[index]));
     }
     neighbours
-}
-
-/// The mesh's holes: closed loops of edges that only one triangle uses.
-fn boundary_loops(triangles: &[[usize; 3]]) -> Vec<Vec<usize>> {
-    let mut uses: HashMap<(usize, usize), usize> = HashMap::new();
-    for &[a, b, c] in triangles {
-        for (from, to) in [(a, b), (b, c), (c, a)] {
-            *uses.entry((from.min(to), from.max(to))).or_default() += 1;
-        }
-    }
-    let mut next: HashMap<usize, Vec<usize>> = HashMap::new();
-    let mut edges: Vec<(usize, usize)> = uses.into_iter().filter(|&(_, count)| count == 1).map(|(edge, _)| edge).collect();
-    edges.sort_unstable();
-    for (a, b) in edges {
-        next.entry(a).or_default().push(b);
-        next.entry(b).or_default().push(a);
-    }
-    let mut starts: Vec<usize> = next.keys().copied().collect();
-    starts.sort_unstable();
-    let mut seen = std::collections::HashSet::new();
-    let mut loops = Vec::new();
-    for start in starts {
-        let mut rim = Vec::new();
-        let mut stack = vec![start];
-        while let Some(vertex) = stack.pop() {
-            if seen.insert(vertex) {
-                rim.push(vertex);
-                stack.extend(&next[&vertex]);
-            }
-        }
-        if !rim.is_empty() {
-            loops.push(rim);
-        }
-    }
-    loops
-}
-
-/// An eye opening's `[upper lid, lower lid]`, each running from the inner corner (nearest the midline) to the outer, the
-/// opening's points taken in order around their centre (front view).
-fn almond_lids(points: &[[f32; 3]], opening: &[usize]) -> [Vec<usize>; 2] {
-    let centre = centroid(points, opening);
-    let mut around = opening.to_vec();
-    around.sort_by(|&a, &b| {
-        let angle = |v: usize| (points[v][2] - centre[2]).atan2(points[v][0] - centre[0]);
-        angle(a).total_cmp(&angle(b))
-    });
-    let corner = |outer: bool| {
-        (0..around.len())
-            .max_by(|&a, &b| {
-                let reach = |at: usize| if outer { points[around[at]][0].abs() } else { -points[around[at]][0].abs() };
-                reach(a).total_cmp(&reach(b))
-            })
-            .unwrap_or(0)
-    };
-    let (inner, outer, n) = (corner(false), corner(true), around.len());
-    let forward: Vec<usize> = (0..=(outer + n - inner) % n).map(|k| around[(inner + k) % n]).collect();
-    let backward: Vec<usize> = (0..=(inner + n - outer) % n).map(|k| around[(inner + n - k) % n]).collect();
-    let height = |lid: &[usize]| lid.iter().map(|&v| points[v][2]).sum::<f32>() / lid.len() as f32;
-    if height(&forward) >= height(&backward) { [forward, backward] } else { [backward, forward] }
-}
-
-/// Each point's arc length along `chain` over the whole length, 0..1.
-fn arc_fractions(points: &[[f32; 3]], chain: &[usize]) -> Vec<f32> {
-    let mut lengths = vec![0.0f32];
-    for pair in chain.windows(2) {
-        lengths.push(lengths[lengths.len() - 1] + length(sub(points[pair[1]], points[pair[0]])));
-    }
-    let total = lengths[lengths.len() - 1].max(1e-6);
-    lengths.into_iter().map(|at| at / total).collect()
-}
-
-fn point_along(points: &[[f32; 3]], chain: &[usize], t: f32) -> [f32; 3] {
-    let fractions = arc_fractions(points, chain);
-    let at = fractions.iter().position(|&f| f >= t).unwrap_or(chain.len() - 1).max(1);
-    let (f0, f1) = (fractions[at - 1], fractions[at]);
-    let s = if f1 > f0 { ((t - f0) / (f1 - f0)).clamp(0.0, 1.0) } else { 0.0 };
-    let (p0, p1) = (points[chain[at - 1]], points[chain[at]]);
-    std::array::from_fn(|axis| p0[axis] + s * (p1[axis] - p0[axis]))
-}
-
-/// Vertex normals, seam copies welded, turned away from the middle of the head.
-fn outward_normals(points: &[[f32; 3]], triangles: &[[usize; 3]]) -> Vec<[f32; 3]> {
-    let key = |vertex: [f32; 3]| vertex.map(|c| (c * 1000.0).round() as i64);
-    let mut sums: HashMap<[i64; 3], [f32; 3]> = HashMap::new();
-    for &[a, b, c] in triangles {
-        let face = cross(sub(points[b], points[a]), sub(points[c], points[a]));
-        for corner in [a, b, c] {
-            let sum = sums.entry(key(points[corner])).or_default();
-            *sum = std::array::from_fn(|axis| sum[axis] + face[axis]);
-        }
-    }
-    const HEAD_MIDDLE: [f32; 3] = [0.0, 0.5, 1.0];
-    points
-        .iter()
-        .map(|&point| {
-            let normal = sums.get(&key(point)).and_then(|&sum| unit(sum)).unwrap_or([0.0; 3]);
-            if dot(normal, sub(point, HEAD_MIDDLE)) < 0.0 { normal.map(|c| -c) } else { normal }
-        })
-        .collect()
-}
-
-/// The lips' seam at `LIP_SEAM_COLUMNS - 1` columns between the mouth corners `[left, right]`, as `(fraction of the way from left to right, vertex)`: in each column, the deepest front-facing visible vertex between the upper and lower lip fronts.
-/// The same rule finds where FO4's lips meet and where FNV's close over the hole behind them.
-fn lip_seam(points: &[[f32; 3]], normals: &[[f32; 3]], hidden: &[bool], [left, right]: [[f32; 3]; 2]) -> Vec<(f32, usize)> {
-    let width = right[0] - left[0];
-    let band = width / LIP_SEAM_COLUMNS as f32 * 0.5;
-    (1..LIP_SEAM_COLUMNS)
-        .filter_map(|k| {
-            let f = k as f32 / LIP_SEAM_COLUMNS as f32;
-            let (x, z) = (left[0] + f * width, left[2] + f * (right[2] - left[2]));
-            let column: Vec<usize> = (0..points.len())
-                .filter(|&v| !hidden[v] && (points[v][0] - x).abs() < band && (points[v][2] - z).abs() < 0.9 && normals[v][1] > 0.2)
-                .collect();
-            let front = column.iter().map(|&v| points[v][1]).fold(f32::MIN, f32::max);
-            let lip = |upper: bool| column.iter().filter(move |&&v| (points[v][2] > z) == upper && points[v][1] > front - 0.25).map(|&v| points[v][2]);
-            let (top, bottom) = (lip(true).fold(f32::MAX, f32::min), lip(false).fold(f32::MIN, f32::max));
-            if top == f32::MAX || bottom == f32::MIN {
-                return None;
-            }
-            column
-                .iter()
-                .copied()
-                .filter(|&v| (bottom - 0.05..=top + 0.05).contains(&points[v][2]))
-                .min_by(|&a, &b| points[a][1].total_cmp(&points[b][1]))
-                .map(|v| (f, v))
-        })
-        .collect()
-}
-
-/// A normal meets FNV's nose only this many times as far off as the nearest FNV surface point: under the nose and on its wings FO4's normals point down or sideways,
-/// and further out they meet FNV's lip and cheek.
-const NORMAL_REACH: f32 = 2.0;
-
-/// Signed distance along `direction` (a unit vector) from `origin` to where the line meets triangle `[a, b, c]`
-/// (Moller-Trumbore).
-fn line_meets_triangle(origin: [f32; 3], direction: [f32; 3], [a, b, c]: [[f32; 3]; 3]) -> Option<f32> {
-    let (ab, ac) = (sub(b, a), sub(c, a));
-    let p = cross(direction, ac);
-    let det = dot(ab, p);
-    if det.abs() < 1e-9 {
-        return None;
-    }
-    let s = sub(origin, a);
-    let u = dot(s, p) / det;
-    let q = cross(s, ab);
-    let v = dot(direction, q) / det;
-    (u >= 0.0 && v >= 0.0 && u + v <= 1.0).then(|| dot(ac, q) / det)
 }
 
 fn distance_squared(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -6207,200 +5817,6 @@ fn closest_on_triangle(p: [f32; 3], [a, b, c]: [[f32; 3]; 3]) -> [f32; 3] {
     [1.0 - (vb + vc) * scale, vb * scale, vc * scale]
 }
 
-/// Laplacian passes over the race-head difference: ~4 edges of spread, wider than a lip or lid, narrower than a cheek.
-const RACE_HEAD_SMOOTHING: usize = 40;
-
-/// Each pass moves a value halfway to its neighbours' mean, on vertices welded by position across UV seams. `hidden` vertices (inside the mouth, where the correspondence lands anywhere) take their neighbours' values and give none.
-fn smooth_over_mesh(values: &[[f32; 3]], vertices: &[[f32; 3]], triangles: &[[usize; 3]], hidden: &[bool], passes: usize) -> Vec<[f32; 3]> {
-    let mut welded: HashMap<[i64; 3], usize> = HashMap::new();
-    let owner: Vec<usize> = vertices
-        .iter()
-        .enumerate()
-        .map(|(index, vertex)| *welded.entry(vertex.map(|c| (c * 1000.0).round() as i64)).or_insert(index))
-        .collect();
-    let mut neighbours: Vec<Vec<usize>> = vec![Vec::new(); vertices.len()];
-    for triangle in triangles {
-        let [a, b, c] = triangle.map(|index| owner[index]);
-        for (from, to) in [(a, b), (b, c), (c, a), (b, a), (c, b), (a, c)] {
-            if from != to && !hidden[to] && !neighbours[from].contains(&to) {
-                neighbours[from].push(to);
-            }
-        }
-    }
-    let mut values = values.to_vec();
-    for _ in 0..passes {
-        let previous = values.clone();
-        for (index, near) in neighbours.iter().enumerate().filter(|(index, near)| owner[*index] == *index && !near.is_empty()) {
-            let count = near.len() as f32;
-            values[index] = std::array::from_fn(|axis| 0.5 * previous[index][axis] + 0.5 * near.iter().map(|&n| previous[n][axis]).sum::<f32>() / count);
-        }
-        for index in 0..values.len() {
-            values[index] = values[owner[index]];
-        }
-    }
-    values
-}
-
-const FO4_MALE_DEFAULT_EYES: u32 = 0x0014_108D;
-const FO4_FEMALE_DEFAULT_EYES: u32 = 0x001E_55C4;
-
-/// `(color, male eyes, female eyes)`: FO4's human eyes named like a FNV/FO3 eye color, first match first.
-const FO4_EYES_BY_COLOR: [(&str, u32, u32); 7] = [
-    ("blind", 0x0014_1094, 0x0014_EC24),
-    ("darkbrown", 0x0002_09F4, 0x0014_EC28),
-    ("brown", 0x001E_55B9, 0x001E_55C3),
-    ("hazel", 0x0002_B891, 0x0004_D0EB),
-    ("blue", 0x0014_108D, 0x0014_EC26),
-    ("green", 0x0014_108C, 0x0014_EC2A),
-    ("grey", 0x001E_55CB, 0x001E_55C2),
-];
-
-/// A face-morph human's FO4 eyes for its FNV/FO3 EYES record, by the color in its texture or name; `None` keeps the race's default eyes.
-fn fo4_eyes(eyes: &Record, race_class: RaceClass, interner: &StringInterner) -> Option<u32> {
-    if !matches!(race_class, RaceClass::HumanMale | RaceClass::HumanFemale) {
-        return None;
-    }
-    let names: String = ["ICON", "FULL"].iter().flat_map(|sig| field_strings(eyes, sig, interner)).collect::<String>().to_ascii_lowercase().replace(' ', "");
-    FO4_EYES_BY_COLOR.iter().find(|(color, ..)| names.contains(color)).map(|&(_, male, female)| if race_class.is_female() { female } else { male })
-}
-
-/// What sets a face-morph NPC's unmorphed source parts on FO4's runtime head ([`legacy_parts::ScalpFit`]): the
-/// source head tri through the head frame against FO4's face and rear head.
-fn morph_scalp_fit(
-    source_roots: &[&Path],
-    target_extracted: &Path,
-    target_face_assets: &TargetFaceAssets,
-    race_class: RaceClass,
-    profile: SourceHeadProfile,
-    frame: &HeadFrame,
-) -> Result<legacy_parts::ScalpFit, ConversionError> {
-    let head = find_source_head_nif(source_roots, race_class, profile)
-        .ok_or_else(|| ConversionError::Missing(format!("source head NIF for {race_class:?}")))?;
-    let tri = anim_tri::Tri::load(&head.with_extension("tri"))?;
-    let framed: Vec<[f32; 3]> = tri.positions().iter().map(|p| apply_head_frame(frame, *p)).collect();
-    let source = tri.triangle_faces().filter(|t| t.iter().all(|&i| i < framed.len())).map(|t| t.map(|i| framed[i])).collect();
-    let fo4_head = target_face_assets
-        .head(race_class)
-        .map(Path::to_path_buf)
-        .or_else(|| find_target_base_head_nif(target_extracted, race_class))
-        .ok_or_else(|| ConversionError::Missing(format!("target base head NIF for {race_class:?}")))?;
-    let rear = race_class.head_rear_model().ok_or_else(|| ConversionError::Missing(format!("rear head for {race_class:?}")))?;
-    let mut target = Vec::new();
-    for path in [fo4_head, target_extracted.join(rear)] {
-        let (vertices, triangles) = load_fo4_head_mesh(&path)?;
-        target.extend(triangles.iter().map(|t| t.map(|i| vertices[i])));
-    }
-    Ok(legacy_parts::ScalpFit::new(source, target))
-}
-
-/// A face-morph NPC's unmorphed FNV/FO3 beard on FO4's runtime head, which a vanilla beard follows three ways: its ChargenMorph tri (presets, sliders) and Tri (expressions) move each vertex like its nearest head vertices, and its `_faceBones` twin takes the face regions.
-/// The beard starts on FO4's base head standing off it as it stood off its FNV head (`place`), and the fitted morphs carry it with the face.
-/// Each vertex goes where the race head carries it (`fnv_race_head_offsets`), then along FO4's normal to its FNV gap: the race head alone leaves the beard off the fitted face (smoothing pulls it inside FNV's surface), and FNV's surface itself tears the moustache edge at the lip corners.
-struct FaceFit {
-    /// FO4's visible base head vertices moved by the race head, and that move.
-    race_head: Vec<([f32; 3], [f32; 3])>,
-    /// The source head (FNV/FO3 base head of the profile, framed) and FO4's visible base head.
-    source: HeadSurface,
-    target: HeadSurface,
-    /// The runtime head's Tri and ChargenMorph tris.
-    tri: PathBuf,
-    chargen: Option<PathBuf>,
-}
-
-/// Beard this far off its FNV head keeps its gap on FO4's, then less, none past the second. Below the jaw a beard hangs over the neck, and FO4's normals
-/// there turn from jaw to neck: keeping the gap kinks the beard edge.
-const BEARD_GAP_REACH: [f32; 2] = [0.5, 1.5];
-/// How far a placed beard's vertices, and the middles of its triangles, stay off FO4's skin. FNV/FO3 beards dip under their own heads,
-/// and their flat triangles cut into FO4's rounder lips.
-const BEARD_CLEARANCE: f32 = 0.04;
-const BEARD_SAG_CLEARANCE: f32 = 0.02;
-const BEARD_SAG_PASSES: usize = 8;
-
-impl FaceFit {
-    fn place(&self, vertex: [f32; 3]) -> [f32; 3] {
-        let mut nearest = [(f32::MAX, [0.0f32; 3]); 4];
-        for (point, offset) in &self.race_head {
-            let distance = distance_squared(*point, vertex);
-            if distance < nearest[3].0 {
-                nearest[3] = (distance, *offset);
-                nearest.sort_by(|a, b| a.0.total_cmp(&b.0));
-            }
-        }
-        let weights = nearest.map(|(distance, _)| 1.0 / distance.sqrt().max(1e-4));
-        let total: f32 = weights.iter().sum();
-        let placed: [f32; 3] = std::array::from_fn(|axis| vertex[axis] - (0..4).map(|k| weights[k] * nearest[k].1[axis]).sum::<f32>() / total);
-        let (gap, _) = self.source.standoff(vertex);
-        let (on_fo4, normal) = self.target.standoff(placed);
-        let [near, far] = BEARD_GAP_REACH;
-        let share = ((far - gap.abs()) / (far - near)).clamp(0.0, 1.0);
-        std::array::from_fn(|axis| placed[axis] + normal[axis] * (gap - on_fo4) * share)
-    }
-
-    /// A beard shape placed ([`Self::place`]) and lifted clear of FO4's skin. Seam copies of a vertex move as one.
-    fn place_shell(&self, (vertices, triangles): &legacy_parts::Shell) -> Vec<[f32; 3]> {
-        let mut first = HashMap::new();
-        let weld: Vec<usize> = vertices.iter().enumerate().map(|(vertex, p)| *first.entry(p.map(f32::to_bits)).or_insert(vertex)).collect();
-        let lift = |p: [f32; 3], normal: [f32; 3], by: f32| std::array::from_fn(|axis| p[axis] + normal[axis] * by);
-        let mut placed: Vec<[f32; 3]> = vertices
-            .iter()
-            .map(|&vertex| {
-                let p = self.place(vertex);
-                let (gap, normal) = self.target.standoff(p);
-                lift(p, normal, (BEARD_CLEARANCE - gap).max(0.0))
-            })
-            .collect();
-        let mut dipping: Vec<[usize; 3]> = triangles.iter().copied().filter(|t| t.iter().all(|&i| i < vertices.len())).collect();
-        for _ in 0..BEARD_SAG_PASSES {
-            let mut lifts = vec![0.0f32; placed.len()];
-            dipping.retain(|t| {
-                let corners = t.map(|i| placed[i]);
-                let longest = (0..3).map(|k| distance_squared(corners[k], corners[(k + 1) % 3])).fold(0.0, f32::max).sqrt();
-                // The triangle's interior and edge points a quarter apart; a dip deeper than a quarter of it is a
-                // triangle spanning the face, as in `ScalpFit::fit_shells`.
-                let deficit = (0..=4)
-                    .flat_map(|a| (0..=4 - a).map(move |b| [a, b, 4 - a - b]))
-                    .filter(|weights| !weights.contains(&4))
-                    .map(|weights| std::array::from_fn(|axis| (0..3).map(|k| corners[k][axis] * weights[k] as f32 / 4.0).sum()))
-                    .map(|point| BEARD_SAG_CLEARANCE - self.target.standoff(point).0)
-                    .fold(0.0, f32::max);
-                if deficit <= 0.0 || deficit > longest / 4.0 {
-                    return false;
-                }
-                for &i in t {
-                    lifts[weld[i]] = lifts[weld[i]].max(deficit);
-                }
-                true
-            });
-            if dipping.is_empty() {
-                break;
-            }
-            for vertex in 0..placed.len() {
-                let by = lifts[weld[vertex]];
-                if by > 0.0 {
-                    placed[vertex] = lift(placed[vertex], self.target.standoff(placed[vertex]).1, by);
-                }
-            }
-        }
-        placed
-    }
-
-    /// The beard's Tri and ChargenMorph parts, from its first shape as written.
-    fn add_tris(&self, record: &mut Record, part: &FacePartAsset, tris: &anim_tri::AnimTris, interner: &StringInterner) {
-        use nif_core_native::operations::access::{triangle_indices, vertex_positions};
-        let Some(shape) = part.shape_ids.first().map(|&shape| &part.nif.blocks[shape]) else { return };
-        let triangles: Vec<[i32; 3]> = triangle_indices(shape).unwrap_or_default().iter().map(|t| t.map(|v| v as i32)).collect();
-        let mesh = (vertex_positions(shape).unwrap_or_default(), triangles);
-        if let Some(tri) = tris.fo4_head_part(&self.tri, &part.spec.shape_name, mesh.clone()) {
-            anim_tri::add_tri_part(record, &tri, interner);
-        }
-        if let Some(chargen) = &self.chargen
-            && let Some(tri) = tris.fo4_head_part(chargen, &part.spec.shape_name, mesh)
-        {
-            anim_tri::add_chargen_part(record, &tri, interner);
-        }
-    }
-}
-
 struct HeadSurface {
     triangles: Vec<[[f32; 3]; 3]>,
     normals: Vec<[f32; 3]>,
@@ -6433,158 +5849,12 @@ impl HeadSurface {
     }
 }
 
-/// [`FaceFit`] for a race's FO4 runtime head and a source head profile: FO4's base head moved by `race_head`, the profile's own head framed for FO4's,
-/// and the runtime head's HDPT tris (ghouls fit no chargen morphs).
-fn morph_face_fit(
-    source_roots: &[&Path],
-    target_extracted: &Path,
-    target_face_assets: &TargetFaceAssets,
-    race_class: RaceClass,
-    profile: SourceHeadProfile,
-    frame: &HeadFrame,
-    model: &fo4_morphs::ChargenModel,
-    race_head: &[[f32; 3]],
-) -> Result<FaceFit, ConversionError> {
-    let (tri, chargen) = match race_class {
-        RaceClass::HumanMale => ("basemalehead.tri", Some("basemaleheadchargen.tri")),
-        RaceClass::GhoulMale => ("humanoidhead.tri", None),
-        _ => return Err(ConversionError::Missing(format!("FO4 beard head for {race_class:?}"))),
-    };
-    let head = target_face_assets
-        .head(race_class)
-        .map(Path::to_path_buf)
-        .or_else(|| find_target_base_head_nif(target_extracted, race_class))
-        .ok_or_else(|| ConversionError::Missing(format!("target base head NIF for {race_class:?}")))?;
-    let (neutral, triangles) = load_fo4_head_mesh(&head)?;
-    let source = find_source_head_nif(source_roots, race_class, profile)
-        .ok_or_else(|| ConversionError::Missing(format!("source head NIF for {race_class:?}")))?
-        .with_extension("tri");
-    let source_head: Vec<[f32; 3]> = parse_tri_neutral_vertices(&source)?.into_iter().map(|vertex| apply_head_frame(frame, vertex)).collect();
-    // FO4's inner mouth has no FNV counterpart (`hidden_from_the_front`): its race head lands anywhere, and the beard's
-    // lip edge would stand off it instead of the lips.
-    let hidden = model.hidden(&neutral);
-    let race_head = neutral
-        .iter()
-        .zip(race_head)
-        .zip(&hidden)
-        .filter(|(_, hidden)| !**hidden)
-        .map(|((vertex, race), _)| (std::array::from_fn(|axis| vertex[axis] + race[axis]), *race))
-        .collect();
-    let dir = target_extracted.join(TARGET_CHARACTER_ASSETS);
-    Ok(FaceFit {
-        race_head,
-        source: HeadSurface::new(&source_head, parse_tri_triangles(&source)?.into_iter()),
-        target: HeadSurface::new(&neutral, triangles.into_iter().filter(|triangle| triangle.iter().all(|&index| !hidden[index]))),
-        tri: dir.join(tri),
-        chargen: chargen.map(|chargen| dir.join(chargen)),
-    })
-}
-
-/// FO4 draws brows as a face tint layer (HumanRace slot 23), not a head part: Brow1 / FemBrow1 at full strength.
-fn add_fo4_brow_tint(record: &mut Record, race_class: RaceClass) {
-    let index: u16 = match race_class {
-        RaceClass::HumanMale => 1230,
-        RaceClass::HumanFemale => 1238,
-        _ => return,
-    };
-    add_fo4_tint(record, index, 100);
-}
-
-/// A face-morph head has no FNV age texture, so old-race NPCs also take two hollow-face layers from a vanilla old NPC past `apply_age_fields`' creases and gaunt eyes: `(male index, female index, value)`.
-/// Splotches and blemishes are left out: splotches paint a fixed pale color over the toned face (no blend op), and blemishes are that NPC's own marks.
-const FO4_OLD_AGE_LAYERS: [(u16, u16, u8); 2] = [
-    (1565, 1751, 71), // Cheeks Gaunt
-    (1256, 1717, 38), // Eye Socket Shade
-];
-
-fn add_fo4_old_age_tints(record: &mut Record, race_class: RaceClass, old: bool) {
-    if !old || !matches!(race_class, RaceClass::HumanMale | RaceClass::HumanFemale) {
-        return;
-    }
-    for (male, female, value) in FO4_OLD_AGE_LAYERS {
-        add_fo4_tint(record, if race_class.is_female() { female } else { male }, value);
-    }
-}
-
-fn add_fo4_tint(record: &mut Record, index: u16, value: u8) {
-    let sig = |name: &str| conv_legacy_model::ids::SubrecordSig::from_str(name).expect("4-byte signature");
-    let at = record
-        .fields
-        .iter()
-        .position(|entry| ["MRSV", "FMRI", "FMRS", "FMIN"].contains(&entry.sig.as_str()))
-        .unwrap_or(record.fields.len());
-    let mut teti = smallvec::SmallVec::new();
-    teti.extend_from_slice(&FO4_TINT_VALUE.to_le_bytes());
-    teti.extend_from_slice(&index.to_le_bytes());
-    record.fields.insert(at, FieldEntry { sig: sig("TETI"), value: FieldValue::Bytes(teti) });
-    record.fields.insert(at + 1, FieldEntry { sig: sig("TEND"), value: FieldValue::Bytes(smallvec::smallvec![value]) });
-}
-
-/// Means (gamma 0-255) of `basemalehead_d.dds` / `basefemalehead_d.dds` over FO4's head UV forehead and both cheeks: plain skin, clear of brows, eyes, lips and stubble.
-const FO4_MALE_FACE_MEAN: [f64; 3] = [84.7, 52.0, 36.0];
-const FO4_FEMALE_FACE_MEAN: [f64; 3] = [92.4, 63.4, 46.9];
-/// The same for `oldhumanmalehead_d.dds` / `oldhumanfemalehead_d.dds`, which old NPCs wear (`apply_age_fields`).
-const FO4_OLD_MALE_FACE_MEAN: [f64; 3] = [87.7, 59.0, 41.6];
-const FO4_OLD_FEMALE_FACE_MEAN: [f64; 3] = [95.8, 65.8, 47.6];
-
-fn fo4_face_mean(race_class: RaceClass, old: bool) -> Option<[f64; 3]> {
-    match (race_class, old) {
-        (RaceClass::HumanMale, true) => Some(FO4_OLD_MALE_FACE_MEAN),
-        (RaceClass::HumanFemale, true) => Some(FO4_OLD_FEMALE_FACE_MEAN),
-        (RaceClass::HumanMale, false) => Some(FO4_MALE_FACE_MEAN),
-        (RaceClass::HumanFemale, false) => Some(FO4_FEMALE_FACE_MEAN),
-        _ => None,
-    }
-}
-
-/// `(u0, v0, u1, v1)` of that forehead-and-cheeks region on the FNV/FO3 male and female heads (10th-90th percentile through the committed
-/// `fnv_to_fo4_facetint_uv_lut_<sex>.npz`), `[male, female]`. The old heads share their young head's UVs.
-const FNV_FACE_SKIN_UV: [[[f32; 4]; 3]; 2] = [
-    [[0.414, 0.246, 0.580, 0.290], [0.261, 0.492, 0.341, 0.580], [0.655, 0.490, 0.736, 0.579]],
-    [[0.415, 0.226, 0.578, 0.271], [0.253, 0.484, 0.342, 0.573], [0.652, 0.482, 0.743, 0.571]],
-];
-
-/// A face-morph NPC's skin: its FaceTint (the race head plus its own FaceGen detail map, `write_legacy_facetint`'s blend) over the forehead and cheeks.
-/// The detail carries the skin color (the race head alone gives every NPC of a sex one tone); a whole-texture mean would take in brows, lips and unused texels.
-fn facegen_face_skin(inputs: &legacy_parts::SharedFaceInputs, head: &Path, detail: Option<&Path>, female: bool) -> Option<[f64; 3]> {
-    let head = inputs.image(head);
-    let head = head.as_ref().as_ref()?;
-    let detail = detail.and_then(|path| directxtex_native::read_dds_rgba_image(path).ok());
-    let rgba = match &detail {
-        Some(detail) => {
-            std::borrow::Cow::Owned(add_legacy_facegen_detail_to_head(&head.rgba, head.width, head.height, &detail.rgba, detail.width, detail.height))
-        }
-        None => std::borrow::Cow::Borrowed(&head.rgba),
-    };
-    rgba_box_mean(&rgba, head.width, head.height, &FNV_FACE_SKIN_UV[usize::from(female)])
-}
-
-/// The mean RGB (0-255) over UV boxes `(u0, v0, u1, v1)`.
-fn rgba_box_mean(rgba: &[u8], width: u32, height: u32, boxes: &[[f32; 4]]) -> Option<[f64; 3]> {
-    let (mut sum, mut count) = ([0.0f64; 3], 0usize);
-    for &[u0, v0, u1, v1] in boxes {
-        let (x0, x1) = ((u0 * width as f32) as u32, ((u1 * width as f32).ceil() as u32).clamp(1, width));
-        let (y0, y1) = ((v0 * height as f32) as u32, ((v1 * height as f32).ceil() as u32).clamp(1, height));
-        for y in y0.min(y1 - 1)..y1 {
-            for x in x0.min(x1 - 1)..x1 {
-                let at = ((y * width + x) * 4) as usize;
-                for (total, &value) in sum.iter_mut().zip(&rgba[at..at + 3]) {
-                    *total += f64::from(value);
-                }
-                count += 1;
-            }
-        }
-    }
-    (count > 0).then(|| sum.map(|value| value / count as f64))
-}
-
 fn apply_race_default_fields(
     record: &mut Record,
     _hair_table: &HairTable,
     _source_hair: Option<&HairRef>,
-    race_class: RaceClass,
     body_weight: f32,
-    source_hair_color: Option<[u8; 3]>,
+    hair_color: Option<FormKey>,
     pnam_refs: &[(String, String)],
     interner: &StringInterner,
 ) {
@@ -6614,7 +5884,9 @@ fn apply_race_default_fields(
         };
         add_head_part(record, plugin, local, interner);
     }
-    set_template_hair_color(record, source_hair_color, race_class, interner);
+    if let Some(color) = hair_color {
+        set_hair_color(record, color);
+    }
 }
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -6730,6 +6002,7 @@ fn bake_legacy_job_with_parts(
 fn attempt_legacy_face_bake(
     job: &FaceBakeJob,
     variable_parts: &[Arc<FacePartAsset>],
+    hair_color_index: Option<f32>,
     profile: &FaceBakeProfile,
     source_roots: &[&Path],
     mod_path: &Path,
@@ -6827,15 +6100,15 @@ fn attempt_legacy_face_bake(
                     .unwrap_or(asset.spec.shape_name.as_str())
             };
             let copied = append_face_part_shape(&mut assembled, &asset.nif, *source_shape_id, face_node, shape_name)?;
-            copied_parts.push(copied);
+            copied_parts.push((copied, asset.color_index.or(hair_color_index)));
             if let Some(reference) = asset.skin_reference.as_ref() {
                 nif_core_native::skin::rig_facegen_shape_from_reference(&mut assembled, copied, reference)?;
             }
         }
     }
     nif_core_native::convert_file::finalize_assembled_facegeom_for_fo4(&mut assembled);
-    if let Some(color_index) = target_hair_color(job.source_hair_color, job.race_class).and_then(hair_color_index) {
-        for shape in copied_parts {
+    for (shape, color_index) in copied_parts {
+        if let Some(color_index) = color_index {
             legacy_parts::apply_hair_color_index(&mut assembled, shape, color_index);
         }
     }
@@ -6845,7 +6118,9 @@ fn attempt_legacy_face_bake(
     let facetint_rel = facetint_relpath(output_plugin_name, &job.formid_hex);
     let facetint_out = data_path(&facetint_rel);
     let detail = find_source_facetint_dds(source_roots, &job.source_plugin_name, &job.source_formid_hex, job.source_race);
-    write_legacy_facetint(&facetint_out, job.source_head_diffuse.as_deref(), detail.as_deref(), deterministic_facetint_color(&job.formid_hex), inputs)?;
+    let oblivion = matches!(job.source_head_profile, SourceHeadProfile::Tes4(_));
+    let (gain, fallback) = (if oblivion { OBLIVION_SKIN_GAIN } else { [1.0; 3] }, deterministic_facetint_color(&job.formid_hex));
+    write_legacy_facetint(&facetint_out, job.source_head_diffuse.as_deref(), detail.as_deref(), fallback, gain, inputs)?;
     let spec_rel = facetint_rel.replace("_d.dds", "_s.dds");
     let spec = LEGACY_HEAD_SPEC_DDS.as_ref().map_err(|error| ConversionError::InvalidData(error.clone()))?;
     inputs.write_dds(&data_path(&spec_rel), spec)
@@ -6854,6 +6129,16 @@ fn attempt_legacy_face_bake(
     set_shape_texture(&mut assembled, head, 1, tangent_normal.as_deref().unwrap_or(""));
     set_shape_texture(&mut assembled, head, 6, "");
     set_shape_texture(&mut assembled, head, 7, &facetint_texture_path(&spec_rel));
+    if oblivion
+        && let Some(ears) = face_shapes.iter().find(|(slot, _)| Some(*slot) == legacy_parts::face_slot(1)).map(|(_, shape)| *shape)
+        && let Some(NifValue::Array(textures)) = shape_texture_set(&assembled, ears).and_then(|set| assembled.blocks[set].get_field("Textures"))
+        && let Some(NifValue::String(race_ears)) = textures.first()
+    {
+        let (race_ears, ears_rel) = (data_path(race_ears), facetint_rel.replace("_d.dds", "_ears_d.dds"));
+        let detail = detail.as_deref().and_then(|map| oblivion_ear_map(map, job.race_class.is_female()));
+        write_legacy_facetint(&data_path(&ears_rel), Some(&race_ears), detail.as_deref(), fallback, gain, inputs)?;
+        set_shape_texture(&mut assembled, ears, 0, &facetint_texture_path(&ears_rel));
+    }
     let skin_tone = profile.skin_tone_reference.as_ref().and_then(|reference| {
         let neck_ring = legacy_parts::neck_ring_uvs(&assembled, head);
         match fo4_body_diffuse_mean(job.race_class) {
@@ -6900,7 +6185,7 @@ fn attempt_legacy_face_bake(
     }
     for (slot, shape) in &face_shapes {
         let out = data_path(&format!("Meshes/{}", legacy_parts::face_part_relpath(output_plugin_name, &job.formid_hex, *slot)));
-        write_beast_face_part_nif(&assembled, *shape, if *slot == 0 { BeastPartKind::Head } else { BeastPartKind::AsConverted }, &out)?;
+        write_beast_face_part_nif(&assembled, *shape, *slot == 0, &out)?;
     }
 
     Ok(BakeResult {
@@ -6942,12 +6227,23 @@ fn runtime_head_normal_relpath(facetint_rel: &str) -> String {
     facetint_rel.replace("_d.dds", "_head_msn.dds")
 }
 
-/// The FNV race head diffuse under the NPC's FaceGen detail map (both in FNV UVs).
+/// Oblivion draws its skin colours as they are stored, about 1.6x as bright as the skin FO4 lights. This gain puts the cheeks of
+/// Oblivion.esm's baked faces (median 217, 138, 105) on Fallout4.esm's (120, 89, 73; the palest twentieth meets too) and keeps the races apart.
+const OBLIVION_SKIN_GAIN: [f32; 3] = [0.58, 0.65, 0.68];
+
+/// Oblivion's FaceGen map for the ears, which are a shape and texture of their own, beside the head's `_0`.
+fn oblivion_ear_map(head_map: &Path, female: bool) -> Option<PathBuf> {
+    let stem = head_map.file_name()?.to_str()?.strip_suffix("_0.dds")?;
+    Some(head_map.with_file_name(format!("{stem}_{}.dds", if female { 2 } else { 1 })))
+}
+
+/// The race head diffuse under the NPC's FaceGen detail map (both in the source head's UVs), times `gain`.
 fn write_legacy_facetint(
     out: &Path,
     head: Option<&Path>,
     detail: Option<&Path>,
     fallback: [u8; 4],
+    gain: [f32; 3],
     inputs: &legacy_parts::SharedFaceInputs,
 ) -> Result<(), ConversionError> {
     if let Some(parent) = out.parent() {
@@ -6960,7 +6256,7 @@ fn write_legacy_facetint(
             .write_bc7(out, 1024, 1024, &fallback.repeat(1024 * 1024), false)
             .map_err(|error| ConversionError::InvalidData(format!("write {}: {error}", out.display())));
     };
-    let (width, height, rgba) = match detail.and_then(|path| directxtex_native::read_dds_rgba_image(path).ok()) {
+    let (width, height, mut rgba) = match detail.and_then(|path| directxtex_native::read_dds_rgba_image(path).ok()) {
         Some(detail) => {
             // Oblivion's race heads are smaller than their detail map; sampling at head size would drop its texels.
             let (width, height) = (head.width.max(detail.width), head.height.max(detail.height));
@@ -6975,6 +6271,13 @@ fn write_legacy_facetint(
         }
         None => (head.width, head.height, head.rgba.clone()),
     };
+    if gain != [1.0; 3] {
+        for texel in rgba.chunks_exact_mut(4) {
+            for channel in 0..3 {
+                texel[channel] = (f32::from(texel[channel]) * gain[channel]).round() as u8;
+            }
+        }
+    }
     inputs
         .write_bc7(out, width, height, &rgba, true)
         .map_err(|error| ConversionError::InvalidData(format!("write {}: {error}", out.display())))
@@ -7162,6 +6465,16 @@ fn attempt_preserved_skyrim_face_bake_cached(
         std::fs::create_dir_all(parent)
             .map_err(|error| ConversionError::context(format!("create {}: {error}", parent.display()), error))?;
     }
+    let part_out = |relpath: String| mod_path.join("data").join("Meshes").join(relpath.replace('/', std::path::MAIN_SEPARATOR_STR));
+    // Before the FaceGeom is copied: both ways FO4 loads a face scroll the eyes.
+    let mut eye_extras = None;
+    if let (Some(eids), Some(eyes)) = (beast_face_eids, face_part_shapes[1]) {
+        eye_extras = split_skyrim_eye_shape(&mut assembled, eyes, face_node, &beast_eye_parts_eid(&eids[1]))?;
+        if let Some(extras) = eye_extras {
+            write_split_eye_material(&mut assembled, eyes, true, &part_out(beast_face_part_relpath(output_plugin_name, formid_hex, 1)))?;
+            write_split_eye_material(&mut assembled, extras, false, &part_out(beast_eye_parts_relpath(output_plugin_name, formid_hex)))?;
+        }
+    }
     let mut facegeom = assembled.clone();
     if let Some(shape) = head_shape {
         let normal_rel = facetint_rel.replace("_d.dds", "_msn.dds");
@@ -7176,23 +6489,13 @@ fn attempt_preserved_skyrim_face_bake_cached(
         .save(Some(facegeom_out.clone()))
         .map_err(|error| ConversionError::context(format!("write {}: {error}", facegeom_out.display()), error))?;
     let mut eye_parts = None;
-    if let Some(eids) = beast_face_eids {
-        let part_out = |relpath: String| mod_path.join("data").join("Meshes").join(relpath.replace('/', std::path::MAIN_SEPARATOR_STR));
-        let extras = match (face_part_shapes[1], find_face_node(&assembled)) {
-            (Some(eyes), Some(face_node)) => split_skyrim_eye_shape(&mut assembled, eyes, face_node, &beast_eye_parts_eid(&eids[1]))?,
-            _ => None,
-        };
+    if beast_face_eids.is_some() {
         for (slot, shape) in face_part_shapes.into_iter().enumerate() {
             let Some(shape) = shape else { continue };
-            let kind = match slot {
-                0 => BeastPartKind::Head,
-                1 if extras.is_some() => BeastPartKind::Eyeball,
-                _ => BeastPartKind::AsConverted,
-            };
-            write_beast_face_part_nif(&assembled, shape, kind, &part_out(beast_face_part_relpath(output_plugin_name, formid_hex, slot)))?;
+            write_beast_face_part_nif(&assembled, shape, slot == 0, &part_out(beast_face_part_relpath(output_plugin_name, formid_hex, slot)))?;
         }
-        if let Some(extras) = extras {
-            write_beast_face_part_nif(&assembled, extras, BeastPartKind::EyeExtras, &part_out(beast_eye_parts_relpath(output_plugin_name, formid_hex)))?;
+        if let Some(extras) = eye_extras {
+            write_beast_face_part_nif(&assembled, extras, false, &part_out(beast_eye_parts_relpath(output_plugin_name, formid_hex)))?;
             let shape = &assembled.blocks[extras];
             let positions = nif_core_native::operations::access::vertex_positions(shape).unwrap_or_default();
             let triangles = nif_triangles(shape.get_field("Triangles")).into_iter().map(|t| t.map(|v| v as i32)).collect();
@@ -7439,32 +6742,32 @@ mod tests {
     }
 
     #[test]
-    fn fo4_morph_skin_tone_reads_the_npc_facegen_detail() {
+    fn oblivion_skin_lands_on_fo4s_and_fnv_skin_stays_as_it_is() {
         let dir = tempfile::tempdir().unwrap();
         let dds = |name: &str, rgb: [u8; 3]| {
             let path = dir.path().join(name);
-            let rgba = [rgb[0], rgb[1], rgb[2], 255].repeat(4 * 4);
-            directxtex_native::write_dds_rgba_image(&path, 4, 4, &rgba, "R8G8B8A8_UNORM", false).unwrap();
+            let rgba = [rgb[0], rgb[1], rgb[2], 255].repeat(8 * 8);
+            directxtex_native::write_dds_rgba_image(&path, 8, 8, &rgba, "R8G8B8A8_UNORM", false).unwrap();
             path
         };
-        let (head, dark) = (dds("head.dds", [200, 170, 150]), dds("detail.dds", [70, 60, 60]));
-        let inputs = legacy_parts::SharedFaceInputs::default();
-        assert_eq!(facegen_face_skin(&inputs, &head, Some(&dark), true), Some([85.0, 35.0, 15.0]));
-        assert_eq!(facegen_face_skin(&inputs, &head, None, false), Some([200.0, 170.0, 150.0]));
-    }
+        let bake = |head: [u8; 3], detail: [u8; 3], gain: [f32; 3]| {
+            let out = dir.path().join("out_d.dds");
+            write_legacy_facetint(&out, Some(&dds("head.dds", head)), Some(&dds("detail.dds", detail)), [0; 4], gain, &legacy_parts::SharedFaceInputs::default()).unwrap();
+            let image = directxtex_native::read_dds_rgba_image(&out).unwrap();
+            [image.rgba[0], image.rgba[1], image.rgba[2]].map(i32::from)
+        };
+        let near = |rgb: [i32; 3], want: [i32; 3]| assert!((0..3).all(|c| (rgb[c] - want[c]).abs() <= 3), "{rgb:?} vs {want:?}");
+        let human = bake([198, 139, 107], [128, 128, 128], OBLIVION_SKIN_GAIN);
+        near(human, [115, 91, 73]);
+        let tone = soft_light_tint_matching(FO4_MALE_BODY_MEAN, human.map(f64::from));
+        assert!(tone.iter().all(|channel| (0.4..0.9).contains(channel)), "FO4's body reaches the tone: {tone:?}");
+        let orc = bake([105, 114, 48], [128, 128, 128], OBLIVION_SKIN_GAIN);
+        assert!(orc[1] > orc[0] && orc[1] > orc[2], "an Orc stays green: {orc:?}");
+        near(bake([137, 90, 72], [128, 128, 128], [1.0; 3]), [138, 91, 73]);
 
-    #[test]
-    fn mesh_smoothing_spreads_a_spike_and_keeps_seam_copies_together() {
-        let vertices = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [1.0, 0.0, 0.0]];
-        let triangles = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]];
-        let mut spike = vec![[0.0f32; 3]; 6];
-        spike[0] = [4.0, 0.0, 0.0];
-        let smoothed = smooth_over_mesh(&spike, &vertices, &triangles, &[false; 6], 3);
-        assert!(smoothed[0][0] < 4.0 && smoothed[0][0] > 0.0, "{smoothed:?}");
-        assert!(smoothed[2][0] > 0.0, "the spike reaches its neighbours: {smoothed:?}");
-        assert_eq!(smoothed[1], smoothed[5], "seam copies split apart");
-        let total: f32 = smoothed[..5].iter().map(|v| v[0]).sum();
-        assert!(total > 2.0, "smoothing moves the spike around, it does not drain it: {total}");
+        let head_map = Path::new("faces/oblivion.esm/0002d6ec_0.dds");
+        assert_eq!(oblivion_ear_map(head_map, false), Some(PathBuf::from("faces/oblivion.esm/0002d6ec_1.dds")));
+        assert_eq!(oblivion_ear_map(head_map, true), Some(PathBuf::from("faces/oblivion.esm/0002d6ec_2.dds")));
     }
 
     #[test]
@@ -7476,6 +6779,11 @@ mod tests {
         assert_eq!(near([2.0, 2.0, 0.0]), [0.0, 0.5, 0.5], "beside edge bc");
         assert_eq!(near([-1.0, -1.0, 1.0]), [1.0, 0.0, 0.0], "past corner a");
         assert_eq!(near([0.0, 5.0, 0.0]), [0.0, 0.0, 1.0], "past corner c");
+    }
+
+    fn morph_beards_of(npc: &Record, records: &HashMap<FormKey, Record>, race_class: RaceClass, interner: &StringInterner) -> Vec<(FormKey, Record, bool, HeadPartSpec)> {
+        let parts = source_bake_head_parts(npc, true, interner, |key| records.get(&key).cloned().ok_or_else(String::new));
+        morph_beards(parts, race_class, interner)
     }
 
     fn morph_beard_sources(interner: &StringInterner, npc_parts: &[(&str, u32)], parts: &[(u32, &str, &str, &[u32])]) -> (Record, HashMap<FormKey, Record>) {
@@ -7509,11 +6817,11 @@ mod tests {
                 (0x0B5BEA, "HDPT", r"Characters\Hair\EyebrowM.NIF", &[]),
             ],
         );
-        let beards = morph_beards(&npc, RaceClass::HumanMale, &interner, |key| records.get(&key).cloned());
+        let beards = morph_beards_of(&npc, &records, RaceClass::HumanMale, &interner);
         let [(beard, _, from_composite, stand_in)] = &beards[..] else { panic!("one beard: {}", beards.len()) };
         assert_eq!((beard.local, *from_composite), (0x02E379, false));
         assert_eq!((stand_in.plugin.as_str(), stand_in.local), ("Fallout4.esm", 0x135A9A), "Beard06 skins it");
-        assert!(morph_beards(&npc, RaceClass::HumanFemale, &interner, |key| records.get(&key).cloned()).is_empty());
+        assert!(morph_beards_of(&npc, &records, RaceClass::HumanFemale, &interner).is_empty());
 
         let key = LegacyPartKey {
             part_name: "fallout3.esm:02e379|fo4head".into(),
@@ -7522,17 +6830,15 @@ mod tests {
             npc: None,
             from_composite: false,
         };
-        let spec = HeadPartSpec { plugin: "FO3.esm".into(), local: 0x900200, model_path: String::new(), source_model_path: None, shape_name: String::new() };
-        let converted = FacePartAsset { spec, nif: Default::default(), shape_ids: vec![], skin_reference: None, extra: None };
         let stand_in = Some(HairRef { plugin: stand_in.plugin.clone(), object_id: format!("{:06X}", stand_in.local) });
-        let pnams = |parts: &HashMap<LegacyPartKey, Option<Arc<FacePartAsset>>>| {
+        let pnams = |parts: &HashMap<LegacyPartKey, (String, u32)>| {
             let mut records = vec![Record::new(SigCode::from_str("NPC_").unwrap(), FormKey { plugin: interner.intern("FO3.esm"), local: 0xA60 })];
             attach_morph_parts(&mut records, vec![(0, key.clone(), stand_in.clone())], parts, &interner);
             records[0].fields.iter().map(|field| field.value.clone()).collect::<Vec<_>>()
         };
         let fk = |plugin: &str, local| FieldValue::FormKey(FormKey { plugin: interner.intern(plugin), local });
-        assert_eq!(pnams(&HashMap::from([(key.clone(), Some(Arc::new(converted)))])), [fk("FO3.esm", 0x900200)]);
-        assert_eq!(pnams(&HashMap::from([(key.clone(), None)])), [fk("Fallout4.esm", 0x135A9A)]);
+        assert_eq!(pnams(&HashMap::from([(key.clone(), ("FO3.esm".to_string(), 0x900200))])), [fk("FO3.esm", 0x900200)]);
+        assert_eq!(pnams(&HashMap::new()), [fk("Fallout4.esm", 0x135A9A)]);
     }
 
     #[test]
@@ -7549,80 +6855,10 @@ mod tests {
                 (0x09F922, "HDPT", r"Characters\Hair\BeardMustache.nif", &[]),
             ],
         );
-        let beards = morph_beards(&npc, RaceClass::HumanMale, &interner, |key| records.get(&key).cloned());
+        let beards = morph_beards_of(&npc, &records, RaceClass::HumanMale, &interner);
         let leaves: Vec<_> = beards.iter().map(|(key, part, from_composite, _)| (key.local, part.form_key.local, *from_composite)).collect();
         assert_eq!(leaves, [(0x066FD4, 0x066FD4, false), (0x0BCBED, 0x0BCBED, true), (0x09F922, 0x09F922, true)]);
-        assert_eq!(morph_beards(&npc, RaceClass::GhoulMale, &interner, |key| records.get(&key).cloned()).len(), 3, "ghoul males keep their beards");
-    }
-
-    #[test]
-    fn fo4_morph_beard_rides_the_fo4_face_with_the_heads_tris() {
-        use nif_core_native::operations::access::vertex_positions;
-        let root = std::env::var_os("B21_EXTRACTED").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extracted"));
-        let (fnv, fo4) = (root.join("fnv"), root.join("fo4"));
-        let head = fo4.join(TARGET_CHARACTER_ASSETS).join("basemalehead.nif");
-        if !fnv.join("meshes/characters/hair/beardfull.nif").is_file() || !head.is_file() {
-            return;
-        }
-        let race = RaceClass::HumanMale;
-        let mesh = load_fo4_head_mesh(&head).unwrap();
-        let shipped = Correspondence::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/phase/resources/face/fnv_to_fo4_correspondence_male.npz")).unwrap();
-        let (model, _, race_head) = morph_fit_inputs(&fo4, &[fnv.as_path()], race, &mesh, &shipped).unwrap();
-        let fnv_tri = fnv.join("meshes/characters/head/headhuman.tri");
-        let fnv_head = parse_tri_neutral_vertices(&fnv_tri).unwrap();
-        let frame = fit_head_frame(&shipped.interpolate(&fnv_head).unwrap(), &mesh.0);
-        let face = morph_face_fit(&[fnv.as_path()], &fo4, &TargetFaceAssets::default(), race, SourceHeadProfile::Standard, &frame, &model, &race_head).unwrap();
-
-        let interner = StringInterner::new();
-        let mut beard = Record::new(SigCode::from_str("HDPT").unwrap(), FormKey { plugin: interner.intern("FalloutNV.esm"), local: 0x02E379 });
-        beard.fields.push(FieldEntry {
-            sig: conv_legacy_model::ids::SubrecordSig::from_str("MODL").unwrap(),
-            value: FieldValue::String(interner.intern(r"Characters\Hair\BeardFull.NIF")),
-        });
-        assert_eq!(beard_head_profile(&beard, race, &interner), SourceHeadProfile::Standard);
-        let mut old_beard = beard.clone();
-        old_beard.fields[0].value = FieldValue::String(interner.intern(r"Characters\Hair\BeardFullOld.NIF"));
-        assert_eq!(beard_head_profile(&old_beard, race, &interner), SourceHeadProfile::Old);
-        let reference = target_beard_spec(&HairRef::from_key(beard.form_key, &interner), race).unwrap();
-        let out = tempfile::tempdir().unwrap();
-        let key = FormKey { plugin: interner.intern("FNV.esm"), local: 0x900 };
-        let inputs = legacy_parts::SharedFaceInputs::default();
-        let convert = |face: Option<&FaceFit>| {
-            legacy_parts::convert_part(&beard, "B21_LegacyHeadPart_Test", key, None, race, &reference, Some(&frame), None, face, None, &[fnv.as_path()], &fo4, out.path(), &interner, &inputs, None, false)
-                .unwrap()
-        };
-        let (asset, mut records) = convert(Some(&face));
-        face.add_tris(&mut records[0], &asset, &anim_tri::AnimTris::new(out.path().join("data"), anim_tri::out_dir("FNV.esm")), &interner);
-        let record = &records[0];
-        let field = |sig: &str| record.fields.iter().filter(|field| field.sig.as_str() == sig).map(|field| field.value.clone()).collect::<Vec<_>>();
-        assert_eq!(field("PNAM"), [FieldValue::Uint(4)], "FacialHair");
-        assert_eq!(field("NAM0"), [FieldValue::Uint(1), FieldValue::Uint(2)], "Tri, then ChargenMorph");
-        let positions = vertex_positions(&asset.nif.blocks[asset.shape_ids[0]]).unwrap();
-        let tris: Vec<anim_tri::Tri> = field("NAM1")
-            .iter()
-            .map(|path| match path {
-                FieldValue::String(path) => anim_tri::Tri::load(&out.path().join("data/Meshes").join(interner.resolve(*path).unwrap().replace('\\', "/"))).unwrap(),
-                other => panic!("{other:?}"),
-            })
-            .collect();
-        let peak = |tri: &anim_tri::Tri, name: &str| {
-            tri.morphs.iter().find(|(label, _)| label == name).map_or(0.0, |(_, delta)| delta.iter().map(|d| (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()).fold(0.0, f32::max))
-        };
-        assert!(tris.iter().all(|tri| tri.vertex_count() == positions.len()), "the tris pair with the shape by index");
-        assert!(peak(&tris[0], "JawOpen") > 2.0, "the jaw carries the chin: {}", peak(&tris[0], "JawOpen"));
-        assert!(peak(&tris[1], "Underbite") > 0.3, "the chargen jaw slider moves it: {}", peak(&tris[1], "Underbite"));
-
-        let under = positions.iter().filter(|&&p| face.target.standoff(p).0 < BEARD_CLEARANCE - 1e-3).count();
-        assert_eq!(under, 0, "beard vertices under or on FO4's skin");
-
-        let (unplaced, _) = convert(None);
-        let unplaced = vertex_positions(&unplaced.nif.blocks[unplaced.shape_ids[0]]).unwrap();
-        let fnv_head: Vec<[f32; 3]> = fnv_head.into_iter().map(|vertex| apply_head_frame(&frame, vertex)).collect();
-        let (on_fnv, on_fo4) = (HeadSurface::new(&fnv_head, parse_tri_triangles(&fnv_tri).unwrap().into_iter()), HeadSurface::new(&mesh.0, mesh.1.iter().copied()));
-        let mut drift: Vec<f32> = unplaced.iter().zip(&positions).map(|(&fnv, &fo4)| (on_fo4.standoff(fo4).0 - on_fnv.standoff(fnv).0).abs()).collect();
-        drift.sort_by(f32::total_cmp);
-        let (median, p90) = (drift[drift.len() / 2], drift[drift.len() * 9 / 10]);
-        assert!(median < 0.02 && p90 < 0.1, "gap change per vertex: median {median:.3}, p90 {p90:.3}");
+        assert_eq!(morph_beards_of(&npc, &records, RaceClass::GhoulMale, &interner).len(), 3, "ghoul males keep their beards");
     }
 
     #[test]
@@ -8217,27 +7453,15 @@ mod tests {
     }
 
     #[test]
-    fn converted_morph_hair_carries_its_fo4_styles_hairlines() {
+    fn fo4_hair_is_worn_only_where_it_is_the_same_hairstyle() {
         let table = HairTable::load(EMBEDDED_HAIR_LOOKUP_YAML).unwrap();
-        let fo4 = |object_id: &str| HairRef { plugin: "Fallout4.esm".to_string(), object_id: object_id.to_string() };
-        assert_eq!(table.fo4_hairlines(Some(&fo4("144A9B"))), [0x0014_4A9A]);
-        assert_eq!(table.fo4_hairlines(Some(&fo4("1D98DB"))), [0x001D_98D8, 0x001D_98D9, 0x001D_98DA]);
-        assert!(table.fo4_hairlines(Some(&fo4("094D04"))).is_empty(), "Tough Enough has no hairline");
-        assert!(table.fo4_hairlines(None).is_empty());
-        let styles: HashSet<&str> = table.fo4_styles.values().flatten().map(|hair| hair.object_id.as_str()).collect();
-        assert!(table.fo4_hairlines.keys().all(|hair| styles.contains(hair.as_str())), "hairlines only for styles in use");
-
-        let interner = StringInterner::default();
-        let key = |local| FormKey { plugin: interner.intern("FNV.esm"), local };
-        let mut record = Record::new(SigCode(*b"HDPT"), key(0x800));
-        for (sig, value) in [(*b"PNAM", FieldValue::Uint(3)), (*b"HNAM", FieldValue::FormKey(key(0x801))), (*b"RNAM", FieldValue::Uint(0))] {
-            record.fields.push(FieldEntry { sig: conv_legacy_model::ids::SubrecordSig(sig), value });
-        }
-        let hairline = FormKey { plugin: interner.intern("Fallout4.esm"), local: 0x0014_4A9A };
-        legacy_parts::add_extra_parts(&mut record, &[hairline]);
-        let order: Vec<&str> = record.fields.iter().map(|field| field.sig.as_str()).collect();
-        assert_eq!(order, ["PNAM", "HNAM", "HNAM", "RNAM"]);
-        assert_eq!(record.fields[2].value, FieldValue::FormKey(hairline));
+        let hair = |plugin: &str, object_id: &str| HairRef { plugin: plugin.to_string(), object_id: object_id.to_string() };
+        let pompadour = hair("FalloutNV.esm", "0x0218C7");
+        assert!(table.fo4_style_is_the_same(&pompadour, RaceClass::HumanMale));
+        assert!(!table.fo4_style_is_the_same(&pompadour, RaceClass::HumanFemale));
+        assert!(table.fo4_style_is_the_same(&hair("Fallout3.esm", "0306be"), RaceClass::HumanFemale), "FO3 shares FNV's styles");
+        assert!(!table.fo4_style_is_the_same(&hair("SomeMod.esp", "0306be"), RaceClass::HumanFemale));
+        assert!(table.fo4_same_styles.iter().flatten().all(|style| table.fo4_styles.contains_key(style)), "every one names its FO4 style");
     }
 
     #[test]
@@ -8339,8 +7563,7 @@ mod tests {
             &mut record,
             &pnam_refs,
             0.0,
-            None,
-            RaceClass::HumanMale,
+            fo4_hair_color(None, RaceClass::HumanMale, &interner),
             &interner,
         );
 
@@ -8417,8 +7640,7 @@ mod tests {
                 &mut record,
                 &[],
                 0.5,
-                None,
-                RaceClass::HumanMale,
+                fo4_hair_color(None, RaceClass::HumanMale, &interner),
                 &interner,
             );
             assert!(
@@ -8636,6 +7858,42 @@ mod beast_face_tests {
     }
 
     #[test]
+    fn empty_head_parts_fill_the_slots_fo4_would_fill_from_the_race() {
+        let interner = StringInterner::new();
+        for (eid, kind) in EMPTY_HEAD_PARTS {
+            let record = empty_head_part_record(key(&interner, 0x801, "Skyrim.esm"), eid, kind, &interner);
+            let fields: Vec<_> = record.fields.iter().skip(1).map(|entry| (entry.sig.as_str(), &entry.value)).collect();
+            assert_eq!(fields, [("DATA", &FieldValue::Uint(6)), ("PNAM", &FieldValue::Uint(kind))], "no model, both sexes");
+        }
+        let mut types: Vec<u64> = BEAST_FACE_PART_TYPES.into_iter().chain(EMPTY_HEAD_PARTS.map(|(_, kind)| kind)).collect();
+        types.sort_unstable();
+        assert_eq!(types, [1, 2, 3, 8, 9], "face, eyes, hair, teeth and rear head");
+    }
+
+    #[test]
+    fn a_skyrim_npc_wears_its_races_parts_of_the_types_it_names_none_of() {
+        let interner = StringInterner::new();
+        let sky = |local| key(&interner, local, "Skyrim.esm");
+        let head = |part| entry("HEAD", FieldValue::FormKey(sky(part)));
+        let mark = |sig| entry(sig, FieldValue::Uint(0));
+        // Ids end in the part type.
+        let race = npc(&interner, vec![
+            mark("MNAM"), mark("NAM0"), mark("MNAM"), head(0x11), head(0x13), head(0x16), mark("NAM0"), mark("FNAM"), head(0x21), head(0x23),
+        ]);
+        let part_type = |part: FormKey| Some(u64::from(part.local & 0xF));
+        let male = skyrim_race_head_parts(&race, false);
+        assert_eq!(male, [sky(0x11), sky(0x13), sky(0x16)]);
+        assert_eq!(skyrim_race_head_parts(&race, true), [sky(0x21), sky(0x23)]);
+
+        let worn = |own: &[u32]| {
+            let source = npc(&interner, own.iter().map(|part| entry("PNAM", FieldValue::FormKey(sky(*part)))).collect());
+            skyrim_worn_parts(&source, &male, part_type).into_iter().map(|(_, part)| part.local).collect::<Vec<_>>()
+        };
+        assert_eq!(worn(&[]), [0x13, 0x16], "hair and brows of the race");
+        assert_eq!(worn(&[0x33, 0x34, 0x32]), [0x33, 0x34, 0x16], "its own hair stays");
+    }
+
+    #[test]
     fn beast_face_shape_becomes_a_runtime_head_part_model() {
         use nif_core_native::model::{NifFile, NifValue};
         let name_of = |nif: &NifFile, id: usize| match nif.blocks[id].get_field("Name") {
@@ -8792,19 +8050,19 @@ mod beast_face_tests {
             ..Default::default()
         };
         std::fs::write(&shared, materials_native::bgsm::write(&material)).unwrap();
+        let mut face = NifFile::new("fo4");
         for (is_eyeball, file, blend, alpha_flags) in [(true, "1_Eyes", 0, 0), (false, "1_EyeParts", 1, 4333)] {
-            let mut part = NifFile::new("fo4");
-            let shader = part.add_block("BSLightingShaderProperty", None);
-            part.blocks[shader].set_field("Name", NifValue::String(r"Materials\Shared_44.bgsm".into()));
-            let alpha = part.add_block("NiAlphaProperty", None);
-            let shape = part.add_block("BSSubIndexTriShape", None);
-            part.blocks[shape].set_field("Shader Property", NifValue::Ref(shader as i32));
-            part.blocks[shape].set_field("Alpha Property", NifValue::Ref(alpha as i32));
+            let shader = face.add_block("BSLightingShaderProperty", None);
+            face.blocks[shader].set_field("Name", NifValue::String(r"Materials\Shared_44.bgsm".into()));
+            let alpha = face.add_block("NiAlphaProperty", None);
+            let shape = face.add_block("BSSubIndexTriShape", None);
+            face.blocks[shape].set_field("Shader Property", NifValue::Ref(shader as i32));
+            face.blocks[shape].set_field("Alpha Property", NifValue::Ref(alpha as i32));
 
-            write_split_eye_material(&mut part, is_eyeball, &dir.path().join(format!("data/Meshes/X/{file}.nif"))).unwrap();
+            write_split_eye_material(&mut face, shape, is_eyeball, &dir.path().join(format!("data/Meshes/X/{file}.nif"))).unwrap();
 
-            assert_eq!(part.blocks[shader].get_field("Name"), Some(&NifValue::String(format!(r"Materials\X\{file}.bgsm"))));
-            assert_eq!(part.blocks[alpha].get_field("Flags"), Some(&NifValue::UInt(alpha_flags)));
+            assert_eq!(face.blocks[shader].get_field("Name"), Some(&NifValue::String(format!(r"Materials\X\{file}.bgsm"))));
+            assert_eq!(face.blocks[alpha].get_field("Flags"), Some(&NifValue::UInt(alpha_flags)));
             material = materials_native::bgsm::parse(&std::fs::read(dir.path().join(format!("data/Materials/X/{file}.bgsm"))).unwrap()).unwrap();
             assert_eq!((material.header.alpha_test, material.header.alpha_blend_mode0, material.header.decal), (false, blend, !is_eyeball));
         }
@@ -8822,7 +8080,7 @@ mod beast_face_tests {
         map.insert(eyes, key(&interner, 0x000902, "Skyrim_Merged.esm"));
         let part_type = |part: FormKey| Some(match part.local { 0x0D3367 => 3, 0x0D3378 => 4, 0x0001 => 2, _ => 5 });
         assert_eq!(
-            preserved_source_part_refs(&source, part_type, &map, &interner),
+            preserved_source_part_refs(&skyrim_worn_parts(&source, &[], part_type), &map, &interner),
             vec![("Skyrim_Merged.esm".to_string(), "000900".to_string()), ("Skyrim_Merged.esm".to_string(), "000901".to_string())]
         );
     }

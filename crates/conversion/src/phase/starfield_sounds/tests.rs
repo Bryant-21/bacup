@@ -329,6 +329,124 @@ fn pcm_wems_decode_and_surround_folds_to_stereo() {
     assert!(wem_to_pcm(b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\xff\xff", None).err().unwrap().contains("codebook"));
 }
 
+/// A mod's door opens with the mod's own event; its copy of a game file replaces the game's, and its broken list stops nothing.
+#[test]
+fn a_mods_own_banks_and_files_are_read_before_the_games() {
+    use crate::phase::PhaseCtx;
+    use crate::run::{create_run, RunConfig, RunError, RunParams};
+    use conv_legacy_model::formkey_mapper::{MapperOptions, MapperState};
+    use crate::game::Game;
+    use crate::run::OwnedPluginHandle;
+
+    const OWN_GUID: &str = "{22222222-0000-0000-0000-000000000001}";
+    let temp = tempfile::tempdir().unwrap();
+    let (game, own, out) = (temp.path().join("game"), temp.path().join("mod"), temp.path().join("out"));
+    let put = |root: &std::path::Path, name: &str, bytes: &[u8]| {
+        let path = root.join("sound/soundbanks").join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, bytes).unwrap();
+    };
+    let tone = |level: i16| pcm_wem(1, &[level; 4800]);
+    put(&game, "soundbanksinfo.json", catalog_json().as_bytes());
+    put(&game, "10.wem", &tone(1000));
+    put(&game, "11.wem", &tone(1000));
+    put(&own, "11.wem", &tone(5000));
+    put(&own, "900.wem", &tone(3000));
+    put(&own, "12.json", b"{}");
+    let own_bank = format!(
+        r#"{{"SoundBanksInfo":{{"SoundBanks":[{{"ShortName":"Mod","IncludedEvents":[{{"Id":"77","Name":"Mod_Door","GUID":"{OWN_GUID}","DurationType":"OneShot","ReferencedStreamedFiles":[{}]}}]}}]}}}}"#,
+        file(900, "Mod\\\\Door.wav")
+    );
+    put(&own, "77.json", own_bank.as_bytes());
+
+    let door = |id, name: &str, sound: &str| rec(b"DOOR", id, vec![(b"EDID", format!("{name}\0").into_bytes()), (b"DOSH", sound_ref(sound))]);
+    let source = temp.path().join("Mod.esm");
+    std::fs::write(&source, Plugin::from_records("Mod.esm", &[], &[door(0x800, "OwnDoor", OWN_GUID), door(0x801, "GameDoor", DOOR_GUID)]).unwrap().bytes()).unwrap();
+    let source = OwnedPluginHandle::load(&source, "starfield", None).unwrap();
+    let target = OwnedPluginHandle::new("Mod.esm", "fo4");
+    let config = RunConfig { output_plugin_name: "Mod.esm".into(), user_mod: true, user_mod_asset_roots: vec![own], ..Default::default() };
+    let run = RunParams { source: Game::Starfield, target: Game::Fo4, source_handle_id: source.id(), target_handle_id: target.id(), master_handle_ids: vec![], config };
+    let report = create_run(run)
+        .unwrap()
+        .with(|run| {
+            run.mapper_state = Some(MapperState::new([], MapperOptions { output_plugin_name: "Mod.esm".into(), source_plugin_name: "Mod.esm".into(), ..MapperOptions::default() }));
+            let (params, cancel) = (serde_json::json!({}), std::sync::atomic::AtomicBool::new(false));
+            let mut ctx = PhaseCtx { run, mod_path: &out, source_extracted_dir: &game, target_extracted_dir: None, target_data_dir: None, params: &params, cancel: &cancel };
+            StarfieldSoundsPhase.run(&mut ctx).map_err(|error| RunError::InvalidConfig(error.to_string()))
+        })
+        .unwrap();
+    assert_eq!((report.assets_written, report.items_failed), (3, 0));
+    let level = |rel: &str| {
+        let wav = std::fs::read(out.join("data").join(rel)).unwrap();
+        audio_native::decode::decode_audio_bytes(wav, "wav", true).unwrap().samples[2400]
+    };
+    let near = |got: f32, want: i16| (got - f32::from(want) / 32768.0).abs() < 0.001;
+    assert!(near(level("Sound/FX/Starfield/Mod/Door.wav"), 3000));
+    assert!(near(level("Sound/FX/Starfield/DRS/Door/DRS_Door_Open_01.wav"), 1000));
+    assert!(near(level("Sound/FX/Starfield/DRS/Door/DRS_Door_Open_02.wav"), 5000), "the mod's file wins");
+}
+
+/// A mod with no plugin of its own: the files land where the converted base plays them, and nothing else of the game ships.
+#[test]
+fn a_replaced_sound_and_music_track_land_on_the_names_the_converted_base_plays() {
+    use crate::game::Game;
+    use crate::run::{create_run, OwnedPluginHandle, RunConfig, RunError, RunParams};
+    use conv_legacy_model::formkey_mapper::{MapperOptions, MapperState};
+
+    let temp = tempfile::tempdir().unwrap();
+    let (game, own, out) = (temp.path().join("game"), temp.path().join("mod"), temp.path().join("out"));
+    for (root, id) in [(&game, 10), (&game, 11), (&game, 30), (&game, 60), (&game, 80), (&own, 11), (&own, 30), (&own, 60), (&own, 80)] {
+        let dir = root.join("sound/soundbanks");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(format!("{id}.wem")), pcm_wem(1, &[if root == &own { 5000 } else { 1000 }; 48_000])).unwrap();
+    }
+    std::fs::write(game.join("sound/soundbanks/soundbanksinfo.json"), catalog_json()).unwrap();
+    let write = |path: &str, masters: &[&str], records: &[Rec]| {
+        let path = temp.path().join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, Plugin::from_records(path.file_name().unwrap().to_str().unwrap(), masters, records).unwrap().bytes()).unwrap();
+        path
+    };
+    let named = |sig, id, name: &str, files: &[&str]| {
+        let files = files.iter().map(|file| (b"ANAM", format!("Data\\{file}\0").into_bytes()));
+        rec(sig, id, std::iter::once((b"EDID", format!("{name}\0").into_bytes())).chain(files).collect())
+    };
+    let base = write("converted/Starfield.esm", &["Fallout4.esm"], &[
+        named(b"SNDR", 0x0100_0801, "SF_DRS_Door_Open", &[r"Sound\FX\Starfield\DRS\Door\DRS_Door_Open_01.wav", r"Sound\FX\Starfield\DRS\Door\DRS_Door_Open_02.wav"]),
+        named(b"SNDR", 0x0100_0802, "SF_AMB_Vent_LP_2D", &[r"Sound\FX\Starfield\AMB\Vent_LP_30.xwm"]),
+        named(b"MUST", 0x0100_0803, "MUSExplore01", &[r"Music\Starfield\MUS\Explore_01.xwm"]),
+    ]);
+    let games = write("game/Starfield.esm", &[], &[rec(b"MUST", 0x803, vec![(b"EDID", b"MUSExplore01\0".to_vec()), (b"MTSH", sound_ref(MUSIC_GUID))])]);
+    let source = OwnedPluginHandle::load(&write("empty/Mod.esp", &[], &[]), "starfield", None).unwrap();
+    let target = OwnedPluginHandle::new("Mod.esp", "fo4");
+    let config = RunConfig {
+        output_plugin_name: "Mod.esp".into(),
+        user_mod: true,
+        user_mod_asset_roots: vec![own],
+        user_mod_base_masters: vec![games],
+        converted_master_plugins: vec![base],
+        ..Default::default()
+    };
+    let run = RunParams { source: Game::Starfield, target: Game::Fo4, source_handle_id: source.id(), target_handle_id: target.id(), master_handle_ids: vec![], config };
+    let report = create_run(run)
+        .unwrap()
+        .with(|run| {
+            run.mapper_state = Some(MapperState::new([], MapperOptions { output_plugin_name: "Mod.esp".into(), source_plugin_name: "Mod.esp".into(), ..MapperOptions::default() }));
+            let (params, cancel) = (serde_json::json!({}), std::sync::atomic::AtomicBool::new(false));
+            let mut ctx = PhaseCtx { run, mod_path: &out, source_extracted_dir: &game, target_extracted_dir: None, target_data_dir: None, params: &params, cancel: &cancel };
+            StarfieldSoundsPhase.run(&mut ctx).map_err(|error| RunError::InvalidConfig(error.to_string()))
+        })
+        .unwrap();
+    assert_eq!((report.assets_written, report.items_failed, report.records_added), (3, 0, 0));
+    let data = out.join("data");
+    let mut shipped: Vec<String> = source_vfs::walk_files(&data).into_iter().map(|file| file.strip_prefix(&data).unwrap().to_string_lossy().replace('\\', "/")).collect();
+    shipped.sort();
+    assert_eq!(shipped, ["Music/Starfield/MUS/Explore_01.xwm", "Sound/FX/Starfield/AMB/Vent_LP_30.xwm", "Sound/FX/Starfield/DRS/Door/DRS_Door_Open_02.wav"]);
+    let wav = std::fs::read(data.join(&shipped[2])).unwrap();
+    let level = audio_native::decode::decode_audio_bytes(wav, "wav", true).unwrap().samples[2400];
+    assert!((level - 5000.0 / 32768.0).abs() < 0.001, "the mod's file, not the game's");
+}
+
 #[test]
 fn a_guid_in_two_banks_keeps_the_copy_with_media_and_overrides_pick_the_engine_idle() {
     let engine = "{3CCF3328-5E1F-4F60-A847-873E3F5F8867}";

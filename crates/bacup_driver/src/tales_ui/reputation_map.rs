@@ -102,7 +102,7 @@ fn character(item: &PlaceObject2) -> Result<u16> {
 pub fn source_assets(source_root: &Path) -> Result<(Sources, Value, Assets)> {
     let sources: Sources = SOURCES
         .iter()
-        .map(|name| Ok((name.to_string(), source_vfs::read(source_root.join("interface").join(name))?)))
+        .map(|name| Ok((name.to_string(), crate::util::named_fs::source::read(source_root.join("interface").join(name))?)))
         .collect::<Result<_>>()?;
     let library = &sources[1].1;
     let pairs: Vec<(String, String)> = swf(swf_native::list_symbols(library))?
@@ -269,7 +269,7 @@ pub fn source_assets(source_root: &Path) -> Result<(Sources, Value, Assets)> {
 
 pub fn write_assets(sources: &Sources, layout: Value, assets: &Assets, output_root: &Path) -> Result<Value> {
     let folder = output_root.join(PLUGIN_ASSETS_REL).join(OUTPUT);
-    std::fs::create_dir_all(&folder)?;
+    crate::util::named_fs::create_dir_all(&folder)?;
     let mut images = serde_json::Map::new();
     let mut files = Vec::new();
     for (name, data) in assets {
@@ -285,7 +285,7 @@ pub fn write_assets(sources: &Sources, layout: Value, assets: &Assets, output_ro
                    "uv": [image.width as f64 / padded(image.width), image.height as f64 / padded(image.height)]}),
         );
         let relative = path.strip_prefix(output_root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
-        files.push(json!({"path": relative, "sha256": sha256_bytes(&source_vfs::read(&path)?),
+        files.push(json!({"path": relative, "sha256": sha256_bytes(&crate::util::named_fs::source::read(&path)?),
                           "width": image.width, "height": image.height}));
     }
     let manifest = json!({

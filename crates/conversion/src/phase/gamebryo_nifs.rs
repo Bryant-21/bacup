@@ -436,13 +436,7 @@ impl Phase for ConvertGamebryoNifsPhase {
                 relocated: if asset_root.is_some() { HashSet::new() } else { ctx.run.relocation_members.clone() },
                 namespace: crate::run::base_asset_namespace_for_run(ctx.run),
                 root: asset_root,
-                ..SourceTextures::scan(
-                    entries
-                        .iter()
-                        .filter_map(|entry| source_data_root(Path::new(&entry.resolved_path)))
-                        .chain(std::iter::once(ctx.source_extracted_dir.to_path_buf()))
-                        .chain(ctx.run.config.additional_source_asset_roots.iter().cloned()),
-                )
+                ..SourceTextures::of_run(ctx, entries.iter().map(|entry| entry.resolved_path.as_str()))
             },
             worn_models,
             additive_copies: Mutex::default(),
@@ -489,7 +483,8 @@ impl Phase for ConvertGamebryoNifsPhase {
         for (job, result) in jobs.iter().zip(results) {
             match result {
                 Ok(Ok((mut report, (path, dependencies)))) => {
-                    if let Some(refs) = report.source_texture_refs.take() {
+                    if let Some(mut refs) = report.source_texture_refs.take() {
+                        stage.source_textures.extend_with_relocated(&mut refs);
                         source_texture_refs.insert(job.entry.resolved_path.clone(), refs);
                     }
                     ctx.run.output_nif_dependencies.insert(&path, dependencies);
@@ -985,15 +980,23 @@ const DANGLING_DIFFUSE_FALLBACK: &str = "shared/flatgray01_d.dds";
 /// Every source texture of the run, keyed by lowercase file name. Shipped FNV/FO3 meshes name DLC textures at the wrong depth, or drop the
 /// `1stperson` prefix of the only copy the DLC packed.
 #[derive(Default)]
-struct SourceTextures {
+pub(crate) struct SourceTextures {
     paths: HashSet<String>,
     by_name: HashMap<String, Vec<String>>,
+    /// The folders `paths` were found under.
+    roots: BTreeSet<PathBuf>,
     /// The run's relocation members and namespace: these textures never ship at their FO4 path.
     relocated: HashSet<String>,
     namespace: String,
     /// The run's per-game asset root (FNV/FO3): every texture the stage names or writes moves under it.
     root: Option<&'static str>,
+    /// Fallout 3 only: the textures of the New Vegas conversion it builds on.
+    /// shortcut: loose files only; with Delete While Packing a missing glow map is dropped. Read its archive if players miss it.
+    new_vegas: Option<PathBuf>,
 }
+
+/// Where New Vegas's converted textures sit, relative to `textures`.
+const NEW_VEGAS_ROOT: &str = "fnv/";
 
 /// FO4 files the stage names on purpose: the dangling-diffuse fallback and the env-map cubemaps.
 fn is_vanilla_texture(relative: &str) -> bool {
@@ -1019,10 +1022,15 @@ impl SourceTextures {
     fn rooted(&self, path: &str) -> Option<String> {
         let root = self.root?;
         let trimmed = path.trim_end_matches('\0').trim();
-        if trimmed.is_empty() || is_vanilla_texture(&normalize_texture_slot(trimmed)) {
+        let relative = normalize_texture_slot(trimmed);
+        if trimmed.is_empty() || is_vanilla_texture(&relative) || self.new_vegas.is_some() && relative.starts_with(NEW_VEGAS_ROOT) {
             return None;
         }
-        let platform = pc_platform_path(trimmed);
+        let platform = match pc_platform_path(trimmed) {
+            // Without a `pc` copy the file the mesh names is the one that ships.
+            Cow::Owned(pc) if self.is_dangling(&normalize_texture_slot(&pc)) => Cow::Borrowed(trimmed),
+            platform => platform,
+        };
         match rooted_relative_path(&platform, "textures", root) {
             Cow::Owned(rooted) => Some(rooted),
             Cow::Borrowed(_) => matches!(platform, Cow::Owned(_)).then(|| platform.to_string()),
@@ -1106,9 +1114,22 @@ impl SourceTextures {
         }
     }
 
+    /// Every texture the run can read: beside its `models`, in the source and in the extra source folders.
+    pub(crate) fn of_run<'a>(ctx: &PhaseCtx<'_>, models: impl Iterator<Item = &'a str>) -> Self {
+        Self {
+            new_vegas: (ctx.run.source.as_str() == "fo3").then(|| ctx.mod_path.with_file_name("FNV").join("data").join("Textures")),
+            ..Self::scan(
+                models
+                    .filter_map(|model| source_data_root(Path::new(model)))
+                    .chain(std::iter::once(ctx.source_extracted_dir.to_path_buf()))
+                    .chain(ctx.run.config.additional_source_asset_roots.iter().cloned()),
+            )
+        }
+    }
+
     fn scan(roots: impl Iterator<Item = PathBuf>) -> Self {
-        let mut index = Self::default();
-        for root in roots.collect::<BTreeSet<_>>() {
+        let mut index = Self { roots: roots.collect(), ..Self::default() };
+        for root in index.roots.clone() {
             let textures = root.join("textures");
             for entry in source_vfs::walk_files(&textures) {
                 let Ok(relative) = entry.strip_prefix(&textures) else { continue };
@@ -1127,13 +1148,22 @@ impl SourceTextures {
         }
     }
 
+    /// The file at `path`, one of the indexed paths.
+    pub(crate) fn file(&self, path: &str) -> Option<PathBuf> {
+        self.roots.iter().map(|root| root.join("textures").join(path)).find(|file| source_vfs::is_file(file))
+    }
+
+    pub(crate) fn is_dangling(&self, texture: &str) -> bool {
+        !texture.is_empty() && !self.paths.is_empty() && !self.contains(texture) && !is_dark_bake(texture)
+    }
+
     fn contains(&self, path: &str) -> bool {
         self.paths.contains(&path.to_ascii_lowercase())
     }
 
     /// The one file a dangling reference plausibly meant: same name, or the `1stperson` variant, with more of its folders
-    /// in common than any other candidate. A tie stays unresolved.
-    fn relocate(&self, dangling: &str) -> Option<String> {
+    /// in common than any other candidate; the same name breaks a tie, any other tie stays unresolved.
+    pub(crate) fn relocate(&self, dangling: &str) -> Option<String> {
         let wanted = dangling.to_ascii_lowercase();
         let (folder, name) = wanted.rsplit_once('/').unwrap_or(("", &wanted));
         let first_person = format!("1stperson{name}");
@@ -1147,11 +1177,12 @@ impl SourceTextures {
             .collect::<BTreeSet<_>>();
         let folders: HashSet<&str> = folder.split('/').collect();
         let scored = candidates.into_iter().map(|path| {
-            (path.split('/').filter(|part| folders.contains(part)).count(), path)
+            (path.split('/').filter(|part| folders.contains(part)).count(), path.rsplit('/').next() == Some(name), path)
         });
-        let mut best: Option<(usize, &String)> = None;
+        let mut best: Option<((usize, bool), &String)> = None;
         let mut tied = false;
-        for (score, path) in scored {
+        for (shared_folders, same_name, path) in scored {
+            let score = (shared_folders, same_name);
             match best {
                 Some((top, _)) if score < top => {}
                 Some((top, _)) if score == top => tied = true,
@@ -1163,14 +1194,32 @@ impl SourceTextures {
         }
         best.filter(|_| !tied).map(|(_, path)| path.clone())
     }
+
+    /// Some editions of Fallout 3 lack textures that New Vegas ships unchanged.
+    pub(crate) fn new_vegas_copy(&self, dangling: &str) -> Option<String> {
+        let copy = format!("{NEW_VEGAS_ROOT}{dangling}");
+        self.new_vegas.as_ref()?.join(&copy).is_file().then_some(copy)
+    }
+
+    pub(crate) fn new_vegas_file(&self, dangling: &str) -> Option<PathBuf> {
+        Some(self.new_vegas.as_ref()?.join(self.new_vegas_copy(dangling)?))
+    }
+
+    /// The materials name the file a dangling reference was moved to, so that file has to ship as well.
+    fn extend_with_relocated(&self, refs: &mut Vec<String>) {
+        let moved = refs
+            .iter()
+            .map(|path| normalize_texture_slot(path))
+            .filter(|path| self.is_dangling(path))
+            .filter_map(|path| self.relocate(&path))
+            .map(|path| format!("textures/{path}"))
+            .collect::<Vec<_>>();
+        refs.extend(moved);
+    }
 }
 
 pub(crate) fn root_nif_textures(nif: &mut NifFile, root: &'static str) {
     SourceTextures { root: Some(root), ..SourceTextures::default() }.root_nif(nif);
-}
-
-fn is_dangling(texture: &str, source_textures: &SourceTextures) -> bool {
-    !texture.is_empty() && !source_textures.paths.is_empty() && !source_textures.contains(texture) && !is_dark_bake(texture)
 }
 
 /// A dark-layer bake this stage wrote (`bake_dark_layers` reverts the ones it could not).
@@ -1181,10 +1230,20 @@ fn is_dark_bake(texture: &str) -> bool {
 fn relocate_dangling_textures(spec: &mut GamebryoMaterialSpec, source_textures: &SourceTextures) {
     for index in 0..spec.textures.len() {
         let texture = slot(spec, index);
-        if is_dangling(&texture, source_textures) {
+        if source_textures.is_dangling(&texture) {
             match source_textures.relocate(&texture) {
                 Some(found) => spec.textures[index] = found,
-                None if index == 0 => spec.textures[0] = DANGLING_DIFFUSE_FALLBACK.to_string(),
+                None if index == 0 => {
+                    spec.textures[0] = source_textures.new_vegas_copy(&texture).unwrap_or_else(|| DANGLING_DIFFUSE_FALLBACK.to_string());
+                }
+                // FO4 adds a missing glow map as flat purple light over the whole surface. Without a map the emissive would light it all.
+                None if index == 2 && glow_map_slot(spec).is_some() => match source_textures.new_vegas_copy(&texture) {
+                    Some(copy) => spec.textures[2] = copy,
+                    None => {
+                        spec.textures[2].clear();
+                        spec.emissive_color = None;
+                    }
+                },
                 None => {}
             }
         }
@@ -1219,11 +1278,12 @@ fn relocate_effect_shader_textures(nif: &mut NifFile, source_textures: &SourceTe
         for field in ["Source Texture", "Greyscale Texture"] {
             let Some(NifValue::String(path)) = block.get_field(field) else { continue };
             let texture = normalize_texture_slot(path);
-            if !is_dangling(&texture, source_textures) {
+            if !source_textures.is_dangling(&texture) {
                 continue;
             }
             let replacement = source_textures
                 .relocate(&texture)
+                .or_else(|| source_textures.new_vegas_copy(&texture))
                 .or_else(|| (field == "Source Texture").then(|| DANGLING_DIFFUSE_FALLBACK.to_string()));
             if let Some(replacement) = replacement {
                 block.set_field(field, NifValue::String(format!("textures\\{}", replacement.replace('/', "\\"))));
@@ -1369,8 +1429,15 @@ fn legacy_emission(spec: &GamebryoMaterialSpec) -> Option<LegacyEmission> {
     }
 }
 
-/// The BGEM a blended legacy lit shader becomes when FO4's lit path cannot draw it; None keeps it lit.
-fn legacy_effect_material(nif: &mut NifFile, shader_id: usize, spec: &GamebryoMaterialSpec, source_root: Option<&Path>) -> Option<bgem::BgemData> {
+/// A legacy lit shader with a blend that FO4's lit path cannot draw.
+struct BlendedShader {
+    blend: (u32, u32),
+    diffuse_file: Option<PathBuf>,
+    vertex_alpha: bool,
+    surface: Vec<lit_transparency::SurfacePoint>,
+}
+
+fn blended_shader(nif: &mut NifFile, shader_id: usize, spec: &GamebryoMaterialSpec, source_root: Option<&Path>) -> Option<BlendedShader> {
     let blend = lit_transparency::effect_blend(spec.alpha_blend, spec.alpha_test, spec.flags_1)
         .filter(|blend| !spec.tree && !nif.get_block(shader_id).is_some_and(|shader| lit_transparency::controllers_need_lit(nif, shader, *blend)))?;
     let diffuse = slot(spec, 0);
@@ -1379,14 +1446,20 @@ fn legacy_effect_material(nif: &mut NifFile, shader_id: usize, spec: &GamebryoMa
         return None;
     }
     let diffuse_file = source_root.map(|root| root.join("textures").join(&diffuse));
-    let (vertex_alpha, uvs) = lit_transparency::with_shape_geometry(nif, shader_id, |nif| {
-        (lit_transparency::shape_has_vertex_alpha(nif, shader_id, spec.flags_1), lit_transparency::shape_uvs(nif, shader_id))
+    let (vertex_alpha, surface) = lit_transparency::with_shape_geometry(nif, shader_id, |nif| {
+        (lit_transparency::shape_has_vertex_alpha(nif, shader_id, spec.flags_1), lit_transparency::shape_surface(nif, shader_id))
     });
+    Some(BlendedShader { blend, diffuse_file, vertex_alpha, surface })
+}
+
+/// The BGEM a blended legacy lit shader becomes when FO4's lit path cannot draw it; None keeps it lit.
+fn legacy_effect_material(nif: &mut NifFile, shader_id: usize, spec: &GamebryoMaterialSpec, source_root: Option<&Path>) -> Option<bgem::BgemData> {
+    let BlendedShader { blend, diffuse_file, vertex_alpha, surface } = blended_shader(nif, shader_id, spec, source_root)?;
     let opacity = spec.material_alpha.unwrap_or(1.0);
-    if !lit_transparency::shows_through(blend, opacity, diffuse_file.as_deref(), vertex_alpha, &uvs) {
+    if !lit_transparency::shows_through(blend, opacity, diffuse_file.as_deref(), vertex_alpha, &surface) {
         return None;
     }
-    let normal = slot(spec, 1);
+    let (diffuse, normal) = (slot(spec, 0), slot(spec, 1));
     let [u_offset, v_offset, u_scale, v_scale] = spec.uv_transform.unwrap_or([0.0, 0.0, 1.0, 1.0]);
     Some(lit_transparency::effect_material(&LitEffectInput {
         env_map: uses_environment_mapping(spec).then(|| nonempty(slot(spec, 4)).map(|env| (env, spec.environment_map_scale))).flatten(),
@@ -1422,6 +1495,9 @@ fn bgsm_alpha_blend(spec: &GamebryoMaterialSpec) -> Option<(u32, u32)> {
 fn specular_enabled(spec: &GamebryoMaterialSpec, smooth_spec: &str) -> bool {
     !smooth_spec.is_empty() && (!has_flag_information(spec) || spec.flags_1 & SLSF1_SPECULAR != 0)
 }
+
+/// Mean gloss of FO4's bare hands; the converted skin's `_s` has none of its own.
+const FO4_SKIN_SMOOTHNESS: f32 = 0.3;
 
 pub(crate) fn fo4_bgsm_from_spec(spec: &GamebryoMaterialSpec) -> bgsm::BgsmData {
     let diffuse = slot(spec, 0);
@@ -1480,6 +1556,11 @@ pub(crate) fn fo4_bgsm_from_spec(spec: &GamebryoMaterialSpec) -> bgsm::BgsmData 
 
     if spec.flags_1 & SLSF1_SKIN_TINT != 0 {
         bgsm::apply_skin_tint(&mut material);
+        // It meets FO4's own hands and neck: with the source's highlights, often switched off, the arms look flat beside them.
+        material.SpecularEnabled = !material.SmoothSpecTexture.is_empty();
+        material.SpecularColor = [1.0; 3];
+        material.SpecularMult = 1.0;
+        material.Smoothness = FO4_SKIN_SMOOTHNESS;
     }
 
     // Slot 5 is the environment mask. It has no FO4 BGSM slot: the texture engine already folded it into `_s.R`.
@@ -1763,6 +1844,15 @@ fn synthesize_nif_materials(
     // An MSWP names the BGSM it swaps, so a swapped shape stays on that material.
     let targets = target_shapes(nif, material_swaps);
     let swapped: HashSet<usize> = targets.iter().filter_map(|(shape, _)| shader_of(&nif.blocks[*shape])).collect();
+    // A swapped shape cannot become an effect shape, so a see-through one blends as a decal: opaque it would show its whole outline.
+    for (&shader_id, spec) in specs.iter_mut().filter(|(shader_id, _)| swapped.contains(*shader_id)) {
+        if legacy_effect_material(nif, shader_id, spec, source_root).is_some() {
+            spec.flags_1 |= SLSF1_DECAL;
+            for field in ["Shader Flags 1", "Shader Flags 1:FO4"] {
+                set_shader_flag(&mut nif.blocks[shader_id], field, SLSF1_DECAL);
+            }
+        }
+    }
     let mut effects = Vec::new();
     for (&shader_id, spec) in specs.iter().filter(|(shader_id, _)| !swapped.contains(*shader_id)) {
         let Some(mut material) = legacy_effect_material(nif, shader_id, spec, source_root) else { continue };
@@ -1779,6 +1869,11 @@ fn synthesize_nif_materials(
     }
     for (shader_id, ..) in &effects {
         specs.remove(shader_id);
+    }
+    for (&shader_id, spec) in &mut specs {
+        if blended_shader(nif, shader_id, spec, source_root).is_some_and(|shader| lit_transparency::has_holes(shader.diffuse_file.as_deref(), &shader.surface)) {
+            (spec.alpha_test, spec.alpha_test_ref) = (true, 128);
+        }
     }
 
     let mut material_by_shader = HashMap::new();
@@ -1884,20 +1979,18 @@ fn write_material_once(path: &Path, spec: &GamebryoMaterialSpec, job: &JobOutput
 const FO4_MALE_HANDS_MEAN: [f64; 3] = [107.0, 86.0, 71.0];
 const FO4_FEMALE_HANDS_MEAN: [f64; 3] = [109.0, 88.0, 72.0];
 
-/// FO4 skin mean an FNV/FO3 adult skin diffuse must land on, when `texture` is one.
+/// FO4 skin mean an adult skin diffuse must land on, when `texture` is one: FNV/FO3 `characters/<sex>/`, Oblivion `characters/<race>/<sex>/`.
 fn fo4_skin_mean_for(texture: &str) -> Option<[f64; 3]> {
     let lower = texture.to_ascii_lowercase();
-    let (body, hands) = if lower.starts_with("characters/male/") {
-        (crate::phase::face::FO4_MALE_BODY_MEAN, FO4_MALE_HANDS_MEAN)
-    } else if lower.starts_with("characters/female/") {
-        (crate::phase::face::FO4_FEMALE_BODY_MEAN, FO4_FEMALE_HANDS_MEAN)
-    } else {
-        return None;
+    let folders = lower.strip_prefix("characters/")?.split('/');
+    let (body, hands) = match folders.take(2).find(|folder| matches!(*folder, "male" | "female"))? {
+        "male" => (crate::phase::face::FO4_MALE_BODY_MEAN, FO4_MALE_HANDS_MEAN),
+        _ => (crate::phase::face::FO4_FEMALE_BODY_MEAN, FO4_FEMALE_HANDS_MEAN),
     };
     Some(if lower.contains("hand") { hands } else { body })
 }
 
-/// Outfit-owned skin (necks, hands, torso segments) still renders FNV's diffuses, about 1.6x brighter than FO4's under the same tint,
+/// Outfit-owned skin (necks, hands, torso segments) still renders the source's diffuses, about 1.6x brighter than FO4's under the same tint,
 /// so Skin Tint shapes get a darkened copy; untinted shapes share the original file.
 fn retarget_skin_tint_diffuse(
     spec: &mut GamebryoMaterialSpec,
@@ -2424,6 +2517,9 @@ mod tests {
         assert_eq!(textures.rooted(r"textures\fnv\architecture\wall_d.dds"), None, "no double prefix");
         assert_eq!(textures.rooted(r"textures\terminals\xbox\bbltoff.dds").as_deref(), Some(r"textures\fnv\terminals\pc\bbltoff.dds"));
         assert_eq!(textures.rooted(r"textures\fnv\terminals\xbox\bbltoff.dds").as_deref(), Some(r"textures\fnv\terminals\pc\bbltoff.dds"));
+        let mut xbox_only = SourceTextures { root: Some("fnv"), ..SourceTextures::default() };
+        xbox_only.add("terminals/xbox/bbltoff.dds".into());
+        assert_eq!(xbox_only.rooted(r"textures\terminals\xbox\bbltoff.dds").as_deref(), Some(r"textures\fnv\terminals\xbox\bbltoff.dds"));
         assert_eq!(textures.rooted(r"textures\shared\flatgray01_d.dds"), None, "the FO4 fallback stays vanilla");
         assert_eq!(textures.rooted("Shared/Cubemaps/mipblur_DefaultOutside1.dds"), None, "FO4 cubemaps stay vanilla");
         let mut material = fo4_bgsm_v2("clutter/x_d.dds".into(), "clutter/x_n.dds".into());
@@ -3197,6 +3293,7 @@ mod tests {
 
         let skin = GamebryoMaterialSpec { textures: vec![d.clone(), base.textures[1].clone(), "Textures/Skin/Arm_sk.dds".to_string()], flags_1: SLSF1_SKIN_TINT, ..base.clone() };
         assert!(fo4_bgsm_from_spec(&skin).GlowTexture.is_none());
+        assert!(fo4_bgsm_from_spec(&skin).SpecularEnabled, "FO4's hands beside it shine");
         let hair = GamebryoMaterialSpec { textures: vec![d.clone(), base.textures[1].clone(), "Textures/Hair/H_hl.dds".to_string()], ..base.clone() };
         assert!(fo4_bgsm_from_spec(&hair).GlowTexture.is_none());
         let misfiled = GamebryoMaterialSpec { textures: vec![d.clone(), base.textures[1].clone(), "Textures/Sign/Neon_n.dds".to_string()], ..base.clone() };
@@ -3395,6 +3492,57 @@ mod tests {
     }
 
     #[test]
+    fn a_see_through_swapped_shape_blends_as_a_decal() {
+        let dir = tempfile::tempdir().unwrap();
+        let data_root = dir.path().join("data");
+        let mut nif = NifFile::new("fo4");
+        let textures = [r"clutter\blood.dds", r"clutter\blood_n.dds"].map(|t| NifValue::String(t.into())).to_vec();
+        let set = nif.add_block("BSShaderTextureSet", Some([("Textures".to_string(), NifValue::Array(textures))].into_iter().collect()));
+        let alpha = nif.add_block("NiAlphaProperty", Some([("Flags".to_string(), NifValue::UInt(4333))].into_iter().collect()));
+        let shader = nif.add_block(
+            "BSLightingShaderProperty",
+            Some([("Texture Set".to_string(), NifValue::Ref(set as i32)), ("Alpha".to_string(), NifValue::Float(0.5))].into_iter().collect()),
+        );
+        let shape = nif.add_block(
+            "BSTriShape",
+            Some(
+                [
+                    ("Name".to_string(), NifValue::String("Blood:0".into())),
+                    ("Shader Property".to_string(), NifValue::Ref(shader as i32)),
+                    ("Alpha Property".to_string(), NifValue::Ref(alpha as i32)),
+                ]
+                .into_iter()
+                .collect(),
+            ),
+        );
+        let nif_path = data_root.join("Meshes/clutter/blood.nif");
+        std::fs::create_dir_all(nif_path.parent().unwrap()).unwrap();
+        nif.save(Some(nif_path.clone())).unwrap();
+        let swap = MaterialSwap {
+            model: r"clutter\blood.nif".into(),
+            shape: "Blood:0".into(),
+            original: r"swaps\blood_0.bgsm".into(),
+            replacement: r"swaps\blood_0_90CB8F.bgsm".into(),
+            diffuse: r"clutter\splatter.dds".into(),
+            normal: r"clutter\splatter_n.dds".into(),
+            smooth_spec: String::new(),
+            index: 0,
+        };
+        synthesize_materials(&nif_path, dir.path(), "Materials/Test/gamebryo", &test_outputs(&Sink::loose(data_root.clone()), &MaterialOwners::default(), 0), None, &[swap], &SourceTextures::default())
+            .unwrap();
+
+        for name in ["blood_0", "blood_0_90CB8F"] {
+            let header = bgsm::parse(&source_vfs::read(data_root.join(format!("materials/swaps/{name}.bgsm"))).unwrap()).unwrap().header;
+            assert!(header.decal, "{name}: FO4 draws a blended lit shape only as a decal");
+            assert_eq!((header.alpha_blend_mode0, header.alpha_blend_mode1, header.alpha_blend_mode2), (1, 6, 7), "{name}");
+        }
+        let nif = NifFile::load(nif_path).unwrap();
+        assert!(nif.blocks[shape].get_field("Alpha Property").unwrap().as_i64() >= 0);
+        let flags = shader_u64(&nif.blocks[shader_of(&nif.blocks[shape]).unwrap()], "Shader Flags 1");
+        assert_eq!(flags & (SLSF1_DECAL | SLSF1_CAST_SHADOWS), SLSF1_DECAL);
+    }
+
+    #[test]
     fn alternate_textures_pick_their_shape_by_source_index_not_by_name() {
         let mut source = NifFile::new("fo4");
         let source_names =
@@ -3490,6 +3638,8 @@ mod tests {
         assert!(copy.rgba[0] > copy.rgba[4], "contrast kept");
         assert_eq!(fo4_skin_mean_for("characters/childfemale/upperbodyfemale.dds"), None);
         assert_eq!(fo4_skin_mean_for("Characters/Female/HandFemale.dds"), Some(FO4_FEMALE_HANDS_MEAN));
+        assert_eq!(fo4_skin_mean_for("characters/imperial/male/LegMale.dds"), Some(crate::phase::face::FO4_MALE_BODY_MEAN), "Oblivion's skin sits under its race");
+        assert_eq!(fo4_skin_mean_for("characters/orc/female/handfemale.dds"), Some(FO4_FEMALE_HANDS_MEAN));
     }
 
     #[test]
@@ -3570,6 +3720,8 @@ mod tests {
             "armor/real.dds",
             "dlc03/creatures/robobrain/robobrain_enclave.dds",
             "weapons/1stpersonrifle.dds",
+            "weapons/1stpersonpistol.dds",
+            "weapons/pistol.dds",
             "armor/a/outfit.dds",
             "armor/b/outfit.dds",
             "landscape/lod/w/normals/x.n.level4.dds",
@@ -3589,9 +3741,38 @@ mod tests {
         assert_eq!(resolved("armor/REAL.dds"), "armor/REAL.dds", "case-insensitive; existing paths keep their case");
         assert_eq!(resolved("creatures/robobrain/robobrain_enclave.dds"), "dlc03/creatures/robobrain/robobrain_enclave.dds");
         assert_eq!(resolved("weapons/rifle.dds"), "weapons/1stpersonrifle.dds");
+        assert_eq!(resolved("weapons/pistol/1stpersonpistol.dds"), "weapons/1stpersonpistol.dds");
+        assert_eq!(resolved("weapons/pistol/pistol.dds"), "weapons/pistol.dds");
         assert_eq!(resolved("armor/c/outfit.dds"), DANGLING_DIFFUSE_FALLBACK, "several same-named candidates stay ambiguous");
         assert_eq!(resolved("landscape/lod/w/diffuse/x.n.level4.dds"), DANGLING_DIFFUSE_FALLBACK, "LOD normals are not diffuses");
         assert_eq!(resolved("armor/gone.dds"), DANGLING_DIFFUSE_FALLBACK);
+
+        for (glow, kept) in [("armor/gone_g.dds", false), ("armor/real.dds", true)] {
+            let mut lit = spec_for("armor/real.dds");
+            lit.textures.extend([String::new(), glow.to_string()]);
+            lit.emissive_color = Some([0.65; 3]);
+            lit.emissive_mult = 1.0;
+            relocate_dangling_textures(&mut lit, &textures);
+            let material = fo4_bgsm_from_spec(&lit);
+            assert_eq!((material.Glowmap, material.EmitEnabled), (kept, kept), "{glow}");
+        }
+
+        let new_vegas = tmp.path().join("FNV");
+        std::fs::create_dir_all(new_vegas.join("fnv/armor")).unwrap();
+        std::fs::write(new_vegas.join("fnv/armor/gone_g.dds"), b"dds").unwrap();
+        let on_new_vegas = SourceTextures { root: Some("fo3"), new_vegas: Some(new_vegas), ..SourceTextures::scan(std::iter::once(tmp.path().to_path_buf())) };
+        let mut lit = spec_for("armor/real.dds");
+        lit.textures.extend([String::new(), "armor/gone_g.dds".to_string()]);
+        relocate_dangling_textures(&mut lit, &on_new_vegas);
+        let mut material = fo4_bgsm_from_spec(&lit);
+        on_new_vegas.root_bgsm(&mut material);
+        assert!(material.EmitEnabled);
+        assert_eq!(material.GlowTexture.as_deref(), Some("fnv/armor/gone_g.dds"));
+        assert_eq!(material.DiffuseTexture, "fo3/armor/real.dds");
+
+        let mut refs = [r"textures\armor\real.dds", r"textures\weapons\rifle.dds", r"textures\armor\gone.dds"].map(str::to_string).to_vec();
+        textures.extend_with_relocated(&mut refs);
+        assert_eq!(refs[3..], ["textures/weapons/1stpersonrifle.dds"]);
 
         let mut no_index = spec_for("armor/gone.dds");
         relocate_dangling_textures(&mut no_index, &SourceTextures::default());
@@ -3924,8 +4105,8 @@ mod tests {
         }
         let mut textures = SourceTextures::default();
         textures.add("clutter/candleevil.dds".into());
-        assert!(!is_dangling("clutter/CandleEvil_Candle_fo4dark.dds", &textures), "the stage wrote it");
-        assert!(is_dangling("clutter/CandleEvil_Candle.dds", &textures));
+        assert!(!textures.is_dangling("clutter/CandleEvil_Candle_fo4dark.dds"), "the stage wrote it");
+        assert!(textures.is_dangling("clutter/CandleEvil_Candle.dds"));
     }
 
     #[test]

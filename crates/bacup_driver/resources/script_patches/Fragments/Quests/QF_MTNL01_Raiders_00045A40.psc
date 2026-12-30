@@ -350,10 +350,6 @@ EndEvent
 Function Fragment_Stage_1000_Item_00()
     SetObjectiveCompleted(900, True)
     SetObjectiveDisplayed(1000, True)
-    ObjectReference cacheRef = Alias_CacheKeyContainer.GetReference()
-    If cacheRef != None && MTNL01_RaiderCacheKeycard != None && cacheRef.GetItemCount(MTNL01_RaiderCacheKeycard) == 0
-        cacheRef.AddItem(MTNL01_RaiderCacheKeycard, 1, True)
-    EndIf
     MTNL01_RegisterLaserKeycardReader()
 EndFunction
 
@@ -397,14 +393,21 @@ Function Fragment_Stage_1075_Item_00()
     If playerRef != None && MTNL01_KeycardReaderValue != None
         playerRef.SetValue(MTNL01_KeycardReaderValue, 2.0)
     EndIf
-    If Alias_LaserGrids != None
-        Alias_LaserGrids.DisableAll()
+    ; Alias_LaserGrids names no alias of this quest; the grid is alias 77.
+    ObjectReference gridRef = (GetAlias(77) as ReferenceAlias).GetReference()
+    If gridRef != None
+        gridRef.DisableNoWait(True)
     EndIf
 EndFunction
 
 Function Fragment_Stage_1100_Item_00()
     SetObjectiveCompleted(1000, True)
     SetObjectiveDisplayed(1100, True)
+    ; The mat is an activator, which can hold no card.
+    Actor playerRef = MTNL01_GetPlayer()
+    If playerRef != None && MTNL01_RaiderCacheKeycard != None && playerRef.GetItemCount(MTNL01_RaiderCacheKeycard) == 0
+        playerRef.AddItem(MTNL01_RaiderCacheKeycard)
+    EndIf
     MTNL01_RegisterLaserKeycardReader()
 EndFunction
 

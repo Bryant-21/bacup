@@ -99,6 +99,33 @@ pub fn perk_text_string(world: &World, c: &mut Cand) -> Outcome {
 
 const EPFT_LSTRING: u8 = 7;
 
+/// Starfield controls whose name FO4's control map lacks -> the control that does it there. FO4 fills a `[<control>]` tag
+/// with the player's key and shows an unknown one as written.
+const CONTROL_TAGS: &[(&str, &str)] = &[
+    ("[DataMenu]", "[Pipboy]"),
+    ("[QuickInventory]", "[Pipboy]"),
+    // Held, it is the flashlight in both games.
+    ("[Monocle]", "[Pipboy]"),
+    ("[WeaponReadyReload]", "[ReadyWeapon]"),
+    ("[AltAttack]", "[Melee]"),
+    ("[ToggleView]", "[TogglePOV]"),
+    ("[Confirm]", "[Accept]"),
+];
+
+pub fn control_tags(_: &World, c: &mut Cand) -> Outcome {
+    if !matches!(&c.rec.sig, b"MESG" | b"LSCR") {
+        return Outcome::KEEP;
+    }
+    edit(c, |entries| {
+        for (_, site) in entries.iter_mut().filter(|e| e.is(b"DESC")).flat_map(|e| &mut e.sites) {
+            if let SiteKind::LStr(LStr::Text(text)) = site {
+                *text = CONTROL_TAGS.iter().fold(std::mem::take(text), |t, (from, to)| t.replace(from, to));
+            }
+        }
+    });
+    Outcome::KEEP
+}
+
 /// Records whose struct bytes later Starfield steps read as raw (the serial normalisers, the weapon builders, the cell
 /// metadata and armor post steps).
 const RAW_STRUCT_OWNERS: &[&[u8; 4]] = &[b"MGEF", b"ALCH", b"SPEL", b"ENCH", b"BOOK", b"DMGT", b"ARTO", b"HAZD", b"EXPL", b"WEAP", b"AMMO", b"PROJ", b"OMOD", b"COBJ", b"CELL", b"ARMO", b"ARMA"];
@@ -306,20 +333,6 @@ pub fn fo4_lock_data(world: &World, c: &mut Cand) {
             }
         }
     });
-}
-
-pub fn sanitize_destruction_flags(_: &World, c: &mut Cand) -> Outcome {
-    if !matches!(&c.rec.sig, b"ACTI" | b"DOOR" | b"FURN") {
-        return Outcome::KEEP;
-    }
-    edit(c, |entries| {
-        for e in entries.iter_mut().filter(|e| e.is(b"DEST")) {
-            if let Some(flags) = e.raw_mut().and_then(|b| b.get_mut(4)) {
-                *flags &= 0x03;
-            }
-        }
-    });
-    Outcome::KEEP
 }
 
 /// Starfield `OBND` is 6 `f32` metres; FO4's is 6 `i16` units.

@@ -46,7 +46,7 @@ fn stem(name: &str) -> &str {
 
 /// `Data/Music/...` from `sMainMenuMusic`, as the components after `Data`.
 fn read_music_path(ini: &Path) -> Result<Vec<String>> {
-    let bytes = source_vfs::read(ini)?;
+    let bytes = crate::util::named_fs::source::read(ini)?;
     let text = std::str::from_utf8(bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes))
         .map_err(|error| TalesUiError::Invalid(error.to_string()))?;
     let Some(found) = MUSIC_SETTING.captures(text) else {
@@ -62,7 +62,7 @@ fn read_music_path(ini: &Path) -> Result<Vec<String>> {
 
 fn checked_file(path: &Path, header: &[u8]) -> Result<()> {
     let mut data = Vec::new();
-    source_vfs::open(path)?.take(32).read_to_end(&mut data)?;
+    crate::util::named_fs::source::open(path)?.take(32).read_to_end(&mut data)?;
     let invalid = data.len() < 32 || !data.starts_with(header) || (header == b"RIFF" && &data[8..12] != b"XWMA");
     if invalid { bad(format!("Invalid FO76 media: {}", path.display())) } else { Ok(()) }
 }
@@ -106,7 +106,7 @@ fn unbacked_check(movie: &[u8], what: &str) -> Result<()> {
 }
 
 pub fn build_loading_host(source_interface: &Path) -> Result<(Vec<u8>, Value)> {
-    let source = source_vfs::read(source_interface.join("loadingmenu.swf"))?;
+    let source = crate::util::named_fs::source::read(source_interface.join("loadingmenu.swf"))?;
     let (source, numeral) = loading_logo(&source, &resource_text("menu_presentation/Vault4.svg")?)?;
     let mut layout = Map::new();
     for (name, item) in source_layout(&source, "LoadingMenu")? {
@@ -136,7 +136,7 @@ pub fn build_hosts(
     // own family; the target install's movies come last so they define its family.
     let installed = [target_interface.join("mainmenu.swf"), host_file(target_interface, "mainmenu.swf", target_data_dir)];
     for path in extra_hosts.iter().chain(&installed) {
-        let movie = source_vfs::read(path)?;
+        let movie = crate::util::named_fs::source::read(path)?;
         hosts.insert(format!("MainMenu_{}", main_host_family(&movie)?), movie);
     }
     let (loading, loading_layout) = build_loading_host(source_interface)?;
@@ -144,8 +144,8 @@ pub fn build_hosts(
     let mut main_layout = json!({});
     for (host_name, original) in &hosts {
         let (movie, layout) = main_art(
-            &source_vfs::read(source_interface.join("seventysixmenu.swf"))?,
-            &source_vfs::read(source_interface.join("menulistcomponent.swf"))?,
+            &crate::util::named_fs::source::read(source_interface.join("seventysixmenu.swf"))?,
+            &crate::util::named_fs::source::read(source_interface.join("menulistcomponent.swf"))?,
             original,
         )?;
         main_layout = layout;
@@ -213,7 +213,7 @@ pub fn convert(
     let source_interface = source_root.join("interface");
     let mut closure = IndexMap::new();
     for name in MENUS {
-        closure.insert(*name, source_vfs::read(source_interface.join(name))?);
+        closure.insert(*name, crate::util::named_fs::source::read(source_interface.join(name))?);
     }
     for (name, class_name) in [
         ("seventysixmenu.swf", "SeventySixMenu"),
@@ -361,19 +361,19 @@ pub fn convert(
     remove_stale_hosts(output_data, &outputs)?;
     for (path, data) in &outputs {
         let target = output_data.join(path);
-        std::fs::create_dir_all(target.parent().unwrap_or(output_data))?;
-        std::fs::write(target, data)?;
+        crate::util::named_fs::create_dir_all(target.parent().unwrap_or(output_data))?;
+        crate::util::named_fs::write(target, data)?;
     }
     let mod_dir = output_data.parent().unwrap_or(output_data);
     for (path, source) in &media {
         let target = mod_dir.join(path);
-        std::fs::create_dir_all(target.parent().unwrap_or(mod_dir))?;
-        source_vfs::copy(source, target)?;
+        crate::util::named_fs::create_dir_all(target.parent().unwrap_or(mod_dir))?;
+        crate::util::named_fs::source::copy(source, target)?;
     }
     for (path, art) in &title_art {
         let target = mod_dir.join(path);
-        std::fs::create_dir_all(target.parent().unwrap_or(mod_dir))?;
-        std::fs::write(target, &art.png)?;
+        crate::util::named_fs::create_dir_all(target.parent().unwrap_or(mod_dir))?;
+        crate::util::named_fs::write(target, &art.png)?;
     }
     write_manifest(&output_data.join(OUTPUT).join("conversion.json"), &manifest, Newline::Crlf)?;
     let loose_manifest = mod_dir.join(LOOSE_MEDIA).with_file_name("menu-presentation.json");
@@ -388,7 +388,7 @@ fn remove_stale_hosts(output_data: &Path, outputs: &IndexMap<String, Vec<u8>>) -
     if !source_vfs::is_file(&previous) {
         return Ok(());
     }
-    let previous: Value = serde_json::from_slice(&source_vfs::read(&previous)?)
+    let previous: Value = serde_json::from_slice(&crate::util::named_fs::source::read(&previous)?)
         .map_err(|error| TalesUiError::Invalid(error.to_string()))?;
     let current: BTreeSet<Vec<String>> = outputs.keys().map(|path| sort_key(path)).collect();
     let output_root = output_data.join(OUTPUT).canonicalize().ok();
@@ -405,7 +405,7 @@ fn remove_stale_hosts(output_data: &Path, outputs: &IndexMap<String, Vec<u8>>) -
         }
         let Ok(target) = output_data.join(&relative).canonicalize() else { continue };
         if output_root.as_ref().is_some_and(|root| target.starts_with(root)) || main_host.as_ref() == Some(&target) {
-            std::fs::remove_file(target)?;
+            crate::util::named_fs::remove_file(target)?;
         }
     }
     Ok(())

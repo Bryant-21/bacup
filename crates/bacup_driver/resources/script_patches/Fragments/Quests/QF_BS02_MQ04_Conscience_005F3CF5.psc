@@ -417,6 +417,7 @@ Function Fragment_Stage_1560_Item_00()
 EndFunction
 
 Function Fragment_Stage_1600_Item_00()
+    B21:QuestObjects.Refresh(Self)
     SetObjectiveCompleted(1300)
     SetObjectiveDisplayed(1600)
     Actor playerRef = Alias_Player.GetActorReference()
@@ -452,6 +453,7 @@ Function Fragment_Stage_1600_Item_00()
 EndFunction
 
 Function Fragment_Stage_1600_Item_01()
+    B21:QuestObjects.Refresh(Self)
     SetObjectiveCompleted(1550)
     SetObjectiveCompleted(1560)
     SetObjectiveDisplayed(1600)
@@ -943,8 +945,11 @@ Function Fragment_Stage_9000_Item_00()
                     UnregisterForRemoteEvent(cryobotActor, "OnDeath")
                 EndIf
                 Alias_Enemies_Cryobots.RemoveRef(cryobotRef)
-                cryobotRef.Disable()
-                cryobotRef.Delete()
+                ; The dead keep their loot; the game removes them when the cell resets.
+                If cryobotActor == None || !cryobotActor.IsDead()
+                    cryobotRef.Disable()
+                    cryobotRef.Delete()
+                EndIf
             EndIf
             cryobotIndex -= 1
         EndWhile

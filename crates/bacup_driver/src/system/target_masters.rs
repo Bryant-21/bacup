@@ -169,13 +169,14 @@ pub fn resolve_required_target_master_path(name: &str, search: &MasterSearch) ->
 }
 
 /// XDI.esm: the file picked in Game install information, else the game's Data folder, else another mod folder
-/// beside the deploy folder (a mod manager). The conversion, previs and the Convert check all use this one answer.
+/// beside the deploy folder (a mod manager) or in the mods folder the player picked. The conversion, previs and the Convert check all use this one answer.
 pub fn find_xdi(paths: &crate::regen::RegenPaths) -> Option<PathBuf> {
     let roots: Vec<PathBuf> = paths
         .xdi_esm
         .iter()
         .cloned()
         .chain(paths.deploy_data_dir.as_deref().and_then(Path::parent).map(Path::to_path_buf))
+        .chain(paths.mods_dir.clone())
         .collect();
     let search = MasterSearch { target_master_paths: &roots, target_data_dir: Some(&paths.target_data_dir), ..Default::default() };
     resolve_required_target_master_path(XDI_ESM, &search).ok()
@@ -320,6 +321,10 @@ mod tests {
         assert_eq!(find_xdi(&paths), None);
         touch(&mods.join("Extended Dialogue Interface/XDI.esm"));
         assert_eq!(find_xdi(&paths), Some(mods.join("Extended Dialogue Interface/XDI.esm")));
+        std::fs::rename(&mods, dir.path().join("other mods")).unwrap();
+        assert_eq!(find_xdi(&paths), None);
+        paths.mods_dir = Some(dir.path().join("other mods"));
+        assert_eq!(find_xdi(&paths), Some(dir.path().join("other mods/Extended Dialogue Interface/XDI.esm")));
         touch(&data.join("XDI.esm"));
         assert_eq!(find_xdi(&paths), Some(data.join("XDI.esm")));
         let picked = dir.path().join("Elsewhere/XDI.esm");

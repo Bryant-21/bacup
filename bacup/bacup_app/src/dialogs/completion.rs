@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use bacup_driver::model::source_pairs::get_pair_by_id;
-use bacup_driver::{FinalReport, RunRequest};
+use bacup_driver::{FinalReport, InstallLocation, RunRequest};
 use dear_app::imgui::{Condition, Ui};
 use ui_kit::widgets::{heading, scaled, semantic_color};
 
@@ -100,6 +100,15 @@ fn plugin_names(request: &RunRequest) -> String {
     names.join(" and ")
 }
 
+/// Vortex puts nothing into the game, and turns no plugin on, by itself.
+fn vortex_steps(request: &RunRequest) -> [String; 3] {
+    [
+        "1. In Vortex, open Mods and press Deploy Mods. If Vortex says files changed outside of it, keep the newer ones.".into(),
+        format!("2. In Vortex, open Plugins and turn on {} and the plugins of the mods it needs.", plugin_names(request)),
+        "3. In BACUP, press Check Vortex: it shows what is still missing.".into(),
+    ]
+}
+
 fn copy_to_clipboard(text: &str) {
     let Ok(text) = std::ffi::CString::new(text.replace('\0', "?")) else { return };
     // SAFETY: called during a frame, so an ImGui context is current; ImGui copies the string.
@@ -152,7 +161,15 @@ pub fn draw(ui: &Ui, _cx: &mut Cx, state: &mut CompletionState) -> DialogResult 
             }
         }
         Outcome::Deployed(wording) => {
-            ui.text(wording);
+            if state.request.install.location == InstallLocation::Vortex {
+                ui.text("Converted into the Vortex mod. Before you play:");
+                for step in vortex_steps(&state.request) {
+                    ui.text_wrapped(step);
+                }
+                ui.separator();
+            } else {
+                ui.text(wording);
+            }
             if !state.request.chain.is_empty() {
                 ui.text(format!("Deployed {}.", plugin_names(&state.request)));
             }
@@ -164,6 +181,9 @@ pub fn draw(ui: &Ui, _cx: &mut Cx, state: &mut CompletionState) -> DialogResult 
                 for path in &summary.cleanup_removed {
                     ui.text_wrapped(path);
                 }
+            }
+            for warning in &summary.warnings {
+                ui.text_wrapped(warning);
             }
         }
         Outcome::BuiltOnly => {
@@ -198,6 +218,10 @@ pub fn fixture(name: &str) -> Option<App> {
             report.cleanup_removed = vec![r"C:\BACUP\mods\SeventySix".into(), r"C:\BACUP\extracted\fo76".into()];
         }
         "completion-built-only" => {}
+        "completion-vortex" => {
+            report.deployed = true;
+            request.install.location = InstallLocation::Vortex;
+        }
         "completion-built-only-ini" => {
             request.deploy_loose = true;
             let dir = std::env::temp_dir().join(format!("bacup_completion_fixture_{}", std::process::id()));

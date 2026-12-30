@@ -97,7 +97,7 @@ pub fn snapshot_fo76_source_plugins(request: &mut PluginPortRequest, runner: &Ru
         })
         .collect();
     require_outside_source_games(&snapshot_dir, &source_roots, "Temporary source folder")?;
-    std::fs::create_dir_all(&snapshot_dir)?;
+    crate::util::named_fs::create_dir_all(&snapshot_dir)?;
     let mut snapshots = Vec::with_capacity(request.source_plugins.len());
     for source in &request.source_plugins {
         let name = source
@@ -112,7 +112,7 @@ pub fn snapshot_fo76_source_plugins(request: &mut PluginPortRequest, runner: &Ru
                 &format!("Snapshotting source plugin: {} -> {}", source.display(), snapshot.display()),
             );
             let temporary = tempfile::Builder::new().suffix(".tmp").tempfile_in(&snapshot_dir)?.into_temp_path();
-            source_vfs::copy(source, &temporary)?;
+            crate::util::named_fs::source::copy(source, &temporary)?;
             temporary.persist(&snapshot).map_err(|error| UnifiedError::Io(error.error))?;
         }
         snapshots.push(snapshot);

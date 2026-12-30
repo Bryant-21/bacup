@@ -7,6 +7,12 @@ Event OnLoad()
 EndEvent
 
 State intact
+    Event OnActivate(ObjectReference akActionRef)
+        If akActionRef == Game.GetPlayer()
+            DamageObject(10.0)
+        EndIf
+    EndEvent
+
     Event OnDestructionStageChanged(Int aiOldStage, Int aiCurrentStage)
         If aiCurrentStage > aiOldStage
             MSiloQuestScript_Operations operations = ResolveOperations()

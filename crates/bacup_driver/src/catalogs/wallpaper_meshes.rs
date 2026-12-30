@@ -193,7 +193,7 @@ fn load(path: &Path) -> Result<NifFile> {
 fn save(nif: &mut NifFile, path: &Path) -> Result<()> {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let pending = path.with_file_name(format!(".{name}.{}.tmp.nif", std::process::id()));
-    let outcome = nif.save(Some(pending.clone())).map_err(|error| CatalogError::Invalid(error.to_string())).and_then(|()| Ok(std::fs::rename(&pending, path)?));
+    let outcome = nif.save(Some(pending.clone())).map_err(|error| CatalogError::Invalid(error.to_string())).and_then(|()| Ok(crate::util::named_fs::rename(&pending, path)?));
     if outcome.is_err() {
         let _ = std::fs::remove_file(&pending);
     }

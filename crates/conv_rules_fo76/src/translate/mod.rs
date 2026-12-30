@@ -42,6 +42,7 @@ pub const PRE_ORDER: &[(&str, Lane)] = &[
     ("strip_bee_swarm_ant_limb_replacements", Lane::C),
     ("drop_lunchbox_reward_area_effect", Lane::B),
     ("inline_fo76_condition_forms", Lane::A),
+    ("name_weathers_with_keyword", Lane::A),
     ("normalize_player_objective_conditions", Lane::A),
     ("adapt_mtns01_crafting_aliases", Lane::A),
     ("normalize_fo76_get_is_player_conditions", Lane::A),
@@ -50,6 +51,8 @@ pub const PRE_ORDER: &[(&str, Lane)] = &[
     ("normalize_arma_upper_body_skin_slots", Lane::C),
     ("materialize_inherited_object_template", Lane::C),
     ("normalize_chinese_stealth_arma_pipboy_slot", Lane::C),
+    ("start_actor_values_at_their_lower_limit", Lane::C),
+    ("name_nameless_keywords_and_actor_values", Lane::C),
     ("drop_global_fields", Lane::C),
     ("lower_music_instrument_to_vmad", Lane::C),
     ("strip_unsupported_race_tint_tables", Lane::C),
@@ -127,6 +130,7 @@ pub const POST_ORDER: &[(&str, Lane)] = &[
     ("ensure_default_one_state_activator_animation", Lane::C),
     ("drop_furniture_workbench_data_without_bench_type", Lane::C),
     ("strip_workbench_destructibles", Lane::C),
+    ("harden_raider_camp_pipe", Lane::C),
     ("ensure_power_armor_furniture_vmad", Lane::C),
     ("ensure_workbench_script_vmad", Lane::C),
     ("strip_term_looping_sound_snam", Lane::C),
@@ -153,8 +157,10 @@ fn h(f: impl Fn(&World, &mut Cand) -> Outcome + Send + Sync + 'static) -> Step {
 
 pub fn lane_a_pre(world: &World) -> Named {
     let catalog = std::sync::Arc::new(conditions::ConditionForms::from_source(world));
+    let weathers = conditions::WeatherKeywords::from_source(world);
     vec![
         ("inline_fo76_condition_forms", h(move |w, c| conditions::inline_condition_forms(w, &catalog, c))),
+        ("name_weathers_with_keyword", h(move |_, c| conditions::name_weathers_with_keyword(&weathers, c))),
         ("normalize_player_objective_conditions", h(conditions::normalize_player_objective_conditions)),
         ("adapt_mtns01_crafting_aliases", h(quests::adapt_mtns01_crafting_aliases)),
         ("normalize_fo76_get_is_player_conditions", h(conditions::normalize_fo76_get_is_player_conditions)),

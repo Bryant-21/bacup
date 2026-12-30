@@ -264,6 +264,7 @@ fn prepare(
                     vec![original]
                 } else {
                     restore_npc_template(&mut target, original, mappings)?;
+                    restore_npc_height(&mut target, original);
                     if let Some(list) = restore_death_item(&mut target, original, &emitted)? {
                         output.lost_death_items.entry(list.format(&run.interner)).or_insert_with(|| (0, original.key.format(&run.interner))).0 += 1;
                     }
@@ -749,6 +750,13 @@ fn restore_npc_template(
     }
     config.1 = bytes.into();
     Ok(())
+}
+
+/// The creature batch writes no height. FO4 rolls one between `NAM6` and `NAM4`; Skyrim's `NAM6` is the exact height.
+fn restore_npc_height(target: &mut RawRecord, source: &RawRecord) {
+    if let Some(height) = source.first(b"NAM6").filter(|_| target.first(b"NAM6").is_none()) {
+        target.insert_in_fo4_order([*b"NAM6", *b"NAM4"].map(|sig| (sig, height.to_vec().into())).to_vec());
+    }
 }
 
 /// The creature batch writes its NPC_ without the source's scripts; people keep the VMAD their translation wrote. The
@@ -1312,6 +1320,24 @@ mod bow_stagger_tests {
             let sig = std::str::from_utf8(&sig).unwrap();
             assert!(schema.allowed_targets("NPC_", sig).is_some(), "the FO4 schema names no record type for NPC_ {sig}");
         }
+    }
+
+    #[test]
+    fn a_creature_keeps_its_height_and_a_person_the_translated_one() {
+        let interner = StringInterner::new();
+        let masters = [interner.intern("Out.esm")];
+        let key = FormKey { local: 0x800, plugin: masters[0] };
+        let npc = |subs| RawRecord::new(b"NPC_", key, subs, &masters);
+        let float = |value: f32| value.to_le_bytes().to_vec();
+        let fox = npc(vec![(b"EDID", b"Fox\0".to_vec()), (b"NAM6", float(0.6)), (b"NAM7", float(50.0))]);
+        let mut creature = npc(vec![(b"EDID", b"Fox\0".to_vec()), (b"DNAM", vec![0; 8]), (b"DPLT", vec![0; 4])]);
+        restore_npc_height(&mut creature, &fox);
+        assert_eq!(creature.subs.iter().map(|(sig, _)| sig).collect::<Vec<_>>(), [b"EDID", b"DNAM", b"NAM6", b"NAM4", b"DPLT"]);
+        assert_eq!((creature.first(b"NAM6"), creature.first(b"NAM4")), (Some(&float(0.6)[..]), Some(&float(0.6)[..])));
+
+        let mut person = npc(vec![(b"NAM6", float(1.0))]);
+        restore_npc_height(&mut person, &fox);
+        assert_eq!(person.first(b"NAM6"), Some(&float(1.0)[..]));
     }
 
     #[test]

@@ -61,6 +61,8 @@ EndFunction
 
 Function Fragment_Stage_0100_Item_00()
 	EnableLocalAlias(Alias_EnableMarker_Manholes)
+	EnableLocalAlias(IntroShowman)
+	EnableLocalAlias(Billy)
 EndFunction
 
 Function Fragment_Stage_0115_Item_00()
@@ -422,6 +424,11 @@ Function Fragment_Stage_4530_Item_00()
 	EnableLocalCollection(AuditorsSecondGroup)
 	EnableLocalCollection(AuditorsThirdGroup)
 	EnableLocalCollection(AuditorsFourthGroup)
+	DefaultQuestEncounterWaveScript waves = (Self as Quest) as DefaultQuestEncounterWaveScript
+	waves.StartEncounterWaveByID("CenterWave")
+	waves.StartEncounterWaveByID("LeftMezzanine")
+	waves.StartEncounterWaveByID("QuentinosBottomFloor")
+	waves.StartEncounterWaveByID("QuentinosMezzanine")
 EndFunction
 
 Function Fragment_Stage_4699_Item_00()

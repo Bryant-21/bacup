@@ -311,7 +311,28 @@ Function Fragment_Stage_1400_Item_00()
     EndIf
 EndFunction
 
+; The script which waits for the tools in the player's inventory switches off at stage 1600 or anything higher, and the
+; attack before them already runs up to 2150.
+Function WatchTools()
+    Int toolsAlias = 69
+    While toolsAlias <= 71
+        ReferenceAlias tools = GetAlias(toolsAlias) as ReferenceAlias
+        If tools != None && tools.GetReference() != None
+            RegisterForRemoteEvent(tools.GetReference(), "OnContainerChanged")
+        EndIf
+        toolsAlias += 1
+    EndWhile
+EndFunction
+
+Event ObjectReference.OnContainerChanged(ObjectReference akSender, ObjectReference akNewContainer, ObjectReference akOldContainer)
+    If akNewContainer == Game.GetPlayer() && IsStageDone(1500) && !IsStageDone(1600)
+        SetStage(1600)
+        akNewContainer.RemoveItem(akSender, 1, true)
+    EndIf
+EndEvent
+
 Function Fragment_Stage_1500_Item_00()
+    WatchTools()
     SetObjectiveCompleted(120)
     SetObjectiveDisplayed(130)
     Actor playerRef = Game.GetPlayer()
@@ -417,6 +438,8 @@ Function Fragment_Stage_9000_Item_00()
     If W05_MQS_Choice_QuestStartKeyword != None
         W05_MQS_Choice_QuestStartKeyword.SendStoryEvent(None, playerRef, playerRef)
     EndIf
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction
 
 Function Fragment_Stage_9999_Item_00()

@@ -177,12 +177,12 @@ impl Fit {
     }
 }
 
-fn add(a: V3, b: V3) -> V3 {
+pub(super) fn add(a: V3, b: V3) -> V3 {
     [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 }
 
 /// The move of the points nearest to `at`, the nearer the more; the farther off, the more evenly they count.
-fn nearby(moves: &[(V3, V3)], at: V3) -> V3 {
+pub(super) fn nearby(moves: &[(V3, V3)], at: V3) -> V3 {
     const COUNT: usize = 24;
     let mut near = [(f32::INFINITY, [0.0; 3]); COUNT];
     for (point, delta) in moves {
@@ -257,7 +257,7 @@ fn shapes(nif: &NifFile) -> Vec<usize> {
     (0..nif.blocks.len()).filter(has_vertices).collect()
 }
 
-fn positions(nif: &NifFile, shape: usize) -> Vec<V3> {
+pub(super) fn positions(nif: &NifFile, shape: usize) -> Vec<V3> {
     let Some(NifValue::Array(vertices)) = nif.blocks[shape].get_field("Vertex Data") else { return Vec::new() };
     let position = |vertex: &NifValue| match vertex {
         NifValue::Struct(fields) => fields.get("Vertex").and_then(nif_vec3),
@@ -302,12 +302,18 @@ fn set_vec3(value: &mut NifValue, v: V3) {
 
 /// Moves a shape's vertices and turns the stored normals and tangents with the surface. A vertex that stays keeps its own, so the seams
 /// still light alike.
-fn move_vertices(nif: &mut NifFile, shape: usize, delta: &[V3]) {
+pub(super) fn move_vertices(nif: &mut NifFile, shape: usize, delta: &[V3]) {
+    move_unfolded(nif, shape, delta, None);
+}
+
+/// [`move_vertices`] of a surface whose folds, as over an open eye, are too tight to tell which way they turn: `unfolded` is it without them, before and
+/// after.
+pub(super) fn move_unfolded(nif: &mut NifFile, shape: usize, delta: &[V3], unfolded: Option<&[Vec<V3>; 2]>) {
     const BITANGENT: [&str; 3] = ["Bitangent X", "Bitangent Y", "Bitangent Z"];
     let rest = positions(nif, shape);
     let moved: Vec<V3> = rest.iter().zip(delta).map(|(v, d)| add(*v, *d)).collect();
     let triangles = nif_triangles(nif.blocks[shape].get_field("Triangles"));
-    let (before, after) = (smooth_normals(&rest, &rest, &triangles), smooth_normals(&rest, &moved, &triangles));
+    let [before, after] = unfolded.map_or([&rest, &moved], |[before, after]| [before, after]).map(|at| smooth_normals(&rest, at, &triangles));
     let furthest = delta.iter().map(|delta| length(*delta)).fold(0.0, f32::max);
     if let Some(NifValue::Struct(sphere)) = nif.blocks[shape].get_field_mut("Bounding Sphere")
         && let Some(NifValue::Float(radius)) = sphere.get_mut("Radius")
@@ -390,7 +396,7 @@ fn number(value: &FieldValue) -> Option<u64> {
     }
 }
 
-fn uint(record: &Record, sig: &str) -> Option<u64> {
+pub(super) fn uint(record: &Record, sig: &str) -> Option<u64> {
     record.fields.iter().find(|entry| entry.sig.as_str() == sig).and_then(|entry| number(&entry.value))
 }
 

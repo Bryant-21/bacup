@@ -1352,6 +1352,7 @@ fn prepare_live_candidate(
         gore: super::movement_types::source_gore(traits_record, family_folder, interner),
         movement,
         ground_race: None,
+        npc_skins: Vec::new(),
     };
     let _body_part_owner = template_profile.map(|profile| &profile.owners[6]).unwrap_or(&candidate.source);
     let source_body_part = source_body_part_key(template_profile.map(|profile| &profile.owners[6]).unwrap_or(&candidate.source), winning_records, singular_proxy_owner(record), interner)?;
@@ -1455,6 +1456,7 @@ fn prepare_live_candidate(
         let actor_data = projection.variants[0].actor_data.as_mut().unwrap();
         actor_data.opens_doors = Some(profile.actor_flags & creature_actor_projection::SOURCE_CANT_OPEN_DOORS == 0);
         actor_data.keywords = creature_actor_projection::creature_type_keywords(stats_record, interner);
+        actor_data.player_level_range = super::race_data::player_level_range(stats_record, interner);
     }
     let (_, script_owner) = stable_map_entry(winning_records, &profile.owners[9])
         .ok_or(ConversionError::Missing("creature Script template owner is missing".into()))?;

@@ -23,6 +23,7 @@ EndEvent
 
 Event Actor.OnPlayerLoadGame(Actor akSender)
     If akSender == Game.GetPlayer()
+        B21:QuestObjects.Refresh(Self)
         CheckPlayerInstanceLocation(akSender.GetCurrentLocation())
     EndIf
 EndEvent

@@ -1,5 +1,5 @@
 Event OnTriggerEnter(ObjectReference akActionRef)
-    If akActionRef != Game.GetPlayer() || MyQuestTargetValue <= 0
+    If akActionRef != Game.GetPlayer()
         Return
     EndIf
     MSiloPersonalQuestScript personal = MSiloPersonal as MSiloPersonalQuestScript
@@ -9,5 +9,8 @@ Event OnTriggerEnter(ObjectReference akActionRef)
     If !MSiloPersonal.IsRunning()
         Return
     EndIf
-    personal.TryToSetStage(MyQuestTargetValue)
+    ReferenceAlias breadcrumb = (personal.MSilo as MSiloQuestScript_Main).GetControlRoomBreadcrumb(MyQuestTargetValue)
+    If breadcrumb != None && breadcrumb.GetReference() != None
+        personal.MSilo_Main_CurrentControlRoomQT.ForceRefTo(breadcrumb.GetReference())
+    EndIf
 EndEvent

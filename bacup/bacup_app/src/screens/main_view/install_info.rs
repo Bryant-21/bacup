@@ -7,7 +7,6 @@ use super::conversion_settings::ColumnInputs;
 use super::game_download;
 use super::panel_settings::{DeployFormat, PanelSettings};
 use crate::app::Cx;
-use crate::project;
 
 pub fn store_name(game: &InstallGame) -> &'static str {
     if game.status.store.as_deref().is_some_and(|store| store.eq_ignore_ascii_case("gog")) { "GOG" } else { "Steam" }
@@ -38,16 +37,12 @@ pub fn warning_to_show<'a>(settings: &PanelSettings, install: &'a InstallInforma
 }
 
 /// The extracted files when the player keeps some, else the install whose archives are read.
-pub fn source_text(install: &InstallInformation, source_folder: &str) -> String {
-    match &install.extracted_dir {
-        Some(path) => path.display().to_string(),
-        None if source_folder.is_empty() => "Not set".into(),
-        None => source_folder.to_owned(),
-    }
+pub fn source_text<'a>(extracted: &'a str, source_folder: &'a str) -> &'a str {
+    [extracted, source_folder].into_iter().find(|path| !path.is_empty()).unwrap_or("Not set")
 }
 
 pub fn draw(ui: &Ui, cx: &mut Cx, settings: &PanelSettings, inputs: &ColumnInputs) {
-    let profile = project::profile(settings.project);
+    let profile = settings.profile();
     let install = inputs.install;
     if !install.games.is_empty() {
         let options = TableOptions::new().sizing_policy(TableSizingPolicy::StretchSame);
@@ -63,12 +58,21 @@ pub fn draw(ui: &Ui, cx: &mut Cx, settings: &PanelSettings, inputs: &ColumnInput
             }
         }
     }
-    let source = profile.and_then(|p| p.source_games.first()).copied().unwrap_or("source");
-    let source_folder = game_folder(cx, source);
+    let sources: Vec<(&str, String)> = profile
+        .source_games
+        .iter()
+        .map(|game| {
+            let paths = cx.settings.get_game_paths(game);
+            let extracted = paths.get("extracted_dir").and_then(serde_json::Value::as_str).unwrap_or_default();
+            (*game, source_text(extracted, &game_folder(cx, game)).to_owned())
+        })
+        .collect();
     let mut browse = None;
     begin_form(ui, "##install_diag", 140.0, || {
-        form_row_label(ui, &format!("{} source", source.to_uppercase()));
-        ui.text_wrapped(source_text(install, &source_folder));
+        for (game, folder) in &sources {
+            form_row_label(ui, &format!("{} source", game.to_uppercase()));
+            ui.text_wrapped(folder);
+        }
         form_row_label(ui, &format!("{} target", if settings.pair == bacup_driver::PairId::Fo4Starfield { "Starfield" } else { "FO4" }));
         ui.text_wrapped(install.target_root.as_ref().map_or_else(|| "?".into(), |p| p.display().to_string()));
         for game in &install.games {
@@ -107,6 +111,11 @@ pub fn draw(ui: &Ui, cx: &mut Cx, settings: &PanelSettings, inputs: &ColumnInput
     }
     if settings.pair != bacup_driver::PairId::Fo4Starfield {
         xdi_row(ui, cx, inputs.run_active);
+        let _running = ui.begin_disabled_with_cond(inputs.run_active);
+        begin_form(ui, "##install_mods", 140.0, || {
+            form_row_label(ui, "Mods folder");
+            mods_folder_buttons(ui, cx);
+        });
     }
     if settings.pair == bacup_driver::PairId::Fo76Fo4 {
         ui.separator();
@@ -136,6 +145,29 @@ fn xdi_row(ui: &Ui, cx: &mut Cx, run_active: bool) {
     if let Some(path) = chosen {
         save_xdi(cx, &path);
     }
+}
+
+/// The folder searched for the companion mods and XDI besides Fallout 4's Data and the folders beside the install folder.
+/// True when it changed.
+pub fn mods_folder_buttons(ui: &Ui, cx: &mut Cx) -> bool {
+    use bacup_driver::real_driver::request_map::MODS_PATH_KEY;
+    let current = cx.settings.get_game_paths("fo4").get(MODS_PATH_KEY).and_then(serde_json::Value::as_str).unwrap_or_default().to_owned();
+    ui.text_wrapped(if current.is_empty() { "Beside the install folder, and Fallout 4 Data" } else { &current });
+    let mut chosen = None;
+    if ui.small_button("Choose mods folder…##mods_browse") {
+        chosen = ui_kit::dialogs::pick_folder("Select the folder your mod manager keeps its mods in", &current).map(|path| path.display().to_string());
+    }
+    if !current.is_empty() {
+        ui.same_line();
+        if ui.small_button("Clear##mods_clear") {
+            chosen = Some(String::new());
+        }
+    }
+    let Some(path) = chosen else { return false };
+    if let Err(error) = cx.settings.set_game_master_path("fo4", MODS_PATH_KEY, &path) {
+        eprintln!("cannot save the mods folder: {error}");
+    }
+    true
 }
 
 /// The file dialog for XDI.esm; `None` when cancelled or another file was picked.
@@ -181,11 +213,9 @@ mod tests {
 
     #[test]
     fn source_row_names_the_folder_that_is_read() {
-        let mut install = InstallInformation::default();
-        assert_eq!(source_text(&install, ""), "Not set");
-        assert_eq!(source_text(&install, r"D:\Skyrim"), r"D:\Skyrim");
-        install.extracted_dir = Some(r"D:\extracted".into());
-        assert_eq!(source_text(&install, r"D:\Skyrim"), r"D:\extracted");
+        assert_eq!(source_text("", ""), "Not set");
+        assert_eq!(source_text("", r"D:\Skyrim"), r"D:\Skyrim");
+        assert_eq!(source_text(r"D:\extracted", r"D:\Skyrim"), r"D:\extracted");
     }
 
     #[test]

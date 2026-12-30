@@ -185,6 +185,7 @@ fn make_paths(root: &Path, plugins: &[&str], deploy_data: bool) -> RegenPaths {
         source_game_roots: Vec::new(),
         user_mod: None,
         xdi_esm: None,
+        mods_dir: None,
     }
 }
 
@@ -212,6 +213,7 @@ fn paths_from_json(v: &Value, norm: &Norm) -> RegenPaths {
         source_game_roots: norm.reals(&v["source_game_roots"]),
         user_mod: None,
         xdi_esm: None,
+        mods_dir: None,
     }
 }
 
@@ -877,6 +879,8 @@ struct ScriptBackend {
     flagged: u64,
     raises: Option<String>,
     calls: Mutex<Vec<Value>>,
+    /// A source script that must be readable while the scripts are converted.
+    source_script: Option<PathBuf>,
 }
 
 impl RegenBackend for ScriptBackend {
@@ -938,6 +942,9 @@ impl RegenBackend for ScriptBackend {
             "diagnostics_root": n.opt_path(c.diagnostics_root.as_deref()),
             "summary_mod_path": n.text(&c.summary.mod_path)}}));
         ctx.summary.lock().unwrap().scripts_flagged = self.flagged;
+        if let Some(script) = &self.source_script {
+            assert_eq!(source_vfs::read(script).unwrap(), b"pex", "{}", script.display());
+        }
         self.raises.clone().map_or(Ok(()), |m| Err(RegenError::Invalid(m)))
     }
 }
@@ -979,6 +986,7 @@ fn scripts_only_goldens() {
             flagged: inputs["flagged"].as_u64().unwrap(),
             raises: (name == "runtime_raises_propagates").then(|| "compile blew up".to_string()),
             calls: Mutex::new(Vec::new()),
+            source_script: None,
         };
         let rec = Rec::default();
         let result = run_scripts_only(&paths, options.clone(), &rec, pair, bacup_driver::api::PapyrusCompiler::Native, &backend);
@@ -1033,4 +1041,30 @@ fn scripts_only_goldens() {
     }
     println!("scripts_only: {} compared, {} blocked by the validate stub: {:?}", cases.len() - blocked_by_validate.len(), blocked_by_validate.len(), blocked_by_validate);
     assert!(mismatches.is_empty(), "{} mismatches, first:\n{}", mismatches.len(), mismatches.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
+}
+
+#[test]
+fn scripts_only_reads_the_scripts_out_of_the_source_archives() {
+    let temp = temp_root();
+    let root = temp.path();
+    let mut paths = make_paths(root, &["SeventySix.esm"], false);
+    paths.source_extracted_dir = root.join("extracted/fo76-archives");
+    write_file(root, "Quest.pex", b"pex");
+    bsarchive_native::archive_api::pack_archive_entries_impl(
+        vec![(root.join("Quest.pex").to_string_lossy().into_owned(), "scripts/client/quest.pex".into())],
+        &paths.source_data_dir.join("SeventySix - MiscClient.ba2"), "fo4", false, 0, false, None, Some(1),
+    )
+    .unwrap();
+    let backend = ScriptBackend {
+        norm: Norm::new(root),
+        catalog: None,
+        flagged: 0,
+        raises: None,
+        calls: Mutex::new(Vec::new()),
+        source_script: Some(paths.source_extracted_dir.join("scripts/client/quest.pex")),
+    };
+    let options = RegenOptions { source_archives: true, ..RegenOptions::default() };
+    let pair = get_pair_by_id("fo76:fo4").unwrap();
+    let result = run_scripts_only(&paths, options, &Rec::default(), pair, bacup_driver::api::PapyrusCompiler::Native, &backend).unwrap();
+    assert_eq!((result.exit_code, backend.calls.lock().unwrap().len()), (0, 1));
 }

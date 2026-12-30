@@ -150,6 +150,7 @@ fn paths_under(root: &Path) -> RegenPaths {
         source_game_roots: Vec::new(),
         user_mod: None,
         xdi_esm: None,
+        mods_dir: None,
     }
 }
 
@@ -1081,6 +1082,7 @@ fn lod_stage_files_go_to_the_runs_archive() {
         enable_ba2: true,
         spill_dir: Some(mod_root.join("_sink_spills")),
         stream_archives: None,
+        lz4_frames: false,
         asset_cache: regen_core::CacheMode::Off,
     })
     .unwrap();

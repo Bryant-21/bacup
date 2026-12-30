@@ -126,3 +126,22 @@ fn every_race_head_keeps_fo4s_mesh_and_neck_and_the_races_shape() {
         }
     }
 }
+
+#[test]
+fn a_fold_turns_as_the_surface_without_it() {
+    use nif_core_native::operations::access::{structure, triangle_value};
+    let turned = |unfolded: Option<&[Vec<V3>; 2]>| {
+        let mut nif = NifFile::new("fo4");
+        let shape = nif.add_block("BSSubIndexTriShape", None);
+        let vertex = |at: V3| structure([("Vertex", NifValue::Vec3(at)), ("Normal", NifValue::Vec3([0.0, 1.0, 0.0]))]);
+        nif.blocks[shape].set_field("Vertex Data", NifValue::Array([[-1.0, 0.0, 1.0], [1.0, 0.0, 1.0], [0.0, 0.02, 0.9]].map(vertex).to_vec()));
+        nif.blocks[shape].set_field("Triangles", NifValue::Array(vec![triangle_value([0, 1, 2])]));
+        move_unfolded(&mut nif, shape, &[[0.0; 3], [0.0; 3], [0.0, 0.0, 0.2]], unfolded);
+        let Some(NifValue::Array(vertices)) = nif.blocks[shape].get_field("Vertex Data") else { panic!() };
+        let NifValue::Struct(edge) = &vertices[2] else { panic!() };
+        nif_vec3(&edge["Normal"]).unwrap()[1]
+    };
+    assert!(turned(None) < 0.0, "the small move turns the fold over");
+    let hanging = vec![[-1.0, 0.0, 1.0], [1.0, 0.0, 1.0], [0.0, 0.0, -1.0]];
+    assert!(turned(Some(&[hanging.clone(), hanging])) > 0.99);
+}

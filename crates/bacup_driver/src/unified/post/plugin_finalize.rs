@@ -407,7 +407,7 @@ fn rewrite_plugin<S: PluginSession, R>(
     };
     before_publish(runner)?;
     match publish {
-        Publish::Replace => std::fs::rename(&temp.path, output)?,
+        Publish::Replace => crate::util::named_fs::rename(&temp.path, output)?,
         Publish::WithStrings => replace_plugin_with_localized_sidecars(&temp.path, output).map_err(native_err)?,
     }
     after_save(save_started);

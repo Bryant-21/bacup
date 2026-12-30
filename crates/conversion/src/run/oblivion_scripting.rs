@@ -266,7 +266,7 @@ impl ConversionRun {
             let plugin = self.interner.resolve(source.plugin)?;
             // The winning snapshot keeps Oblivion.esm as a master namespace named like the output.
             (state.options.preserve_source_ids && plugin.eq_ignore_ascii_case(&state.options.output_plugin_name)).then_some(source)
-        })?;
+        }).filter(|target| target.local != 0)?;
         form_key_to_legacy_str(target, &self.interner)
     }
 

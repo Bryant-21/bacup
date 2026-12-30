@@ -54,6 +54,8 @@ pub fn build_default_segment_plan() -> Vec<Segment> {
         fo76("repair_quest_completion_xp"),
         fo76("repair_quest_completion_rewards"),
         fo76("repair_expedition_mission_rewards"),
+        // Its quests need the wave catalog, the variables and the VMAD sweep below.
+        fo76("split_fo76_expedition_tasks"),
         fo76("materialize_fo76_local_encounter_waves"),
         // Reads source WAVE and QUST VMAD, so before the VMAD sweep that nulls catalog forms that did not survive.
         fo76("attach_fo76_encounter_wave_catalog"),
@@ -131,6 +133,12 @@ pub fn build_default_segment_plan() -> Vec<Segment> {
         fo76("convert_holotape_scenes_to_radio"),
         // Reads the source QUST stage notes.
         fo76("restore_scene_phase_stages"),
+        // After the condition sweep: it would read the FO4 row as FO76 FormIDs.
+        fo76("add_fo76_quest_terminal_menus"),
+        // After every pass that rewrites INFO conditions: it compares them and copies them between INFOs.
+        fo76("list_fo76_questions_once"),
+        // After the rule above: it counts the rows that rule leaves in each menu.
+        fo76("answer_earlier_fo76_choices"),
         fo76("recast_player_scene_npc_speakers"),
         fo76("play_broadcast_scenes_on_radio"),
         // Reads the QUST/DIAL records the FNV legacy-scripting phase wrote, so it runs among the fixups.
@@ -172,6 +180,7 @@ pub fn build_default_segment_plan() -> Vec<Segment> {
         fo76("materialize_inherited_npc_object_templates"),
         // After the two materialize passes above: the NPCs they realize inherit ACBS verbatim, `Protected` included.
         fo76("clear_protected_on_hostile_actors"),
+        fo76("calm_prey_animals"),
         fo76("inject_human_npc_head_parts"),
         fo76("strip_invalid_npc_face_morphs"),
         fo76("fix_creature_npc_records"),
@@ -183,6 +192,7 @@ pub fn build_default_segment_plan() -> Vec<Segment> {
         fo76("augment_creature_factions"),
         fo76("nullify_creature_death_items"),
         fo76("bind_creature_scripts"),
+        fo76("script_mannequins"),
         fo76("strip_creature_subgraph_additive_race"),
         fo76("fix_creature_weapon_fire_seconds"),
         fo76("sweep@41"),
@@ -197,11 +207,14 @@ pub fn build_default_segment_plan() -> Vec<Segment> {
         Segment::Fixup(|| Box::new(HarvestModtFixup)),
         // After the passes that can retire a template target: an NPC with ACBS template flags and no TPLT has no resolvable RACE and crashes the engine.
         fo76("clear_orphaned_npc_template_flags"),
+        fo76("crater_raiders_keep_their_faction"),
         fo76("repair_omod_target_keywords"),
         fo76("give_fo76_omod_armor_world_models"),
         fo76("restore_fo76_omod_recipe_targets"),
         fo76("restore_fo76_plan_learning"),
         fo76("strip_unteachable_fo76_recipes"),
+        // After the strip, which tells cut recipes by their missing components.
+        fo76("price_free_fo76_workshop_objects"),
         // After the NPC materialization passes, whose leveled lists the lite-ally branches name; reads source FACT/REFR/CONT (placed refs reach the output only after the fixups).
         fo76("normalize_fo76_vendors"),
         // Item-card text for legendary effect OMODs FO76 ships without a description; reads source ENCH/MGEF/PERK/AVIF.
@@ -267,6 +280,7 @@ mod tests {
             "repair_quest_completion_xp",
             "repair_quest_completion_rewards",
             "repair_expedition_mission_rewards",
+            "split_fo76_expedition_tasks",
             "materialize_fo76_local_encounter_waves",
             "attach_fo76_encounter_wave_catalog",
             "attach_fo76_quest_timers",
@@ -319,8 +333,12 @@ mod tests {
             "repair_radio_scene_properties",
             "convert_holotape_scenes_to_radio",
             "restore_scene_phase_stages",
+            "add_fo76_quest_terminal_menus",
+            "list_fo76_questions_once",
+            "answer_earlier_fo76_choices",
             "recast_player_scene_npc_speakers",
             "play_broadcast_scenes_on_radio",
+            "disable_starter_quest_autostart",
             "fill_limb_blood_texture_sets",
             "drop_untranslatable_loadscreen_records",
             "fix_water_spell_refs",
@@ -344,6 +362,7 @@ mod tests {
             "materialize_leveled_template_npcs",
             "materialize_inherited_npc_object_templates",
             "clear_protected_on_hostile_actors",
+            "calm_prey_animals",
             "inject_human_npc_head_parts",
             "strip_invalid_npc_face_morphs",
             "fix_creature_npc_records",
@@ -354,6 +373,7 @@ mod tests {
             "augment_creature_factions",
             "nullify_creature_death_items",
             "bind_creature_scripts",
+            "script_mannequins",
             "strip_creature_subgraph_additive_race",
             "fix_creature_weapon_fire_seconds",
             "sweep@41",
@@ -363,11 +383,13 @@ mod tests {
             "strip_alias_created_base_loc_ref_types",
             "pad_scene_player_dialogue_topics",
             "clear_orphaned_npc_template_flags",
+            "crater_raiders_keep_their_faction",
             "repair_omod_target_keywords",
             "give_fo76_omod_armor_world_models",
             "restore_fo76_omod_recipe_targets",
             "restore_fo76_plan_learning",
             "strip_unteachable_fo76_recipes",
+            "price_free_fo76_workshop_objects",
             "normalize_fo76_vendors",
             "describe_fo76_legendary_effects",
             "attach_fo76_water_sampler",

@@ -1,9 +1,11 @@
 //! Starfield quest-runtime records in FO4's layouts (pre hook): QUST general data, stages, aliases and the
 //! Starfield-only blocks (rewards, mission board, planet requests); DIAL subtypes; INFO response data with
-//! the animation / head-tracking blocks dropped; SCEN flags, phases, actors and actions (Move, Camera, FX,
-//! Animation and Timeline actions have no FO4 action and go with a counted warning). Conditions are
+//! the animation / head-tracking blocks dropped; SCEN flags, phases, actors and actions (a Move becomes a row of the
+//! scene's `Fusion:SceneMoves` script; Camera, FX, Animation and Timeline actions go with a counted warning). Conditions are
 //! `conditions::lower_conditions`'s; the Story Manager graph is `conv_world::story_manager`'s.
 
+use conv_codecs::vmad::{Member, Object, PROPERTY_EDITED, Property, Script, Tail, Value, Vmad};
+use conv_codecs::{Codec, Game};
 use conv_rules_fo76::translate::dialogue::{ensure_xdi_scene_keyword, XDI_MASTER_NAME, XDI_SCENE_KEYWORD_FORM_ID};
 use conv_rules_fo76::translate::fields::{edit, Entry};
 use conv_rules_fo76::translate::quests::qust_alias_forced_reference_is_null;
@@ -12,7 +14,7 @@ use conv_translate::driver::Cand;
 use conv_translate::site::{FormKey, SiteKind};
 use conv_translate::world::{Outcome, Warning, World};
 
-use super::util::warning;
+use super::util::{STARFIELD_METERS_TO_FO4_UNITS, warning};
 use crate::fo4_starfield::conditions::fo4_story_event;
 
 pub fn lower(world: &World, c: &mut Cand) -> Outcome {
@@ -389,6 +391,79 @@ fn scene_actor(e: &Entry) -> i32 {
     le(e) as i32
 }
 
+const MOVE_ACTION: u64 = 6;
+/// FusionPapyrus's scene script: moves actors when a phase starts.
+const SCENE_MOVES_SCRIPT: &[u8] = b"Fusion:SceneMoves";
+const PLAYER_REF: u32 = 0x14;
+
+/// Who a Move action moves or where to: a placed reference or an alias of the scene's quest.
+#[derive(Clone, Copy)]
+enum Place {
+    Ref(u32),
+    Alias(i16),
+}
+
+struct SceneMove {
+    phase: i32,
+    mover: Place,
+    target: Place,
+    /// Right, forward, up of the target, in FO4 units.
+    offset: [f32; 3],
+}
+
+/// `None` for an action without a target (test scenes have some).
+fn scene_move(action: &[Entry]) -> Option<SceneMove> {
+    let field = |sig: &[u8; 4]| action.iter().find(|e| e.is(sig)).map_or(0, |e| le(e) as u32);
+    let flags = field(b"FLMV").to_le_bytes()[0];
+    let alias = |index: i32| match index {
+        PLAYER_ACTOR => Some(Place::Ref(PLAYER_REF)),
+        index => i16::try_from(index).ok().filter(|index| *index >= 0).map(Place::Alias),
+    };
+    let target = if flags & 0x20 != 0 { Some(field(b"REPL")).filter(|id| *id != 0).map(Place::Ref) } else { alias(field(b"ALLA") as i32) };
+    let offset = |sig, negative: u8| {
+        let units = f32::from_bits(field(sig)) * STARFIELD_METERS_TO_FO4_UNITS;
+        if flags & negative != 0 { -units } else { units }
+    };
+    Some(SceneMove {
+        phase: field(b"SNAM") as i32,
+        mover: alias(field(b"ALID") as i32)?,
+        target: target?,
+        offset: [offset(b"VCLR", 0x04), offset(b"HNAM", 0x02), offset(b"VNML", 0x80)],
+    })
+}
+
+/// Adds [`SCENE_MOVES_SCRIPT`] with one struct per move; `quest` owns the aliases.
+fn attach_scene_moves(out: &mut Vec<Entry>, moves: &[SceneMove], quest: u32) {
+    let member = |name: &str, value| Member { name: name.as_bytes().to_vec(), flags: PROPERTY_EDITED, value };
+    let place = |of: &str, place| match place {
+        Place::Ref(form_id) => member(&format!("{of}Ref"), Value::Object(Object { form_id, alias: -1, unused: 0 })),
+        Place::Alias(alias) => member(&format!("{of}Alias"), Value::Object(Object { form_id: quest, alias, unused: 0 })),
+    };
+    let rows = moves
+        .iter()
+        .map(|m| {
+            let mut row = vec![member("Phase", Value::Int(m.phase)), place("Mover", m.mover), place("Target", m.target)];
+            row.extend(["Right", "Forward", "Up"].iter().zip(m.offset).filter(|(_, v)| *v != 0.0).map(|(name, v)| member(name, Value::Float(v))));
+            row
+        })
+        .collect();
+    let script = Script {
+        name: SCENE_MOVES_SCRIPT.to_vec(),
+        flags: 0,
+        properties: vec![Property { name: b"Moves".to_vec(), flags: PROPERTY_EDITED, value: Value::StructArray(rows) }],
+    };
+    if let Some(entry) = out.iter_mut().find(|e| e.is(b"VMAD")) {
+        if let Some(mut vmad) = entry.raw().and_then(|raw| Vmad::parse(raw, (Game::Starfield, *b"SCEN"))) {
+            vmad.scripts.push(script);
+            entry.data = vmad.encode();
+        }
+        return;
+    }
+    let vmad = Vmad { game: Game::Starfield, version: 6, object_format: 2, scripts: vec![script], tail: Tail::None };
+    let at = out.iter().position(|e| e.is(b"EDID")).map_or(0, |i| i + 1);
+    out.insert(at, Entry::bytes(b"VMAD", &vmad.encode()));
+}
+
 /// The SCEN in FO4's layout; a scene with a player choice gains the XDI scene keyword (when XDI.esm is a
 /// master), whose menu lists the choices merged onto the fourth slot (`conv_translate::tail::xdi`).
 fn scene(world: &World, es: Vec<Entry>, warnings: &mut Vec<Warning>) -> Vec<Entry> {
@@ -397,13 +472,19 @@ fn scene(world: &World, es: Vec<Entry>, warnings: &mut Vec<Warning>) -> Vec<Entr
     let mut action: Vec<Entry> = Vec::new();
     let mut has_actor = es.iter().take_while(|e| !e.is(b"ANAM")).any(|e| e.is(b"ALID") && scene_actor(e) >= PLAYER_ACTOR);
     let mut dropping_actor = false;
+    let mut moves = Vec::new();
     for mut e in es {
         let sig = e.sig;
         if section == Section::Action {
             let end = e.is(b"ANAM") && e.data.is_empty();
             action.push(e);
             if end {
-                out.extend(lower_action(std::mem::take(&mut action), warnings));
+                let action = std::mem::take(&mut action);
+                if le(&action[0]) == MOVE_ACTION {
+                    moves.extend(scene_move(&action));
+                } else {
+                    out.extend(lower_action(action, warnings));
+                }
                 section = Section::Between;
             }
             continue;
@@ -445,6 +526,10 @@ fn scene(world: &World, es: Vec<Entry>, warnings: &mut Vec<Warning>) -> Vec<Entr
     }
     if !action.is_empty() {
         warnings.push(warning("starfield_scene_action_unterminated"));
+    }
+    if !moves.is_empty() {
+        let quest = out.iter().rfind(|e| e.is(b"PNAM")).map_or(0, |e| le(e) as u32);
+        attach_scene_moves(&mut out, &moves, quest);
     }
     if let Some(plugin) = world.names.get(XDI_MASTER_NAME).filter(|_| out.iter().any(|e| [b"PTOP", b"NTOP", b"NETO", b"QTOP"].contains(&&e.sig))) {
         ensure_xdi_scene_keyword(FormKey { plugin, local: XDI_SCENE_KEYWORD_FORM_ID }, &mut out);
@@ -697,6 +782,49 @@ mod tests {
         };
         assert_eq!(actors(&[1, 0, -3]), (vec![1, 0, -2], 4), "listed 1 and 0, the timer's own actor last");
         assert_eq!(actors(&[-4, -3]), (vec![-2, -2], 2), "one player in the list, one on the timer");
+    }
+
+    #[test]
+    fn move_actions_become_the_scene_moves_script() {
+        let action = |actor: i32, phase: u32, alias: i32, reference: u32, forward: f32, flags: u8| {
+            vec![
+                u16e(b"ANAM", 6),
+                Entry::uint(b"ALID", actor as u32),
+                Entry::uint(b"SNAM", phase),
+                Entry::uint(b"ENAM", phase),
+                Entry::uint(b"ALLA", alias as u32),
+                Entry::uint(b"REPL", reference),
+                Entry::bytes(b"HNAM", &forward.to_le_bytes()),
+                Entry::bytes(b"FLMV", &[flags, 0, 0, 0]),
+                Entry::none(b"ANAM"),
+            ]
+        };
+        let mut es = vec![Entry::str(b"EDID", "Scene")];
+        es.extend(action(1, 5, -1, 0x1ED1BC, 0.0, 0x20));
+        es.extend(action(-2, 0, 7, 0, 2.0, 0x12));
+        es.extend(action(0, 0, -1, 0, 0.0, 0));
+        es.push(Entry::uint(b"PNAM", 0x3448));
+        let mut c = cand(b"SCEN", es);
+        assert!(lower(&crate::translate::tests::world(), &mut c).warnings.is_empty());
+        let e = take(&mut c);
+        assert_eq!(sigs(&e), ["EDID", "VMAD", "PNAM"]);
+        let vmad = Vmad::parse(&e[1].data, (Game::Starfield, *b"SCEN")).unwrap();
+        assert_eq!(vmad.scripts[0].name, SCENE_MOVES_SCRIPT);
+        let Value::StructArray(rows) = &vmad.scripts[0].properties[0].value else { panic!("{vmad:?}") };
+        let object = |form_id, alias| Value::Object(Object { form_id, alias, unused: 0 });
+        let row = |row: &[Member]| row.iter().map(|m| (String::from_utf8_lossy(&m.name).into_owned(), m.value.clone())).collect::<Vec<_>>();
+        let named = |fields: Vec<(&str, Value)>| fields.into_iter().map(|(n, v)| (n.to_owned(), v)).collect::<Vec<_>>();
+        assert_eq!(row(&rows[0]), named(vec![("Phase", Value::Int(5)), ("MoverAlias", object(0x3448, 1)), ("TargetRef", object(0x1ED1BC, -1))]));
+        assert_eq!(
+            row(&rows[1]),
+            named(vec![
+                ("Phase", Value::Int(0)),
+                ("MoverRef", object(PLAYER_REF, -1)),
+                ("TargetAlias", object(0x3448, 7)),
+                ("Forward", Value::Float(-2.0 * STARFIELD_METERS_TO_FO4_UNITS)),
+            ])
+        );
+        assert_eq!(rows.len(), 2, "a move without a target is left out");
     }
 
     #[test]

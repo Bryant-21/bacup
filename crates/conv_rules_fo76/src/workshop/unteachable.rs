@@ -76,7 +76,7 @@ fn is_store_reward(eid: &[u8]) -> bool {
     [b"ATX".as_slice(), b"SCORE"].iter().any(|tag| upper.windows(tag.len()).any(|w| w == *tag))
 }
 
-fn is_cut_editor_id(eid: &[u8]) -> bool {
+pub(super) fn is_cut_editor_id(eid: &[u8]) -> bool {
     let lower = eid.to_ascii_lowercase();
     lower.starts_with(b"cut_") || lower.starts_with(b"zzz")
 }

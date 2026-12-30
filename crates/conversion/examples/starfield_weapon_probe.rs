@@ -46,6 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             enable_ba2: true,
             spill_dir: Some(work.join("spill")),
             stream_archives: None,
+            lz4_frames: false,
             asset_cache: Default::default(),
         })?;
         conversion_native::api::sinks::attach_sink_to_run(&run, sink)?;

@@ -8,7 +8,9 @@ use mk_core::store_install::validate_store_install_for_game;
 
 use crate::api::{DriverError, MissingInput, PairId, PreflightResult, RunRequest, StoreInstallStatus};
 use crate::model::source_pairs::get_pair;
+use crate::regen::resources::{MISSING_FILES_HINT, RegenResources};
 use crate::system::input_preflight::{PreflightProbes, ScanPaths, scan_conversion_inputs};
+use crate::unified::record::scripts::{MISSING_LIBRARY_HINT, missing_script_libraries};
 
 use super::request_map::regen_paths;
 
@@ -48,6 +50,14 @@ pub fn preflight(app: &AppPaths, request: &RunRequest) -> Result<PreflightResult
     super::request_map::resolve_source_archives(&settings, &mut request);
     let request = &request;
     let paths = regen_paths(app, &settings, request)?;
+    // London keeps its own scripts.
+    let missing_libraries = if request.pair == PairId::FolonFo4 {
+        Vec::new()
+    } else {
+        let exe = std::env::current_exe().unwrap_or_default();
+        let pair = get_pair(request.pair);
+        missing_script_libraries(pair.source_game, pair.target_game, &[&exe, &paths.output_root])
+    };
     let scan = ScanPaths {
         source_data_dir: paths.source_data_dir,
         source_extracted_dir: paths.source_extracted_dir,
@@ -63,7 +73,21 @@ pub fn preflight(app: &AppPaths, request: &RunRequest) -> Result<PreflightResult
             fix_hint: "Check the remaster install and mappings file in setup; the Unreal exporter and its mappings come with the BACUP package.".into(),
         }));
     }
+    result.required_missing.extend(missing_own_files(app));
+    result.required_missing.extend(missing_libraries.into_iter().map(|file| MissingInput {
+        label: "BACUP's own scripts".into(),
+        checked_path: app.app_root().join(file).display().to_string(),
+        fix_hint: MISSING_LIBRARY_HINT.into(),
+    }));
     Ok(result)
+}
+
+fn missing_own_files(app: &AppPaths) -> Option<MissingInput> {
+    RegenResources::discover(app).is_err().then(|| MissingInput {
+        label: "BACUP's own files".into(),
+        checked_path: app.resource_dir().join("bacup_driver").display().to_string(),
+        fix_hint: format!("{MISSING_FILES_HINT}."),
+    })
 }
 
 pub fn required_games(pair: PairId) -> Vec<&'static str> {
@@ -240,6 +264,16 @@ mod tests {
         std::fs::create_dir_all(extracted.join("Meshes")).unwrap();
         assert!(!resolved(&settings, PairId::Fo3Fo4), "extracted, by any tool and in any case");
         assert!(resolved(&settings, PairId::OblivionRemasteredFo4), "an Unreal remaster reads its legacy archives too");
+    }
+
+    #[test]
+    fn a_copy_without_its_resource_folder_is_named() {
+        let temp = tempfile::tempdir().unwrap();
+        let app = AppPaths::new(temp.path());
+        let missing = missing_own_files(&app).expect("only the exe was installed");
+        assert_eq!(missing.checked_path, temp.path().join("resource").join("bacup_driver").display().to_string());
+        std::fs::create_dir_all(temp.path().join("resource/bacup_driver/resources")).unwrap();
+        assert_eq!(missing_own_files(&app), None);
     }
 
     #[test]

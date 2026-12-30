@@ -84,8 +84,11 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
                 If enemyRef != None
                     UnregisterForRemoteEvent(enemyRef, "OnDeath")
                     wiringEnemies.RemoveRef(enemyRef)
-                    enemyRef.Disable()
-                    enemyRef.Delete()
+                    ; The dead keep their loot; the game removes them when the cell resets.
+                    If !enemyRef.IsDead()
+                        enemyRef.Disable()
+                        enemyRef.Delete()
+                    EndIf
                 EndIf
                 enemyIndex -= 1
             EndWhile
@@ -98,8 +101,11 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
                 If enemyRef != None
                     UnregisterForRemoteEvent(enemyRef, "OnDeath")
                     Alias_UltraciteFight_Enemies_RefCollection.RemoveRef(enemyRef)
-                    enemyRef.Disable()
-                    enemyRef.Delete()
+                    ; The dead keep their loot; the game removes them when the cell resets.
+                    If !enemyRef.IsDead()
+                        enemyRef.Disable()
+                        enemyRef.Delete()
+                    EndIf
                 EndIf
                 enemyIndex -= 1
             EndWhile

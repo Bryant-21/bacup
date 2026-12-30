@@ -42,7 +42,8 @@ EndFunction
 ; FO76's daily cycle clears these completion gates; nothing in FO4 does, so honouring them would
 ; lock the repeatable dailies after one run: W05_Daily_R01 (54FA50, start trigger 54FA95),
 ; W05_Daily_R02_Retirement (54DCF9, trigger 55274E) and W05_Daily_Photo_Completed (548797,
-; marker 548795). Their active-quest keyword gate still applies.
+; marker 548795), Target Rich Environment (04C314) and Pass the Buck (04C429).
+; Their active-quest keyword gate still applies.
 Bool Function IsDailyResetGate(Form akGate)
-    Return akGate == Game.GetFormFromFile(0x0054FA50, "SeventySix.esm") || akGate == Game.GetFormFromFile(0x0054DCF9, "SeventySix.esm") || akGate == Game.GetFormFromFile(0x00548797, "SeventySix.esm")
+    Return akGate == Game.GetFormFromFile(0x0054FA50, "SeventySix.esm") || akGate == Game.GetFormFromFile(0x0054DCF9, "SeventySix.esm") || akGate == Game.GetFormFromFile(0x00548797, "SeventySix.esm") || akGate == Game.GetFormFromFile(0x0004C314, "SeventySix.esm") || akGate == Game.GetFormFromFile(0x0004C429, "SeventySix.esm")
 EndFunction

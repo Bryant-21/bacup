@@ -17,6 +17,7 @@ const SCRIPT: &str = "B21:CurrencyQuestRewards";
 const SCRIP: u32 = 0x3F7410;
 const BULLION: u32 = 0x55C1C8;
 const NOTES: u32 = 0x5A5443;
+const GET_RANDOM_PERCENT: u16 = 77;
 
 #[derive(Clone)]
 struct CurrencyRow {
@@ -146,7 +147,7 @@ fn encode_target(world: &World, fk: FormKey) -> u32 {
     world.target_raw(fk).unwrap_or((world.target.own_index() << 24) | fk.local)
 }
 
-fn mapped_condition(world: &World, sub: &Sub, owner: u32) -> Result<Sub, ConversionError> {
+pub(super) fn mapped_condition(world: &World, sub: &Sub, owner: u32) -> Result<Sub, ConversionError> {
     if sub.sig != *b"CTDA" {
         return Ok(sub.clone());
     }
@@ -191,6 +192,7 @@ fn mapped_condition(world: &World, sub: &Sub, owner: u32) -> Result<Sub, Convers
             let value = mapped(u32_at(&bytes, 12))?;
             bytes[12..16].copy_from_slice(&value.to_le_bytes());
         }
+        GET_RANDOM_PERCENT => {}
         _ => return Err(ConversionError::Unsupported(format!("currency_condition_unsupported:{function}"))),
     }
     if function != 837 && u32_at(&bytes, 20) == 2 {
@@ -208,22 +210,24 @@ fn lower_quest_predicate(raw: &[u8]) -> Vec<u8> {
     match u16::from_le_bytes([bytes[8], bytes[9]]) {
         5004 => bytes[8..12].copy_from_slice(&56u32.to_le_bytes()),
         833 | 917 => bytes[8..12].copy_from_slice(&59u32.to_le_bytes()),
+        834 => bytes[8..12].copy_from_slice(&629u32.to_le_bytes()),
         857 => return condition_forms::lower_completion_count(&bytes).unwrap_or(bytes),
         _ => {}
     }
     bytes
 }
 
-fn append_items(target: &mut Rec, rows: &[CurrencyRow]) -> Result<Vec<i32>, ConversionError> {
+/// One more item per row in its stage, gated by the row's conditions; returns their item indices.
+pub(super) fn append_items(target: &mut Rec, rows: &[(i32, Vec<Sub>)]) -> Result<Vec<i32>, ConversionError> {
     let mut indices = vec![-1; rows.len()];
     let mut out = Vec::with_capacity(target.subs.len());
     let mut stage = None;
     let mut item_index = 0;
     let flush = |out: &mut Vec<Sub>, stage: Option<i32>, item_index: &mut i32, indices: &mut Vec<i32>| {
         let Some(stage) = stage else { return };
-        for (index, row) in rows.iter().enumerate().filter(|(_, row)| row.stage == stage) {
+        for (index, row) in rows.iter().enumerate().filter(|(_, row)| row.0 == stage) {
             out.push(Sub { sig: *b"QSDT", data: vec![0] });
-            out.extend(row.conditions.iter().cloned());
+            out.extend(row.1.iter().cloned());
             indices[index] = *item_index;
             *item_index += 1;
         }
@@ -300,7 +304,7 @@ pub(super) fn repair(world: &World, source: &Rec, target: &mut Rec) -> Result<Cu
     }
     let indices = match existing_indices {
         Some(indices) => indices,
-        None => append_items(&mut edited, &rows)?,
+        None => append_items(&mut edited, &rows.iter().map(|row| (row.stage, row.conditions.clone())).collect::<Vec<_>>())?,
     };
     let objects = |forms: Vec<Option<FormKey>>| -> Option<Value> {
         Some(Value::ObjectArray(

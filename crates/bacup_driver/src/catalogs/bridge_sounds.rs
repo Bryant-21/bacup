@@ -229,9 +229,9 @@ pub fn stage_legacy_sound_folders(converted: &Plugin, output_mod: &Path, roots: 
         }
         for (name, file) in names.iter().zip(files.iter().cycle()) {
             let target = data_path(output_mod, name);
-            std::fs::create_dir_all(target.parent().unwrap())?;
+            crate::util::named_fs::create_dir_all(target.parent().unwrap())?;
             if file.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("wav")) {
-                source_vfs::copy(file, &target)?;
+                crate::util::named_fs::source::copy(file, &target)?;
             } else {
                 // FO4 cannot play Ogg Vorbis; the slot name is .wav, so write PCM.
                 crate::assets::legacy_music::decode_to_wav(file, &target).map_err(|e| super::source::CatalogError::Invalid(format!("{}: {e}", file.display())))?;
@@ -255,8 +255,8 @@ pub fn stage_skyrim_sounds(converted: &Plugin, output_mod: &Path, roots: &[PathB
             match source_path(roots, &["skyrimse", "skyrim"], &anam[SKYRIM_ROOT.len()..]).filter(|p| source_vfs::is_file(&p)) {
                 Some(file) => {
                     let target = data_path(output_mod, &anam);
-                    std::fs::create_dir_all(target.parent().unwrap())?;
-                    source_vfs::copy(file, target)?;
+                    crate::util::named_fs::create_dir_all(target.parent().unwrap())?;
+                    crate::util::named_fs::source::copy(file, target)?;
                 }
                 None => missing.push(anam),
             }

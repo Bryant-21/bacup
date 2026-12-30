@@ -185,7 +185,7 @@ pub fn convert(source_root: &Path, output_mod: &Path, source: Option<(&Plugin, &
 
     for (filename, specs) in SPRITES {
         let movie = source_root.join("interface").join(filename);
-        let data = source_vfs::read(&movie)?;
+        let data = crate::util::named_fs::source::read(&movie)?;
         let symbols = swf_native::list_symbols(&data).map_err(TalesUiError::Swf)?;
         for (name, symbol, frame) in *specs {
             let matches = matching_exports(&symbols, symbol);
@@ -222,7 +222,7 @@ pub fn convert(source_root: &Path, output_mod: &Path, source: Option<(&Plugin, &
             "source": plugin.file_name,
             "language": LANGUAGE,
             "source_sha256": source_sha256,
-            "sha256": sha256_bytes(&source_vfs::read(&destination)?),
+            "sha256": sha256_bytes(&crate::util::named_fs::source::read(&destination)?),
         }));
     }
     let manifest = json!({"version": 2, "files": emitter.files});

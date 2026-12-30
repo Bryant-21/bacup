@@ -28,7 +28,7 @@ use crate::regen::options::{
     BuildOptionsArgs, build_port_options, effective_conversion_workers, invariant_worker_count,
     resolve_stamp_version, should_register_runtime_archives,
 };
-use crate::regen::reports::{log_system_and_drives, record_pipeline_span};
+use crate::regen::reports::{append_missing_textures, log_system_and_drives, record_pipeline_span};
 use crate::regen::sources::{MergeStageInputs, merge_as_phase, publish_verified_merge, resolve_source_plugins, run_merge_stage};
 use crate::regen::types::{MEMORY_SAMPLE_INTERVAL_SECONDS, OBJECT_LOD_OVERLAY_RELATIVE_PATH};
 use crate::regen::upgrade::{
@@ -41,6 +41,7 @@ use crate::regen::{
 };
 use crate::system::memory_report::MemoryReport;
 use crate::unified::driver::{LandCacheHook, LodHook as UnifiedLodHook};
+use crate::unified::post::materials::remove_shader_materials;
 use crate::unified::{Runner, UnifiedOptions};
 use crate::util::timing_report::TimingReport;
 
@@ -243,10 +244,12 @@ pub fn run_full_regen(
         }
     }
     crate::regen::source_archives::warn_if_extraction_stale(paths, pair.source_install_game, runner);
-    let _source_mount = options
+    crate::regen::source_archives::log_source_edition(paths, pair.source_install_game, pair.source_plugins, runner);
+    let (_source_mount, unread_archives) = options
         .source_archives
         .then(|| crate::regen::source_archives::mount(paths, pair.source_install_game, runner))
-        .transpose()?;
+        .transpose()?
+        .unzip();
     if options.records_and_land {
         // Every records_only gate applies (no asset waves, no BA2, records-only invariants); terrain is the difference.
         options.records_only = true;
@@ -375,8 +378,8 @@ pub fn run_full_regen(
         clean_forced_regen_output(paths, runner)?;
     }
 
-    std::fs::create_dir_all(&output_root)?;
-    std::fs::create_dir_all(&diagnostics_root)?;
+    crate::util::named_fs::create_dir_all(&output_root)?;
+    crate::util::named_fs::create_dir_all(&diagnostics_root)?;
 
     let output_plugin = user_mod.map_or_else(|| pair.output_plugin_name().to_owned(), |user_mod| user_mod.plugin_name());
     let output_plugin = output_plugin.as_str();
@@ -386,6 +389,15 @@ pub fn run_full_regen(
     let mut base_settings = Vec::new();
     let (mut base_weapons, mut base_body_parts) = (Vec::new(), Vec::new());
     let mut override_plan = None;
+    let mut replaced_audio = crate::regen::user_mod::ReplacedAudio::default();
+    let source_plugin_files =
+        || pair.all_source_plugins().into_iter().map(|name| paths.source_data_dir.join(name)).filter(|path| source_vfs::is_file(path)).collect::<Vec<PathBuf>>();
+    let id_maps_of = |user_mod: &crate::regen::user_mod::UserModPaths| {
+        let folders: Vec<PathBuf> =
+            user_mod.maps_dir.iter().cloned().chain(user_mod.base_plugin.iter().filter_map(|base| base.parent().map(Path::to_path_buf))).collect();
+        let base_output = [output_root.parent().unwrap_or(Path::new("")).join(pair.output_mod_name)];
+        crate::regen::user_mod::find_id_maps(pair.output_mod_name, &folders, &base_output)
+    };
     if let Some(user_mod) = user_mod.filter(|user_mod| !user_mod.assets_only) {
         if user_mod.base_plugin.is_none() {
             let references = crate::regen::user_mod::base_reference_count(&user_mod.plugin, pair.source_game)
@@ -397,10 +409,7 @@ pub fn run_full_regen(
             }
         }
         runner.emit_status("Mapping the mod's base-game references onto the converted base");
-        let folders: Vec<PathBuf> =
-            user_mod.maps_dir.iter().cloned().chain(user_mod.base_plugin.iter().filter_map(|base| base.parent().map(Path::to_path_buf))).collect();
-        let base_output = [output_root.parent().unwrap_or(Path::new("")).join(pair.output_mod_name)];
-        let base_root = crate::regen::user_mod::find_id_maps(pair.output_mod_name, &folders, &base_output).unwrap_or_default();
+        let base_root = id_maps_of(user_mod).unwrap_or_default();
         let (seed, plan) = crate::regen::user_mod::seed_from_paths(user_mod, &base_root).map_err(RegenError::Invalid)?;
         runner.emit_log(
             LogLevel::Info,
@@ -446,6 +455,13 @@ pub fn run_full_regen(
             if source_vfs::is_dir(&staged) {
                 user_mod_asset_roots.push(staged);
             }
+        }
+        if user_mod.assets_only && pair.pair_id == crate::PairId::StarfieldFo4 {
+            let maps = id_maps_of(user_mod);
+            replaced_audio = crate::regen::user_mod::replaced_audio(&user_mod_asset_roots, user_mod.base_plugin.as_deref(), maps.as_deref(), &source_plugin_files())
+                .map_err(RegenError::Invalid)?;
+            mapper_seed = std::mem::take(&mut replaced_audio.rows);
+            user_mod_warnings.extend(replaced_audio.problem.clone());
         }
         for warning in &user_mod_warnings {
             runner.emit_log(LogLevel::Warn, warning);
@@ -557,6 +573,13 @@ pub fn run_full_regen(
         }
     }
 
+    if !options.native_assets && phases.convert_materials && matches!(pair.pair_id, PairId::Fo76Fo4 | PairId::StarfieldFo4) {
+        let removed = remove_shader_materials(&output_root)?;
+        if removed > 0 {
+            runner.emit_log(LogLevel::Info, &format!("Removed {removed} file(s) an earlier conversion wrote for Fusion Shaders"));
+        }
+    }
+
     let memory = options.memory_report.then(|| {
         let report = MemoryReport::new(MEMORY_SAMPLE_INTERVAL_SECONDS);
         lock_timing(&timing).set_memory_sink(report.timing_sink());
@@ -575,7 +598,13 @@ pub fn run_full_regen(
     if user_mod.is_some_and(|user_mod| user_mod.assets_only) {
         // No plugin is built, so nothing would load archives: the assets ship loose. Script runner files still need
         // a plugin (their start-game quest), so they keep the plugin and script phases on.
-        let runner_files = !conversion_native::fnv_legacy_scripting::runner::discover(&user_mod_asset_roots).is_empty();
+        let runner_files = conversion_native::fnv_legacy_scripting::runner::discover(&user_mod_asset_roots);
+        if let Some(problem) = user_mod.filter(|_| replaced_audio.files.is_empty()).and_then(|user_mod| {
+            crate::regen::user_mod::nothing_to_convert(user_mod.data_dir(), &user_mod_asset_roots, &runner_files, matches!(pair.source_game, "fnv" | "fo3"))
+        }) {
+            return Err(RegenError::Invalid(replaced_audio.problem.unwrap_or(problem)));
+        }
+        let runner_files = !runner_files.is_empty();
         phases.build_esp = runner_files;
         phases.convert_scripts = runner_files;
         phases.convert_npc_faces = false;
@@ -675,9 +704,9 @@ pub fn run_full_regen(
     let source_plugins: Vec<PathBuf> = if user_mod.is_some_and(|user_mod| user_mod.assets_only) {
         // The record track needs a plugin to open; an empty one gives it nothing to convert.
         let empty = diagnostics_root.join("assets_only").join(output_plugin);
-        std::fs::create_dir_all(empty.parent().unwrap_or(&diagnostics_root))?;
+        crate::util::named_fs::create_dir_all(empty.parent().unwrap_or(&diagnostics_root))?;
         let plugin = conv_core::plugin::Plugin::from_records(output_plugin, &[], &[])?;
-        std::fs::write(&empty, plugin.bytes())?;
+        crate::util::named_fs::write(&empty, plugin.bytes())?;
         vec![empty]
     } else if let Some(user_mod) = user_mod {
         vec![user_mod.plugin.clone()]
@@ -763,8 +792,8 @@ pub fn run_full_regen(
         request.output_plugin_name = Some(output_plugin.to_owned());
         request.source_archive_dirs = vec![paths.source_data_dir.clone()];
     }
-    if pair.pair_id == crate::PairId::StarfieldFo4 && user_mod.is_none() {
-        // The merged source sits under the run's logs, so its folder has no archives or game exe.
+    if pair.pair_id == crate::PairId::StarfieldFo4 {
+        // The merged source sits under the run's logs and a mod in its own folder: neither has the game's archives or exe.
         request.source_archive_dirs = vec![paths.source_data_dir.clone()];
     }
     // The record track reads the merged plugin; a pair whose output is named otherwise (FNV/FO3: `FalloutNV.esm`
@@ -831,6 +860,10 @@ pub fn run_full_regen(
         request.retargeted_source_weapons = base_weapons;
         request.user_mod_base_body_parts = base_body_parts;
         request.user_mod_base_masters = user_mod.base_masters.iter().map(|(_, path)| path.clone()).collect();
+        if pair.pair_id == crate::PairId::StarfieldFo4 {
+            // The mod's textures are baked into the game's decals and ground, which only its plugins name.
+            request.user_mod_base_masters = source_plugin_files();
+        }
         request.base_overrides = override_plan.iter().flat_map(|plan| plan.overrides.iter().map(|(id, how, _)| (*id, *how))).collect();
         request.user_mod_asset_roots = user_mod_asset_roots;
         request.user_mod_assets_only = user_mod.assets_only;
@@ -1015,11 +1048,17 @@ pub fn run_full_regen(
             condition_findings: &result.fnv_condition_findings,
         },
     )?;
+    let missing_files = if options.records_only {
+        None
+    } else {
+        append_missing_textures(&output_root, &diagnostics_root.join("conversion_report.md"), pair.source_game, unified_result.summary.missing_nif_sources.len())?
+    };
     let unconverted_files = match user_mod.filter(|user_mod| user_mod.assets_only) {
         Some(user_mod) => {
             let folder = user_mod.data_dir();
             let translates_scripts = matches!(pair.source_game, "fnv" | "fo3");
-            let handled = crate::regen::user_mod::folder_handled_files(folder, &request.user_mod_asset_roots, &request.user_mod_runner_files, translates_scripts);
+            let mut handled = crate::regen::user_mod::folder_handled_files(folder, &request.user_mod_asset_roots, &request.user_mod_runner_files, translates_scripts);
+            handled.extend(replaced_audio.files);
             crate::regen::user_mod::folder_unconverted_files(folder, &handled)
         }
         None => Vec::new(),
@@ -1037,6 +1076,11 @@ pub fn run_full_regen(
     let mut warnings: Vec<String> = Vec::new();
     if pair.engine == "bethesda_unreal" {
         warnings.push(crate::unreal_import::PREVIEW_NOTICE.into());
+    }
+    warnings.extend(unread_archives.unwrap_or_default());
+    if let Some(warning) = missing_files {
+        runner.emit_log(LogLevel::Warn, &warning);
+        warnings.push(warning);
     }
     warnings.extend(user_mod_warnings);
     if !unconverted_files.is_empty() {
@@ -1074,6 +1118,19 @@ pub fn run_full_regen(
     let keep_going = failures.is_empty() || options.continue_on_error;
 
     if keep_going {
+        let models_started = Instant::now();
+        runner.emit_status("Reading converted models back");
+        let (found_failures, found_warnings) = backend.leave_out_faulty_models(
+            paths,
+            archive_output_dir.as_deref().unwrap_or(&output_root),
+            invariant_worker_count(Some(resolved_workers)),
+        )?;
+        failures.extend(found_failures);
+        for warning in found_warnings {
+            runner.emit_log(LogLevel::Warn, &warning);
+            warnings.push(warning);
+        }
+        span(&timing, "regen_model_check", models_started, "post_unified", &[]);
         if options.deep_invariants {
             let invariants_started = Instant::now();
             runner.emit_status("Verifying generated mod output");
@@ -1143,6 +1200,7 @@ pub fn run_full_regen(
                 register_runtime_archives: register,
                 swap_labels: if options.deploy_loose { None } else { swap_labels.clone() },
                 deploy_loose: options.deploy_loose,
+                no_plugin: user_mod.is_some_and(|user_mod| user_mod.assets_only) && !phases.build_esp,
             };
             runner.emit_status(if options.deploy_loose {
                 "Deploying converted mod as loose files"
@@ -1187,7 +1245,7 @@ fn remove_stale_previs_files(output_root: &Path, plugin: &str, runner: &Runner) 
     for name in [geometry_file_name(plugin), index_file_name(plugin), exterior_index_file_name(plugin)] {
         for path in [output_root.join(&name), output_root.join("data").join(&name)] {
             if source_vfs::is_file(&path) {
-                std::fs::remove_file(&path)?;
+                crate::util::named_fs::remove_file(&path)?;
                 removed += 1;
                 runner.emit_log(LogLevel::Warn, &format!("--records-and-land: removed stale previs/precombine file {}", path.display()));
             }
@@ -1242,8 +1300,8 @@ fn record_phases(output_root: &Path, made: &[String]) -> Result<(), RegenError> 
     let mut phases = recorded_phases(output_root);
     let new: Vec<String> = made.iter().filter(|phase| !phases.contains(phase)).cloned().collect();
     phases.extend(new);
-    std::fs::create_dir_all(output_root.join(".regen"))?;
-    std::fs::write(output_root.join(MADE_PHASES), json!(phases).to_string())?;
+    crate::util::named_fs::create_dir_all(output_root.join(".regen"))?;
+    crate::util::named_fs::write(output_root.join(MADE_PHASES), json!(phases).to_string())?;
     Ok(())
 }
 

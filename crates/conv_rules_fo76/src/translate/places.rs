@@ -22,6 +22,8 @@ const XCLL_MIN_LEN: usize = XCLL_INHERITS_OFFSET + 4;
 const XCLL_LIGHT_COLOR_OFFSETS: [usize; 6] = [0, 1, 2, 4, 5, 6];
 const XCLL_DIRECTIONAL_AMBIENT_RANGE: std::ops::Range<usize> = 40..64;
 const XCLL_FOG_COLOR_SCALE_OFFSETS: [usize; 4] = [112, 116, 120, 124];
+/// `DefaultLightingTemplate`'s ambient.
+const FO4_DEFAULT_AMBIENT_COLOR: [u8; 3] = [0x28, 0x24, 0x17];
 const IMGS_HDR_SKY_ILLUMINANCE_OFFSET: usize = 28;
 const IMGS_HDR_FOG_SCALE_OFFSET: usize = 36;
 /// F4FS's interior calibration (`kAdvancedInteriorEyeAdapt.laPerFo4Unit`), so baked fog agrees with its
@@ -172,6 +174,19 @@ pub fn inherit_storm_cell_fog_from_fo4_template(_: &World, c: &mut Cand) -> Outc
     Outcome::KEEP
 }
 
+/// FO76 leaves the six-sided ambient of some interiors at its default white and lights them with the plain ambient colour. FO4
+/// lights from the six sides, which made those interiors white all over.
+fn light_unset_sides_with_ambient(x: &mut [u8], templated: bool) {
+    let sides = &x[XCLL_DIRECTIONAL_AMBIENT_RANGE];
+    if !sides.chunks_exact(4).all(|side| side[..3] == [0xFF; 3]) {
+        return;
+    }
+    let ambient = if x[..3] == [0; 3] && !templated { FO4_DEFAULT_AMBIENT_COLOR } else { [x[0], x[1], x[2]] };
+    for side in x[XCLL_DIRECTIONAL_AMBIENT_RANGE].chunks_exact_mut(4) {
+        side[..3].copy_from_slice(&ambient);
+    }
+}
+
 /// FO76 lights many interiors with GI and leaves the cell's own colours near black; where a lighting template
 /// is attached, inherit its ambient (and so its `DALC`), as vanilla `SlocumsJoeHQOffice` does.
 pub fn inherit_ambient_light_for_unlit_fo76_cells(_: &World, c: &mut Cand) -> Outcome {
@@ -179,10 +194,12 @@ pub fn inherit_ambient_light_for_unlit_fo76_cells(_: &World, c: &mut Cand) -> Ou
         return Outcome::KEEP;
     }
     edit(c, |f| {
-        if !interior_with_lighting_template(f) {
+        let templated = interior_with_lighting_template(f);
+        let Some(x) = xcll(f) else { return };
+        light_unset_sides_with_ambient(x, templated);
+        if !templated {
             return;
         }
-        let Some(x) = xcll(f) else { return };
         let brightest = XCLL_LIGHT_COLOR_OFFSETS.iter().copied().chain(XCLL_DIRECTIONAL_AMBIENT_RANGE.filter(|o| o % 4 != 3)).filter_map(|o| x.get(o).copied()).max().unwrap_or(0);
         if inherits(x) & FO4_CELL_AMBIENT_COLOR_INHERIT_BIT == 0 && brightest < FO76_UNLIT_CELL_MAX_LIGHT_BYTE {
             or_inherits(x, FO4_CELL_AMBIENT_INHERIT_MASK);
@@ -479,6 +496,21 @@ mod tests {
         assert_eq!(imagespace_fog_color_scale(&hdr(0.0, 100.0)), Some(0.0));
         assert_eq!(imagespace_fog_color_scale(&hdr(f32::NAN, 100.0)), None);
         assert_eq!(imagespace_fog_color_scale(&[0; 8]), None);
+    }
+
+    #[test]
+    fn unset_ambient_sides_take_the_ambient_colour() {
+        let cell = |ambient: [u8; 3], side: [u8; 4], templated: bool| {
+            let mut x = xcll_with_inherits(0);
+            x[..3].copy_from_slice(&ambient);
+            x[XCLL_DIRECTIONAL_AMBIENT_RANGE].chunks_exact_mut(4).for_each(|s| s.copy_from_slice(&side));
+            light_unset_sides_with_ambient(&mut x, templated);
+            x[XCLL_DIRECTIONAL_AMBIENT_RANGE].to_vec()
+        };
+        assert_eq!(cell([0x1E, 0x27, 0x2D], [0xFF, 0xFF, 0xFF, 0], false), [0x1E, 0x27, 0x2D, 0].repeat(6), "a university hall");
+        assert_eq!(cell([0; 3], [0xFF, 0xFF, 0xFF, 0], false), [0x28, 0x24, 0x17, 0].repeat(6), "no ambient either");
+        assert_eq!(cell([0; 3], [0xFF, 0xFF, 0xFF, 0], true), [0; 24], "dark enough to take the template's");
+        assert_eq!(cell([0x1E, 0x27, 0x2D], [9, 8, 7, 0], false), [9, 8, 7, 0].repeat(6), "authored sides");
     }
 
     #[test]

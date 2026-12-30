@@ -31,6 +31,7 @@ pub mod water;
 pub mod weather;
 
 use conv_rules_fo76::translate::strings::normalize_model_paths;
+use conv_rules_legacy::translate::lane_a::add_preview_transform;
 use conv_translate::default::Decoder;
 use conv_translate::driver::{Cand, Hooks, SerialStep, Step};
 use conv_translate::maps::layouts::{self, SourceFamily};
@@ -55,6 +56,7 @@ fn pre_body(world: &World, ammo: &items::RangedAmmo, creatures: &items::Creature
     items::drop_alternate_textures(c);
     items::normalize_skyrim_ammo(world, c)?;
     items::normalize_skyrim_weapon(world, ammo, c)?;
+    items::armor_rating_effects(world, c);
     magic::lower_magic_record_for_fo4(world, c)?;
     items::sound_properties_to_descriptors(world, c);
     let mut warnings = quests::convert_vmads(c);
@@ -129,6 +131,7 @@ pub fn pre_translate(world: &World, ammo: &items::RangedAmmo, creatures: &items:
 pub fn post_translate(world: &World, creatures: &items::CreatureAddons, c: &mut Cand) -> Outcome {
     items::normalize_skyrim_armor(world, creatures, c);
     items::normalize_skyrim_npc(world, c);
+    add_preview_transform(world, c);
     let out = normalize_model_paths(world, c);
     layouts::normalize_txst_smooth_spec(c, SourceFamily::SkyrimSe);
     out

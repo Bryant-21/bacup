@@ -206,6 +206,18 @@ Function ResetEventWorld()
     EndIf
 EndFunction
 
+; Ned is placed disabled and has no enable parent, so only the event can bring him in.
+Function SetNedPresent(Bool abPresent)
+    If Ned == None || Ned.GetActorReference() == None
+        Return
+    EndIf
+    If abPresent
+        Ned.GetActorReference().Enable()
+    Else
+        Ned.GetActorReference().Disable(True)
+    EndIf
+EndFunction
+
 Function ScheduleShutdown()
     CancelTimer(62161)
     StartTimer(10.0, 62161)
@@ -213,6 +225,7 @@ EndFunction
 
 Event OnTimer(Int aiTimerID)
     If aiTimerID == 62161 && IsRunning() && IsEventResolved()
+        SetNedPresent(False)
         Stop()
     EndIf
 EndEvent
@@ -221,6 +234,7 @@ Function Fragment_Stage_0100_Item_00()
     CancelTimer(62161)
     ResetEventObjectives()
     ResetEventWorld()
+    SetNedPresent(True)
     SetObjectiveDisplayed(10, True, True)
 EndFunction
 
@@ -416,5 +430,6 @@ EndFunction
 Function Fragment_Stage_10000_Item_00()
     CancelTimer(62161)
     ResetEventWorld()
+    SetNedPresent(False)
     Stop()
 EndFunction

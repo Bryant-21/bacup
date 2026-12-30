@@ -125,6 +125,9 @@
         {"section": "World", "key": "fRandomAirDropMinutes", "label": "Minutes Between Air Drops", "help": "How often a random drop may come; never while another air drop is running.", "kind": "float", "default": "45", "min": 5, "max": 480, "step": 5, "applies": "live"},
         {"section": "World", "key": "iRandomAirDropChance", "label": "Air Drop Chance (%)", "help": "Chance that a drop comes when one is due.", "kind": "int", "default": "40", "min": 0, "max": 100, "step": 5, "applies": "live"}
       ]},
+      {"title": "C.A.M.P. Attacks", "settings": [
+        {"section": "World", "key": "bCampAttacks", "label": "C.A.M.P. Attacks", "help": "From level 6, enemies now and then attack your C.A.M.P. in Appalachia while you are there, at most once every four to eight game hours.", "kind": "toggle", "default": "1", "min": 0, "max": 1, "step": 1, "applies": "live"}
+      ]},
       {"title": "Roaming Encounters", "settings": [
         {"section": "World", "key": "bRoamingEncounters", "label": "Roaming Encounters", "help": "Fallout 76's wandering bosses, creature hordes and swarms now and then appear near you in Appalachia. One at a time, never indoors, in combat or during a public event.", "kind": "toggle", "default": "1", "min": 0, "max": 1, "step": 1, "applies": "live"},
         {"section": "World", "key": "fRoamingPulseSeconds", "label": "Seconds Between Chances", "help": "How often an encounter may appear. Fallout 76 used 600.", "kind": "float", "default": "600", "min": 60, "max": 7200, "step": 60, "applies": "live"},
@@ -174,6 +177,9 @@
     {"title": "Progression", "icon": "", "groups": [
       {"title": "", "settings": [
         {"section": "World", "key": "bRealtimeVATS", "label": "Realtime VATS", "help": "Experimental FO76 VATS without slow motion. Tap VATS to lock on; hold for VANS. Guns and bows.", "kind": "toggle", "default": "0", "min": 0, "max": 1, "step": 1, "applies": "next_use"}
+      ]},
+      {"title": "Crafting", "settings": [
+        {"section": "Gameplay", "key": "bLearnRecipesFromPlans", "label": "Learn Recipes from Plans", "help": "Fallout 76 recipes stay locked until you read their plan. Recipes whose plan can't be found stay unlocked. Turning this on in a running game locks every plan you haven't read since this setting exists, because older saves don't record it. Off unlocks everything and remembers what you read.", "kind": "toggle", "default": "0", "min": 0, "max": 1, "step": 1, "applies": "live"}
       ]}
     ]},
     {"title": "Controls", "icon": "", "groups": [

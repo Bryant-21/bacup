@@ -75,6 +75,9 @@ pub struct RegenPaths {
     /// XDI.esm the player picked in Game install information; found by search when unset.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub xdi_esm: Option<PathBuf>,
+    /// The mods folder the player picked: searched for installed companion mods and XDI beside the usual places.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mods_dir: Option<PathBuf>,
     pub runtime_ini_path: Option<PathBuf>,
     pub diagnostics_root: Option<PathBuf>,
     /// The target game's archives mounted at `target_extracted_dir` while any copy of these paths lives.
@@ -115,6 +118,7 @@ impl RegenPaths {
             resource_dir: None,
             deploy_data_dir: None,
             xdi_esm: None,
+            mods_dir: None,
             runtime_ini_path: None,
             diagnostics_root: None,
             target_archives: TargetArchives::default(),

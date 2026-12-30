@@ -2,7 +2,7 @@
 //! Random and sequence containers play one child per post, which FO4 matches by listing every child in the SNDR.
 //! Blend containers play all children at once, which one descriptor cannot, so [`HircIndex::dominant_blend_layers`] keeps the heaviest.
 
-use std::path::Path;
+use std::path::PathBuf;
 
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
@@ -105,10 +105,9 @@ impl HircIndex {
         Ok(())
     }
 
-    pub fn load_dir(dir: &Path) -> Result<Self, String> {
+    pub fn load_dirs(dirs: &[PathBuf]) -> Result<Self, String> {
         let mut index = Self::default();
-        let entries = source_vfs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-        for path in entries {
+        for path in dirs.iter().flat_map(|dir| source_vfs::read_dir(dir).unwrap_or_default()) {
             if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("bnk")) {
                 let bytes = source_vfs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
                 index.add_bank(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;

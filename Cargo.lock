@@ -398,7 +398,6 @@ dependencies = [
  "image 0.25.10",
  "log",
  "mk_core",
- "open",
  "serde_json",
  "steam_depot",
  "symphonia",
@@ -819,9 +818,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.8.0"
+version = "1.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6651c9ed80effdc7db0ff72512157f901af5e3549e341e24b1dd4887d836d838"
+checksum = "95e45cf2980b2d467be49a9ed942c9179b701063a7ca3d037de7ee9bd67f8d66"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -1127,7 +1126,6 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
- "source_vfs",
 ]
 
 [[package]]
@@ -1204,6 +1202,7 @@ dependencies = [
  "smallvec",
  "source_vfs",
  "tempfile",
+ "terrain_native",
  "thiserror 2.0.18",
 ]
 
@@ -1230,6 +1229,7 @@ dependencies = [
  "conv_codecs",
  "conv_core",
  "conv_rules_fo76",
+ "conv_rules_skyrim",
  "conv_translate",
  "esp_authoring_core",
  "papyrus_core",
@@ -2248,9 +2248,9 @@ dependencies = [
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.15"
+version = "0.1.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
+checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
 name = "fixedbitset"
@@ -3137,25 +3137,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
 
 [[package]]
-name = "is-docker"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "928bae27f42bc99b60d9ac7334e3a21d10ad8f1835a4e12ec3ec0464765ed1b3"
-dependencies = [
- "once_cell",
-]
-
-[[package]]
-name = "is-wsl"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "173609498df190136aa7dea1a91db051746d339e18476eed5ca40521f02d7aa5"
-dependencies = [
- "is-docker",
- "once_cell",
-]
-
-[[package]]
 name = "ispc_rt"
 version = "2.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3628,10 +3609,14 @@ dependencies = [
 name = "lodl_native"
 version = "0.1.0"
 dependencies = [
+ "bsarchive_native",
+ "esp_authoring_core",
  "flate2",
  "glam",
+ "nif_core_native",
  "rayon",
  "tempfile",
+ "terrain_native",
 ]
 
 [[package]]
@@ -3865,8 +3850,12 @@ dependencies = [
  "blake3",
  "bsarchive_native",
  "chrono",
+ "directxtex_native",
+ "esp_authoring_core",
+ "havok_native",
  "md-5",
  "mk_core",
+ "nif_core_native",
  "papyrus_core",
  "regex",
  "reqwest 0.12.28",
@@ -3902,6 +3891,7 @@ name = "mk_index"
 version = "0.1.0"
 dependencies = [
  "audio_native",
+ "bsarchive_native",
  "chrono",
  "esp_authoring_core",
  "log",
@@ -4680,16 +4670,6 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
-
-[[package]]
-name = "open"
-version = "5.4.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa576c76302b7b808eecc68061e67336c47833ef9d22caa74dda10fa9675eebc"
-dependencies = [
- "is-wsl",
- "libc",
-]
 
 [[package]]
 name = "openssl-probe"
@@ -5723,6 +5703,7 @@ dependencies = [
  "sysinfo",
  "tempfile",
  "thiserror 2.0.18",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

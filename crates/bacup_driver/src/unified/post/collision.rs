@@ -181,14 +181,14 @@ pub fn validate_collision_root(
 }
 
 fn write_report(dir: &Path, findings: &[Finding], summary: &CollisionSummary) -> std::io::Result<()> {
-    std::fs::create_dir_all(dir)?;
+    crate::util::named_fs::create_dir_all(dir)?;
     let newline = if cfg!(windows) { "\r\n" } else { "\n" };
     let mut report = String::new();
     for f in findings {
         report.push_str(&python_json(&Value::Object(f.clone()), true, None));
         report.push_str(newline);
     }
-    std::fs::write(dir.join("report.jsonl"), report)?;
+    crate::util::named_fs::write(dir.join("report.jsonl"), report)?;
     let by_rule: Map<String, Value> = summary.by_rule.iter().map(|(rule, n)| (rule.clone(), json!(n))).collect();
     let value = json!({
         "errors": summary.errors,

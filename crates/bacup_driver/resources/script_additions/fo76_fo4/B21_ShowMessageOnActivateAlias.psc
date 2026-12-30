@@ -18,6 +18,10 @@ Event OnActivate(ObjectReference akActionRef)
     If ShowIfActivePlayer && akActionRef != Game.GetPlayer()
         Return
     EndIf
+    ; The decoration panels of Fasnacht Day show the same question themselves and act on the answer.
+    If ((Self as ReferenceAlias) as E01F_Fasnacht_Decorations) != None
+        Return
+    EndIf
     If StageToCheck >= 0 && host.IsStageDone(StageToCheck) != ShowIfStageIsSet
         Return
     EndIf

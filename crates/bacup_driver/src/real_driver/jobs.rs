@@ -18,11 +18,12 @@ use regex::Regex;
 use serde_json::{Map, Value, json};
 
 use crate::api::{
-    CancelToken, DriverError, FinalReport, LodMode, LogLevel, MissingInput, PairId, PapyrusCompiler, PhaseProgress,
+    CancelToken, DriverError, FinalReport, InstallLocation, LodMode, LogLevel, MissingInput, PairId, PapyrusCompiler, PhaseProgress,
     PhaseStatus, PreflightResult, ResumePhase, RunEvent, RunHandle, RunMode, RunRequest,
 };
 use crate::model::models::PhaseSelection;
 use crate::model::source_pairs::{SourcePair, get_pair, source_pairs};
+use crate::regen::archives::generated_archive_names;
 use crate::regen::config::RegenConfig;
 use crate::regen::deploy::DeployHooks;
 use crate::regen::existing_post::refuse_deleted_loose_tree;
@@ -37,16 +38,31 @@ use crate::system::phase_numbering::{EventKind, PhaseNumbering};
 use crate::system::run_diagnostics::{
     DropTraceConfig, LoggedRunner, RunnerSink, create_run_diagnostics_dir, full_logging_scope,
 };
+use crate::unified::post::materials::has_shader_materials;
 use crate::unified::{Runner, UnifiedError};
 
 use super::companions::{deploy_companions_with, undeploy_bundled_mods};
+use super::nexus_companions::pbr_allowed;
 use super::open_settings;
 use super::preflight::{preflight, project_label, required_games, store_install_status};
 use super::request_map::{
-    effective_lod_mode, path_error, regen_config, regen_paths, selected_lod_settings,
+    effective_lod_mode, path_error, regen_config, regen_paths, selected_lod_settings, target_data_dir,
 };
 use super::runner::{ChannelRunner, DeferComplete};
+use super::space;
+use super::vortex;
 
+const NEEDS_SHADERS: &str =
+    "PBR materials need Fusion Shaders, which was not found: without it, Fallout 4 crashes on them. To make them anyway, turn on \"Convert to PBR without Fusion Shaders\" under Native PBR Materials.";
+const NATIVE_TURNED_OFF: &str =
+    "Native PBR Materials is on, but Fusion Shaders was not found and Fallout 4 crashes on those materials without it: converting to normal Fallout 4 materials instead";
+const KEEPS_SHADER_MATERIALS: &str =
+    "This conversion has PBR materials for Fusion Shaders, which was not found: without it, Fallout 4 crashes on them.";
+const WORK_FOLDER: (&str, &str) = ("its work folder", "Move BACUP to a normal folder, for example C:\\BACUP.");
+const INSTALL_FOLDER: (&str, &str) = (
+    "the install folder",
+    "Choose another install folder, for example a new mod folder of your mod manager, or give your Windows account write access to this one.",
+);
 const PREPARE_PHASE_NAME: &str = "Prepare Conversion";
 const REMOVE_PHASE_NAME: &str = "Remove Temporary Data";
 const WORKSPACE_ID: &str = "appalachia";
@@ -161,6 +177,10 @@ impl JobBackend for NativeJobs {
         run_assets_only(&with_target_archives(paths, runner)?, options, pair, runner, None, clear, &self.backend)
     }
     fn scripts_only(&self, paths: &RegenPaths, pair: &'static SourcePair, options: RegenOptions, compiler: PapyrusCompiler, runner: &Runner) -> Result<RegenResult, RegenError> {
+        let plugin = pair.output_plugin_name();
+        if !source_vfs::is_file(paths.output_root.join(plugin)) {
+            return Err(RegenError::NotFound(format!("Scripts only needs an existing {plugin}; run a full conversion first")));
+        }
         run_scripts_only(&with_target_archives(paths, runner)?, options, runner, pair, compiler, &self.backend)
     }
     fn upgrade_materials(&self, paths: &RegenPaths, pair: &'static SourcePair, workers: usize, runner: &Runner) -> Result<(), RegenError> {
@@ -197,6 +217,8 @@ pub struct JobSink {
     disk_full: Mutex<Option<String>>,
     numbering: PhaseNumbering,
     chain: Mutex<Option<ChainStep>>,
+    /// The last phase that reported anything, with its item: a bare system error is told with it.
+    last_step: Mutex<String>,
 }
 
 /// One pair's run inside a chained request: its terminal event and clean-up wait for the chain.
@@ -222,6 +244,14 @@ impl JobSink {
 
     fn chain_step(&self) -> MutexGuard<'_, Option<ChainStep>> {
         self.chain.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn note_step(&self, progress: &PhaseProgress) {
+        let mut step = self.last_step.lock().unwrap_or_else(|e| e.into_inner());
+        step.clone_from(&progress.phase_name);
+        if !progress.current_item.is_empty() {
+            step.push_str(&format!(" ({})", progress.current_item));
+        }
     }
 
     /// Stamps events that did not come through the logging scope (the logged runner stamps first).
@@ -253,6 +283,21 @@ fn disk_full_message(message: &str) -> Option<String> {
     ))
 }
 
+/// Adds where a run stood to an error that came straight from Windows (or Wine), and what "no memory" means there.
+fn with_last_step(message: String, step: &str) -> String {
+    static SYSTEM: OnceLock<Regex> = OnceLock::new();
+    let system = SYSTEM.get_or_init(|| Regex::new(r"os error (\d+)\)").expect("static regex"));
+    let Some(code) = system.captures(&message).map(|c| c[1].to_owned()) else { return message };
+    let mut text = message;
+    if matches!(code.as_str(), "8" | "14" | "1455") {
+        text += "\nThe system refused more memory. Close other programs, lower Workers in the settings, or give Windows a larger page file (more swap on Linux).";
+    }
+    if !step.is_empty() {
+        text += &format!("\nLast step: {step}");
+    }
+    text
+}
+
 impl RunnerSink for JobSink {
     fn is_cancelled(&self) -> bool {
         self.token.is_cancelled()
@@ -275,9 +320,11 @@ impl RunnerSink for JobSink {
         self.inner.emit_status(message);
     }
     fn emit_phase_start(&self, progress: &PhaseProgress) {
+        self.note_step(progress);
         self.inner.emit_phase_start(&self.stamped(EventKind::Start, progress));
     }
     fn emit_item_progress(&self, progress: &PhaseProgress) {
+        self.note_step(progress);
         self.inner.emit_item_progress(&self.stamped(EventKind::Item, progress));
     }
     fn emit_phase_complete(&self, progress: &PhaseProgress) {
@@ -350,7 +397,9 @@ pub fn start_job(
         return Err(DriverError::Busy);
     }
     let slot = SlotGuard(active);
+    let asked_native = request.native_assets;
     check_request(app, &mut request)?;
+    let turned_off = asked_native && !request.native_assets;
 
     let (events, receiver) = channel();
     let token = CancelToken::default();
@@ -360,7 +409,13 @@ pub fn start_job(
         disk_full: Mutex::new(None),
         numbering: PhaseNumbering::new(),
         chain: Mutex::new(None),
+        last_step: Mutex::default(),
     };
+    if turned_off {
+        sink.emit_log(LogLevel::Warn, NATIVE_TURNED_OFF);
+    } else if request.native_assets && request.pbr_without_shaders {
+        sink.emit_log(LogLevel::Warn, "Converting to PBR materials without checking for Fusion Shaders, as chosen: Fallout 4 crashes on them without it");
+    }
     // The prepare phase runs before the logging scope, outside the conversion's own plan.
     sink.numbering.plan("prepare", 1);
     let (app, backend) = (app.clone(), Arc::clone(backend));
@@ -384,7 +439,7 @@ fn check_request(app: &AppPaths, request: &mut RunRequest) -> Result<(), DriverE
     for pair in request.pairs() {
         let mut step = chain::step_request(request, pair);
         check_preconditions(app, &mut step)?;
-        // Upgrade to PBR turns native assets on.
+        // Upgrade to PBR turns native assets on, a missing Fusion Shaders off.
         request.native_assets = step.native_assets;
     }
     Ok(())
@@ -415,12 +470,6 @@ fn require_store_installs(settings: &ToolkitSettings, pair: PairId) -> Result<()
 fn check_preconditions(app: &AppPaths, request: &mut RunRequest) -> Result<(), DriverError> {
     let settings = open_settings(app);
     let error = path_error(app, &settings, request);
-    if request.ba2_lz4 && request.mode != RunMode::Undeploy
-        && !(request.install_f4fs || request.native_assets)
-        && super::request_map::fusion_shaders_dll(&settings, request).is_none()
-    {
-        return Err(invalid("LZ4 packing requires Fusion Shaders selected for installation or an installed F4FS.dll"));
-    }
     if !error.is_empty() {
         return Err(invalid(error));
     }
@@ -446,6 +495,12 @@ fn check_preconditions(app: &AppPaths, request: &mut RunRequest) -> Result<(), D
             require_store_installs(&settings, request.pair).map_err(invalid)?;
         }
         other => return Err(invalid(format!("{other:?} is a CLI-only run mode; run it through bacup-regen"))),
+    }
+    if !pbr_allowed(app.app_root(), &settings, request) {
+        if matches!(request.mode, RunMode::UpgradeToPbr | RunMode::UpgradeMaterialsOnly) {
+            return Err(invalid(NEEDS_SHADERS));
+        }
+        request.native_assets = false;
     }
     if request.mode == RunMode::UpgradeToPbr {
         request.native_assets = true;
@@ -486,6 +541,13 @@ fn run_job(app: &AppPaths, backend: &dyn JobBackend, request: RunRequest, sink: 
     // A chained step that panicked leaves its state behind; the job's own terminal event goes out.
     sink.chain_step().take();
     let disk_full = sink.disk_full.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if matches!(outcome, Ok(Ok(()))) && disk_full.is_none() && job.request.install.location == InstallLocation::Vortex {
+        drop_vortex_orphans(&job);
+    }
+    let disk_full = disk_full.map(|message| match work_folder_note(&job) {
+        Some(note) => format!("{message}\n{note}"),
+        None => message,
+    });
     let stop = match (outcome, disk_full) {
         (_, Some(message)) => Some(Stop::failed(message)),
         (Ok(Ok(())), None) => None,
@@ -499,9 +561,46 @@ fn run_job(app: &AppPaths, backend: &dyn JobBackend, request: RunRequest, sink: 
             summary: FinalReport { cancelled: true, ..Default::default() },
         }),
         Some(Stop::Failed { message, details }) => {
+            let message = with_last_step(message, &sink.last_step.lock().unwrap_or_else(|e| e.into_inner()));
             sink.emit_log(LogLevel::Error, &format!("Conversion failed: {message}"));
             sink.send(RunEvent::Error { message, details });
         }
+    }
+}
+
+/// The work folder takes most of a run's space and stays after a failure, so a full disk names it.
+fn work_folder_note(job: &Job) -> Option<String> {
+    job.sink.emit_status("Measuring the work folder");
+    let settings = open_settings(job.app);
+    let notes: Vec<String> = job
+        .request
+        .pairs()
+        .into_iter()
+        .filter_map(|pair| regen_paths(job.app, &settings, &chain::step_request(&job.request, pair)).ok())
+        .filter_map(|paths| {
+            let block = space::block_bytes(&paths.output_root);
+            let size = space::tree_size(&paths.output_root, block);
+            (size.files > 0).then(|| {
+                format!(
+                    "BACUP's work folder {} takes {} GB in {} files (the drive's block size is {} KB). \
+                     \"Free up space\" in BACUP can delete it.",
+                    paths.output_root.display(),
+                    size.bytes >> 30,
+                    size.files,
+                    block / 1024
+                )
+            })
+        })
+        .collect();
+    (!notes.is_empty()).then(|| notes.join("\n"))
+}
+
+fn drop_vortex_orphans(job: &Job) {
+    let Some(folder) = &job.request.install.path else { return };
+    match vortex::drop_orphans(&target_data_dir(&open_settings(job.app), job.request.pair), folder) {
+        Ok(0) => {}
+        Ok(removed) => log::info!(target: "bacup.run", "removed {removed} file(s) of the earlier conversion that Vortex still had in the game"),
+        Err(error) => log::warn!(target: "bacup.run", "could not remove the earlier conversion's files from the game: {error}"),
     }
 }
 
@@ -513,6 +612,14 @@ fn work(job: &Job) -> Result<(), Stop> {
         && !matches!(job.request.mode, RunMode::Full | RunMode::Upgrade | RunMode::DeployExisting | RunMode::DeployCompanions | RunMode::Undeploy)
     {
         return Err(Stop::failed("London Immigration converts, deploys and undeploys; its other modes are not built yet"));
+    }
+    if keeps_shader_materials(job)? {
+        if job.request.mode != RunMode::Upgrade {
+            return Err(Stop::failed(format!("{KEEPS_SHADER_MATERIALS} Run a full conversion to replace them, or turn on \"Convert to PBR without Fusion Shaders\" to keep them.")));
+        }
+        job.sink.emit_log(LogLevel::Warn, &format!("{KEEPS_SHADER_MATERIALS} Running a full conversion instead of an upgrade."));
+        let request = RunRequest { mode: RunMode::Full, ..job.request.clone() };
+        return full(&Job { app: job.app, request, backend: job.backend, sink: job.sink });
     }
     match job.request.mode {
         RunMode::Full | RunMode::Upgrade => full(job),
@@ -530,6 +637,39 @@ fn work(job: &Job) -> Result<(), Stop> {
         RunMode::BakeWorld => bake_world_job(job),
         other => Err(Stop::failed(format!("{other:?} is a CLI-only run mode"))),
     }
+}
+
+/// Whether the run would install an earlier conversion's PBR materials again for a player without Fusion Shaders.
+fn keeps_shader_materials(job: &Job) -> Result<bool, Stop> {
+    let request = &job.request;
+    let converts_materials = match request.mode {
+        RunMode::ResumeFrom(phase) => {
+            phase.is_full_rebuild() || phase.asset_rank().is_some_and(|rank| Some(rank) <= ResumePhase::Materials.asset_rank())
+        }
+        mode => !matches!(
+            mode,
+            RunMode::Upgrade | RunMode::DeployExisting | RunMode::RepairTalesFeatures | RunMode::ScriptsOnly | RunMode::EspOnly
+        ),
+    };
+    let settings = open_settings(job.app);
+    if converts_materials
+        || !matches!(request.pair, PairId::Fo76Fo4 | PairId::StarfieldFo4)
+        || pbr_allowed(job.app.app_root(), &settings, request)
+    {
+        return Ok(false);
+    }
+    let paths = regen_paths(job.app, &settings, request)?;
+    let plugin = [get_pair(request.pair).output_plugin_name().to_owned()];
+    // Textures have no materials and are the slow half to list.
+    let archives = |dir: &Path| -> Result<Vec<PathBuf>, RegenError> {
+        let names = generated_archive_names(dir, &plugin)?;
+        Ok(names.iter().filter(|name| !name.contains(" - Textures")).map(|name| dir.join(name)).collect())
+    };
+    let installed = match request.mode {
+        RunMode::Upgrade => archives(paths.deploy_data_dir.as_deref().unwrap_or(&paths.target_data_dir))?,
+        _ => Vec::new(),
+    };
+    Ok(has_shader_materials(&paths.output_root, &archives(&paths.output_root)?, &installed))
 }
 
 fn chained(job: &Job) -> Result<(), Stop> {
@@ -561,7 +701,7 @@ fn run_chained(
     request: &RunRequest,
     sink: &JobSink,
     mut step: impl FnMut(RunRequest) -> Result<(), Stop>,
-    mut cleanup: impl FnMut(RunRequest, &Path) -> Result<Vec<String>, Stop>,
+    mut cleanup: impl FnMut(RunRequest, &Path) -> Cleanup,
 ) -> Result<(), Stop> {
     let started = Instant::now();
     let pairs = request.pairs();
@@ -586,7 +726,7 @@ fn run_chained(
             None => Err(ChainEnd::Stop(Stop::failed(format!("the {} run ended without a result", pair.as_str())))),
         }
     });
-    let mut cleanup_removed = Vec::new();
+    let mut cleaned = Cleanup::default();
     match outcome {
         Err(ChainEnd::Stop(stop)) => return Err(stop),
         Err(ChainEnd::Event(event)) => {
@@ -598,14 +738,17 @@ fn run_chained(
             if done.iter().all(|step| step.cleanup.as_ref().is_some_and(|(_, clean)| *clean)) {
                 for step in &done {
                     if let Some((root, _)) = &step.cleanup {
-                        cleanup_removed.extend(cleanup(chain::step_request(request, step.pair), root)?);
+                        let step = cleanup(chain::step_request(request, step.pair), root);
+                        cleaned.removed.extend(step.removed);
+                        cleaned.warnings.extend(step.warnings);
                     }
                 }
             }
         }
     }
     let (mod_path, mut summary) = combine_chain(&done, started);
-    summary.cleanup_removed.extend(cleanup_removed);
+    summary.cleanup_removed.extend(cleaned.removed);
+    summary.warnings.extend(cleaned.warnings);
     sink.send(RunEvent::Complete { mod_path, summary });
     Ok(())
 }
@@ -644,6 +787,15 @@ fn path_text(path: &Path) -> String {
 
 fn build_paths(job: &Job, settings: &ToolkitSettings) -> Result<RegenPaths, Stop> {
     let mut paths = regen_paths(job.app, settings, &job.request)?;
+    let install = job.request.deploy.then(|| paths.deploy_data_dir.as_deref().unwrap_or(&paths.target_data_dir));
+    let blocked: Vec<String> = [Some((WORK_FOLDER, paths.output_root.as_path())), install.map(|dir| (INSTALL_FOLDER, dir))]
+        .into_iter()
+        .flatten()
+        .filter_map(|((what, fix), dir)| crate::util::writable::problem(what, fix, dir))
+        .collect();
+    if !blocked.is_empty() {
+        return Err(Stop::failed(blocked.join("\n\n")));
+    }
     if job.request.full_logging {
         paths.diagnostics_root = Some(create_run_diagnostics_dir(&job.app.logs_dir(), &paths.mod_name)?);
     }
@@ -756,7 +908,7 @@ fn finish(
     if result.deployed && job.request.user_mod.is_none() {
         match deploy_bundled(job, runner) {
             Ok(deployed) => companion_deployed = deployed,
-            Err(error) if job.request.pair == PairId::Fo76Fo4 && continue_on_error && !job.request.ba2_lz4 => {
+            Err(error) if continue_on_error && !job.request.ba2_lz4 => {
                 failures.push(format!("Deploy companion mod: {}", error.message()));
                 runner.emit_log(LogLevel::Error, &format!("Companion mod deploy failed; continuing: {}", error.message()));
             }
@@ -773,15 +925,15 @@ fn finish(
         }
         None => false,
     };
-    let cleanup_removed = if deferred { Vec::new() } else { cleanup_after_deploy(job, runner, &paths.output_root, clean)? };
+    let cleaned = if deferred { Cleanup::default() } else { cleanup_after_deploy(job, runner, &paths.output_root, clean) };
     let report = FinalReport {
         deployed: result.deployed,
         exit_code: result.exit_code,
         elapsed_seconds: seconds(started),
         companion_deployed,
-        cleanup_removed,
+        cleanup_removed: cleaned.removed,
         failures,
-        warnings: result.warnings.clone(),
+        warnings: result.warnings.iter().cloned().chain(cleaned.warnings).collect(),
         ..base
     };
     runner.emit_complete(&path_text(&result.output_root), &report);
@@ -794,17 +946,27 @@ fn deploy_bundled(job: &Job, runner: &Runner) -> Result<Vec<String>, Stop> {
     let pack = |options: &PackOptions| job.backend.pack_companion(options);
     let deployed = deploy_companions_with(job.app, &settings, &job.request, Some(runner), &pack)?;
     if job.request.pair == PairId::Fo76Fo4 && !job.request.tales_config_edits.is_empty() {
-        set_project_settings(job.app, job.request.pair, Map::from_iter([("tales_config_edits".to_owned(), json!({}))]))?;
+        let cleared = Map::from_iter([("tales_config_edits".to_owned(), json!({}))]);
+        if let Err(error) = set_project_settings(job.app, job.request.pair, cleared) {
+            runner.emit_log(LogLevel::Warn, &format!("Could not save that the Tales settings are installed: {error}"));
+        }
     }
     Ok(deployed)
 }
 
+#[derive(Default)]
+struct Cleanup {
+    removed: Vec<String>,
+    warnings: Vec<String>,
+}
+
 /// The setup preferences, applied only to a clean deploy. Deleting the output and the
 /// extraction takes minutes, so it is a phase of its own with a file count.
-fn cleanup_after_deploy(job: &Job, runner: &Runner, output_root: &Path, deployed: bool) -> Result<Vec<String>, Stop> {
-    let mut removed = Vec::new();
+/// The mod is installed by now, so a fault here is a warning.
+fn cleanup_after_deploy(job: &Job, runner: &Runner, output_root: &Path, deployed: bool) -> Cleanup {
+    let Cleanup { mut removed, mut warnings } = Cleanup::default();
     if !deployed || !(job.request.cleanup_mod_output_after_deploy || job.request.cleanup_extracted_after_deploy) {
-        return Ok(removed);
+        return Cleanup::default();
     }
     let started = Instant::now();
     let mut phase = PhaseProgress { phase_name: REMOVE_PHASE_NAME.into(), status: PhaseStatus::Running, ..Default::default() };
@@ -815,9 +977,14 @@ fn cleanup_after_deploy(job: &Job, runner: &Runner, output_root: &Path, deployed
             (phase.completed_items, phase.total_items) = (done, total);
             runner.emit_item_progress(&phase);
         })
+        .inspect_err(|error| {
+            warnings.push(format!(
+                "The mod is installed, but BACUP could not delete {}: {error}. You can delete it yourself.",
+                dir.display()
+            ));
+        })
     };
-    if job.request.cleanup_mod_output_after_deploy && source_vfs::is_dir(&output_root) {
-        remove(output_root).map_err(|e| Stop::failed(format!("{}: {e}", output_root.display())))?;
+    if job.request.cleanup_mod_output_after_deploy && source_vfs::is_dir(&output_root) && remove(output_root).is_ok() {
         removed.push(path_text(output_root));
     }
     if job.request.cleanup_extracted_after_deploy {
@@ -826,7 +993,7 @@ fn cleanup_after_deploy(job: &Job, runner: &Runner, output_root: &Path, deployed
             settings.get_game_paths(game).get("extracted_dir").and_then(Value::as_str).unwrap_or_default().to_owned()
         };
         // The reset covers the whole project (both Legends of the Wasteland games), so report every game it owns.
-        let project = project_id(job.request.pair)?;
+        let project = project_id(job.request.pair).unwrap_or_default();
         let before: Vec<(&str, String)> = source_pairs()
             .iter()
             .filter(|pair| project_id(pair.pair_id).is_ok_and(|id| id == project))
@@ -834,13 +1001,16 @@ fn cleanup_after_deploy(job: &Job, runner: &Runner, output_root: &Path, deployed
             .map(|game| (game, extracted(&settings, game)))
             .filter(|(_, dir)| !dir.is_empty())
             .collect();
-        reset_project_extractions_with(project, &mut settings, &mut remove)?;
+        if let Err(error) = reset_project_extractions_with(project, &mut settings, &mut remove) {
+            warnings.push(format!("The mod is installed, but BACUP could not save that its extracted files are gone: {error}"));
+        }
         removed.extend(before.into_iter().filter(|(game, _)| extracted(&settings, game).is_empty()).map(|(_, dir)| dir));
     }
+    warnings.iter().for_each(|warning| runner.emit_log(LogLevel::Warn, warning));
     phase.status = PhaseStatus::Completed;
     phase.elapsed_seconds = seconds(started);
     runner.emit_phase_complete(&phase);
-    Ok(removed)
+    Cleanup { removed, warnings }
 }
 
 fn deploy_existing_job(job: &Job) -> Result<(), Stop> {
@@ -1130,8 +1300,20 @@ mod tests {
             disk_full: Mutex::new(None),
             numbering: PhaseNumbering::new(),
             chain: Mutex::new(None),
+            last_step: Mutex::default(),
         };
         (sink, receiver)
+    }
+
+    #[test]
+    fn a_bare_system_error_is_told_with_the_last_step() {
+        let (sink, _receiver) = new_sink();
+        sink.emit_item_progress(&PhaseProgress { phase_name: "Pack BA2".into(), current_item: "SeventySix - Main.ba2".into(), ..Default::default() });
+        let step = sink.last_step.lock().unwrap().clone();
+        let told = with_last_step("Not enough memory resources. (os error 8)".into(), &step);
+        assert!(told.contains("Last step: Pack BA2 (SeventySix - Main.ba2)") && told.contains("Workers"), "{told}");
+        assert!(!with_last_step("File not found. (os error 2)".into(), &step).contains("Workers"));
+        assert_eq!(with_last_step("Pick an install folder".into(), &step), "Pick an install folder");
     }
 
     fn legends() -> RunRequest {
@@ -1182,7 +1364,7 @@ mod tests {
             },
             |request, root| {
                 cleaned.push((request.pair, root.to_path_buf()));
-                Ok(vec![path_text(root)])
+                Cleanup { removed: vec![path_text(root)], warnings: vec![format!("{} stays", request.pair.as_str())] }
             },
         );
         assert!(outcome.is_ok());
@@ -1195,6 +1377,7 @@ mod tests {
         assert_eq!(mod_path, &output(PairId::Fo3Fo4));
         assert_eq!(summary.outputs, [output(PairId::FnvFo4), output(PairId::Fo3Fo4)]);
         assert_eq!(summary.cleanup_removed.len(), 2);
+        assert_eq!(summary.warnings, ["fnv:fo4 stays", "fo3:fo4 stays"]);
         assert!(summary.deployed && summary.exit_code == 0);
     }
 
@@ -1213,7 +1396,7 @@ mod tests {
             },
             |_, _| {
                 cleaned += 1;
-                Ok(Vec::new())
+                Cleanup::default()
             },
         );
         assert!(outcome.is_ok());
@@ -1229,7 +1412,7 @@ mod tests {
         let outcome = run_chained(&legends(), &sink, |request| {
             ran.push(request.pair);
             Err(Stop::failed("boom"))
-        }, |_, _| Ok(Vec::new()));
+        }, |_, _| Cleanup::default());
         assert!(matches!(outcome, Err(Stop::Failed { message, .. }) if message == "boom"));
         assert_eq!(ran, [PairId::FnvFo4]);
         assert!(!drain(&receiver).iter().any(RunEvent::is_terminal));
@@ -1238,7 +1421,7 @@ mod tests {
         let outcome = run_chained(&legends(), &sink, |_| {
             sink.send(RunEvent::PreflightFailed(PreflightResult::default()));
             Ok(())
-        }, |_, _| Ok(Vec::new()));
+        }, |_, _| Cleanup::default());
         assert!(outcome.is_ok());
         let terminal: Vec<_> = drain(&receiver).into_iter().filter(RunEvent::is_terminal).collect();
         assert!(matches!(terminal.as_slice(), [RunEvent::PreflightFailed(_)]), "{terminal:?}");

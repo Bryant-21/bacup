@@ -1282,6 +1282,10 @@ fn rebuild_worldspace_group(
         }
     }
 
+    if source_group.group_type == 6 {
+        merge_visible_distant_into_temporary(&mut children);
+    }
+
     ParsedGroup {
         label: rewrite_worldspace_group_label(
             source_group.label,
@@ -1291,6 +1295,22 @@ fn rebuild_worldspace_group(
         group_type: source_group.group_type,
         tail: group_tail.clone(),
         children,
+    }
+}
+
+/// Oblivion keeps refs visible from afar in a type 10 group. Fallout 4 knows only 8 and 9 under a cell and, when it
+/// meets a 10 there first, loads nothing of the cell's type 9 group: no LAND, no NAVM, no refs.
+fn merge_visible_distant_into_temporary(sections: &mut Vec<ParsedItem>) {
+    let is_section = |item: &ParsedItem, kind| matches!(item, ParsedItem::Group(group) if group.group_type == kind);
+    while let Some(index) = sections.iter().position(|item| is_section(item, 10)) {
+        let ParsedItem::Group(mut distant) = sections.remove(index) else { unreachable!() };
+        match sections.iter_mut().find(|item| is_section(item, 9)) {
+            Some(ParsedItem::Group(temporary)) => temporary.children.append(&mut distant.children),
+            _ => {
+                distant.group_type = 9;
+                sections.push(ParsedItem::Group(distant));
+            }
+        }
     }
 }
 
@@ -4395,6 +4415,63 @@ mod tests {
         assert!(contains_group_label(&wrld.children, 1, 0x070D_A726));
         assert!(contains_group_label(&wrld.children, 6, 0x070D_DF1C));
         assert!(contains_group_label(&wrld.children, 9, 0x070D_DF1C));
+    }
+
+    #[test]
+    fn rebuilt_cells_hold_visible_distant_refs_in_the_temporary_group() {
+        fn group(label: u32, group_type: i32, children: Vec<ParsedItem>) -> ParsedItem {
+            ParsedItem::Group(ParsedGroup { label: label.to_le_bytes(), group_type, tail: Bytes::new(), children })
+        }
+        fn records(signature: &str, ids: &[u32]) -> Vec<ParsedItem> {
+            ids.iter().map(|&id| ParsedItem::Record(parsed_record(signature, id))).collect()
+        }
+        fn sections(items: &[ParsedItem], out: &mut Vec<(u32, i32, Vec<u32>)>) {
+            for item in items {
+                let ParsedItem::Group(group) = item else { continue };
+                if matches!(group.group_type, 8..=10) {
+                    let ids = group.children.iter().filter_map(|child| match child {
+                        ParsedItem::Record(record) => Some(record.form_id),
+                        ParsedItem::Group(_) => None,
+                    });
+                    out.push((u32::from_le_bytes(group.label), group.group_type, ids.collect()));
+                } else {
+                    sections(&group.children, out);
+                }
+            }
+        }
+
+        let source_handle = plugin_handle_new_native("Source.esm", Some("oblivion")).unwrap();
+        let target_handle = plugin_handle_new_native("Target.esm", Some("fo4")).unwrap();
+        let mut store = plugin_handle_store_ref().lock().unwrap();
+        let [world, distant_first, no_temporary] = [0x100, 0x200, 0x300];
+        let mut cells = records("CELL", &[distant_first]);
+        cells.push(group(distant_first, 6, vec![
+            group(distant_first, 10, records("REFR", &[0x203])),
+            group(distant_first, 9, [records("LAND", &[0x201]), records("REFR", &[0x202])].concat()),
+        ]));
+        cells.extend(records("CELL", &[no_temporary]));
+        cells.push(group(no_temporary, 6, vec![
+            group(no_temporary, 8, records("REFR", &[0x301])),
+            group(no_temporary, 10, records("REFR", &[0x302])),
+        ]));
+        let mut worlds = records("WRLD", &[world]);
+        worlds.push(group(world, 1, vec![group(0, 4, vec![group(0, 5, cells)])]));
+        store.get_mut(&source_handle).unwrap().parsed.root_items = vec![top_group(*b"WRLD", worlds)];
+        store.get_mut(&target_handle).unwrap().parsed.root_items = vec![
+            top_group(*b"WRLD", records("WRLD", &[world])),
+            top_group(*b"CELL", records("CELL", &[distant_first, no_temporary])),
+            top_group(*b"LAND", records("LAND", &[0x201])),
+            top_group(*b"REFR", records("REFR", &[0x202, 0x203, 0x301, 0x302])),
+        ];
+        drop(store);
+
+        let same_ids = [world, distant_first, no_temporary, 0x201, 0x202, 0x203, 0x301, 0x302].map(|id| (id, id));
+        rebuild_worldspace_groups_from_source_native(target_handle, source_handle, &same_ids).unwrap();
+
+        let store = plugin_handle_store_ref().lock().unwrap();
+        let mut found = Vec::new();
+        sections(&store.get(&target_handle).unwrap().parsed.root_items, &mut found);
+        assert_eq!(found, [(distant_first, 9, vec![0x201, 0x202, 0x203]), (no_temporary, 8, vec![0x301]), (no_temporary, 9, vec![0x302])]);
     }
 
     #[test]

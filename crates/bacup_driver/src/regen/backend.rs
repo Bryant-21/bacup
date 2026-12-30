@@ -1,7 +1,6 @@
 //! Test seam for every heavy or external step of the regen pipeline: tests use a recording fake. Filesystem work (deploy
 //! copies, INI edits, land-cache copies, clears) is not behind this trait.
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
@@ -23,6 +22,7 @@ use crate::regen::existing_post::{
     DeployPostArgs, ExistingLodgen, ExistingPostStage};
 use crate::regen::hydrate::bsarchive_error;
 use crate::regen::invariants::check_run_invariants;
+use crate::regen::model_check::{leave_out_faulty_models, output_models};
 use crate::regen::lod::run_existing_lodgen;
 use crate::regen::reports::write_conversion_reports;
 use crate::regen::sources::native_merge;
@@ -127,6 +127,11 @@ pub trait RegenBackend: Send + Sync {
     ) -> Result<(Vec<String>, Vec<String>), RegenError>;
     /// `(failures, warnings)` for output that would replace a vanilla FO4 asset.
     fn check_no_vanilla_replacements(&self, _output_root: &Path, _paths: &RegenPaths) -> Result<(Vec<String>, Vec<String>), RegenError> {
+        Ok((Vec::new(), Vec::new()))
+    }
+    /// Replaces the converted models that would crash or hang FO4 and returns `(failures, warnings)` about them. `archive_dir`
+    /// holds the run's packed archives.
+    fn leave_out_faulty_models(&self, _paths: &RegenPaths, _archive_dir: &Path, _workers: usize) -> Result<(Vec<String>, Vec<String>), RegenError> {
         Ok((Vec::new(), Vec::new()))
     }
     /// The plugin a resume rewrote gives each FormID to one record only. The default checks nothing, so recording
@@ -248,8 +253,8 @@ impl RegenBackend for NativeRegenBackend {
     fn extract_one(&self, archive: &Path, member: &str, output_dir: &Path) -> Result<PathBuf, RegenError> {
         let payload = extract_one_impl(archive, member).map_err(RegenError::Native)?;
         let destination = output_dir.join(member.replace('\\', "/"));
-        fs::create_dir_all(destination.parent().unwrap_or(output_dir))?;
-        fs::write(&destination, payload)?;
+        crate::util::named_fs::create_dir_all(destination.parent().unwrap_or(output_dir))?;
+        crate::util::named_fs::write(&destination, payload)?;
         Ok(destination)
     }
     fn save_target(&self, run: &OwnedRun, output: &Path) -> Result<(), RegenError> {
@@ -387,6 +392,10 @@ impl RegenBackend for NativeRegenBackend {
         skip_pack: bool,
     ) -> Result<(Vec<String>, Vec<String>), RegenError> {
         Ok(check_run_invariants(output_root, records_only, plugin_names, invariant_workers, true, skip_pack))
+    }
+    fn leave_out_faulty_models(&self, paths: &RegenPaths, archive_dir: &Path, workers: usize) -> Result<(Vec<String>, Vec<String>), RegenError> {
+        let models = output_models(&paths.output_root, archive_dir, paths.archive_name());
+        leave_out_faulty_models(&models, paths.diagnostics_root.as_deref().unwrap_or(&paths.output_root), workers).map_err(RegenError::Native)
     }
     fn check_unique_form_ids(&self, plugin: &Path) -> Result<(), RegenError> {
         Ok(check_unique_form_ids(plugin)?)

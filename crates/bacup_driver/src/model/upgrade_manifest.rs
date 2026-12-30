@@ -88,7 +88,7 @@ pub fn bundled_upgrade_manifest() -> Result<UpgradeManifest, ManifestError> {
 }
 
 pub fn load_upgrade_manifest(path: &Path) -> Result<UpgradeManifest, ManifestError> {
-    parse_upgrade_manifest(&source_vfs::read_to_string(path)?)
+    parse_upgrade_manifest(&crate::util::named_fs::source::read_to_string(path)?)
 }
 
 fn known_conversion(id: &str) -> bool {

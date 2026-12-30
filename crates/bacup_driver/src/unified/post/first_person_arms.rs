@@ -5,7 +5,6 @@
 //! sharing the bone names (super mutants) keep their own rig.
 
 use std::collections::{HashMap, HashSet};
-use std::fs;
 use std::path::Path;
 
 use conversion_native::game::Game;
@@ -77,7 +76,7 @@ fn cut(data: &Path, model: &str, reference: &NifFile, cuts: &mut HashMap<String,
         let stem = Path::new(&source).file_stem().map_or_else(String::new, |s| s.to_string_lossy().into_owned());
         let (mut arms, _) = first_person_arms(&format!("{stem}_1stPerson"), &part)?;
         let out = data.join("Meshes").join(relative.replace('\\', "/"));
-        fs::create_dir_all(out.parent().unwrap_or(data)).map_err(|e| e.to_string())?;
+        crate::util::named_fs::create_dir_all(out.parent().unwrap_or(data)).map_err(|e| e.to_string())?;
         arms.save(Some(out)).map_err(|e| e.to_string())?;
         Ok(relative)
     })();

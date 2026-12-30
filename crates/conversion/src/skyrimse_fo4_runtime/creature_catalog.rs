@@ -10,6 +10,9 @@ const NPC_ACBS_TEMPLATE_FLAGS_OFFSET: usize = 18;
 const TEMPLATE_FLAG_USE_TRAITS: u16 = 0x0001;
 const LVLN_REFERENCE_OFFSET: usize = 4;
 const LVLN_ROW_SIZE: usize = 12;
+/// Skyrim TXST textures and the `BSShaderTextureSet` slots a NIF keeps them in.
+const TEXTURE_SET_NIF_SLOTS: [(&str, usize); 8] =
+    [("TX00", 0), ("TX01", 1), ("TX02", 5), ("TX03", 2), ("TX04", 3), ("TX05", 4), ("TX06", 6), ("TX07", 7)];
 const RACE_ATTACK_DATA_LEN: usize = 44;
 const RACE_ATTACK_SPELL_OFFSET: usize = 8;
 const RACE_ATTACK_TYPE_OFFSET: usize = 28;
@@ -90,6 +93,31 @@ pub enum CreatureCatalogIssue {
 pub struct CreatureBodyModelPlan {
     pub armor_addon: FormKey,
     pub body_nif: String,
+}
+
+/// A body the NPCs named here wear in place of their RACE's own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreatureNpcSkinPlan {
+    pub source_race: FormKey,
+    pub skin: FormKey,
+    pub female: bool,
+    pub parts: Vec<CreatureNpcSkinPart>,
+    pub npcs: Vec<FormKey>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreatureNpcSkinPart {
+    pub armor_addon: FormKey,
+    pub body_nif: String,
+    pub alternate_textures: Vec<CreatureAlternateTexture>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CreatureAlternateTexture {
+    /// The shape's index among the NIF's geometry.
+    pub shape_index: u32,
+    /// `BSShaderTextureSet` slot and texture path.
+    pub textures: Vec<(usize, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -232,6 +260,7 @@ pub struct CreatureCorpusSummary {
 pub struct CreatureCorpusPlan {
     pub races: Vec<CreatureRacePlan>,
     pub npcs: Vec<CreatureNpcPlan>,
+    pub npc_skins: Vec<CreatureNpcSkinPlan>,
     pub families: Vec<CreatureFamilyPlan>,
     pub excluded_races: Vec<FormKey>,
     pub readiness_registry: Vec<CreatureReadinessRegistryEntry>,
@@ -297,6 +326,7 @@ pub fn build_creature_corpus_plan(
     }
 
     let mut resolver = TemplateResolver::new(&index, interner);
+    let mut npc_bodies = Vec::new();
     for npc in index.records_of_signature("NPC_") {
         let resolution = resolver.resolve(npc.form_key);
         let effective_races = sorted_form_keys(resolution.races.iter().copied(), interner);
@@ -342,6 +372,7 @@ pub fn build_creature_corpus_plan(
         }
         dedup_issues(&mut issues);
 
+        npc_bodies.push((npc.form_key, resolution.bodies));
         plan.npcs.push(CreatureNpcPlan {
             source_npc: npc.form_key,
             effective_races,
@@ -352,6 +383,8 @@ pub fn build_creature_corpus_plan(
     }
     plan.npcs
         .sort_by_key(|npc| form_key_sort_key(npc.source_npc, interner));
+    npc_bodies.sort_by_key(|(npc, _)| form_key_sort_key(*npc, interner));
+    plan.npc_skins = npc_skin_plans(&plan.races, &npc_bodies, &index, interner);
 
     for race in &plan.races {
         plan.readiness_registry.push(CreatureReadinessRegistryEntry {
@@ -457,16 +490,7 @@ fn build_race_plan(
                         }),
                     }
                 }
-                let mut selected = resolved_addons
-                    .iter()
-                    .filter(|(_, record)| armor_addon_applies_to_race(record, race.form_key))
-                    .copied()
-                    .collect::<Vec<_>>();
-                if selected.is_empty() {
-                    // Many Skyrim creature races reach a skin whose addons name only the base race and still render in game, so race
-                    // conditioning cannot be a requirement. Competing addons declare the same biped slot, so the last declared one is the skin's.
-                    selected.extend(resolved_addons.last().copied());
-                }
+                let selected = armor_addons_for_race(&resolved_addons, race.form_key);
                 if selected.is_empty() && !linked_addons.is_empty() {
                     issues.push(CreatureCatalogIssue::MissingRaceConditionedArmorAddon {
                         skin: skin_key,
@@ -613,6 +637,139 @@ fn inferred_skin_for_race(
     skins.sort_by_key(|skin| form_key_sort_key(*skin, interner));
     skins.dedup();
     (skins.len() == 1).then_some(skins[0])
+}
+
+fn armor_addons_for_race<'a>(addons: &[(FormKey, &'a Record)], race: FormKey) -> Vec<(FormKey, &'a Record)> {
+    let mut selected = addons
+        .iter()
+        .filter(|(_, record)| armor_addon_applies_to_race(record, race))
+        .copied()
+        .collect::<Vec<_>>();
+    if selected.is_empty() {
+        // Many Skyrim creature races reach a skin whose addons name only the base race and still render in game, so race
+        // conditioning cannot be a requirement. Competing addons declare the same biped slot, so the last declared one is the skin's.
+        selected.extend(addons.last().copied());
+    }
+    selected
+}
+
+/// The skins NPCs need beside their RACE's: another `WNAM`, the female model, or alternate textures. An NPC whose template
+/// can give it several bodies keeps the RACE's; the engine takes the chosen template's skin with its traits.
+fn npc_skin_plans(
+    races: &[CreatureRacePlan],
+    npc_bodies: &[(FormKey, HashSet<TemplateBody>)],
+    index: &RecordIndex<'_>,
+    interner: &StringInterner,
+) -> Vec<CreatureNpcSkinPlan> {
+    let mut plans = BTreeMap::new();
+    for race in races {
+        for (npc, bodies) in npc_bodies {
+            let mut bodies = bodies
+                .iter()
+                .filter(|body| body.race == race.source_race)
+                .filter_map(|body| Some((body.skin.or(race.skin)?, body.female)))
+                .collect::<Vec<_>>();
+            bodies.sort_by_key(|(skin, female)| (form_key_sort_key(*skin, interner), *female));
+            bodies.dedup();
+            let [(skin, female)] = bodies.as_slice() else { continue };
+            plans
+                .entry((form_key_sort_key(race.source_race, interner), form_key_sort_key(*skin, interner), *female))
+                .or_insert_with(|| CreatureNpcSkinPlan {
+                    source_race: race.source_race,
+                    skin: *skin,
+                    female: *female,
+                    parts: npc_skin_parts(*skin, *female, race.source_race, index, interner),
+                    npcs: Vec::new(),
+                })
+                .npcs
+                .push(*npc);
+        }
+    }
+    plans
+        .into_values()
+        .filter(|plan| {
+            let race = races.iter().find(|race| race.source_race == plan.source_race);
+            !plan.parts.is_empty()
+                && (plan.parts.iter().any(|part| !part.alternate_textures.is_empty())
+                    || race.is_none_or(|race| {
+                        !plan.parts.iter().map(|part| (part.armor_addon, &part.body_nif)).eq(race.body_model_parts.iter().map(|part| (part.armor_addon, &part.body_nif)))
+                    }))
+        })
+        .collect()
+}
+
+fn npc_skin_parts(
+    skin: FormKey,
+    female: bool,
+    race: FormKey,
+    index: &RecordIndex<'_>,
+    interner: &StringInterner,
+) -> Vec<CreatureNpcSkinPart> {
+    let Some(skin) = index.get(skin).filter(|record| record.sig.as_str() == "ARMO") else { return Vec::new() };
+    let addons = direct_form_keys(skin, "MODL")
+        .into_iter()
+        .filter_map(|key| Some((key, index.get(key).filter(|record| record.sig.as_str() == "ARMA")?)))
+        .collect::<Vec<_>>();
+    let mut worn_slots = 0;
+    let mut parts = armor_addons_for_race(&addons, race)
+        .into_iter()
+        .filter_map(|(armor_addon, record)| {
+            let (body_nif, slot) = worn_body_model(record, female, interner)?;
+            let slots = biped_slots(record);
+            if worn_slots & slots != 0 {
+                return None;
+            }
+            worn_slots |= slots;
+            Some(CreatureNpcSkinPart { armor_addon, body_nif, alternate_textures: alternate_textures(record, slot, index, interner) })
+        })
+        .collect::<Vec<_>>();
+    parts.sort_by_key(|part| form_key_sort_key(part.armor_addon, interner));
+    parts
+}
+
+/// Two addons on one slot are not worn together: the first one stays.
+fn biped_slots(addon: &Record) -> u32 {
+    addon
+        .fields
+        .iter()
+        .find(|field| matches!(field.sig.as_str(), "BODT" | "BOD2"))
+        .and_then(|field| match &field.value {
+            FieldValue::Bytes(bytes) => bytes.first_chunk().map(|slots| u32::from_le_bytes(*slots)),
+            _ => None,
+        })
+        .unwrap_or(0)
+}
+
+/// The model an actor of that sex wears, and the subrecord of its alternate textures.
+fn worn_body_model(addon: &Record, female: bool, interner: &StringInterner) -> Option<(String, &'static str)> {
+    let mut slots = [("MOD2", "MO2S"), ("MOD3", "MO3S")];
+    if female {
+        slots.reverse();
+    }
+    slots.into_iter().find_map(|(model, textures)| Some((asset_paths(addon, &[model], ".nif", interner).into_iter().next()?, textures)))
+}
+
+fn alternate_textures(
+    addon: &Record,
+    slot: &str,
+    index: &RecordIndex<'_>,
+    interner: &StringInterner,
+) -> Vec<CreatureAlternateTexture> {
+    let Some(FieldValue::Bytes(rows)) = addon.fields.iter().find(|field| field.sig.as_str() == slot).map(|field| &field.value) else {
+        return Vec::new();
+    };
+    conv_rules_fo76::misc::alternate_textures(rows)
+        .into_iter()
+        .filter_map(|(_, texture_set, shape_index)| {
+            let EmbeddedFormResolution::Resolved(texture_set) = index.resolve_embedded_form_id(addon.form_key, texture_set, interner) else { return None };
+            let texture_set = index.get(texture_set).filter(|record| record.sig.as_str() == "TXST")?;
+            let textures = TEXTURE_SET_NIF_SLOTS
+                .iter()
+                .filter_map(|(signature, slot)| Some((*slot, asset_paths(texture_set, &[signature], ".dds", interner).into_iter().next()?)))
+                .collect::<Vec<_>>();
+            (!textures.is_empty()).then_some(CreatureAlternateTexture { shape_index, textures })
+        })
+        .collect()
 }
 
 fn family_key(race: &CreatureRacePlan) -> CreatureFamilyKey {
@@ -1070,7 +1227,16 @@ enum EmbeddedFormResolution {
 struct TemplateResolution {
     races: HashSet<FormKey>,
     template_records: HashSet<FormKey>,
+    bodies: HashSet<TemplateBody>,
     issues: Vec<CreatureCatalogIssue>,
+}
+
+/// What an NPC's traits decide about its body.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct TemplateBody {
+    race: FormKey,
+    skin: Option<FormKey>,
+    female: bool,
 }
 
 struct TemplateResolver<'a, 'b> {
@@ -1134,6 +1300,7 @@ impl<'a, 'b> TemplateResolver<'a, 'b> {
             match first_direct_form_key(npc, "RNAM") {
                 Some(race) => {
                     resolution.races.insert(race);
+                    resolution.bodies.insert(TemplateBody { race, skin: first_direct_form_key(npc, "WNAM"), female: npc_is_female(npc) });
                 }
                 None => resolution
                     .issues
@@ -1217,6 +1384,7 @@ impl<'a, 'b> TemplateResolver<'a, 'b> {
 fn merge_resolution(into: &mut TemplateResolution, from: TemplateResolution) {
     into.races.extend(from.races);
     into.template_records.extend(from.template_records);
+    into.bodies.extend(from.bodies);
     extend_unique(&mut into.issues, from.issues);
 }
 
@@ -1234,6 +1402,13 @@ fn npc_uses_traits(npc: &Record) -> bool {
             _ => None,
         })
         .is_some_and(|flags| flags & TEMPLATE_FLAG_USE_TRAITS != 0)
+}
+
+fn npc_is_female(npc: &Record) -> bool {
+    npc.fields
+        .iter()
+        .find(|field| field.sig.as_str() == "ACBS")
+        .is_some_and(|field| matches!(&field.value, FieldValue::Bytes(bytes) if bytes.first().is_some_and(|flags| flags & 1 != 0)))
 }
 
 fn is_curated_exclusion(record: &Record, interner: &StringInterner) -> bool {
@@ -1896,5 +2071,88 @@ mod tests {
                         .any(|issue| matches!(issue, CreatureCatalogIssue::TemplateCycle { .. }))
             }));
         }
+    }
+
+    #[test]
+    fn npcs_keep_the_body_their_race_does_not_give() {
+        let interner = StringInterner::new();
+        let key = |local| form_key(&interner, local);
+        let mut records = complete_race_records(&interner, 0x800, "FoxRace", "Actors\\Canine\\WolfProject.hkx");
+        push_string(&mut records[2], "MOD3", "Actors\\Test\\Character Assets\\Vixen.nif", &interner);
+        let skin = |local, addon| {
+            let mut skin = record(&interner, "ARMO", local, "Skin");
+            push_form(&mut skin, "MODL", key(addon));
+            skin
+        };
+        let addon = |local, race, model: &str| {
+            let mut addon = record(&interner, "ARMA", local, "Addon");
+            push_form(&mut addon, "RNAM", key(race));
+            push_string(&mut addon, "MOD2", model, &interner);
+            addon
+        };
+        let mut two_races = skin(0x810, 0x811);
+        push_form(&mut two_races, "MODL", key(0x812));
+        push_form(&mut two_races, "MODL", key(0x813));
+        let worn_on = |mut addon: Record, slots: u32| {
+            push(&mut addon, "BODT", FieldValue::Bytes(SmallVec::from_slice(&slots.to_le_bytes())));
+            addon
+        };
+        let mut painted = addon(0x821, 0x800, "Actors\\Test\\Character Assets\\Body.nif");
+        let mut rows = vec![1, 0, 0, 0, 3, 0, 0, 0];
+        rows.extend(b"Fur");
+        rows.extend(0x830_u32.to_le_bytes());
+        rows.extend(2_u32.to_le_bytes());
+        push(&mut painted, "MO2S", FieldValue::Bytes(SmallVec::from_vec(rows)));
+        let mut texture_set = record(&interner, "TXST", 0x830, "Paint");
+        push_string(&mut texture_set, "TX00", "Actors\\Test\\Paint.dds", &interner);
+        push_string(&mut texture_set, "TX03", "Actors\\Test\\Paint_sk.dds", &interner);
+        let npc = |local, race, skin: Option<u32>, female| {
+            let mut npc = record(&interner, "NPC_", local, "Npc");
+            let FieldValue::Bytes(mut bytes) = acbs(false) else { unreachable!() };
+            bytes[0] = u8::from(female);
+            push(&mut npc, "ACBS", FieldValue::Bytes(bytes));
+            push_form(&mut npc, "RNAM", key(race));
+            if let Some(skin) = skin {
+                push_form(&mut npc, "WNAM", key(skin));
+            }
+            npc
+        };
+        let mut templated = record(&interner, "NPC_", 0x844, "Templated");
+        push(&mut templated, "ACBS", acbs(true));
+        push_form(&mut templated, "TPLT", key(0x841));
+        push_form(&mut templated, "WNAM", key(0x820));
+        let mut either = record(&interner, "LVLN", 0x845, "Either");
+        push(&mut either, "LVLO", lvlo(key(0x841)));
+        push(&mut either, "LVLO", lvlo(key(0x842)));
+        let mut leveled = record(&interner, "NPC_", 0x846, "Leveled");
+        push(&mut leveled, "ACBS", acbs(true));
+        push_form(&mut leveled, "TPLT", key(0x845));
+        records.extend([
+            two_races, addon(0x811, 0x999, "Other.nif"), worn_on(addon(0x812, 0x800, "Actors\\Wolf\\Fox.nif"), 4),
+            worn_on(addon(0x813, 0x800, "Actors\\Wolf\\SecondFox.nif"), 4),
+            skin(0x820, 0x821), painted, texture_set,
+            npc(0x841, 0x800, Some(0x810), false), npc(0x842, 0x800, Some(0x820), false), npc(0x843, 0x800, None, true),
+            templated, either, leveled,
+        ]);
+
+        let plan = build_creature_corpus_plan(&records, &interner);
+        let skins = plan
+            .npc_skins
+            .iter()
+            .map(|skin| (skin.skin.local, skin.female, skin.parts.iter().map(|part| part.body_nif.as_str()).collect::<Vec<_>>(), skin.npcs.iter().map(|npc| npc.local).collect::<Vec<_>>()))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            skins,
+            [
+                (0x801, true, vec!["Actors\\Test\\Character Assets\\Vixen.nif"], vec![0x843]),
+                (0x810, false, vec!["Actors\\Wolf\\Fox.nif"], vec![0x841, 0x844]),
+                (0x820, false, vec!["Actors\\Test\\Character Assets\\Body.nif"], vec![0x842]),
+            ],
+            "the leveled NPC takes the body of whichever fox the list gives it"
+        );
+        assert_eq!(
+            plan.npc_skins[2].parts[0].alternate_textures,
+            [CreatureAlternateTexture { shape_index: 2, textures: vec![(0, "Actors\\Test\\Paint.dds".into()), (2, "Actors\\Test\\Paint_sk.dds".into())] }]
+        );
     }
 }

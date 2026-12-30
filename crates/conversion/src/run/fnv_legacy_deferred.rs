@@ -333,6 +333,7 @@ impl ConversionRun {
             let target = parse_legacy_form_key_text(&terminal.source_form_key, &self.interner)
                 .ok()
                 .and_then(|source| mapper.lookup(source))
+                .filter(|target| target.local != 0)
                 .and_then(|target| form_key_to_legacy_str(target, &self.interner));
             let Some(target_form_key) = target else {
                 warnings.push(format!("TERM {}: no emitted target; row scripts dropped", terminal.source_form_key));
@@ -352,6 +353,7 @@ impl ConversionRun {
             let target = parse_legacy_form_key_text(&package.source_form_key, &self.interner)
                 .ok()
                 .and_then(|source| mapper.lookup(source))
+                .filter(|target| target.local != 0)
                 .and_then(|target| form_key_to_legacy_str(target, &self.interner));
             let Some(target_form_key) = target else {
                 warnings.push(format!("PACK {}: no emitted target; event scripts dropped", package.source_form_key));
@@ -989,6 +991,68 @@ set iLoaded to 1".into() },
             assert_eq!(targets, [("femaleadult01", "00000951"), ("maleadult01", "00000951")]);
             let gap = result.voice_manifest.gaps.iter().find(|gap| gap.source_info_form_id.as_deref() == Some("00000961")).expect("unwritten voiced INFO is a gap");
             assert!(gap.reason.starts_with("INFO not written"), "{gap:?}");
+            Ok::<_, RunError>(())
+        }).unwrap();
+    }
+
+    /// The seed maps a base record the converted base lacks to `__null__:000000`: the mod's edit of it is dropped, its own records convert.
+    #[test]
+    fn a_user_mods_edits_of_base_records_without_a_converted_record_are_dropped() {
+        use conv_core::plugin::{Plugin, Rec, Sub};
+        let temp = tempfile::tempdir().unwrap();
+        let rec = |sig: [u8; 4], id: u32, fields: Vec<(&[u8; 4], Vec<u8>)>| Rec {
+            sig, form_id: id, flags: 0, version_control: 0, form_version: 0, version2: 0,
+            subs: fields.into_iter().map(|(sig, data)| Sub { sig: *sig, data }).collect(),
+        };
+        let z = |text: &str| format!("{text}\0").into_bytes();
+        let quest = |id: u32, name: &str| rec(*b"QUST", id, vec![(b"EDID", z(name)), (b"DATA", vec![0x11, 50, 0, 0, 0, 0, 0, 0])]);
+        let info = |id: u32| {
+            let mut trdt = vec![0u8; 24];
+            trdt[12] = 1;
+            rec(*b"INFO", id, vec![(b"DATA", vec![0; 4]), (b"QSTI", 0x0100_0901u32.to_le_bytes().to_vec()), (b"TRDT", trdt), (b"NAM1", z("Line.")), (b"NAM2", z("")), (b"NAM3", z(""))])
+        };
+        let mut pkdt = vec![0u8; 12];
+        pkdt[4] = 1;
+        let mut condition = vec![0u8; 28];
+        condition[8] = 79;
+        condition[16] = 1;
+        let plugin = Plugin::from_records("Mod.esm", &["FalloutNV.esm"], &[
+            quest(0x900, "BaseQuest"),
+            quest(0x0100_0901, "OwnQuest"),
+            rec(*b"PACK", 0x902, vec![(b"EDID", z("BasePackage")), (b"PKDT", pkdt), (b"CTDA", condition)]),
+        ]).unwrap();
+        let record_bytes = |rec: &Rec| {
+            let payload = rec.subs.iter().flat_map(|sub| [&sub.sig[..], &(sub.data.len() as u16).to_le_bytes(), &sub.data].concat()).collect::<Vec<_>>();
+            [&rec.sig[..], &(payload.len() as u32).to_le_bytes(), &0u32.to_le_bytes(), &rec.form_id.to_le_bytes(), &[0; 8], &payload].concat()
+        };
+        let group = |label: [u8; 4], kind: u32, body: Vec<u8>| [&b"GRUP"[..], &((body.len() + 24) as u32).to_le_bytes(), &label, &kind.to_le_bytes(), &[0; 8], &body].concat();
+        let dial = rec(*b"DIAL", 0x0100_0950, vec![(b"EDID", z("OwnTopic")), (b"QSTI", 0x0100_0901u32.to_le_bytes().to_vec()), (b"DATA", vec![0, 0])]);
+        let infos = [record_bytes(&info(0x951)), record_bytes(&info(0x0100_0952))].concat();
+        let dials = [record_bytes(&dial), group(dial.form_id.to_le_bytes(), 7, infos)].concat();
+        let path = temp.path().join("Mod.esm");
+        std::fs::write(&path, [plugin.bytes().to_vec(), group(*b"DIAL", 0, dials)].concat()).unwrap();
+        let source = OwnedPluginHandle::load(&path, "fnv", None).unwrap();
+        let target = OwnedPluginHandle::new("Mod.esm", "fo4");
+        let masters = ["Fallout4.esm", "XDI.esm"].map(|name| OwnedPluginHandle::new(name, "fo4"));
+        for name in ["Fallout4.esm", "XDI.esm"] {
+            esp_authoring_core::plugin_runtime::plugin_handle_add_master_native(target.id(), name, None).unwrap();
+        }
+        let null = |local: u32| (("FalloutNV.esm".to_string(), local), ("__null__".to_string(), 0));
+        let owned = create_run(RunParams { source: Game::Fnv, target: Game::Fo4, source_handle_id: source.id(),
+            target_handle_id: target.id(), master_handle_ids: masters.iter().map(OwnedPluginHandle::id).collect(), config: RunConfig {
+                output_plugin_name: "Mod.esm".into(), target_master_names: vec!["Fallout4.esm".into(), "XDI.esm".into()],
+                preserve_source_ids: true, user_mod: true, mapper_seed: vec![null(0x900), null(0x902), null(0x951)], ..Default::default()
+            } }).unwrap();
+        owned.with(|run| {
+            run.translate().unwrap();
+            let result = run.run_fnv_legacy_scripting_from_deferred("B21", "Mod.esm", temp.path().to_str().unwrap()).unwrap();
+            let infos = crate::source_read::iter_form_keys_of_sig(target.id(), SigCode::from_str("INFO").unwrap(), &run.interner).unwrap();
+            assert_eq!(infos.iter().map(|key| key.local).collect::<Vec<_>>(), [0x952], "the dropped line leaves no record under a fresh id");
+            let has = |local: u32| esp_authoring_core::plugin_runtime::plugin_handle_record_subrecords_no_py(target.id(), 0x0200_0000 | local).unwrap().is_some();
+            assert!(has(0x901) && has(0x950) && has(0x952), "{:?}", result.skipped_records);
+            for (signature, local) in [("QUST", "000900"), ("INFO", "000951")] {
+                assert!(result.skipped_records.iter().any(|(sig, key, reason)| sig == signature && key.starts_with(local) && reason.contains("no converted record")), "{:?}", result.skipped_records);
+            }
             Ok::<_, RunError>(())
         }).unwrap();
     }

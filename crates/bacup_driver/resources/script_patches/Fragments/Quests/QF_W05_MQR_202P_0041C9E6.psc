@@ -14,63 +14,51 @@ Function Fragment_Stage_0011_Item_00()
 EndFunction
 
 Function Fragment_Stage_0012_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0013_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(1.0)
 EndFunction
 
 Function Fragment_Stage_0014_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0015_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(1.0)
 EndFunction
 
 Function Fragment_Stage_0016_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0017_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0018_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0019_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0020_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0021_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0022_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0023_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(1.0)
 EndFunction
 
 Function Fragment_Stage_0024_Item_00()
@@ -79,26 +67,24 @@ Function Fragment_Stage_0024_Item_00()
 EndFunction
 
 Function Fragment_Stage_0025_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0026_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(1.0)
 EndFunction
 
 Function Fragment_Stage_0027_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(1.0)
 EndFunction
 
 Function Fragment_Stage_0028_Item_00()
-    ; FO76 participant bookkeeping has no single-player FO4 equivalent.
-    Return
+    ChangeRaRaOpinion(-1.0)
 EndFunction
 
 Function Fragment_Stage_0100_Item_00()
+    Actor player = Game.GetPlayer()
+    player.SetValue(W05_MQR_202P_TempRaRaRelationshipValue, player.GetValue(W05_MQR_RaRaRelationshipValue))
     SetObjectiveDisplayed(100)
 EndFunction
 
@@ -280,6 +266,7 @@ Function Fragment_Stage_0920_Item_00()
 EndFunction
 
 Function Fragment_Stage_0930_Item_00()
+    ChangeRaRaOpinion(1.0)
     If IsObjectiveDisplayed(920) && !IsObjectiveCompleted(920)
         SetObjectiveCompleted(920, True)
     EndIf
@@ -369,6 +356,15 @@ Function Fragment_Stage_1150_Item_00()
     If IsObjectiveDisplayed(1100) && !IsObjectiveCompleted(1100)
         SetObjectiveCompleted(1100, True)
     EndIf
+    ; One turret of the second group is a wreck from the start. The death counter waits for every member of the group.
+    Int turret = Alias_Turrets02.GetCount()
+    While turret > 0
+        turret -= 1
+        Actor wreck = Alias_Turrets02.GetAt(turret) as Actor
+        If wreck != None && wreck.IsDead()
+            Alias_Turrets02.RemoveRef(wreck)
+        EndIf
+    EndWhile
     ObjectReference sectorBravoDoor
 
     If Alias_SectorBravoEntranceDoor != None
@@ -528,6 +524,10 @@ Function Fragment_Stage_1700_Item_00()
 EndFunction
 
 Function Fragment_Stage_1800_Item_00()
+    ; Meg and the later raider quests read the lasting value, so it has to be set before her first line.
+    Actor player = Game.GetPlayer()
+    player.SetValue(W05_MQR_RaRaRelationshipValue, player.GetValue(W05_MQR_202P_TempRaRaRelationshipValue))
+    player.SetValue(W05_MQR_202P_RaRaRescuedValue, 1.0)
     If IsObjectiveDisplayed(1700) && !IsObjectiveCompleted(1700)
         SetObjectiveCompleted(1700, True)
     EndIf
@@ -564,8 +564,15 @@ Function Fragment_Stage_9000_Item_00()
     If W05_MQR_203P_QuestStart_Keyword != None && playerRef != None
         W05_MQR_203P_QuestStart_Keyword.SendStoryEvent(None, playerRef, playerRef)
     EndIf
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction
 
 Function Fragment_Stage_9999_Item_00()
     Stop()
+EndFunction
+
+; She starts at 2 and treats the player as a friend from 5 (W05_MQR_RaRaRelationship_Med_Global).
+Function ChangeRaRaOpinion(Float afChange)
+    Game.GetPlayer().ModValue(W05_MQR_202P_TempRaRaRelationshipValue, afChange)
 EndFunction

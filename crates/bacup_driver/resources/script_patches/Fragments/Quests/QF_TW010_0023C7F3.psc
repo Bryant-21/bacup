@@ -81,6 +81,7 @@ Function Fragment_Stage_0100_Item_00()
 EndFunction
 
 Function Fragment_Stage_0150_Item_00()
+	B21:QuestObjects.Refresh(Self)
 	SetObjectiveCompleted(50, True)
 	SetObjectiveDisplayed(100, True)
 	SetObjectiveDisplayed(110, True)

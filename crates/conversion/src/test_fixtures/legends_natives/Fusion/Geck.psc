@@ -102,7 +102,7 @@ Function AddScriptPackage(Actor akActor, Package akPackage) Native Global
 
 Function RemoveScriptPackage(Actor akActor, Package akPackage = None) Native Global
 
-Function StartConversation(Actor akSpeaker, Actor akTarget, Topic akTopic = None) Native Global
+Function StartConversation(ObjectReference akSpeaker, Actor akTarget, Topic akTopic = None) Native Global
 {Between two NPCs with a topic: the speaker says the topic to the target (SayReply carries it on). Otherwise as
 Fallout 4's handler: the speaker's dialogue package picks the greeting.}
 

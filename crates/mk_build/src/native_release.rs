@@ -448,6 +448,9 @@ pub fn restore_versions(previous: Vec<(PathBuf, Option<Vec<u8>>)>) {
 
 /// A deploy only warns about validation errors; a release stops on them.
 fn check_plugin(mod_dir: &Path, hooks: &dyn BuildHooks, emit: Emit) -> Result<(), BuildError> {
+    if is_patches_only(mod_dir, None, hooks)? {
+        return Ok(());
+    }
     let (source, plugin) = resolve_plugin_source(mod_dir, None, hooks)?;
     let Some(source) = source.filter(|source| source.is_dir()) else { return Ok(()) };
     let deployed = plugin.file_name().unwrap_or_default().to_string_lossy();

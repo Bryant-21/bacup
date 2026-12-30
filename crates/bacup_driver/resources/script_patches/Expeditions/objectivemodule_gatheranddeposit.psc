@@ -1,6 +1,5 @@
 Event OnQuestInit()
-	EnsureLocalModuleLocation()
-	ConfigureLocalDeposits()
+	ResetLocalDeposits()
 	InitializeLocalGatherStages()
 	RebuildLocalItemFilters()
 	Actor playerRef = Game.GetPlayer()
@@ -16,50 +15,15 @@ Event OnQuestInit()
 	StartTimer(5.0, 6431)
 EndEvent
 
-; FO4 keeps these rows between runs and several missions share this module, so every run rewrites all four.
-Function ConfigureLocalDeposits()
-	If ItemsToDepositStructArray == None || ItemsToDepositStructArray.Length < 4
-		Return
-	EndIf
+; FO4 keeps these rows between runs.
+Function ResetLocalDeposits()
 	Int slot = 0
-	While slot < 4
+	While ItemsToDepositStructArray != None && slot < ItemsToDepositStructArray.Length
 		ItemsToDepositStructArray[slot].ItemsDeposited = False
 		ItemsToDepositStructArray[slot].AllItemsGathered = False
 		ItemsToDepositStructArray[slot].ItemsGathered = 0
 		slot += 1
 	EndWhile
-	LocationAlias area = GetAlias(3) as LocationAlias
-	If area == None || area.GetLocation() == None
-		Return
-	EndIf
-	Location currentArea = area.GetLocation()
-	If currentArea == Game.GetFormFromFile(0x6274EA, "SeventySix.esm") as Location
-		SetDepositRow(0, 0x62B2D1, 6, 0x632633, 0x59762B)
-		SetDepositRow(1, 0x62B2D0, 6, 0x632634, 0x594856)
-		SetDepositRow(2, 0x62B2CF, 6, 0x632635, 0x216214)
-		ItemsToDepositStructArray[3].ItemForm = None
-	ElseIf currentArea == Game.GetFormFromFile(0x64828C, "SeventySix.esm") as Location
-		SetDepositRow(0, 0x653200, 8, 0x6644E8)
-		SetDepositRow(1, 0x6531FF, 5, 0x6644E9)
-		ItemsToDepositStructArray[2].ItemForm = None
-		ItemsToDepositStructArray[3].ItemForm = None
-	ElseIf currentArea == Game.GetFormFromFile(0x6B5535, "SeventySix.esm") as Location
-		SetDepositRow(0, 0x6C35C2, 5, 0x64DD3D)
-		SetDepositRow(1, 0x6C35C1, 5, 0x64DD3D)
-		ItemsToDepositStructArray[2].ItemForm = None
-		ItemsToDepositStructArray[3].ItemForm = None
-	EndIf
-EndFunction
-
-Function SetDepositRow(Int slot, Int itemID, Int total, Int messageID, Int explosionID = 0)
-	ItemToDepositStruct row = ItemsToDepositStructArray[slot]
-	row.ItemForm = Game.GetFormFromFile(itemID, "SeventySix.esm")
-	row.ItemsToGatherTotal = total
-	row.ItemDeposited_Message = Game.GetFormFromFile(messageID, "SeventySix.esm") as Message
-	row.ExplosionToPlay = None
-	If explosionID != 0
-		row.ExplosionToPlay = Game.GetFormFromFile(explosionID, "SeventySix.esm") as Explosion
-	EndIf
 EndFunction
 
 Event OnTimer(Int aiTimerID)
@@ -69,13 +33,13 @@ Event OnTimer(Int aiTimerID)
 	EndIf
 EndEvent
 
-; These four items exist nowhere in the records: FO76's server put them on the wave actors.
+; FO76's server put these items on the wave actors.
 Function StockLocalActors()
 	Int setIndex = 0
 	While setIndex < ItemsToDepositStructArray.Length
 		ItemToDepositStruct row = ItemsToDepositStructArray[setIndex]
 		Form item = row.ItemForm
-		If !row.ItemsDeposited && row.ActorsToPopulate != None && item != None && (item == Game.GetFormFromFile(0x62B2CF, "SeventySix.esm") || item == Game.GetFormFromFile(0x6531FF, "SeventySix.esm") || item == Game.GetFormFromFile(0x6C35C2, "SeventySix.esm") || item == Game.GetFormFromFile(0x6C35C1, "SeventySix.esm"))
+		If !row.ItemsDeposited && row.ActorsToPopulate != None && item != None
 			Int missing = row.ItemsToGatherTotal - Game.GetPlayer().GetItemCount(item)
 			Int emptyHanded = 0
 			Int index = 0
@@ -105,17 +69,6 @@ Function StockLocalActors()
 		EndIf
 		setIndex += 1
 	EndWhile
-EndFunction
-
-Function EnsureLocalModuleLocation()
-	LocationAlias moduleLocation = GetAlias(3) as LocationAlias
-	Actor playerRef = Game.GetPlayer()
-	If moduleLocation != None && playerRef != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None && moduleLocation.GetLocation() != currentLocation
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
-	EndIf
 EndFunction
 
 Event OnQuestShutdown()
@@ -191,7 +144,7 @@ Function PrepareLocalItemSets()
 	ItemDepositsCompleted = 0
 	EWS_Script = (Self as Quest) as defaultquestencounterwavescript
 	If EWS_Script != None && Overall_EWS_Wave >= 0
-		EWS_Script.StartLocalEncounterWave(Overall_EWS_Wave)
+		EWS_Script.StartEncounterWave(Overall_EWS_Wave)
 	EndIf
 	Int setIndex = 0
 	While setIndex < ItemsToDepositStructArray.Length
@@ -217,7 +170,7 @@ Function PrepareLocalItemSets()
 				setData.ActorsToPopulate.EnableAll()
 			EndIf
 			If EWS_Script != None && setData.EWS_Wave >= 0
-				EWS_Script.StartLocalEncounterWave(setData.EWS_Wave)
+				EWS_Script.StartEncounterWave(setData.EWS_Wave)
 			EndIf
 			If setData.StageToSetOnItemsPrepared >= 0 && !IsStageDone(setData.StageToSetOnItemsPrepared)
 				SetStage(setData.StageToSetOnItemsPrepared)
@@ -227,6 +180,9 @@ Function PrepareLocalItemSets()
 			EndIf
 			ObjectReference depositPoint = setData.DepositPointAlias.GetReference()
 			If depositPoint != None
+				If !setData.ItemsDeposited && !IsStageDone(setData.StageToSetOnItemsDeposited)
+					depositPoint.EnableNoWait()
+				EndIf
 				RegisterForRemoteEvent(depositPoint, "OnActivate")
 			EndIf
 			If setData.ItemsDeposited || IsStageDone(setData.StageToSetOnItemsDeposited)
@@ -273,8 +229,12 @@ Function ReconcileLocalItemCounts(Form changedItem)
 		If setData.AllItemsGathered
 			ItemSetsGathered += 1
 		EndIf
+		B21:QuestVariables.Show(Self, setData.ItemsGatheredTextVariable, setData.ItemsGathered)
+		B21:QuestVariables.Show(Self, setData.ItemsToGatherTotalTextVariable, setData.ItemsToGatherTotal)
 		setIndex += 1
 	EndWhile
+	B21:QuestVariables.Show(Self, "ItemDepositsCompleted", ItemDepositsCompleted)
+	B21:QuestVariables.Show(Self, "ItemDepositsToCompleteTotal", CountLocalItemSets())
 EndFunction
 
 Function DepositLocalItems(ObjectReference depositPoint)
@@ -296,6 +256,7 @@ Function DepositLocalItems(ObjectReference depositPoint)
 			EndIf
 			SetObjectiveCompleted(setData.StageToSetOnItemsGathered, True)
 			ItemDepositsCompleted += 1
+			B21:QuestVariables.Show(Self, "ItemDepositsCompleted", ItemDepositsCompleted)
 			If setData.ItemDeposited_Message != None
 				setData.ItemDeposited_Message.Show()
 			EndIf

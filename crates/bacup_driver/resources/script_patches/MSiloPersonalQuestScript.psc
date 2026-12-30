@@ -11,7 +11,11 @@ Bool Function PrepareSiloAliases(Location akLocation)
     If player == None || managerQuest == None || personalQuest == None || akLocation == None
         Return False
     EndIf
-    If !personalQuest.IsRunning() && (personalQuest.IsCompleted() || personalQuest.IsStageDone(1000))
+    ; Forcing a location into the manager before it starts makes the game skip filling all its other aliases.
+    If !managerQuest.IsRunning() && !managerQuest.IsCompleted()
+        Return False
+    EndIf
+    If !personalQuest.IsRunning() && !IsSiloSpent() && (personalQuest.IsCompleted() || personalQuest.IsStageDone(1000))
         personalQuest.Reset()
     EndIf
 
@@ -38,6 +42,11 @@ Bool Function PrepareSiloAliases(Location akLocation)
     Return True
 EndFunction
 
+; Launch Prep was finished on this run and the run has ended. A run that was cut short is not spent.
+Bool Function IsSiloSpent()
+    Return !IsRunning() && IsStageDone(1000) && IsStageDone(530)
+EndFunction
+
 Bool Function EnsureSiloStarted(Location akLocation)
     Quest managerQuest = MSilo
     Quest personalQuest = Self as Quest
@@ -54,9 +63,52 @@ Function BeginSilo(Location akLocation)
     questPlayer = Game.GetPlayer()
     questLocation = akLocation
     MSiloLocation.ForceLocationTo(akLocation)
+    FillObjectiveTargets()
     If !IsStageDone(10)
         SetStage(10)
     EndIf
+EndFunction
+
+Function FillObjectiveTargets()
+    Quest managerQuest = MSilo
+    MSiloQuestScript_Main main = managerQuest as MSiloQuestScript_Main
+    MSiloQuestScript_Residential residential = managerQuest as MSiloQuestScript_Residential
+    MSiloQuestScript_Reactor reactor = managerQuest as MSiloQuestScript_Reactor
+    MSiloQuestScript_Operations operations = managerQuest as MSiloQuestScript_Operations
+    MSiloQuestScript_Storage storage = managerQuest as MSiloQuestScript_Storage
+    MSiloQuestScript_Control control = managerQuest as MSiloQuestScript_Control
+    If MSilo_Main_CurrentControlRoomQT.GetReference() == None
+        CopyTarget(main.MSilo_Main_ControlRoomQT_Breadcrumb0, MSilo_Main_CurrentControlRoomQT)
+    EndIf
+    CopyTargets(residential.MSilo_Residential_IDCardRegistrationTerminals, MSilo_Residential_IDCardRegistrationTerminals)
+    CopyTargets(residential.MSilo_Residential_IDCardFabricationTerminals, MSilo_Residential_IDCardFabricationTerminals)
+    CopyTargets(residential.MSilo_Residential_IDCardErasers, MSilo_Residential_IDCardErasers)
+    CopyTargets(residential.MSilo_Residential_BiometricScanners, MSilo_Residential_BiometricScanners)
+    CopyTargets(residential.MSilo_Residential_IDCardRegistrars, MSilo_Residential_IDCardRegistrars)
+    CopyTarget(residential.MSilo_Residential_IDCardQTMarker, MSilo_Residential_IDCardQTMarker)
+    CopyTargets(reactor.MSilo_Reactor_ReactorControlTerminals, MSilo_Reactor_ReactorControlTerminals)
+    CopyTarget(operations.MSilo_Operations_AreaCenterQT, MSilo_Operations_AreaCenterQT)
+    CopyTargets(storage.MSilo_Storage_FacilitiesMainframeTerminals, MSilo_Storage_FacilitiesMainframeTerminals)
+    CopyTargets(storage.MSilo_Storage_Workbenches, MSilo_Storage_Workbenches)
+    CopyTarget(storage.MSilo_Storage_AreaCenterQT, MSilo_Storage_AreaCenterQT)
+    CopyTargets(control.MSilo_Control_LaunchControlTerminals, MSilo_Control_LaunchControlTerminals)
+EndFunction
+
+Function CopyTarget(ReferenceAlias akFrom, ReferenceAlias akTo)
+    If akFrom != None && akTo != None && akFrom.GetReference() != None
+        akTo.ForceRefTo(akFrom.GetReference())
+    EndIf
+EndFunction
+
+Function CopyTargets(RefCollectionAlias akFrom, RefCollectionAlias akTo)
+    If akFrom == None || akTo == None || akTo.GetCount() > 0
+        Return
+    EndIf
+    Int i = 0
+    While i < akFrom.GetCount()
+        akTo.AddRef(akFrom.GetAt(i))
+        i += 1
+    EndWhile
 EndFunction
 
 Function TryToSetStage(Int aiStage)
@@ -100,18 +152,27 @@ Function HandleStage(Int aiStage)
         CompleteObjective(120)
         SetObjectiveDisplayed(121)
     ElseIf aiStage == 140
+        CompleteObjective(120)
         CompleteObjective(121)
-        SetObjectiveDisplayed(122)
+        If IsStageDone(150)
+            TryToSetStage(160)
+        Else
+            SetObjectiveDisplayed(122)
+        EndIf
     ElseIf aiStage == 150
         CompleteObjective(122)
-        SetObjectiveDisplayed(160)
+        If IsStageDone(140)
+            TryToSetStage(160)
+        EndIf
     ElseIf aiStage == 160
+        SetObjectiveDisplayed(160)
+    ElseIf aiStage == 170
         CompleteObjective(160)
         SetObjectiveDisplayed(170)
     ElseIf aiStage == 180
         CompleteObjective(170)
         HideObjective(110)
-        (MSilo as MSiloQuestScript_Residential).SetLaserGridsOpen(True)
+        CompleteObjective(100)
         TryToSetStage(198)
     ElseIf aiStage == 198
         TryToSetStage(199)
@@ -154,6 +215,7 @@ Function HandleStage(Int aiStage)
         SetObjectiveDisplayed(421)
         SetObjectiveDisplayed(422)
     ElseIf aiStage == 430
+        CompleteObjective(410)
         CompleteObjective(420)
         CompleteObjective(421)
         CompleteObjective(422)

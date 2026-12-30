@@ -830,9 +830,12 @@ impl Phase for ConvertStarfieldWeaponAnimationsPhase {
         std::fs::create_dir_all(manifest.parent().unwrap()).map_err(internal)?;
         let rover_routes: BTreeMap<&str, _> = rover.iter().map(|(stage, _)| (stage.folder, &stage.routes)).collect();
         std::fs::write(&manifest, serde_json::to_vec_pretty(&json!({"weapons": receipts, "rover": rover_routes})).map_err(internal)?).map_err(internal)?;
-        let sidecar = ctx.mod_path.join(crate::phase::starfield_runtime_data::SIDECAR_DIR);
-        std::fs::create_dir_all(&sidecar).map_err(internal)?;
-        std::fs::write(sidecar.join(WEAPON_PARTS_FILE), serde_json::to_vec_pretty(&render_weapon_parts(&weapon_parts_rows)).map_err(internal)?).map_err(internal)?;
+        // The file name is fixed, so a mod's own copy would hide the converted game's rows.
+        if !ctx.run.config.user_mod {
+            let sidecar = ctx.mod_path.join(crate::phase::starfield_runtime_data::SIDECAR_DIR);
+            std::fs::create_dir_all(&sidecar).map_err(internal)?;
+            std::fs::write(sidecar.join(WEAPON_PARTS_FILE), serde_json::to_vec_pretty(&render_weapon_parts(&weapon_parts_rows)).map_err(internal)?).map_err(internal)?;
+        }
         ctx.run.event_tx.timing(row("manifest"), manifest_started.elapsed().as_secs_f64(), parent(self.name()));
         if let Some(sink) = &ctx.run.output_sink {
             let archive_started = Instant::now();

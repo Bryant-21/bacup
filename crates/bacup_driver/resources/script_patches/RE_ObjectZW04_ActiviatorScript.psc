@@ -2,6 +2,9 @@ Event OnActivate(ObjectReference akActionRef)
     If HallucinationSound != None && akActionRef != None
         Fusion:FO76.Play(HallucinationSound, akActionRef, "")
     EndIf
+    If TriggerSpell != None && akActionRef != None
+        TriggerSpell.Cast(akActionRef, akActionRef)
+    EndIf
     If Whiteout != None
         Whiteout.Apply()
     EndIf

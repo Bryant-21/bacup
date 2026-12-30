@@ -80,6 +80,10 @@ Int Function GetRepairCost(Form akBase, Component[] akComponents, Int[] aiCounts
     Return rows
 EndFunction
 
+Bool Function HasRepairCost(Form akBase) Global
+    Return GetRepairCost(akBase, new Component[5], new Int[5]) > 0
+EndFunction
+
 Bool Function HasRepairComponents(Actor akRepairer, Component[] akComponents, Int[] aiCounts) Global
     Int index = 0
     While akComponents != None && aiCounts != None && index < akComponents.Length && index < aiCounts.Length
@@ -111,9 +115,9 @@ Bool Function TryRepairObjectWithCost(ObjectReference akTarget, Actor akRepairer
         EndIf
         index += 1
     EndWhile
-    ; FO4's workshop scripts rely on Repair() raising OnDestructionStageChanged
-    ; back to stage 0; ClearDestruction() raises nothing.
-    akTarget.Repair()
+    ; Repair() ignores everything that is not a workshop item. ClearDestruction() also raises
+    ; OnDestructionStageChanged back to stage 0.
+    akTarget.ClearDestruction()
     Return True
 EndFunction
 

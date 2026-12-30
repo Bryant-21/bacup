@@ -45,6 +45,7 @@ Event OnTimer(Int aiTimerID)
 EndEvent
 
 Event OnDestructionStageChanged(Int aiOldStage, Int aiCurrentStage)
+	parent.OnDestructionStageChanged(aiOldStage, aiCurrentStage)
 	If aiCurrentStage > 0
 		Self.StopSoundOnClient()
 	ElseIf isOpen && Self.Is3DLoaded()

@@ -177,6 +177,8 @@ Function Fragment_Stage_1650_Item_00()
 	EnableLocalAlias(Alias_Hex_ShantytownGate_XMarker)
 	EnableLocalAlias(Alias_Hex)
 	UnlockLocalAlias(Alias_ShantyTown_Gate)
+	SetObjectiveCompleted(1610, True)
+	SetObjectiveDisplayed(1630, True)
 EndFunction
 
 Function Fragment_Stage_1660_Item_00()
@@ -219,14 +221,12 @@ EndFunction
 
 Function Fragment_Stage_1700_Item_00()
 	SetObjectiveCompleted(1610, True)
-	SetObjectiveDisplayed(1630, True)
+	SetObjectiveCompleted(1630, True)
+	SetLocalPitt01Stage(2000)
 EndFunction
 
 Function Fragment_Stage_1800_Item_00()
-	SetObjectiveCompleted(1630, True)
 	DisableLocalCollection(Alias_PlacedActors_AllExterior_Enemies)
-	; The local module takes the player's location. Wait for the Foundry after Hex's 1700.
-	SetLocalPitt01Stage(2000)
 EndFunction
 
 Function Fragment_Stage_1825_Item_00()
@@ -366,6 +366,7 @@ Function Fragment_Stage_4520_Item_00()
 EndFunction
 
 Function Fragment_Stage_4530_Item_00()
+	((Self as Quest) as DefaultQuestEncounterWaveScript).StartEncounterWaveByID("Trogs_ShantyTown")
 	SetObjectiveDisplayed(4530, True)
 	SetObjectiveDisplayed(4545, True)
 EndFunction
@@ -380,8 +381,13 @@ EndFunction
 
 Function Fragment_Stage_4540_Item_00()
 	SetObjectiveCompleted(4530, True)
-	SetObjectiveDisplayed(4540, True)
-	SetObjectiveDisplayed(4541, True)
+	If Utility.RandomInt(0, 1) == 0
+		SetObjectiveDisplayed(4540, True)
+		((Self as Quest) as DefaultQuestEncounterWaveScript).StartEncounterWaveByID("Trog_Boss")
+	Else
+		SetObjectiveDisplayed(4541, True)
+		((Self as Quest) as DefaultQuestEncounterWaveScript).StartEncounterWaveByID("Trog_Boss_Striker")
+	EndIf
 EndFunction
 
 Function Fragment_Stage_4699_Item_00()
@@ -389,8 +395,12 @@ Function Fragment_Stage_4699_Item_00()
 EndFunction
 
 Function Fragment_Stage_4700_Item_00()
-	SetObjectiveCompleted(4540, True)
-	SetObjectiveCompleted(4541, True)
+	If IsObjectiveDisplayed(4540)
+		SetObjectiveCompleted(4540, True)
+	EndIf
+	If IsObjectiveDisplayed(4541)
+		SetObjectiveCompleted(4541, True)
+	EndIf
 	SetObjectiveDisplayed(4710, True)
 EndFunction
 

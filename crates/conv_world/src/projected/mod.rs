@@ -447,13 +447,11 @@ impl<'a> Kernel<'a> {
                 self.target_raw_for(plugin, object_id)
             }
         });
-        match rewritten {
-            Some(raw) if raw != source_raw => {
-                *value = serde_json::json!({ "raw": format!("{raw:08X}") });
-                true
-            }
-            _ => false,
-        }
+        let Some(raw) = rewritten else { return false };
+        // Also when the number stays the same: the payload is encoded against the target's names, which would turn a
+        // Fallout 4 record the source shares into one of the output's own.
+        *value = serde_json::json!({ "raw": format!("{raw:08X}") });
+        raw != source_raw
     }
 
     /// Returns the refs rewritten plus the subrecords dropped.
@@ -539,12 +537,12 @@ impl<'a> Kernel<'a> {
         raw != 0 && raw & 0xFF00_0000 == self.own_prefix && !self.existing.contains(&raw)
     }
 
-    /// Drops subrecords naming an own target FormID that does not exist. XLKR/XAPR/XESP stay: a ref
+    /// Drops subrecords naming an own target FormID that does not exist. XLKR/XAPR/XESP/XATR stay: a ref
     /// copied by the other projected stage only exists after it (Repair Placed-Child Refs drops them).
     fn drop_unresolved_local_refs(&self, rec: &mut Rec) -> usize {
         let before = rec.subs.len();
         rec.subs.retain(|s| match &s.sig {
-            b"XRFG" | b"XMSP" | b"XCZC" | b"XLCN" | b"XEZN" | b"XEMI" | b"XATR" | b"XLIB" | b"XNDP" | b"XTNM" => {
+            b"XRFG" | b"XMSP" | b"XCZC" | b"XLCN" | b"XEZN" | b"XEMI" | b"XLIB" | b"XNDP" | b"XTNM" => {
                 !u32_at(&s.data, 0).is_some_and(|raw| self.missing_local_ref(raw))
             }
             b"XLRT" => {
@@ -924,6 +922,33 @@ mod tests {
         assert_eq!(relocate(Registry::default(), &[0x10, 0x20]).0, first);
         let (again, _) = relocate(Registry::from_entries(entries).unwrap(), &[0x05, 0x10, 0x20]);
         assert_eq!(&again[1..], &first[..], "a new colliding child ahead moves none of the others");
+    }
+
+    #[test]
+    fn a_script_reference_to_a_shared_fallout_4_record_survives_its_neighbours_rewrite() {
+        use conv_codecs::vmad::{Object, Property, Script, Tail, Value, Vmad};
+        use conv_codecs::{Codec, Game};
+        let vmad = |keyword: u32, card: u32| {
+            let property = |name: &[u8], form_id| Property { name: name.to_vec(), flags: 1, value: Value::Object(Object { form_id, alias: -1, unused: 0 }) };
+            let properties = vec![property(b"myLinkedRefToActivate", keyword), property(b"idCard", card)];
+            let scripts = vec![Script { name: b"IDCardReaderScript".to_vec(), flags: 1, properties }];
+            Vmad { game: Game::Fo4, version: 6, object_format: 2, scripts, tail: Tail::None }.encode()
+        };
+        let key = |plugin: &str, local| (plugin.to_string(), local);
+        let table = conv_core::mapper::MapperTable {
+            map: vec![
+                (key("SeventySix.esm", 0x05_D5E6), key("Fallout4.esm", 0x05_D5E6)),
+                (key("SeventySix.esm", 0x27_E58A), key("SeventySix.esm", 0x27_E58A)),
+            ],
+            ..Default::default()
+        };
+        let source = Plugin::from_records("SeventySix.esm", &[], &[]).unwrap();
+        let target = Plugin::from_records("SeventySix.esm", &["Fallout4.esm"], &[]).unwrap();
+        let world = World::new(target, Vec::new(), None).with_mapper(&table);
+        let kernel = Kernel::new(&world, &source, "fo4", true, [0.0; 3]);
+        let (rewritten, count) = kernel.rewrite_vmad(&vmad(0x05_D5E6, 0x27_E58A)).unwrap();
+        assert_eq!((rewritten, count), (vmad(0x05_D5E6, 0x0127_E58A), 1));
+        assert!(kernel.rewrite_vmad(&vmad(0x05_D5E6, 0)).is_none());
     }
 
     #[test]

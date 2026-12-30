@@ -243,7 +243,7 @@ pub fn skeleton_bones(data: &[u8]) -> Result<Vec<String>> {
 }
 
 pub fn unpack_graph_xml(path: &Path) -> Result<String> {
-    havok_native::api::havok_hkx_to_xml(&source_vfs::read(path)?).map_err(xml_error)
+    havok_native::api::havok_hkx_to_xml(&crate::util::named_fs::source::read(path)?).map_err(xml_error)
 }
 
 /// `<directory>/<stem>.hkx` for the first directory under `source_root` that has the clip.
@@ -263,8 +263,8 @@ pub struct ClipConverter {
 
 impl ClipConverter {
     pub fn new(source_root: &Path, target_root: &Path) -> Result<Self> {
-        let pa_bones = skeleton_bones(&source_vfs::read(target_root.join(POWER_ARMOR_SKELETON))?)?;
-        let source_bones = skeleton_bones(&source_vfs::read(source_root.join(POWER_ARMOR_SKELETON))?)?;
+        let pa_bones = skeleton_bones(&crate::util::named_fs::source::read(target_root.join(POWER_ARMOR_SKELETON))?)?;
+        let source_bones = skeleton_bones(&crate::util::named_fs::source::read(source_root.join(POWER_ARMOR_SKELETON))?)?;
         if source_bones.get(..pa_bones.len()) != Some(pa_bones.as_slice()) {
             return invalid("FO76 PA skeleton no longer extends the FO4 PA skeleton");
         }
@@ -274,7 +274,7 @@ impl ClipConverter {
     /// (original bytes, converted bytes, metadata). Cached by source path alone.
     pub fn convert(&mut self, source: &str, power_armor: bool) -> Result<(Vec<u8>, Vec<u8>, Value)> {
         if !self.done.contains_key(source) {
-            let original = source_vfs::read(self.source_root.join(source))?;
+            let original = crate::util::named_fs::source::read(self.source_root.join(source))?;
             let (bones, tracks) =
                 if power_armor { (Some(self.pa_bones.as_slice()), self.pa_bones.len()) } else { (None, HUMAN_TRACKS) };
             let (converted, metadata) =

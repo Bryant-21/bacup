@@ -202,6 +202,61 @@ pub(crate) struct BehaviorContract {
     variant_values: Vec<HkxValue>,
 }
 
+/// The names one main graph lacks, as Fusion Framework's `GraphNames` catalog lists them (its docs/graph-names.md).
+#[derive(Default, serde::Serialize)]
+pub struct GraphNames {
+    events: Vec<String>,
+    /// Name, Havok variable type, raw word.
+    variables: Vec<(String, i64, u32)>,
+    /// Name, Havok variable type.
+    properties: Vec<(String, i64)>,
+}
+
+impl GraphNames {
+    /// Adds what another main graph of the same project lacks as well.
+    pub(crate) fn extend(&mut self, other: Self) {
+        fn add_new<T: PartialEq>(names: &mut Vec<T>, more: Vec<T>) {
+            for name in more {
+                if !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+        }
+        add_new(&mut self.events, other.events);
+        add_new(&mut self.variables, other.variables);
+        add_new(&mut self.properties, other.properties);
+    }
+}
+
+/// The names `merge_contract` appended to `root` since `known` was read from it.
+pub(crate) fn appended_names(root: &HkxFile, known: &BehaviorContract) -> Result<GraphNames, ConversionError> {
+    let merged = read_contract(root)?;
+    Ok(GraphNames {
+        events: merged.events[known.events.len()..].iter().map(|event| event.name.clone()).collect(),
+        variables: merged.variables[known.variables.len()..]
+            .iter()
+            .map(|variable| {
+                let word = match variable.variable_type {
+                    0..=4 => word_bits(&variable.initial_word)
+                        .ok_or_else(|| ConversionError::InvalidData(format!("{} has no initial value", variable.name)))?,
+                    // Its word is an index into the merged graph, not a value.
+                    5 => 0,
+                    _ => return Err(ConversionError::Unsupported(format!("vector variable {} cannot join a main graph", variable.name))),
+                };
+                Ok((variable.name.clone(), variable.variable_type, word))
+            })
+            .collect::<Result<_, _>>()?,
+        properties: merged.character_properties[known.character_properties.len()..]
+            .iter()
+            .map(|property| {
+                variable_type(&property.info)
+                    .map(|kind| (property.name.clone(), kind))
+                    .ok_or_else(|| ConversionError::InvalidData(format!("{} has no type", property.name)))
+            })
+            .collect::<Result<_, _>>()?,
+    })
+}
+
 fn contract_is_empty(contract: &BehaviorContract) -> bool {
     contract.events.is_empty()
         && contract.variables.is_empty()
@@ -487,12 +542,19 @@ pub(super) fn variable_type(info: &HkxValue) -> Option<i64> {
 }
 
 pub(super) fn word_value(word: &HkxValue) -> Option<usize> {
+    usize::try_from(word_number(word)?).ok()
+}
+
+fn word_bits(word: &HkxValue) -> Option<u32> {
+    word_number(word).map(|value| value as u32)
+}
+
+fn word_number(word: &HkxValue) -> Option<i64> {
     let members = word.as_object_members()?;
     members
         .iter()
         .find(|member| member.name == "value")
         .and_then(|member| numeric_value(&member.value))
-        .and_then(|value| usize::try_from(value).ok())
 }
 
 pub(super) fn set_word_value(word: &mut HkxValue, value: usize) -> Result<(), ConversionError> {
@@ -643,7 +705,7 @@ fn root_behavior_files(dir: &Path) -> Vec<PathBuf> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use havok_native::hkx::{HkxMember, HkxObject};
 
@@ -674,7 +736,7 @@ mod tests {
         )
     }
 
-    fn contract_file(
+    pub(crate) fn contract_file(
         events: &[&str],
         variables: &[(&str, i32, i32)],
         properties: &[&str],
@@ -812,6 +874,26 @@ mod tests {
             ["rootProperty", "gunProperty", "weaponProperty"]
         );
         assert!(!merge_contract(&mut root, &read_contract(&weapon).unwrap()).unwrap());
+    }
+
+    #[test]
+    fn appended_names_lists_only_what_a_merge_added() {
+        let mut root = contract_file(&["rootEvent"], &[("rootVariable", 3, 7)], &["rootProperty"], Vec::new());
+        let known = read_contract(&root).unwrap();
+        for graph in [
+            contract_file(&["ROOTEVENT", "fire"], &[("kick", 4, 0x3F80_0000), ("grip", 5, 0)], &["aim"], vec![HkxValue::Pointer(None)]),
+            contract_file(&["fire", "swing"], &[("kick", 4, 0), ("offset", 3, -1)], &[], Vec::new()),
+        ] {
+            merge_contract(&mut root, &read_contract(&graph).unwrap()).unwrap();
+        }
+        assert_eq!(
+            serde_json::to_value(appended_names(&root, &known).unwrap()).unwrap(),
+            serde_json::json!({
+                "events": ["fire", "swing"],
+                "variables": [["kick", 4, 0x3F80_0000u32], ["grip", 5, 0], ["offset", 3, u32::MAX]],
+                "properties": [["aim", 0]],
+            })
+        );
     }
 
     #[test]

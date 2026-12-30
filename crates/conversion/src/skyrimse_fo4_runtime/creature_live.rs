@@ -32,6 +32,7 @@ use crate::run::{
     SkyrimCreatureReservedRecordKind,
 };
 use crate::source_rig::race_data::{ControllerArchitecture, MeasurementAxis};
+use super::creature_npc_skins;
 use super::creature_race_runtime;
 use crate::source_rig::{
     ATTACK_STAGGER_OFFSET_ZERO_PROOF_SCHEMA, ATTACK_STAMINA_TO_ACTION_POINTS_PROOF_SCHEMA,
@@ -208,6 +209,7 @@ pub(crate) fn enumerate_skyrim_creature_ancillary_reservation_requests(
             });
         }
     }
+    requests.extend(creature_npc_skins::reservation_requests(catalog, interner));
     let records_by_key = records.iter().map(|record| (record.form_key, record)).collect::<HashMap<_, _>>();
     for race in &catalog.races {
         let flyer = ground_fly_family(catalog, motion, race.source_race);
@@ -727,6 +729,7 @@ struct PreparedSkyrimLiveFamilyAssets {
     artifact_receipts: Vec<SourceRigArtifactReceipt>,
     converted_artifacts: Vec<SkyrimCreatureConvertedArtifact>,
     body_runtime_paths: BTreeMap<String, String>,
+    refused_skin_models: creature_npc_skins::RefusedModels,
     selection_by_race: BTreeMap<String, SkyrimSourceRigFamilySelection>,
 }
 
@@ -931,7 +934,7 @@ pub(crate) fn build_live_skyrim_creature_families(
     let gated_families = gated_families.into_par_iter().map(|(family, members, family_actor_action_records, member_source_keys, blockers)| {
         let assets = blockers.is_empty().then(|| prepare_live_skyrim_family_assets(
             family,
-            &evidence,
+            &evidence.catalog.npc_skins.iter().filter(|skin| members.contains(&skin.source_race)).collect::<Vec<_>>(),
             input.source_data_root,
             input.private_staging_root,
             &members.iter().filter_map(|source| evidence.catalog.races.iter().find(|race| race.source_race == *source).and_then(|race| race.body_part_data).and_then(|key| records.get(&key).copied())).collect::<Vec<_>>(),
@@ -1230,7 +1233,7 @@ fn canonical_degradation_receipts(
 
 fn prepare_live_skyrim_family_assets(
     family: &SkyrimCreatureFamilyJob,
-    _evidence: &SkyrimCreatureLiveRecipeEvidence,
+    npc_skins: &[&super::creature_catalog::CreatureNpcSkinPlan],
     source_data_root: &Path,
     private_staging_root: &Path,
     body_part_records: &[&Record],
@@ -1317,7 +1320,7 @@ fn prepare_live_skyrim_family_assets(
         .map_err(|error| ConversionError::InvalidData(format!("load source skeleton {}: {error}", source_skeleton_path.display())))?;
     let limbs = crate::source_rig::body_parts::skyrim_limb_roots(&creature_race_runtime::skeleton_bones(&source_skeleton));
     crate::source_rig::body_parts::add_skyrim_limb_segments(&mut body_part_segments, &limbs);
-    let mut closure = nif_core_native::creature_closure::stage_creature_nif_closure_with_dependency_models(&CreatureClosureRequest {
+    let (mut closure, refused_skin_models) = creature_npc_skins::stage_closure(CreatureClosureRequest {
         source_game: "skyrimse".to_string(),
         source_data_root: source_data_root.to_path_buf(),
         mod_data_roots: Vec::new(),
@@ -1325,7 +1328,7 @@ fn prepare_live_skyrim_family_assets(
         target_namespace: runtime_root.clone(),
         texture_fallbacks: std::collections::BTreeMap::new(),
         inputs: closure_inputs,
-    }, &body_part_segments, &dependency_targets)
+    }, &body_part_segments, &dependency_targets, npc_skins, family_staging_root.join("retextured"))
     .map_err(|error| ConversionError::context(format!("creature NIF closure failed: {error}"), error))?;
     let closure_staged_data_root = closure_staging_root.join("data");
     let replacement_runtime_paths = closure.inputs.iter().filter(|input| input.role == CreatureNifRole::BodyPartReplacement).map(|input| (path_key(&input.source_data_relative_path), runtime_nif_path(&input.target_data_relative_path))).collect();
@@ -1721,6 +1724,7 @@ fn prepare_live_skyrim_family_assets(
         artifact_receipts,
         converted_artifacts,
         body_runtime_paths,
+        refused_skin_models,
         selection_by_race,
     })
 }
@@ -1951,6 +1955,7 @@ fn prepare_live_skyrim_candidate_recipe(
                 flags: 0,
                 race_flags: Vec::new(),
                 opens_doors: None,
+                player_level_range: None,
                 disposition_base: 35,
                 factions: Vec::new(),
                 ai_data: skyrim_npc_ai_data(record, interner)?,
@@ -2101,7 +2106,7 @@ fn prepare_live_skyrim_candidate_recipe(
         source_record_target_references(source_race, "QNAM", &["EQUP"], dependency, &dependency_projections)?,
         interner,
     )?;
-    let race_runtime = skyrim_race_runtime(
+    let mut race_runtime = skyrim_race_runtime(
         source_race,
         source_race_record,
         family,
@@ -2114,6 +2119,17 @@ fn prepare_live_skyrim_candidate_recipe(
         &editor_id,
         interner,
     )?;
+    let npc_targets = npc_sources.iter().copied().zip(npc_key_plan.iter().map(|npc| npc.form_key.clone())).collect::<HashMap<_, _>>();
+    let mut refused_skins = Vec::new();
+    for plan in evidence.catalog.npc_skins.iter().filter(|plan| plan.source_race == source_race) {
+        let skin = creature_npc_skins::project(plan, &editor_stem, &npc_targets, &assets.body_runtime_paths, |event, form, kind| {
+            ancillary_target(ancillary_reservations, source_race, event, form.local as usize, kind, target_plugin, interner)
+        }, interner)?;
+        match skin {
+            Some(skin) => race_runtime.npc_skins.push(skin),
+            None => refused_skins.push(creature_npc_skins::refusal(plan, &assets.refused_skin_models, interner)),
+        }
+    }
     let mut projection = CreatureRecordProjectionManifest { race_runtime, templates: None, equipment_slots, base: base.clone(),
     race_keywords: Vec::new(),
     source_primary_identity: primary_source_identity.clone(),
@@ -2197,8 +2213,16 @@ fn prepare_live_skyrim_candidate_recipe(
             projection.target.signature.clone(),
         )
     });
-    let warnings =
+    let mut warnings =
         candidate_attack_warnings(candidate, source_race, &dependency_projections, interner)?;
+    warnings.extend(refused_skins.into_iter().map(|detail| CreatureDegradationReceipt {
+        code: "skyrim_npc_skin_replaced".to_string(),
+        detail,
+        policy_id: "skyrim_creature_skin_policy_v1".to_string(),
+        disposition: CreatureFallbackDisposition::TargetDefault,
+        affected_source_keys: vec![source_key(source_race, interner)],
+        source_signature: Some("ARMO".to_string()),
+    }));
     Ok(PreparedSkyrimCandidateRecipe {
         recipe,
         casting_profiles,
@@ -2252,6 +2276,7 @@ fn skyrim_race_runtime(
         })
         .transpose()?;
     Ok(crate::source_rig::CreatureRaceRuntime {
+        npc_skins: Vec::new(),
         health: creature_race_runtime::starting_health(race, interner).map(|health| (health + primary_health_bonus).max(1.0)),
         gore: creature_race_runtime::race_gore(race, interner),
         movement,
@@ -4284,7 +4309,7 @@ fn same_runtime_path(left: &str, right: &str) -> bool {
     path_key(left) == path_key(right)
 }
 
-fn data_relative_mesh_path(path: &str) -> String {
+pub(super) fn data_relative_mesh_path(path: &str) -> String {
     let canonical = path_key(path);
     if canonical.starts_with("meshes/") {
         canonical
@@ -4934,7 +4959,7 @@ fn canonical_runtime_path(path: &str) -> String {
     }
 }
 
-fn path_key(path: &str) -> String {
+pub(super) fn path_key(path: &str) -> String {
     canonical_runtime_path(path)
         .replace('\\', "/")
         .to_ascii_lowercase()

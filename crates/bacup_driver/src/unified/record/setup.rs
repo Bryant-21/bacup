@@ -69,11 +69,11 @@ pub fn clean_stale_authoring_for_direct_esp(mod_path: &Path) -> io::Result<()> {
     let yaml_dir = mod_path.join("yaml");
     let records_dir = yaml_dir.join("records");
     if source_vfs::exists(&records_dir) {
-        std::fs::remove_dir_all(&records_dir)?;
+        crate::util::named_fs::remove_dir_all(&records_dir)?;
     }
     let plugin_yaml = yaml_dir.join("plugin.yaml");
     if source_vfs::exists(&plugin_yaml) {
-        std::fs::remove_file(&plugin_yaml)?;
+        crate::util::named_fs::remove_file(&plugin_yaml)?;
     }
     std::fs::create_dir_all(&yaml_dir)
 }

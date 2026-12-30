@@ -242,8 +242,11 @@ Function CleanupLocalDefenseWave(RefCollectionAlias localEnemies, ActorBase rang
         If IsLocalDefenseActor(enemyRef, rangedBase, meleeBase, houndBase)
             UnregisterForRemoteEvent(enemyRef, "OnDeath")
             localEnemies.RemoveRef(enemyRef)
-            enemyRef.Disable()
-            enemyRef.Delete()
+            ; The dead keep their loot; the game removes them when the cell resets.
+            If !enemyRef.IsDead()
+                enemyRef.Disable()
+                enemyRef.Delete()
+            EndIf
         EndIf
         enemyIndex -= 1
     EndWhile

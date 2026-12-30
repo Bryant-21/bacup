@@ -10,7 +10,7 @@ use mk_core::settings::ToolkitSettings;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::api::{DriverError, Fo76Source, InstallLocation, LodMode, PairId, RunRequest};
+use crate::api::{DriverError, Fo76Source, InstallLocation, LodMode, PairId, RunMode, RunRequest};
 use crate::model::source_pairs::{SourcePair, get_pair, present_optional_plugins};
 use crate::regen::config::{self, RegenConfig};
 pub use crate::regen::config::{build_option_overrides, effective_lod_mode, upgrade_manifest_path};
@@ -26,6 +26,7 @@ fn supported_pair(pair: PairId) -> Result<&'static SourcePair, DriverError> {
 }
 
 pub const XDI_PATH_KEY: &str = "xdi_esm";
+pub const MODS_PATH_KEY: &str = "mods_dir";
 
 fn text(paths: &Map<String, Value>, key: &str) -> String {
     paths.get(key).and_then(Value::as_str).unwrap_or("").to_owned()
@@ -65,6 +66,11 @@ pub fn fusion_shaders_dll(settings: &ToolkitSettings, request: &RunRequest) -> O
     }
     let dll = data_dir(&root).join(DLL);
     source_vfs::is_file(&dll).then_some(dll)
+}
+
+/// A path the player picked, in Fallout 4's saved paths.
+pub fn picked_path(fo4: &Map<String, Value>, key: &str) -> Option<PathBuf> {
+    Some(text(fo4, key)).filter(|path| !path.trim().is_empty()).map(PathBuf::from)
 }
 
 fn kebab<T: Serialize>(value: T) -> String {
@@ -212,7 +218,8 @@ pub fn regen_paths(app: &AppPaths, settings: &ToolkitSettings, request: &RunRequ
     paths.archive_base_name = archive_base_name;
     paths.resource_dir = Some(app.resource_dir());
     paths.deploy_data_dir = install.deploy_data_dir;
-    paths.xdi_esm = Some(text(&target, XDI_PATH_KEY)).filter(|path| !path.trim().is_empty()).map(PathBuf::from);
+    paths.xdi_esm = picked_path(&target, XDI_PATH_KEY);
+    paths.mods_dir = picked_path(&target, MODS_PATH_KEY);
     paths.runtime_ini_path = install.runtime_ini_path;
     paths.merge_primary_plugin_paths = merge_primary;
     paths.source_game_roots = source_game_roots;
@@ -286,9 +293,31 @@ pub fn regen_config(request: &RunRequest, paths: RegenPaths, lod_settings: Optio
     RegenConfig::new(request, paths, lod_settings)
 }
 
+pub(crate) fn target_data_dir(settings: &ToolkitSettings, pair: PairId) -> PathBuf {
+    data_dir(&text(&settings.get_game_paths(get_pair(pair).target_game), "root_dir"))
+}
+
+/// Only the original London has this archive, never the conversion. London's own ini loads it, which puts London's menus
+/// over Fallout 4's, and installing the conversion beside it would delete it as an old archive of the same plugin.
+fn original_london_error(target_data_dir: &Path) -> Option<String> {
+    target_data_dir.join("LondonWorldSpace - Interface.ba2").is_file().then(|| {
+        format!(
+            "The original Fallout: London is still in {}, and its menus replace Fallout 4's. Move its LondonWorldSpace files and \
+             Interface\\MainMenu.swf out of that folder first, and keep the London install folder BACUP converts from.",
+            target_data_dir.display()
+        )
+    })
+}
+
 /// The message the Convert button shows, or "" when the run may start.
 pub fn path_error(app: &AppPaths, settings: &ToolkitSettings, request: &RunRequest) -> String {
     let needs_folder = matches!(request.install.location, InstallLocation::Mo2 | InstallLocation::Vortex);
+    // What an earlier version put into a wrong folder can still be removed from it.
+    if request.mode != RunMode::Undeploy
+        && let Some(error) = super::vortex::folder_error(request)
+    {
+        return error;
+    }
     if needs_folder && install_path_text(request).trim().is_empty() {
         return "Choose an install folder before deploying.".into();
     }
@@ -300,8 +329,27 @@ pub fn path_error(app: &AppPaths, settings: &ToolkitSettings, request: &RunReque
         return "Choose a source game install folder before conversion or deployment.".into();
     }
     match paths.validate_source_destinations() {
+        Ok(()) if request.pair == PairId::FolonFo4 && request.mode != RunMode::Undeploy => {
+            original_london_error(&paths.target_data_dir).unwrap_or_default()
+        }
         Ok(()) => String::new(),
         Err(RegenError::Invalid(message) | RegenError::Unified(UnifiedError::Invalid(message))) => message,
         Err(other) => other.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_original_london_beside_fallout_4_stops_the_run_but_its_conversion_does_not() {
+        let data = tempfile::tempdir().unwrap();
+        for converted in ["LondonWorldSpace.esm", "LondonWorldSpace - Main.ba2", "LondonWorldSpace - Textures.ba2"] {
+            std::fs::write(data.path().join(converted), b"").unwrap();
+        }
+        assert_eq!(original_london_error(data.path()), None);
+        std::fs::write(data.path().join("LondonWorldSpace - Interface.ba2"), b"").unwrap();
+        assert!(original_london_error(data.path()).unwrap().contains("LondonWorldSpace files"));
     }
 }

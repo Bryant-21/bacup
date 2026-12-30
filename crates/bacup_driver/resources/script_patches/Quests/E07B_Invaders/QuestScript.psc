@@ -11,6 +11,9 @@ Function StartEvent()
     If EWS != None
         RegisterForCustomEvent(EWS, "WaveComplete")
     EndIf
+    StopStockCounter(owner as DefaultCounterQuestA)
+    StopStockCounter(owner as DefaultCounterQuestB)
+    StopStockCounter(owner as DefaultCounterQuestC)
     SetKills("A", 0)
     SetKills("B", 0)
     SetKills("C", 0)
@@ -30,6 +33,13 @@ Function StartEvent()
             EndIf
             index += 1
         EndWhile
+    EndIf
+EndFunction
+
+; The stock counters would also set the boss stages of the later phases during the first one.
+Function StopStockCounter(DefaultCounterQuest akCounter)
+    If akCounter != None
+        akCounter.GoToState("StopCounting")
     EndIf
 EndFunction
 

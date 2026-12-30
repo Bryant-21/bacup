@@ -184,7 +184,14 @@ pub fn lower_dial_topic(
             }
             for field in &source.fields {
                 match field.sig.0 {
-                    sig if sig == *b"FULL" || sig == *b"PNAM" => record.fields.push(field.clone()),
+                    sig if sig == *b"FULL" => record.fields.push(FieldEntry {
+                        sig: SubrecordSig(*b"FULL"),
+                        value: match &field.value {
+                            FieldValue::String(text) => FieldValue::String(answer_without_actor_notes(*text, interner)),
+                            other => other.clone(),
+                        },
+                    }),
+                    sig if sig == *b"PNAM" => record.fields.push(field.clone()),
                     sig if sig == *b"DATA" => record.fields.push(FieldEntry {
                         sig: SubrecordSig(*b"DATA"),
                         value: if scene_topic {
@@ -520,6 +527,12 @@ fn info_flags_1(value: &FieldValue, interner: &StringInterner) -> Option<u8> {
         },
         _ => None,
     }
+}
+
+/// The player's answers take a topic's text; one that is nothing but a note keeps it, or the answer would be blank.
+fn answer_without_actor_notes(text: Sym, interner: &StringInterner) -> Sym {
+    let shown = interner.resolve(text).map(super::without_actor_notes).unwrap_or_default();
+    if shown.trim().is_empty() { text } else { interner.intern(&shown) }
 }
 
 fn exact_form_key(form_key: FormKey, local: u32, interner: &StringInterner) -> bool {
@@ -1290,6 +1303,19 @@ mod tests {
             source_voice_type: "MaleAdult".into(),
             target_plugin: "B21_nv_FalloutNV.esm".into(),
             target_voice_type_edid: "MaleAdult01DefaultB".into(),
+        }
+    }
+
+    #[test]
+    fn answers_show_no_notes_and_are_never_blank() {
+        let interner = StringInterner::new();
+        for (text, shown) in [
+            ("{Terrible NCR rep}The NCR hates me.", "The NCR hates me."),
+            ("{Medicine}", "{Medicine}"),
+            ("Goodbye.", "Goodbye."),
+        ] {
+            let answer = answer_without_actor_notes(interner.intern(text), &interner);
+            assert_eq!(interner.resolve(answer), Some(shown));
         }
     }
 

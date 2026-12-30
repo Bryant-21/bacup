@@ -139,7 +139,7 @@ pub fn export_marker_icons(source_data_dir: &Path, source_plugin: &Plugin, mod_r
 
     let pack = mod_root.join(PLUGIN_ASSETS_REL).join("maps/appalachia");
     let icons_dir = pack.join("icons");
-    std::fs::create_dir_all(&icons_dir)?;
+    crate::util::named_fs::create_dir_all(&icons_dir)?;
     image_ops::write_ui_dds(&atlas, &icons_dir.join("markers.dds"), false)?;
     write_text(&icons_dir.join("atlas.json"), &(dumps_indent1(&manifest) + "\n"), Newline::Crlf)?;
     let markers: Vec<String> = symbols

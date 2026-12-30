@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use conv_rules_starfield::translate::skins;
 use rayon::prelude::*;
 use serde::Deserialize;
 
@@ -17,6 +18,7 @@ use crate::phase::face::sf_morph;
 use crate::phase::{LogLevel, Phase, PhaseCtx, PhaseError, PhaseEvent, PhaseReport};
 use nif_core_native::model::{NifFile, NifValue};
 use nif_core_native::convert_file::{ConvertFileOptions, convert_nif_file};
+use nif_core_native::skin_retarget::{BodyNeck, join_neck};
 
 pub const FACE_DECISION: &str = conv_rules_starfield::translate::actors::FACEGEN_FACE;
 pub const PART_DECISION: &str = conv_rules_starfield::translate::actors::FACEGEN_PART;
@@ -93,11 +95,12 @@ impl Phase for StarfieldFacegenPhase {
         let shapes: Mutex<HashMap<String, Shape>> = Mutex::new(HashMap::new());
         let neck = |sex: &str| {
             let path = ctx.vanilla_target_file(&format!("meshes/actors/character/characterassets/{sex}body.nif"))?;
-            body_neck_ring(&NifFile::load(path).ok()?)
+            let skeleton = ctx.vanilla_target_file("meshes/actors/character/characterassets/skeleton.nif")?;
+            BodyNeck::read(&NifFile::load(path).ok()?, &NifFile::load(skeleton).ok()?)
         };
-        let necks: NeckRings = [neck("male"), neck("female")];
+        let necks: BodyNecks = [neck("male"), neck("female")];
         if necks.iter().any(Option::is_none) {
-            let _ = ctx.run.event_tx.try_send(PhaseEvent::Log { phase: "starfield_facegen", level: LogLevel::Warn, message: "starfield_facegen: no FO4 body neck ring, neck seams unsnapped".into() });
+            let _ = ctx.run.event_tx.try_send(PhaseEvent::Log { phase: "starfield_facegen", level: LogLevel::Warn, message: "starfield_facegen: no FO4 body neck edge, heads stay loose".into() });
         }
         let failures: Mutex<Vec<String>> = Mutex::new(Vec::new());
         let progress = crate::phase::progress::ProgressReporter::new(self.name(), faces.len() as u32, ctx.run.event_tx.clone());
@@ -106,6 +109,19 @@ impl Phase for StarfieldFacegenPhase {
         let write = |rel: &str, bytes: &[u8]| {
             crate::sinks::sink_write_or_fs(sink.as_ref(), &data.join(rel), rel, bytes).map_err(|e| format!("{rel}: {e}"))
         };
+        if !faces.is_empty() {
+            for (skin, texture) in skins::SKINS.iter().flat_map(|skin| skins::TEXTURES.map(|texture| (skin, texture))) {
+                let rel = format!("textures/{}", skins::texture(skin, texture));
+                let made = ctx
+                    .vanilla_target_file(&format!("textures/{texture}"))
+                    .ok_or_else(|| format!("{texture}: not in Fallout 4's files"))
+                    .and_then(|path| skin_texture(&path, skin))
+                    .and_then(|bytes| write(&rel, &bytes));
+                if let Err(e) = made {
+                    failures.lock().unwrap().push(e);
+                }
+            }
+        }
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(ctx.run.config.conversion_workers.unwrap_or(0))
             .build()
@@ -177,8 +193,8 @@ fn source_facegen(source: &Path, local: u32) -> PathBuf {
     source.join(facegen_rel(SOURCE_PLUGIN, local))
 }
 
-/// The FO4 body neck rings head parts snap onto: male, female.
-pub type NeckRings = [Option<NeckRing>; 2];
+/// The FO4 body neck edges heads end on: male, female.
+pub type BodyNecks = [Option<BodyNeck>; 2];
 
 /// Converts one Starfield FaceGen NIF into FO4 FaceGen bytes; the first shape of each wanted part is recorded.
 fn convert_face(
@@ -188,7 +204,7 @@ fn convert_face(
     heads: &HashSet<String>,
     wanted: &HashSet<String>,
     shapes: &Mutex<HashMap<String, Shape>>,
-    necks: Option<&NeckRings>,
+    necks: Option<&BodyNecks>,
 ) -> Result<Vec<u8>, String> {
     let src = source_facegen(source, face.source_local);
     let temp = tempfile::tempdir().map_err(|e| e.to_string())?;
@@ -199,14 +215,15 @@ fn convert_face(
     }
     let mut nif = NifFile::load(dst).map_err(|e| e.to_string())?;
     let textures = ["d", "msn", "s"].map(|s| format!("Actors\\Character\\FaceCustomization\\{}\\{:08X}_{s}.dds", face.target_plugin, face.target_local));
-    to_facegen_layout(&mut nif, heads, &textures)?;
+    // While the NIF still has the whole skeleton.
     if let Some([male, female]) = necks {
         for (id, name) in shape_blocks(&nif).into_iter().filter(|(_, n)| heads.contains(&n.to_ascii_lowercase())) {
-            if let Some(ring) = if name.to_ascii_lowercase().contains("female") { female } else { male } {
-                snap_neck(&mut nif, id, ring);
+            if let Some(neck) = if name.to_ascii_lowercase().contains("female") { female } else { male } {
+                join_neck(&mut nif, id, neck)?;
             }
         }
     }
+    to_facegen_layout(&mut nif, heads, &textures)?;
     let missing: Vec<String> = {
         let known = shapes.lock().unwrap();
         shape_blocks(&nif).into_iter().map(|(_, name)| name.to_ascii_lowercase()).filter(|n| wanted.contains(n) && !known.contains_key(n)).collect()
@@ -370,156 +387,6 @@ pub fn shape_geometry(nif: &NifFile, id: usize) -> (Vec<[f32; 3]>, Vec<[u32; 3]>
     (positions, triangles)
 }
 
-/// The closed boundary loops of a triangle mesh (edges one triangle uses), as vertex index rings.
-fn boundary_loops(triangles: &[[u32; 3]]) -> Vec<Vec<u32>> {
-    let mut count: HashMap<(u32, u32), u32> = HashMap::new();
-    for t in triangles {
-        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
-            *count.entry((a.min(b), a.max(b))).or_default() += 1;
-        }
-    }
-    let mut next: HashMap<u32, Vec<u32>> = HashMap::new();
-    for (&(a, b), _) in count.iter().filter(|(_, n)| **n == 1) {
-        next.entry(a).or_default().push(b);
-        next.entry(b).or_default().push(a);
-    }
-    let mut seen: HashSet<u32> = HashSet::new();
-    let mut loops = Vec::new();
-    let mut starts: Vec<u32> = next.keys().copied().collect();
-    starts.sort_unstable();
-    for start in starts {
-        if !seen.insert(start) {
-            continue;
-        }
-        let mut ring = vec![start];
-        let mut current = start;
-        while let Some(&n) = next[&current].iter().find(|n| !seen.contains(n)) {
-            seen.insert(n);
-            ring.push(n);
-            current = n;
-        }
-        loops.push(ring);
-    }
-    loops
-}
-
-fn mean_z(positions: &[[f32; 3]], ring: &[u32]) -> f32 {
-    ring.iter().map(|v| positions[*v as usize][2]).sum::<f32>() / ring.len().max(1) as f32
-}
-
-/// A skinned FO4 shape's skin space -> model space via its first bone (bind pose is rigid, so any bone gives the same map).
-fn skin_to_model(nif: &NifFile, shape: usize) -> Option<nif_core_native::operations::nif_file_ext::Transform> {
-    let Some(NifValue::Ref(skin)) = nif.blocks[shape].get_field("Skin").cloned() else { return Some(nif.world_transform(shape)) };
-    let skin = usize::try_from(skin).ok()?;
-    let bone = *refs(nif.blocks[skin].get_field("Bones")).first()?;
-    let Some(NifValue::Ref(data)) = nif.blocks[skin].get_field("Data").cloned() else { return None };
-    let Some(NifValue::Array(list)) = nif.blocks[usize::try_from(data).ok()?].get_field("Bone List") else { return None };
-    let NifValue::Struct(fields) = list.first()? else { return None };
-    let mut entry = nif.blocks[shape].clone();
-    entry.fields = fields.clone();
-    let bind = nif_core_native::operations::nif_file_ext::Transform::from_block(&entry);
-    Some(nif.world_transform(usize::try_from(bone).ok()?).compose(&bind))
-}
-
-/// The FO4 body's neck opening: the highest boundary loop of its largest shape (the others are the wrists and ankles), model space.
-pub fn body_neck_ring(body: &NifFile) -> Option<NeckRing> {
-    let (id, _) = shape_blocks(body).into_iter().max_by_key(|(id, _)| shape_geometry(body, *id).0.len())?;
-    let (positions, triangles) = shape_geometry(body, id);
-    let world = skin_to_model(body, id)?;
-    let positions: Vec<[f32; 3]> = positions.iter().map(|p| world.apply([p[0] as f64, p[1] as f64, p[2] as f64]).map(|v| v as f32)).collect();
-    let ring = boundary_loops(&triangles).into_iter().filter(|r| r.len() >= 8).max_by(|a, b| mean_z(&positions, a).total_cmp(&mean_z(&positions, b)))?;
-    NeckRing::new(&ring.iter().map(|v| positions[*v as usize]).collect::<Vec<_>>())
-}
-
-/// The body neck ring around its centre: per ring vertex (angle in XY, radius, height), by angle.
-pub struct NeckRing {
-    centre: [f32; 2],
-    samples: Vec<(f32, f32, f32)>,
-}
-
-impl NeckRing {
-    pub fn new(ring: &[[f32; 3]]) -> Option<Self> {
-        if ring.len() < 3 {
-            return None;
-        }
-        let n = ring.len() as f32;
-        let centre = [ring.iter().map(|p| p[0]).sum::<f32>() / n, ring.iter().map(|p| p[1]).sum::<f32>() / n];
-        let mut samples: Vec<(f32, f32, f32)> = ring
-            .iter()
-            .map(|p| {
-                let (dx, dy) = (p[0] - centre[0], p[1] - centre[1]);
-                (dy.atan2(dx), dx.hypot(dy), p[2])
-            })
-            .collect();
-        samples.sort_by(|a, b| a.0.total_cmp(&b.0));
-        Some(Self { centre, samples })
-    }
-
-    /// (radius, height) of the ring at `angle`, interpolated.
-    fn at(&self, angle: f32) -> (f32, f32) {
-        let s = &self.samples;
-        let tau = std::f32::consts::TAU;
-        let i = s.iter().position(|x| x.0 > angle).unwrap_or(s.len());
-        let (lo, hi) = (s[(i + s.len() - 1) % s.len()], s[i % s.len()]);
-        let span = (hi.0 - lo.0).rem_euclid(tau);
-        let t = if span > 0.0 { ((angle - lo.0).rem_euclid(tau) / span).clamp(0.0, 1.0) } else { 0.0 };
-        (lo.1 + (hi.1 - lo.1) * t, lo.2 + (hi.2 - lo.2) * t)
-    }
-
-    fn polar(&self, p: [f32; 3]) -> (f32, f32) {
-        let (dx, dy) = (p[0] - self.centre[0], p[1] - self.centre[1]);
-        (dy.atan2(dx), dx.hypot(dy))
-    }
-
-    /// Radial gap of the head surface at the ring: per vertex up to 1 unit below the ring's height there.
-    pub fn gaps(&self, positions: &[[f32; 3]]) -> Vec<f32> {
-        positions
-            .iter()
-            .filter_map(|p| {
-                let (angle, r) = self.polar(*p);
-                let (ring_r, ring_z) = self.at(angle);
-                (p[2] <= ring_z && p[2] >= ring_z - 1.0).then_some((r - ring_r).abs())
-            })
-            .collect()
-    }
-}
-
-/// Height above the ring over which the fit fades out (FO4 units).
-pub const NECK_BLEND: f32 = 3.0;
-
-/// Starfield necks run below FO4's opening, so every head vertex at or below the ring (by angle) takes the ring's radius there,
-/// fading back to its own over [`NECK_BLEND`] above it. Heights stay. Returns the vertices moved.
-pub fn snap_neck(nif: &mut NifFile, shape: usize, ring: &NeckRing) -> usize {
-    let (mut positions, _) = shape_geometry(nif, shape);
-    let mut moved = 0;
-    for p in &mut positions {
-        let (angle, r) = ring.polar(*p);
-        let (ring_r, ring_z) = ring.at(angle);
-        let w = ((ring_z + NECK_BLEND - p[2]) / NECK_BLEND).clamp(0.0, 1.0);
-        if w == 0.0 || r <= f32::EPSILON {
-            continue;
-        }
-        let k = (r + (ring_r - r) * w) / r;
-        p[0] = ring.centre[0] + (p[0] - ring.centre[0]) * k;
-        p[1] = ring.centre[1] + (p[1] - ring.centre[1]) * k;
-        moved += 1;
-    }
-    if let Some(NifValue::Array(items)) = nif.blocks[shape].fields.get_mut("Vertex Data") {
-        for (item, p) in items.iter_mut().zip(&positions) {
-            if let NifValue::Struct(f) = item {
-                match f.get_mut("Vertex") {
-                    Some(NifValue::Vec3(v)) => *v = *p,
-                    Some(NifValue::Struct(xyz)) => ["x", "y", "z"].iter().zip(p).for_each(|(k, c)| {
-                        xyz.insert((*k).to_string(), NifValue::Float(*c as f64));
-                    }),
-                    _ => {}
-                }
-            }
-        }
-    }
-    moved
-}
-
 /// The Starfield mesh positions of each named shape of the source FaceGen NIF, beside its converted shape.
 fn record_shapes(src: &Path, source: &Path, converted: &NifFile, names: &[String]) -> Result<Vec<(String, Shape)>, String> {
     let sf = NifFile::load(src.to_path_buf()).map_err(|e| e.to_string())?;
@@ -559,6 +426,18 @@ fn part_tri(source: &Path, part: &Part, shape: &Shape) -> Result<Option<Vec<u8>>
     let map = sf_morph::fit_linear(&shape.source, &shape.positions).ok_or("degenerate shape")?;
     let morphs = sf_morph::expression_morphs(&mdat, &shape.positions, &map);
     Ok((!morphs.is_empty()).then(|| sf_morph::part_tri_bytes(&shape.positions, &shape.triangles, morphs)))
+}
+
+/// FO4's naked human textures, lightened for the skins of light Starfield people ([`skins`]).
+fn skin_texture(vanilla: &Path, skin: &skins::Skin) -> Result<Vec<u8>, String> {
+    let mut image = directxtex_native::read_dds_rgba_image(vanilla)?;
+    let curves = skin.power.map(|power| std::array::from_fn::<u8, 256, _>(|x| (255.0 * (1.0 - (1.0 - x as f32 / 255.0).powf(power))).round() as u8));
+    for pixel in image.rgba.chunks_exact_mut(4) {
+        for (value, curve) in pixel.iter_mut().zip(&curves) {
+            *value = curve[usize::from(*value)];
+        }
+    }
+    encode(image.width, image.height, &image.rgba, "BC1_UNORM")
 }
 
 pub fn face_textures(source: &Path, local: u32) -> Result<Vec<(&'static str, Vec<u8>)>, String> {
@@ -771,32 +650,6 @@ mod tests {
             let miss = (0..3).map(|a| (actual[a] - expected[a]).powi(2)).sum::<f32>().sqrt();
             assert!(miss < 0.05, "{name}: centre {actual:?}, its socket puts it at {expected:?} ({miss} units off)");
         }
-    }
-
-    #[test]
-    fn neck_takes_the_body_ring_radius_and_fades_out_above() {
-        let ring_at = |z: f32, r: f32| {
-            (0..12)
-                .map(|i| {
-                    let a = i as f32 * std::f32::consts::TAU / 12.0;
-                    [r * a.cos(), r * a.sin(), z]
-                })
-                .collect::<Vec<_>>()
-        };
-        let positions: Vec<[f32; 3]> = [0.0, 2.0, 2.0 + NECK_BLEND / 2.0, 6.0].iter().flat_map(|z| ring_at(*z, 4.0)).collect();
-        let mut nif = NifFile::new("fo4");
-        let shape = nif.add_block("BSTriShape", None);
-        let vertex = |p: &[f32; 3]| NifValue::Struct([("Vertex".to_string(), NifValue::Vec3(*p))].into_iter().collect());
-        nif.blocks[shape].set_field("Vertex Data", NifValue::Array(positions.iter().map(vertex).collect()));
-        let ring = NeckRing::new(&ring_at(2.0, 5.0)).unwrap();
-        assert!(ring.gaps(&positions).iter().all(|g| (g - 1.0).abs() < 1e-3));
-        assert_eq!(snap_neck(&mut nif, shape, &ring), 36);
-        let (after, _) = shape_geometry(&nif, shape);
-        let radius = |p: &[f32; 3]| p[0].hypot(p[1]);
-        assert!(after[..24].iter().all(|p| (radius(p) - 5.0).abs() < 1e-3), "at and below the ring");
-        assert!(after[24..36].iter().all(|p| (radius(p) - 4.5).abs() < 1e-3), "half way up the blend");
-        assert!(after[36..].iter().all(|p| (radius(p) - 4.0).abs() < 1e-4), "above the blend");
-        assert!(ring.gaps(&after).iter().all(|g| *g < 1e-3));
     }
 
     #[test]

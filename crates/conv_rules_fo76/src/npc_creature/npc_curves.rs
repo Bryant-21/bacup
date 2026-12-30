@@ -2,7 +2,7 @@
 //! value (8 bytes). Each target NPC's PRPS value is recomputed from its FO76 source row's curve at the source
 //! NPC's ACBS level (when it has one, without PC-level-mult or a stats template), else the curve's mean up to
 //! level 50. fo76 -> fo4 also stamps every own NPC with a `B21_NpcCurveSource` AVIF row whose value is the
-//! NPC's object id, creating that AVIF once.
+//! NPC's object id, creating that AVIF once, and gives NPCs whose FO4 claws do no damage an UnarmedDamage row.
 //!
 //! The curve JSON lives at `<extracted>/misc/curvetables/json/<JASF or CRVE path>`.
 
@@ -23,6 +23,8 @@ use conv_core::engine::RuleFactory;
 pub const FLATTEN_NPC_PROPERTY_CURVES: RuleFactory = RuleFactory { name: "flatten_npc_property_curves", build: |c| super::rule_set(build(c)) };
 
 const CURVE_SOURCE: &str = "B21_NpcCurveSource";
+const UNARMED_DAMAGE: u32 = 0x2DF;
+const FO4_WEAPON_DAMAGE: usize = 67;
 const ACBS_LEVEL: usize = 6;
 const ACBS_TEMPLATE_FLAGS: usize = 14;
 const PC_LEVEL_MULT: u32 = 0x80;
@@ -137,8 +139,9 @@ impl NpcCurves {
                 resolved.push((av_raw, value as f32));
             }
         }
+        let claws = if self.fo76_to_fo4 { self.claw_damage(w, &source, &rec, level) } else { None };
         let marker = marker.filter(|_| w.is_target_plugin(target) && source.sig == NPC_).map(|raw| (raw, target.local as f32));
-        if resolved.is_empty() && marker.is_none() {
+        if resolved.is_empty() && marker.is_none() && claws.is_none() {
             return None;
         }
         let mut changed = false;
@@ -156,7 +159,27 @@ impl NpcCurves {
         if let Some((raw, value)) = marker {
             changed |= set_property(&mut rec, raw, value);
         }
+        if let Some(damage) = claws {
+            changed |= set_property(&mut rec, UNARMED_DAMAGE, damage);
+        }
         changed.then_some(rec)
+    }
+
+    /// FO4's own claws mostly do no damage: the NPC's UnarmedDamage carries it, which FO76 leaves empty. Such a creature
+    /// can hurt nobody, so FO4 makes it flee from every fight. The value is the curve of the FO76 race's claws.
+    fn claw_damage(&self, w: &World, source: &Rec, rec: &Rec, level: Option<u16>) -> Option<f32> {
+        let has_row = |d: &[u8]| d.chunks_exact(8).any(|row| u32_at(row, 0) == Some(UNARMED_DAMAGE));
+        if rec.first(b"PRPS").is_some_and(has_row) {
+            return None;
+        }
+        let claws = race_claws(w, w.target_key(u32_at(rec.first(b"RNAM")?, 0)?))?;
+        if u16_at(claws.first(b"DNAM")?, FO4_WEAPON_DAMAGE)? != 0 {
+            return None;
+        }
+        let race = w.source_record(source_ref(w, u32_at(source.first(b"RNAM")?, 0)?)?)?;
+        let weapon = w.source_record(source_ref(w, u32_at(race.first(b"UNWP")?, 0)?)?)?;
+        let curve = source_ref(w, u32_at(weapon.first(b"CVT0")?, 0)?)?;
+        self.curve_value(w, curve, level).map(|damage| damage as f32).filter(|damage| *damage > 0.0)
     }
 
     /// The mapped target FormID; an unmapped source-plugin id is taken as `Fallout4.esm`'s when that is the
@@ -180,6 +203,16 @@ impl NpcCurves {
         };
         Some(value.round().clamp(0.0, u32::MAX as f64) as u32)
     }
+}
+
+fn race_claws(w: &World, race: FormKey) -> Option<Rec> {
+    if let Some(rec) = w.target_raw(race).and_then(|raw| w.target_record(raw)) {
+        return w.record(w.target_key(u32_at(rec.first(b"UNWP")?, 0)?));
+    }
+    let owner = w.masters.iter().find(|m| m.name.eq_ignore_ascii_case(w.name(race)))?;
+    let raw = u32_at(w.record(race)?.first(b"UNWP")?, 0)?;
+    let name = owner.masters.get((raw >> 24) as usize).unwrap_or(&owner.name);
+    w.record(FormKey { plugin: w.plugin_id(name)?, local: raw & 0x00FF_FFFF })
 }
 
 fn source_ref(w: &World, raw: u32) -> Option<FormKey> {
@@ -253,4 +286,71 @@ fn mean(points: &[(f64, f64)]) -> Option<f64> {
         values.push(points.iter().min_by(|a, b| a.0.total_cmp(&b.0))?.1);
     }
     Some(values.iter().sum::<f64>() / values.len() as f64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use conv_core::plugin::Plugin;
+    use std::sync::Arc;
+
+    fn rec(sig: &[u8; 4], form_id: u32, subs: &[(&[u8; 4], Vec<u8>)]) -> Rec {
+        let subs = subs.iter().map(|(sig, data)| Sub { sig: **sig, data: data.clone() }).collect();
+        Rec { sig: *sig, form_id, flags: 0, version_control: 0, form_version: 131, version2: 0, subs }
+    }
+
+    fn id(raw: u32) -> Vec<u8> {
+        raw.to_le_bytes().to_vec()
+    }
+
+    #[test]
+    fn creatures_whose_fo4_claws_do_no_damage_get_the_fo76_claw_curve() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("dog.json"), r#"{"curve":[{"x":1,"y":22},{"x":100,"y":71}]}"#).unwrap();
+        let claws = |damage: u16| {
+            let mut dnam = vec![0; 132];
+            dnam[FO4_WEAPON_DAMAGE..FO4_WEAPON_DAMAGE + 2].copy_from_slice(&damage.to_le_bytes());
+            dnam
+        };
+        let npc = |form_id: u32, race: u32, prps: Vec<u8>| {
+            let mut acbs = vec![0; 20];
+            acbs[ACBS_LEVEL] = 1;
+            rec(b"NPC_", form_id, &[(b"ACBS", acbs), (b"RNAM", id(race)), (b"PRPS", prps)])
+        };
+        let fo4 = Plugin::from_records("Fallout4.esm", &[], &[
+            rec(b"RACE", 0x10, &[(b"UNWP", id(0x20))]),
+            rec(b"RACE", 0x11, &[(b"UNWP", id(0x21))]),
+            rec(b"WEAP", 0x20, &[(b"DNAM", claws(0))]),
+            rec(b"WEAP", 0x21, &[(b"DNAM", claws(8))]),
+        ])
+        .unwrap();
+        let source = Plugin::from_records("SeventySix.esm", &[], &[
+            npc(0x800, 0x10, vec![]),
+            npc(0x801, 0x11, vec![]),
+            npc(0x802, 0x10, vec![]),
+            rec(b"RACE", 0x10, &[(b"UNWP", id(0x20))]),
+            rec(b"RACE", 0x11, &[(b"UNWP", id(0x20))]),
+            rec(b"WEAP", 0x20, &[(b"CVT0", id(0x30))]),
+            rec(b"CURV", 0x30, &[(b"JASF", b"dog.json\0".to_vec())]),
+        ])
+        .unwrap();
+        let own_row = [id(UNARMED_DAMAGE), 5f32.to_le_bytes().to_vec()].concat();
+        let target = Plugin::from_records("SeventySix.esm", &["Fallout4.esm"], &[
+            npc(0x0100_0800, 0x10, vec![]),
+            npc(0x0100_0801, 0x11, vec![]),
+            npc(0x0100_0802, 0x10, own_row),
+        ])
+        .unwrap();
+        let world = World::new(target, vec![Arc::new(fo4)], Some(Arc::new(source)));
+        let rules = NpcCurves { fo76_to_fo4: true, curves: folder.path().to_path_buf() };
+        let damage = |raw: u32| {
+            let rec = world.target_record(raw).unwrap();
+            let source = world.source_record(world.target_key(raw)).unwrap();
+            rules.claw_damage(&world, &source, &rec, concrete_level(&source))
+        };
+
+        assert_eq!(damage(0x0100_0800), Some(22.0));
+        assert_eq!(damage(0x0100_0801), None, "these claws do damage of their own");
+        assert_eq!(damage(0x0100_0802), None, "the NPC has a value already");
+    }
 }

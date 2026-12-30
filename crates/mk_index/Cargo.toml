@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 source_vfs = { path = "../../creation-lib-rs/crates/source_vfs" }
 audio_native = { path = "../../creation-lib-rs/crates/audio" }
+bsarchive_native = { path = "../../creation-lib-rs/crates/bsarchive", optional = true }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 esp_authoring_core = { path = "../../creation-lib-rs/crates/esp", default-features = false }
 log = "0.4"
@@ -19,5 +20,5 @@ swf_native = { path = "../../creation-lib-rs/crates/swf" }
 tempfile = { workspace = true }
 
 [features]
-default = []
-archive-io = []
+default = ["archive-io"]
+archive-io = ["dep:bsarchive_native"]

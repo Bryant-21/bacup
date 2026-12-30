@@ -10,6 +10,7 @@ conv_codecs = { path = "../../creation-lib-rs/crates/conv_codecs" }
 conv_core = { path = "../conv_core" }
 conv_translate = { path = "../conv_translate" }
 conv_rules_fo76 = { path = "../conv_rules_fo76" }
+conv_rules_skyrim = { path = "../conv_rules_skyrim" }
 esp_authoring_core = { path = "../../creation-lib-rs/crates/esp" }
 papyrus_core = { path = "../../creation-lib-rs/crates/papyrus_core" }
 rayon = "1"

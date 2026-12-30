@@ -34,6 +34,7 @@ pub mod fnv_radiation_runtime;
 pub(crate) mod destructible;
 pub(crate) mod vehicles;
 pub mod gamebryo_nifs;
+pub mod missing_textures;
 pub mod gold_bullion;
 pub mod graft_terrain;
 pub mod havok;
@@ -82,6 +83,7 @@ pub mod starfield_animations;
 pub mod starfield_creatures;
 pub mod starfield_facegen;
 pub mod starfield_materials;
+mod starfield_mod_textures;
 pub mod starfield_lipsync;
 pub mod starfield_meshes;
 pub mod starfield_decals;
@@ -317,7 +319,29 @@ pub struct PhaseCtx<'a> {
     pub cancel: &'a AtomicBool,
 }
 
+/// One error line per Skyrim script that `stage_attack_scripts` could not port.
+pub(crate) fn log_unported_scripts(ctx: &PhaseCtx<'_>, phase: &'static str, failures: &[String]) {
+    for failure in failures {
+        let _ = ctx.run.event_tx.try_send(PhaseEvent::Log {
+            phase,
+            level: LogLevel::Error,
+            message: format!("Skyrim script was not converted, what it does is missing in game: {failure}"),
+        });
+    }
+}
+
+/// `rel` under the first of `roots` that has it, else under the last.
+pub(crate) fn file_in_roots(roots: &[std::path::PathBuf], rel: impl AsRef<Path>) -> std::path::PathBuf {
+    let (last, first) = roots.split_last().expect("the source extract is always a root");
+    first.iter().map(|root| root.join(&rel)).find(|path| source_vfs::is_file(path)).unwrap_or_else(|| last.join(&rel))
+}
+
 impl<'a> PhaseCtx<'a> {
+    /// A user mod's folders, then the source extract: a mod's file replaces the game's.
+    pub(crate) fn source_roots(&self) -> Vec<std::path::PathBuf> {
+        self.run.config.user_mod_asset_roots.iter().cloned().chain([self.source_extracted_dir.to_path_buf()]).collect()
+    }
+
     /// One vanilla target-game file by data-relative path: read through the target asset store, else from `target_extracted_dir`.
     pub fn vanilla_target_file(&self, rel: &str) -> Option<std::path::PathBuf> {
         if let Some(path) = self.run.target_assets.as_deref().and_then(|store| store.resolve(rel)) {

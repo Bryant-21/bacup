@@ -247,12 +247,13 @@ Function Fragment_Stage_0112_Item_00()
     StartSceneIfStopped(ConfrontationScene)
 EndFunction
 
+; The last line of the first scene starts the second one itself.
 Function Fragment_Stage_0113_Item_00()
-    StartSceneIfStopped(ConfrontationScene3)
 EndFunction
 
 Function Fragment_Stage_0114_Item_00()
     EnableAlias(Alias_AntonioMansion)
+    StartSceneIfStopped(ConfrontationScene3)
 EndFunction
 
 Function Fragment_Stage_0115_Item_00()

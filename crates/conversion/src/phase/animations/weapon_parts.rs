@@ -3,7 +3,6 @@ use conv_core::error::ConversionError;
 use std::collections::HashSet;
 
 use nif_core_native::model::{NifFile, NifValue};
-#[cfg(test)]
 use super::NifBlockExt;
 #[cfg(test)]
 use indexmap::IndexMap;
@@ -44,6 +43,17 @@ pub(super) fn attach_empty_idle(weapon: &mut NifFile) -> Result<(), ConversionEr
         sequences,
     );
     Ok(())
+}
+
+/// On the ground, in the Pip-Boy and on the inspect screen the game has no graph to run: it freezes a weapon at the start of
+/// its first sequence, which left the slide back and the trigger pulled when that was the shot.
+pub(super) fn put_idle_first(weapon: &mut NifFile) {
+    let Some(manager) = weapon.blocks.iter().position(|block| block.type_name == "NiControllerManager") else { return };
+    let mut sequences = array(weapon.blocks[manager].get_field("Controller Sequences")).to_vec();
+    sequences.sort_by_key(|sequence| {
+        reference(Some(sequence)).and_then(|id| weapon.blocks[id].string_field("Name")).as_deref() != Some("LegacyIdle")
+    });
+    set_array(weapon, manager, "Num Controller Sequences", "Controller Sequences", sequences);
 }
 
 pub(super) fn attach_behavior(weapon: &mut NifFile, project: &str) -> Result<(), ConversionError> {
@@ -729,6 +739,24 @@ mod tests {
                 .count(),
             1
         );
+    }
+
+    #[test]
+    fn the_idle_sequence_comes_first_and_the_others_keep_their_order() {
+        let mut weapon = NifFile::new("fo4");
+        node(&mut weapon, "##Slide");
+        let source = kf();
+        for name in ["LegacyFire", "LegacyReload"] {
+            attach_weapon_part_sequence(&mut weapon, &source, 0, name, 0.0, Some(0.5), 1.0, false).unwrap();
+        }
+        attach_empty_idle(&mut weapon).unwrap();
+        put_idle_first(&mut weapon);
+        let manager = weapon.blocks.iter().find(|block| block.type_name == "NiControllerManager").unwrap();
+        let names: Vec<_> = array(manager.get_field("Controller Sequences"))
+            .iter()
+            .map(|sequence| weapon.blocks[reference(Some(sequence)).unwrap()].string_field("Name").unwrap())
+            .collect();
+        assert_eq!(names, ["LegacyIdle", "LegacyFire", "LegacyReload"]);
     }
 
     #[test]

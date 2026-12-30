@@ -232,6 +232,7 @@ Function Fragment_Stage_1100_Item_00()
 EndFunction
 
 Function Fragment_Stage_1200_Item_00()
+	B21:QuestObjects.Refresh(Self)
 	CompleteObjective(1100)
 	ShowObjective(1200)
 EndFunction

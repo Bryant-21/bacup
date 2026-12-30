@@ -35,7 +35,24 @@ MSiloPersonalQuestScript Function GetPersonalQuest()
 EndFunction
 
 Function HandlePanelActivation(ObjectReference akPanel, ObjectReference akActivator)
-    If akActivator != Game.GetPlayer() || akPanel.GetValue(MSilo_Storage_FacilitiesMainframeRepairedValue) >= 1.0
+    If akActivator != Game.GetPlayer()
+        Return
+    EndIf
+    If MSilo_Storage_ReplacementPanelActivatorsAll.Find(akPanel) >= 0
+        akPanel.Disable()
+        MSilo_Storage_ReplacementPanelActivators_Disabled.AddRef(akPanel)
+        akActivator.AddItem(MSilo_Storage_ReplacementPanelIntact, 1)
+        Return
+    EndIf
+    DefaultMultiStateActivator slot = akPanel as DefaultMultiStateActivator
+    If slot == None || akPanel.GetValue(MSilo_Storage_FacilitiesMainframeRepairedValue) >= 1.0
+        Return
+    EndIf
+    ; Slot states: 0 damaged core, 1 empty, 2 replaced.
+    If slot.CurrentStateIndex == 0
+        akActivator.AddItem(MSilo_Storage_ReplacementPanelDamaged, 1)
+        OBJMissileSiloConsoleUninstall.Play(akPanel)
+        slot.SetLocalState(1)
         Return
     EndIf
     If akActivator.GetItemCount(MSilo_Storage_ReplacementPanelIntact) < 1
@@ -45,13 +62,57 @@ Function HandlePanelActivation(ObjectReference akPanel, ObjectReference akActiva
 
     akActivator.RemoveItem(MSilo_Storage_ReplacementPanelIntact, 1, True)
     akPanel.SetValue(MSilo_Storage_FacilitiesMainframeRepairedValue, 1.0)
+    OBJMissileSiloConsoleInstall.Play(akPanel)
+    slot.SetLocalState(2)
     MSilo_Storage_MainframePanels_Replaced.AddRef(akPanel)
-    Storage_MainframeCoresCurrent += 1
+    Storage_MainframeCoresCurrent = MSilo_Storage_MainframePanels_Replaced.GetCount()
     UpdateTerminals()
     MSiloPersonalQuestScript personal = GetPersonalQuest()
     PublishCoreCounts(personal)
     If personal != None && Storage_MainframeCoresCurrent >= Storage_MainframeCoresMax
         personal.TryToSetStage(430)
+    EndIf
+EndFunction
+
+Function RegisterTerminals()
+    RegisterForRemoteEvent(MSilo_Storage_FacilitiesMainframeTerminals, "OnActivate")
+EndFunction
+
+; The broken mainframe's page has no menu item, so using the terminal is all a script can see.
+Event RefCollectionAlias.OnActivate(RefCollectionAlias akSender, ObjectReference akSenderRef, ObjectReference akActionRef)
+    If akSender != MSilo_Storage_FacilitiesMainframeTerminals || akActionRef != Game.GetPlayer()
+        Return
+    EndIf
+    MSiloPersonalQuestScript personal = GetPersonalQuest()
+    If personal != None && !personal.IsStageDone(430)
+        PublishCoreCounts(personal)
+        personal.TryToSetStage(419)
+    EndIf
+EndEvent
+
+Function RestoreArea()
+    Actor playerRef = Game.GetPlayer()
+    playerRef.SetValue((MSiloMain.MSiloPersonal as MSiloPersonalQuestScript).MSilo_Storage_SuccessfulBootValue, 0.0)
+    playerRef.RemoveItem(MSilo_Storage_ReplacementPanelIntact, playerRef.GetItemCount(MSilo_Storage_ReplacementPanelIntact), True)
+    playerRef.RemoveItem(MSilo_Storage_ReplacementPanelDamaged, playerRef.GetItemCount(MSilo_Storage_ReplacementPanelDamaged), True)
+    Int i = 0
+    While i < MSilo_Storage_ReplacementPanelActivators_Disabled.GetCount()
+        MSilo_Storage_ReplacementPanelActivators_Disabled.GetAt(i).Enable()
+        i += 1
+    EndWhile
+    i = 0
+    While i < MSilo_Storage_MainframePanelsAll.GetCount()
+        ObjectReference slotRef = MSilo_Storage_MainframePanelsAll.GetAt(i)
+        slotRef.SetValue(MSilo_Storage_FacilitiesMainframeRepairedValue, 0.0)
+        slotRef.BlockActivation(False, False)
+        (slotRef as DefaultMultiStateActivator).SetLocalState(0, False)
+        i += 1
+    EndWhile
+    Storage_MainframeCoresCurrent = 0
+    UpdateTerminals()
+    Default2StateActivator exitDoor = MSilo_Storage_ExitDoor.GetReference() as Default2StateActivator
+    If exitDoor != None
+        exitDoor.SetOpenNoWait(False)
     EndIf
 EndFunction
 
@@ -68,21 +129,18 @@ Function FinishMainframeBoot(ObjectReference akTerminalRef)
     If personal == None
         Return
     EndIf
-    If akTerminalRef != None
-        akTerminalRef.SetValue(personal.MSilo_Storage_SuccessfulBootValue, 1.0)
-    EndIf
+    ; The terminal's menu asks the player for this value, not the terminal.
+    Game.GetPlayer().SetValue(personal.MSilo_Storage_SuccessfulBootValue, 1.0)
     PublishCoreCounts(personal)
-    personal.TryToSetStage(419)
     If Storage_MainframeCoresCurrent >= Storage_MainframeCoresMax
         personal.TryToSetStage(430)
     EndIf
 EndFunction
 
 Function OpenSecurityDoor(Bool abSetStage = True)
-    ObjectReference doorRef = MSilo_Storage_ExitDoor.GetReference()
-    If doorRef != None
-        doorRef.Lock(False)
-        doorRef.SetOpen(True)
+    Default2StateActivator exitDoor = MSilo_Storage_ExitDoor.GetReference() as Default2StateActivator
+    If exitDoor != None
+        exitDoor.SetOpenNoWait(True)
     EndIf
     If abSetStage
         GetPersonalQuest().TryToSetStage(440)
@@ -90,9 +148,8 @@ Function OpenSecurityDoor(Bool abSetStage = True)
 EndFunction
 
 Function UpdateTerminal(ObjectReference akTerminalRef)
-    MSiloPersonalQuestScript personal = GetPersonalQuest()
-    If akTerminalRef != None && personal != None && Storage_MainframeCoresCurrent >= Storage_MainframeCoresMax
-        akTerminalRef.SetValue(personal.MSilo_Storage_SuccessfulBootValue, 1.0)
+    If akTerminalRef != None
+        akTerminalRef.SetValue(MSilo_Storage_FacilitiesMainframeRepairedValue, (Storage_MainframeCoresCurrent >= Storage_MainframeCoresMax) as Float)
     EndIf
 EndFunction
 

@@ -1,5 +1,4 @@
 Event OnQuestInit()
-	EnsureLocalModuleLocation()
 	InitializeLocalTrackerStages()
 	Actor playerRef = Game.GetPlayer()
 	If playerRef != None
@@ -10,17 +9,6 @@ Event OnQuestInit()
 	EndIf
 	PrepareNextLocalSignalSet()
 EndEvent
-
-Function EnsureLocalModuleLocation()
-	LocationAlias moduleLocation = GetAlias(3) as LocationAlias
-	Actor playerRef = Game.GetPlayer()
-	If moduleLocation != None && playerRef != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None && moduleLocation.GetLocation() != currentLocation
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
-	EndIf
-EndFunction
 
 Event OnQuestShutdown()
 	UnregisterForAllEvents()
@@ -76,41 +64,13 @@ Function InitializeLocalTrackerStages()
 	If NumRandomTargetSets > 0 && NumRandomTargetSets < TargetSetsTotal
 		TargetSetsTotal = NumRandomTargetSets
 	EndIf
-	ConfigurePittSignalTargets()
-EndFunction
-
-Function ConfigurePittSignalTargets()
-	LocationAlias area = GetAlias(3) as LocationAlias
-	If area == None || area.GetLocation() == None || SignalTargetSets == None
-		Return
-	EndIf
-	Location currentArea = area.GetLocation()
-	Int slot = 0
-	If currentArea == Game.GetFormFromFile(0x6274EA, "SeventySix.esm") as Location && SignalTargetSets.Length >= 4
-		; The Foundry uses two different dead drops from four sets.
-		TargetSetsTotal = 2
-		XPD_ObjMod_ProximityTracker_ObjectTracked_Message = Game.GetFormFromFile(0x65730D, "SeventySix.esm") as Message
+	If NumRandomTargetSets > 0
+		Int slot = 0
 		While slot < TargetSetsTotal
-			Int choice = Utility.RandomInt(slot, 3)
+			Int choice = Utility.RandomInt(slot, SignalTargetSets.Length - 1)
 			SignalTargetData chosen = SignalTargetSets[choice]
 			SignalTargetSets[choice] = SignalTargetSets[slot]
 			SignalTargetSets[slot] = chosen
-			chosen.NumRandomTargets = 1
-			chosen.DisableActivatorOnActivation = True
-			chosen.PlayMessageOnActivation = True
-			slot += 1
-		EndWhile
-	ElseIf currentArea == Game.GetFormFromFile(0x64828C, "SeventySix.esm") as Location && SignalTargetSets.Length >= 3
-		TargetSetsTotal = 3
-		Keyword hazardLink = Game.GetFormFromFile(0x65B1D0, "SeventySix.esm") as Keyword
-		Explosion neutralize = Game.GetFormFromFile(0x65B1CF, "SeventySix.esm") as Explosion
-		While slot < TargetSetsTotal
-			SignalTargetData row = SignalTargetSets[slot]
-			row.NumRandomTargets = 1
-			row.PlayMessageOnActivation = True
-			row.EnableLinkedRefOnSelection = hazardLink
-			row.DisableLinkedRefOnActivation = hazardLink
-			row.ExplosionToPlaceOnActivation = neutralize
 			slot += 1
 		EndWhile
 	EndIf
@@ -156,6 +116,8 @@ Function PrepareNextLocalSignalSet()
 				EndIf
 				targetIndex += 1
 			EndWhile
+			B21:QuestVariables.Show(Self, setData.SetTargetsTrackedDown_TxtVar, setData.SetTargetsTrackedDown)
+			B21:QuestVariables.Show(Self, setData.SetTargetsGoal_TxtVar, setData.SetTargetsTrackedDown + AllPendingTargets.Length)
 			If AllPendingTargets.Length > 0
 				RegisterLocalSignalTargets()
 				Return
@@ -193,6 +155,7 @@ Function HandleLocalSignalTarget(ObjectReference targetRef)
 	AllPendingTargets.Remove(pendingIndex)
 	SignalTargetData setData = SignalTargetSets[TargetSetsTrackedDown]
 	setData.SetTargetsTrackedDown += 1
+	B21:QuestVariables.Show(Self, setData.SetTargetsTrackedDown_TxtVar, setData.SetTargetsTrackedDown)
 	If setData.PlayMessageOnActivation && XPD_ObjMod_ProximityTracker_ObjectTracked_Message != None
 		XPD_ObjMod_ProximityTracker_ObjectTracked_Message.Show()
 	EndIf

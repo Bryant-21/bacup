@@ -170,8 +170,11 @@ Function CleanupLocalWaveRefs(RefCollectionAlias localEnemies, ActorBase enemyBa
         If enemyRef != None && enemyRef.IsCreated() && enemyRef.GetActorBase() == enemyBase
             UnregisterForRemoteEvent(enemyRef, "OnDeath")
             localEnemies.RemoveRef(enemyRef)
-            enemyRef.Disable()
-            enemyRef.Delete()
+            ; The dead keep their loot; the game removes them when the cell resets.
+            If !enemyRef.IsDead()
+                enemyRef.Disable()
+                enemyRef.Delete()
+            EndIf
         EndIf
         enemyIndex -= 1
     EndWhile

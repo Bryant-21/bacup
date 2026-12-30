@@ -158,10 +158,8 @@ Event OnActivate(ObjectReference akActionRef)
     EN07_EnteredCorrectCode.Show()
     SayLocalTopic(EN07_AccessGranted)
 
+    ; Not blocked here: the player still stands at the keypad, and blocked furniture never lets him go. bPermitActivation stays off.
     ObjectReference keypadRef = GetReference()
-    If keypadRef != None
-        keypadRef.BlockActivation(True, False)
-    EndIf
     Quest masterQuest = Game.GetFormFromFile(0x002D0F67, "SeventySix.esm") as Quest
     EN07_NukeMasterScript masterScript = masterQuest as EN07_NukeMasterScript
     If masterScript != None

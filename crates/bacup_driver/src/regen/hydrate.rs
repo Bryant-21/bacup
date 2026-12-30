@@ -90,11 +90,11 @@ pub fn hydrate_upgrade_workspace_from_deployed(
             "upgrade: reusing existing loose assets; all 8 required data roots are present",
         );
         for archive in discover_mod_archives(output_root, &paths.mod_name, &["ba2"])? {
-            fs::remove_file(archive)?;
+            crate::util::named_fs::remove_file(archive)?;
         }
         // The local files are the source; the redeploy writes fresh archives.
         for name in generated_archive_names(deploy_data_dir, plugin_names)? {
-            fs::remove_file(deploy_data_dir.join(name))?;
+            crate::util::named_fs::remove_file(deploy_data_dir.join(name))?;
         }
         restore_deployed_sidecars(deploy_data_dir, output_root, plugin_names, runner)?;
         return Ok(0);
@@ -128,7 +128,7 @@ pub fn hydrate_upgrade_workspace_from_deployed(
         &format!("upgrade: local loose assets are incomplete (missing: {missing_text}); extracting deployed BA2s"),
     );
     let parent = output_root.parent().unwrap_or(Path::new("."));
-    fs::create_dir_all(parent)?;
+    crate::util::named_fs::create_dir_all(parent)?;
     runner.emit_status("Extracting deployed BA2s into the BACUP workspace");
     runner.emit_log(
         LogLevel::Info,
@@ -177,17 +177,17 @@ pub fn hydrate_upgrade_workspace_from_deployed(
                     workspace_data.display()
                 )));
             }
-            fs::remove_dir_all(&workspace_data)?;
+            crate::util::named_fs::remove_dir_all(&workspace_data)?;
         }
-        fs::create_dir_all(output_root)?;
-        fs::rename(&staged_data, &workspace_data)?;
+        crate::util::named_fs::create_dir_all(output_root)?;
+        crate::util::named_fs::rename(&staged_data, &workspace_data)?;
     }
 
     for archive in discover_mod_archives(output_root, &paths.mod_name, &["ba2"])? {
-        fs::remove_file(archive)?;
+        crate::util::named_fs::remove_file(archive)?;
     }
     if source_vfs::exists(&stream_marker) {
-        fs::remove_file(&stream_marker)?;
+        crate::util::named_fs::remove_file(&stream_marker)?;
     }
     clear_marker(output_root)?;
 
@@ -234,7 +234,7 @@ pub fn restore_loose_deployment(
     if !source_vfs::is_file(&manifest_path) {
         return Ok(0);
     }
-    let manifest: Value = serde_json::from_str(&source_vfs::read_to_string(&manifest_path)?)
+    let manifest: Value = serde_json::from_str(&crate::util::named_fs::source::read_to_string(&manifest_path)?)
         .map_err(|err| RegenError::Invalid(format!("{}: {err}", manifest_path.display())))?;
     let mut jobs: Vec<(PathBuf, PathBuf)> = Vec::new();
     for entry in manifest.get("files").and_then(Value::as_array).into_iter().flatten() {
@@ -253,7 +253,7 @@ pub fn restore_loose_deployment(
     }
     mk_core::worker_pool::install(Some(workers.max(1)), || {
         jobs.par_iter().try_for_each(|(source, destination)| {
-            fs::create_dir_all(destination.parent().unwrap_or(Path::new(".")))?;
+            crate::util::named_fs::create_dir_all(destination.parent().unwrap_or(Path::new(".")))?;
             copy2_fast(source, destination)
         })
     })
@@ -287,7 +287,7 @@ pub fn restore_deployed_sidecars(
         for root in casefold_child_dirs(deploy_data_dir, "terrain")? {
             for path in btd4_in(&root) {
                 let destination = output_root.join("Terrain").join(path.file_name().unwrap_or_default());
-                fs::create_dir_all(destination.parent().unwrap_or(Path::new(".")))?;
+                crate::util::named_fs::create_dir_all(destination.parent().unwrap_or(Path::new(".")))?;
                 link_or_copy(&path, &destination)?;
                 restored.push(destination);
             }
@@ -325,8 +325,8 @@ fn write_member(archive: &Path, member: &str, destination: &Path) -> Result<(), 
     let payload = extract_one_impl(archive, member).map_err(|_| {
         RegenError::Native(format!("could not preserve {member} from outgoing archive {}", archive.display()))
     })?;
-    fs::create_dir_all(destination.parent().unwrap_or(Path::new(".")))?;
-    fs::write(destination, payload)?;
+    crate::util::named_fs::create_dir_all(destination.parent().unwrap_or(Path::new(".")))?;
+    crate::util::named_fs::write(destination, payload)?;
     Ok(())
 }
 
@@ -370,7 +370,7 @@ pub fn preserve_lod_settings_from_archives(output_root: &Path, archive_paths: &[
 pub fn preserve_anim_text_data_from_archives(output_root: &Path, archive_paths: &[PathBuf]) -> Result<usize, RegenError> {
     let destination_root = output_root.join("data").join("Meshes").join("AnimTextData");
     if source_vfs::is_dir(&destination_root) {
-        fs::remove_dir_all(&destination_root)?;
+        crate::util::named_fs::remove_dir_all(&destination_root)?;
     }
     let mut destinations: BTreeMap<String, PathBuf> = BTreeMap::new();
     for archive in archive_paths {

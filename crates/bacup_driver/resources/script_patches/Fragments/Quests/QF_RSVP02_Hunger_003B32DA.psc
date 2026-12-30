@@ -75,8 +75,6 @@ Function Fragment_Stage_2200_Item_00()
         playerRef.SetValue(pRSVP02_AV_Checkpoint, 2200.0)
     EndIf
     SetObjectiveDisplayed(2200)
-    RegisterRibeyeSubstitute()
-    TryPrepareRibeyeSubstitute()
 EndFunction
 
 Function Fragment_Stage_3000_Item_00()
@@ -132,52 +130,3 @@ Function Fragment_Stage_9999_Item_00()
     RemoveAllInventoryEventFilters()
     Stop()
 EndFunction
-
-Function RegisterRibeyeSubstitute()
-    RemoveAllInventoryEventFilters()
-    If pBrahminMeat
-        AddInventoryEventFilter(pBrahminMeat)
-    EndIf
-    If pC_Wood
-        AddInventoryEventFilter(pC_Wood)
-    EndIf
-    If pBrahminMeatCooked
-        AddInventoryEventFilter(pBrahminMeatCooked)
-    EndIf
-
-    Actor playerRef = Alias_Player.GetActorReference()
-    If playerRef && IsStageDone(2200) && !IsStageDone(3000)
-        UnregisterForRemoteEvent(playerRef, "OnItemAdded")
-        RegisterForRemoteEvent(playerRef, "OnItemAdded")
-    EndIf
-EndFunction
-
-Function TryPrepareRibeyeSubstitute()
-    Actor playerRef = Alias_Player.GetActorReference()
-    If !playerRef || !IsStageDone(2200) || IsStageDone(3000) || !pBrahminMeatCooked
-        Return
-    EndIf
-
-    If playerRef.GetItemCount(pBrahminMeatCooked) > 0
-        UnregisterForRemoteEvent(playerRef, "OnItemAdded")
-        SetStage(3000)
-        Return
-    EndIf
-
-    If pBrahminMeat && pC_Wood && playerRef.GetItemCount(pBrahminMeat) > 0 && playerRef.GetItemCount(pC_Wood) > 0
-        playerRef.RemoveItem(pBrahminMeat, 1, True)
-        playerRef.RemoveItem(pC_Wood, 1, True)
-        playerRef.AddItem(pBrahminMeatCooked, 1, False)
-        If playerRef.GetItemCount(pBrahminMeatCooked) > 0 && !IsStageDone(3000)
-            UnregisterForRemoteEvent(playerRef, "OnItemAdded")
-            SetStage(3000)
-        EndIf
-    EndIf
-EndFunction
-
-Event ObjectReference.OnItemAdded(ObjectReference akSender, Form akBaseItem, Int aiItemCount, ObjectReference akItemReference, ObjectReference akSourceContainer)
-    Actor playerRef = Alias_Player.GetActorReference()
-    If akSender == playerRef && aiItemCount > 0 && (akBaseItem == pBrahminMeat || akBaseItem == pC_Wood || akBaseItem == pBrahminMeatCooked)
-        TryPrepareRibeyeSubstitute()
-    EndIf
-EndEvent

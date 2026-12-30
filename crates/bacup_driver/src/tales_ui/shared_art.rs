@@ -149,7 +149,7 @@ pub fn icon_library() -> Result<Vec<u8>> {
     let mut exports = Vec::new();
     for (index, icon) in icons.iter().enumerate() {
         let name = icon_name(icon)?;
-        std::fs::write(directory.path().join(format!("{name}.svg")), resource_bytes(&format!("{ICONS}/{name}.svg"))?)?;
+        crate::util::named_fs::write(directory.path().join(format!("{name}.svg")), resource_bytes(&format!("{ICONS}/{name}.svg"))?)?;
         shapes.push(json!({"id": 1 + index, "svg": format!("{name}.svg")}));
         sprites.push(json!({"id": 1001 + index, "frames": [{"place": [{"depth": 1, "character": 1 + index}]}]}));
         exports.push(json!({"character": 1001 + index, "class": glyph_class(name)}));

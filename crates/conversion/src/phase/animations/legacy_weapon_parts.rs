@@ -16,7 +16,7 @@ use crate::phase::{LogLevel, Phase, PhaseCtx, PhaseError, PhaseEvent, PhaseRepor
 use crate::game::Game;
 
 use super::graph::{PartGraphState, build_behavior};
-use super::{MorphRig, attach_behavior, attach_empty_idle, attach_rigged_weapon_part_sequence, rig_weapon_morphs};
+use super::{MorphRig, attach_behavior, attach_empty_idle, attach_rigged_weapon_part_sequence, put_idle_first, rig_weapon_morphs};
 
 /// A reload started by the player sends `reloadStart`; the automatic reload on an empty magazine enters the actor's
 /// reload state without it, and only `reloadStateEnter` reaches the weapon's graph.
@@ -236,11 +236,16 @@ impl Phase for ConvertLegacyWeaponPartsPhase {
         )
         .map_err(|error| PhaseError::Internal(error.to_string()))?;
         if report.items_failed != 0 {
-            return Err(PhaseError::Internal(format!(
-                "{} planned weapon models failed moving-part conversion; see {}",
-                report.items_failed,
-                ctx.mod_path.join(format!("debug/{label}_weapon_parts.json")).display()
-            )));
+            // Not an error of the phase: that would stop the stages after it over one bad model.
+            let _ = ctx.run.event_tx.try_send(PhaseEvent::Log {
+                phase: self.name(),
+                level: LogLevel::Error,
+                message: format!(
+                    "{} planned weapon models failed moving-part conversion; see {}",
+                    report.items_failed,
+                    ctx.mod_path.join(format!("debug/{label}_weapon_parts.json")).display()
+                ),
+            });
         }
         Ok(report)
     }
@@ -558,6 +563,7 @@ fn stage_model_parts_scaled(
     if !has_idle {
         attach_empty_idle(&mut weapon)?;
     }
+    put_idle_first(&mut weapon);
     if has_source_internal_loop {
         states[0].triggers = vec!["attackStateExit".into(), "attackStop".into()];
     }
@@ -981,6 +987,10 @@ fn split_weapon_mods(
     let (Some(third), false) = (third, variants.is_empty()) else { return Ok((Vec::new(), Value::Null)) };
     let output = third["output_model"].as_str().unwrap_or_default();
     let base_path = converted(third["copy_from_model"].as_str().unwrap_or(output))?;
+    // A weapon whose own model the game does not have is left out with its mods, not the weapons beside it.
+    if !source_vfs::is_file(&base_path) {
+        return Ok((Vec::new(), Value::Null));
+    }
     let base = NifFile::load(base_path.clone())
         .map_err(|error| ConversionError::context(format!("converted weapon model {}: {error}", base_path.display()), error))?;
     let folder = output.replace('\\', "/").rsplit_once('/').map_or(String::new(), |(dir, _)| dir.to_string());
@@ -1119,6 +1129,15 @@ mod tests {
         assert_eq!(source_vfs::read(found).unwrap(), b"nif");
         let missing = converted_model(&meshes, &archives, &temp.path().join("work"), "fnv\\weapons\\Other.nif").unwrap();
         assert!(missing.starts_with(&meshes));
+    }
+
+    #[test]
+    fn a_weapon_without_its_own_model_is_left_out() {
+        let weapon = json!({"weapon": "WeapGone", "models": [{"perspective": "Third", "output_model": "Weapons/B21_FNV/Gone/World.nif"}],
+            "mod_variants": [{"slot": 1, "model": "weapons\\gone_mod.nif"}]});
+        let temp = tempfile::tempdir().unwrap();
+        let (splits, receipt) = split_weapon_mods(&weapon, temp.path(), &|relative| mesh_path(temp.path(), relative)).unwrap();
+        assert!(splits.is_empty() && receipt.is_null());
     }
 
     #[test]

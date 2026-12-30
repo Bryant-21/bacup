@@ -15,7 +15,7 @@ pub const MAP_ICONS: [(&str, &str); 3] =
 
 pub fn convert(source_root: &Path, output_mod: &Path) -> Result<Value> {
     let source = source_root.join("interface/challengerewardiconlibrary.swf");
-    let movie = source_vfs::read(&source)?;
+    let movie = crate::util::named_fs::source::read(&source)?;
     let symbols: BTreeSet<String> = swf(swf_native::list_symbols(&movie))?.into_iter().map(|(_, name)| name).collect();
     let missing: Vec<String> =
         MAP_ICONS.iter().map(|(_, symbol)| *symbol).filter(|symbol| !symbols.contains(*symbol)).map(String::from).collect();
@@ -23,7 +23,7 @@ pub fn convert(source_root: &Path, output_mod: &Path) -> Result<Value> {
         return Err(TalesUiError::Invalid(format!("Missing FO76 challenge reward artwork: {missing:?}")));
     }
     let output = output_mod.join(MAP_OUTPUT);
-    std::fs::create_dir_all(&output)?;
+    crate::util::named_fs::create_dir_all(&output)?;
     let mut files = Vec::new();
     for (name, symbol) in MAP_ICONS {
         let png = swf(swf_native::render_symbol_png(&movie, symbol, 1, 2.0))?;
@@ -32,7 +32,7 @@ pub fn convert(source_root: &Path, output_mod: &Path) -> Result<Value> {
         files.push(json!({
             "path": format!("{MAP_OUTPUT}/{file_name}"),
             "symbol": symbol,
-            "sha256": sha256_bytes(&source_vfs::read(&dds)?),
+            "sha256": sha256_bytes(&crate::util::named_fs::source::read(&dds)?),
         }));
     }
     let manifest = json!({

@@ -307,7 +307,7 @@ impl ConversionRun {
         runtime::plugin_handle_read_raw_subrecords_no_py(self.source_handle_id, &self.source_text(key), signature).unwrap_or_default()
     }
 
-    fn source_keys(&self, signature: &str) -> Result<Vec<FormKey>, FnvScriptingError> {
+    pub(super) fn source_keys(&self, signature: &str) -> Result<Vec<FormKey>, FnvScriptingError> {
         let sig = SigCode::from_str(signature).map_err(|error| FnvScriptingError::Setup(error.to_string()))?;
         crate::source_read::iter_form_keys_of_sig(self.source_handle_id, sig, &self.interner).map_err(crate::fnv_legacy_scripting::from_run::fnv_read_error)
     }

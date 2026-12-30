@@ -190,6 +190,19 @@ Function GrantEventRewardSpell()
 	TWZ05RewardSpell.Cast(playerRef, playerRef)
 EndFunction
 
+; The queen pays from her own pool. The converted rewards know only the win at stage 1000.
+Function GrantQueenReward()
+	Quest owner = Self as Quest
+	DefaultEventQuest eventQuest = owner as DefaultEventQuest
+	If !IsStageDone(900) || (eventQuest != None && !eventQuest.IsPlayerParticipating())
+		Return
+	EndIf
+	Form grabBag = Game.GetFormFromFile(0x00434507, "SeventySix.esm")
+	If grabBag != None
+		Game.GetPlayer().AddItem(grabBag, 1)
+	EndIf
+EndFunction
+
 Function ShutdownEvent(Bool abFailed)
 	CancelTimer(25090)
 	If abFailed
@@ -311,6 +324,7 @@ EndFunction
 
 Function Fragment_Stage_1001_Item_00()
 	CompleteOpenObjective(900)
+	GrantQueenReward()
 	ShutdownEvent(True)
 EndFunction
 

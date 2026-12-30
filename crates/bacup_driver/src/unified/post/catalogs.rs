@@ -209,9 +209,9 @@ pub fn copy_vaultboy_swfs(env: &PostEnv) -> UnifiedResult<usize> {
             let relative = file.strip_prefix(&tree).map_err(native)?;
             let destination = output_root.join(output_relative).join(relative);
             if let Some(parent) = destination.parent() {
-                fs::create_dir_all(parent)?;
+                crate::util::named_fs::create_dir_all(parent)?;
             }
-            fs::write(&destination, source_vfs::read(&file)?)?;
+            crate::util::named_fs::write(&destination, crate::util::named_fs::source::read(&file)?)?;
             copied += 1;
         }
     }
@@ -696,8 +696,8 @@ fn publish_skyrim_bridge(mod_path: &Path, plugin: &str, idle_events: &std::colle
         if copied.insert(entry.family_dir.clone()) {
             let destination = mod_path.join(&clip_root);
             fs::create_dir_all(&destination).map_err(native)?;
-            for clip in &entry.clips {
-                source_vfs::copy(stage.join(&entry.family_dir).join(&clip.file), destination.join(&clip.file)).map_err(native)?;
+            for file in entry.clips.iter().map(|clip| &clip.file).chain(entry.rests.iter().flat_map(|rest| [&rest.idle, &rest.exit])) {
+                source_vfs::copy(stage.join(&entry.family_dir).join(file), destination.join(file)).map_err(native)?;
             }
         }
         creatures.push(animation_bridge::Creature {
@@ -716,6 +716,11 @@ fn publish_skyrim_bridge(mod_path: &Path, plugin: &str, idle_events: &std::colle
             look_threshold: entry.look_threshold,
             ragdoll_graph: false,
             ground_race: entry.ground_race,
+            rests: entry
+                .rests
+                .into_iter()
+                .map(|rest| animation_bridge::Rest { furniture: animation_bridge::form_key(plugin, rest.furniture), idle: rest.idle, exit: rest.exit })
+                .collect(),
             clips: entry
                 .clips
                 .into_iter()
@@ -759,14 +764,16 @@ mod tests {
 
     #[test]
     fn skyrim_bridge_stage_publishes_clips_and_catalog() {
-        use conversion_native::skyrimse_fo4_runtime::animation_bridge::{BridgeClipEntry, BridgeCreatureEntry, PUBLISHED_STAGE, STAGE_CATALOG};
+        use conversion_native::skyrimse_fo4_runtime::animation_bridge::{BridgeClipEntry, BridgeCreatureEntry, BridgeRestEntry, PUBLISHED_STAGE, STAGE_CATALOG};
         let dir = tempfile::tempdir().unwrap();
         let converted = ["idlesitstart".to_string(), "idlewalkstart".to_string()].into();
         assert_eq!(publish_skyrim_bridge(dir.path(), "Skyrim.esm", &converted).unwrap(), 0);
         let stage = dir.path().join(PUBLISHED_STAGE);
         fs::create_dir_all(stage.join("troll")).unwrap();
         fs::write(stage.join("troll/mtwalkforward.b21clip"), b"B21C").unwrap();
-        fs::write(stage.join("troll/sit_start.b21clip"), b"B21C").unwrap();
+        for file in ["sit_start", "lie", "rise"] {
+            fs::write(stage.join(format!("troll/{file}.b21clip")), b"B21C").unwrap();
+        }
         let entry = |race: &str| BridgeCreatureEntry {
             family_id: "troll".into(),
             race: race.into(),
@@ -791,6 +798,7 @@ mod tests {
                 attack_event: String::new(),
                 idle_events: vec!["idleSitStart".into(), "idleNoIdleUsesThis".into()],
             }],
+            rests: vec![BridgeRestEntry { furniture: 0x046B81, idle: "lie.b21clip".into(), exit: "rise.b21clip".into() }],
             ground_race: None,
         };
         // DLC2dunInstrumentsRace: Skyrim gives it no unarmed reach.
@@ -810,6 +818,8 @@ mod tests {
         let clips = catalog["creatures"][0]["clips"].as_array().unwrap();
         assert_eq!(clips.len(), 2);
         assert_eq!(clips[1]["attack_event"], "idleSitStart");
+        assert_eq!(catalog["creatures"][0]["rests"][0]["furniture"], "046B81:Skyrim.esm");
+        assert!(root.join("Skyrim.esm/creatures/troll/lie.b21clip").is_file() && root.join("Skyrim.esm/creatures/troll/rise.b21clip").is_file());
         assert_eq!(catalog["creatures"][0]["reach"], 128.0);
         assert!(catalog["creatures"][2].get("reach").is_none(), "FusionFramework skips the whole catalog over a reach of 0");
         assert!(publish_skyrim_bridge(dir.path(), "Other.esm", &converted).is_err());

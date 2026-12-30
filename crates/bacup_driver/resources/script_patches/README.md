@@ -32,7 +32,8 @@ in `Extends` declarations and scalar/array property types.
   actor must be replaced with a version that goes through `GetActorReference()`.
   `GenerateKeypadCombination` moves from `ObjectReference` to `Terminal`: FO76 sent
   `OnMenuItemRun` to an ObjectReference script on a TERM base, FO4 only to a Terminal
-  script, so it works on `akTerminalRef` instead of `Self`.
+  script, so it works on `akTerminalRef` instead of `Self`. `MSiloTerminalTextReplacementScript` goes the other way:
+  text tokens must be filled on the placed terminal before its menu opens, which a `Terminal` script is never told about.
 - A line `; @pts-only` marks a patch for a script that ships only in PTS builds.
   When the source has no such script the patch is skipped instead of failing
   delivery; when it does, the patch must still merge and compile.
@@ -552,7 +553,7 @@ These scripts are deliberately deferred, not repaired. Their blockers and remova
 | `MSiloQuestScript_Storage.psc` | Present | Member patch | 8 | 0 |
 | `MSiloStartupQuestScript.psc` | Present | Member patch | 6 | 0 |
 | `MSiloStoragePanelActivatorScript.psc` | Present | Member patch | 3 | 0 |
-| `MSiloTerminalTextReplacementScript.psc` | Present | Member patch | 2 | 0 |
+| `MSiloTerminalTextReplacementScript.psc` | Present | Member patch | 7 | 0 |
 | `MTNL01ExamineTrapPerkScript.psc` | Present | Member patch | 1 | 0 |
 | `MTNL01PlayerScript.psc` | Present | Member patch | 3 | 0 |
 | `MTNL01QuestScript.psc` | Present | Member patch | 11 | 0 |
@@ -2636,7 +2637,7 @@ These scripts are deliberately deferred, not repaired. Their blockers and remova
 | `sf02_disease_terminalscript.psc` | Present | Member patch | 1 | 0 |
 | `shelters/NuclearTestBunkerBlastScript.psc` | Present | Member patch | 3 | 0 |
 | `shelters/shelterentrance.psc` | Present | Member patch | 2 | 0 |
-| `shelters/shelterexit.psc` | Present | Member patch | 2 | 0 |
+| `shelters/shelterexit.psc` | Present | Member patch | 6 | 0 |
 | `shelters/shelterworkshop.psc` | Present | Member patch | 1 | 0 |
 | `specialloadoutsmenuactivatorscript.psc` | Present | Member patch | 2 | 0 |
 | `sq_masterscript.psc` | Present | Member patch | 12 | 0 |

@@ -1,4 +1,5 @@
 Function Fragment_Stage_0010_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_102P_VaultSimProgress, 1.0)
     SetObjectiveDisplayed(10)
     If !IsStageDone(15)
         SetStage(15)
@@ -32,6 +33,8 @@ Function Fragment_Stage_0200_Item_00()
 EndFunction
 
 Function Fragment_Stage_0300_Item_00()
+    B21:QuestObjects.Refresh(Self)
+    Game.GetPlayer().SetValue(W05_MQ_102P_VaultSimProgress, 2.0)
     SetObjectiveCompleted(40)
     SetObjectiveDisplayed(50)
 EndFunction
@@ -99,10 +102,18 @@ EndFunction
 Function Fragment_Stage_0582_Item_00()
     SetObjectiveDisplayed(410)
     Actor playerRef = Alias_currentPlayer.GetActorReference()
+    Actor leaderRef = Alias_EngineerBrass.GetActorReference()
+    If playerRef && leaderRef && !leaderRef.IsDead()
+        leaderRef.SetEssential(False)
+        leaderRef.AddToFaction(PlayerEnemyFaction)
+        leaderRef.StartCombat(playerRef)
+    EndIf
     Int engineerIndex = 0
     While playerRef && engineerIndex < Alias_Engineers.GetCount()
         Actor engineerRef = Alias_Engineers.GetAt(engineerIndex) as Actor
         If engineerRef && !engineerRef.IsDead()
+            engineerRef.SetEssential(False)
+            engineerRef.AddToFaction(PlayerEnemyFaction)
             engineerRef.StartCombat(playerRef)
         EndIf
         engineerIndex += 1
@@ -190,10 +201,18 @@ EndFunction
 Function Fragment_Stage_0682_Item_00()
     SetObjectiveDisplayed(420)
     Actor playerRef = Alias_currentPlayer.GetActorReference()
+    Actor leaderRef = Alias_DoctorLoris.GetActorReference()
+    If playerRef && leaderRef && !leaderRef.IsDead()
+        leaderRef.SetEssential(False)
+        leaderRef.AddToFaction(PlayerEnemyFaction)
+        leaderRef.StartCombat(playerRef)
+    EndIf
     Int staffIndex = 0
     While playerRef && staffIndex < Alias_MedStaff.GetCount()
         Actor staffRef = Alias_MedStaff.GetAt(staffIndex) as Actor
         If staffRef && !staffRef.IsDead()
+            staffRef.SetEssential(False)
+            staffRef.AddToFaction(PlayerEnemyFaction)
             staffRef.StartCombat(playerRef)
         EndIf
         staffIndex += 1
@@ -268,6 +287,7 @@ Function Fragment_Stage_0740_Item_00()
 EndFunction
 
 Function Fragment_Stage_0800_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_102P_VaultSimProgress, 3.0)
     SetObjectiveCompleted(400)
     SetObjectiveCompleted(410)
     SetObjectiveCompleted(420)
@@ -323,9 +343,6 @@ EndFunction
 Function Fragment_Stage_1400_Item_00()
     SetObjectiveCompleted(520)
     SetObjectiveDisplayed(530)
-    If !IsStageDone(1500)
-        SetStage(1500)
-    EndIf
 EndFunction
 
 Function Fragment_Stage_1500_Item_00()
@@ -361,6 +378,8 @@ Function Fragment_Stage_9000_Item_00()
     If Vault79MapMarker
         Vault79MapMarker.AddToMap(False)
     EndIf
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction
 
 Function Fragment_Stage_10000_Item_00()

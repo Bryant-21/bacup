@@ -15,7 +15,8 @@
 //!   passing its dialogue conditions; a Say Once option also waits for the owner quest stage its menu line sets;
 //! - a silent NPC line per option that starts the option's answer scene, which says the real NPC topic, so the
 //!   engine still picks the first passing answer and its voice (copying the answers per menu was 780k records in
-//!   FNV/FO3);
+//!   FNV/FO3). FO4 loads a quest's topics when the quest starts, after it has linked this quest's scenes: Fusion
+//!   Framework (`SceneTopics`) looks the topic up when the scene says it and leaves it with its own quest;
 //! - a Greeting topic whose responses open the top-level menu, one per NPC that `GetIsID` conditions tie top-level
 //!   branches to, then one per generic option for any converted NPC (`IsInList`). The engine also says Greeting
 //!   responses as the player passes (`AIProcess::CheckForGreetingIdleChatter`), so every one needs the player's
@@ -62,10 +63,11 @@ const BLOCKING: u32 = 2;
 const GOODBYE: u16 = 1;
 const INVISIBLE_CONTINUE: u16 = 0x40;
 /// FO4 INFO `ENAM` Start Scene on End, End Running Scene.
-pub(crate) const START_SCENE_ON_END: u8 = 0x01;
+pub const START_SCENE_ON_END: u8 = 0x01;
 pub(crate) const SAY_ONCE: u8 = 0x04;
 pub(crate) const REQUIRES_PLAYER_ACTIVATION: u8 = 0x08;
 pub(crate) const END_RUNNING_SCENE: u8 = 0x40;
+const FORCE_GREET_HELLO: u8 = 0x80;
 /// FO4 INFO `ENAM` Random and Random End: a run of Random lines is one group until a Random End closes it.
 const RANDOM: u8 = 0x02;
 const RANDOM_END: u8 = 0x20;
@@ -73,8 +75,8 @@ pub(crate) const RESPONSE_SUBS: [&[u8; 4]; 11] = [b"TRDA", b"NAM1", b"NAM2", b"N
 pub(crate) const FIRST_SAID_STAGE: u16 = 100;
 /// FO4 DIAL `DATA`: Scene / scene topic, Miscellaneous / Greeting.
 pub(crate) const SCENE_TOPIC: (u8, u16, &[u8; 4]) = (2, 14, b"SCEN");
-pub(crate) const GREETING_TOPIC: (u8, u16, &[u8; 4]) = (7, 118, b"GREE");
-/// Beyond this an OR of conditions is too long to write exactly; the common conditions stand in.
+pub const GREETING_TOPIC: (u8, u16, &[u8; 4]) = (7, 118, b"GREE");
+/// Beyond this an OR of conditions is too long to write exactly; [`covering`] stands in.
 const MAX_CLAUSES: usize = 32;
 
 pub struct B {
@@ -83,11 +85,11 @@ pub struct B {
 }
 
 impl B {
-    pub(crate) fn new(sig: &Sig, key: FormKey) -> Self {
+    pub fn new(sig: &Sig, key: FormKey) -> Self {
         B { trec: TRec { sig: *sig, key, flags: 0, version_control: 0, form_version: 131, version2: 0, subs: Vec::new(), sites: Vec::new(), warnings: Vec::new() }, kinds: Vec::new() }
     }
 
-    pub(crate) fn raw(mut self, sig: &Sig, data: impl Into<Vec<u8>>) -> Self {
+    pub fn raw(mut self, sig: &Sig, data: impl Into<Vec<u8>>) -> Self {
         self.trec.subs.push(Sub { sig: *sig, data: data.into() });
         self.kinds.push(Kind::Bytes);
         self
@@ -97,7 +99,7 @@ impl B {
         self.raw(sig, v.to_le_bytes())
     }
 
-    pub(crate) fn u32(self, sig: &Sig, v: u32) -> Self {
+    pub fn u32(self, sig: &Sig, v: u32) -> Self {
         self.raw(sig, v.to_le_bytes())
     }
 
@@ -290,11 +292,38 @@ fn or_clauses(a: &[Clause], b: &[Clause]) -> Option<Vec<Clause>> {
     Some(out)
 }
 
-/// The conditions under which any answer passes. Past [`MAX_CLAUSES`] only the conditions all answers
-/// share, which may show an option no answer can then play.
+/// The conditions under which any answer passes, or [`covering`] past [`MAX_CLAUSES`].
 pub(crate) fn any_of(answers: &[Vec<Clause>]) -> Vec<Clause> {
     let exact = answers[1..].iter().try_fold(answers[0].clone(), |acc, a| or_clauses(&acc, a));
-    exact.unwrap_or_else(|| answers[0].iter().filter(|c| answers[1..].iter().all(|a| a.iter().any(|o| same_clause(o, c)))).cloned().collect())
+    exact.unwrap_or_else(|| covering(answers))
+}
+
+/// Each test of the first answer, or for the answers without it the fewest of theirs that not all share: "one of
+/// these speakers" where every answer names its own. All of it follows from the exact OR, so no option an answer can
+/// play is hidden; one may still show that no answer can then play.
+fn covering(answers: &[Vec<Clause>]) -> Vec<Clause> {
+    let holds = |answer: &[Clause], c: &Clause| answer.iter().any(|o| same_clause(o, c));
+    let shared = |c: &Clause| answers.iter().all(|a| holds(a, c));
+    let mut out: Vec<Clause> = Vec::new();
+    'tests: for test in &answers[0] {
+        let mut clause = test.clone();
+        let mut left: Vec<&Vec<Clause>> = answers.iter().filter(|a| !holds(a, test)).collect();
+        while let Some(&answer) = left.first() {
+            let covered = |c: &&Clause| left.iter().filter(|a| holds(a, c)).count();
+            let Some(best) = answer.iter().filter(|c| !shared(c)).rev().max_by_key(covered) else { continue 'tests };
+            for c in best {
+                if !clause.iter().any(|l| l.same(c)) {
+                    clause.push(c.clone());
+                }
+            }
+            left.retain(|a| !holds(a, best));
+        }
+        let implied = out.iter().any(|o| o.iter().all(|c| clause.iter().any(|l| l.same(c))));
+        if !implied && !clause.iter().any(|c| clause.iter().any(|l| l.same(&c.negated()))) {
+            out.push(clause);
+        }
+    }
+    out
 }
 
 pub(crate) fn not(clauses: &[Clause]) -> Option<Vec<Clause>> {
@@ -401,9 +430,20 @@ pub trait MenuOutput {
     }
 }
 
+/// A response that `topic` offers although another topic holds it: New Vegas writes one answer for several questions.
+#[derive(Debug, PartialEq)]
+pub struct SharedAnswer {
+    pub topic: u32,
+    pub position: usize,
+    pub info: u32,
+    pub goodbye: bool,
+    pub links: Vec<u32>,
+}
+
 #[derive(Default)]
 pub struct MenuSource {
     pub infos_by_topic: FxHashMap<u32, Vec<u32>>,
+    pub shared: Vec<SharedAnswer>,
     pub links: FxHashMap<u32, (bool, Vec<u32>)>,
     pub top_level: Vec<u32>,
     pub blocking: Vec<u32>,
@@ -417,6 +457,8 @@ pub struct MenuSource {
     pub factions: FxHashMap<u32, Vec<u32>>,
     pub script_packages: FxHashMap<u32, Vec<u32>>,
     pub force_greet_topics: FxHashMap<u32, Vec<u32>>,
+    /// The packages a scene runs as one of its actions.
+    pub scene_packages: FxHashSet<u32>,
     pub script_conversations: FxHashMap<u32, Vec<(String, Vec<u32>)>>,
     pub known: FxHashMap<u32, u32>,
     /// Responses said outside a conversation with the player (radio, combat, NPC-to-NPC chatter). A scene
@@ -472,8 +514,10 @@ impl MenuSource {
                 _ => None,
             }).unwrap_or(0);
             let tclt: Vec<u32> = rec.subs.iter().filter(|s| s.sig == *b"TCLT" && s.data.len() == 4).map(|s| u32::from_le_bytes(s.data[..4].try_into().unwrap()) & 0x00FF_FFFF).collect();
-            links.insert(raw & 0x00FF_FFFF, (flags & GOODBYE != 0, tclt));
-            if flags & INVISIBLE_CONTINUE != 0 {
+            // Goodbye on a line that goes straight on only closes the menu: Gerdur's way to MQ102B stage 50 is such a line.
+            let goes_on = flags & INVISIBLE_CONTINUE != 0 && !tclt.is_empty();
+            links.insert(raw & 0x00FF_FFFF, (flags & GOODBYE != 0 && !goes_on, tclt));
+            if goes_on {
                 continues.insert(raw & 0x00FF_FFFF);
             }
         }
@@ -497,7 +541,15 @@ impl MenuSource {
         top_level.sort_unstable();
         top_level.dedup();
         let npcs = source.form_ids(b"NPC_").iter().map(|&raw| raw & 0x00FF_FFFF).collect();
-        MenuSource { infos_by_topic, links, top_level, blocking, hellos, npcs, continues, plugin: source.name.clone(), ..MenuSource::default() }
+        let mut force_greet_topics: FxHashMap<u32, Vec<u32>> = FxHashMap::default();
+        for &raw in source.form_ids(b"PACK") {
+            let Some(rec) = source.read(raw) else { continue };
+            // Package topic data: type 0 names a topic, 1 a subtype.
+            let topics = rec.subs.iter().filter(|s| s.sig == *b"PDTO" && s.data.len() == 8 && s.data[..4] == [0; 4]).map(|s| u32::from_le_bytes(s.data[4..].try_into().unwrap()) & 0x00FF_FFFF).filter(|&t| t != 0);
+            force_greet_topics.entry(raw & 0x00FF_FFFF).or_default().extend(topics);
+        }
+        let scene_packages = source.form_ids(b"SCEN").iter().filter_map(|&raw| source.read(raw)).flat_map(|rec| rec.subs.into_iter().filter(|s| s.sig == *b"PNAM" && s.data.len() == 4)).map(|s| u32::from_le_bytes(s.data[..4].try_into().unwrap()) & 0x00FF_FFFF).filter(|p| force_greet_topics.contains_key(p)).collect();
+        MenuSource { infos_by_topic, links, top_level, blocking, hellos, npcs, continues, force_greet_topics, scene_packages, plugin: source.name.clone(), ..MenuSource::default() }
     }
 }
 
@@ -519,12 +571,12 @@ impl Ctx<'_> {
     }
 }
 
-struct SkyrimOutput<'a, 'o, 'h> {
+pub struct WorldOutput<'a, 'o, 'h> {
     cx: Ctx<'a>,
     out: &'o mut conv_core::world::World<'h>,
 }
 
-impl MenuOutput for SkyrimOutput<'_, '_, '_> {
+impl MenuOutput for WorldOutput<'_, '_, '_> {
     fn allocate_keyed(&mut self, key: &ConverterKey) -> Result<FormKey, ConversionError> {
         self.cx.mapper.allocate_keyed_unmapped(key)
     }
@@ -550,14 +602,14 @@ impl MenuOutput for SkyrimOutput<'_, '_, '_> {
             Parent::TopLevel => self.out.try_add(rec).map(|_| ()),
             Parent::Quest => {
                 if !self.cx.placement.quest_child(self.out, rec.clone()) {
-                    return Err(ConversionError::Missing(format!("Skyrim dialogue menu: owner quest missing for {:08X}", rec.form_id)));
+                    return Err(ConversionError::Missing(format!("dialogue: owner quest missing for {:08X}", rec.form_id)));
                 }
                 Ok(())
             }
-            Parent::QuestOf(quest) => Err(ConversionError::Missing(format!("Skyrim dialogue menu: no placement under quest {:06X}", quest.local))),
+            Parent::QuestOf(quest) => Err(ConversionError::Missing(format!("dialogue: no placement under quest {:06X}", quest.local))),
             Parent::Topic(topic) => {
                 if !self.cx.placement.topic_child(self.out, rec.clone(), topic.local) {
-                    return Err(ConversionError::Missing(format!("Skyrim dialogue menu: topic {:06X} missing for {:08X}", topic.local, rec.form_id)));
+                    return Err(ConversionError::Missing(format!("dialogue: topic {:06X} missing for {:08X}", topic.local, rec.form_id)));
                 }
                 Ok(())
             }
@@ -610,7 +662,7 @@ fn menu_key(role: &str) -> ConverterKey {
     ConverterKey::new("DIAL.menu", role)
 }
 
-fn topic(host: &mut impl MenuOutput, key: &ConverterKey, editor_id: &str, owner: FormKey, (category, subtype, name): (u8, u16, &[u8; 4]), infos: usize) -> Result<FormKey, ConversionError> {
+pub fn topic(host: &mut impl MenuOutput, key: &ConverterKey, editor_id: &str, owner: FormKey, (category, subtype, name): (u8, u16, &[u8; 4]), infos: usize) -> Result<FormKey, ConversionError> {
     let key = host.allocate_keyed(key)?;
     let owner_raw = host.raw(owner);
     let b = B::new(b"DIAL", key)
@@ -866,12 +918,20 @@ fn hello_copies(host: &mut impl MenuOutput, source: &MenuSource, alias_keywords:
 const MENU_SCRATCH_PLUGIN: &str = "__b21_dialogue_menu__";
 
 pub fn synthesize(world: &mut World, state: &mut MapperState, owner: FormKey, out: &mut conv_core::world::World, emitter: &mut Emitter) -> Result<Vec<String>, ConversionError> {
+    let source = MenuSource::skyrim(&world.source);
+    with_output(world, state, out, emitter, |_, host| build(host, &source, &SKYRIM, owner))
+}
+
+/// Runs `add` with the output that takes generated topics, lines and scenes after the quest children are written.
+pub fn with_output<R>(
+    world: &mut World, state: &mut MapperState, out: &mut conv_core::world::World, emitter: &mut Emitter,
+    add: impl FnOnce(&World, &mut WorldOutput) -> Result<R, ConversionError>,
+) -> Result<R, ConversionError> {
     let mut map = std::mem::take(&mut world.mapper);
     let world_ref: &World = world;
-    let source = MenuSource::skyrim(&world_ref.source);
     let result = {
         let cx = Ctx { world: world_ref, tflags: SchemaFlags::of(&world_ref.target_defs), emitter, mapper: Mapper { state, map: &mut map }, placement: Placement::default() };
-        build(&mut SkyrimOutput { cx, out }, &source, &SKYRIM, owner)
+        add(world_ref, &mut WorldOutput { cx, out })
     };
     world.mapper = map;
     result
@@ -1185,8 +1245,14 @@ pub fn build(host: &mut impl MenuOutput, source: &MenuSource, names: &MenuNames,
     }
     let mut edits = Vec::new();
     let mut linked = 0;
-    let greetings: FxHashSet<u32> = blocking.iter().filter(|t| !options.contains_key(t)).flat_map(|t| infos_by_topic.get(t).map(Vec::as_slice).unwrap_or_default()).copied().collect();
-    let mut responses: Vec<u32> = next_scene.keys().chain(&greetings).copied().collect();
+    // A line a package has its speaker say comes without the player's activation: with the flag the engine finds no line
+    // to say. A speaker whose scene is running says it only as a ForceGreet Hello (`Actor::StartGreetingPlayer`). Gerdur
+    // walked up to the player in Riverwood, said nothing, and MQ102 never went on.
+    let topics_of = |package: &u32| source.force_greet_topics.get(package).into_iter().flatten().copied();
+    let package_topics: FxHashSet<u32> = source.force_greet_topics.keys().flat_map(topics_of).collect();
+    let force_greets: FxHashSet<u32> = source.scene_packages.iter().flat_map(topics_of).flat_map(|t| infos_by_topic.get(&t).into_iter().flatten().copied()).collect();
+    let greetings: FxHashSet<u32> = blocking.iter().filter(|t| !options.contains_key(t) && !package_topics.contains(t)).flat_map(|t| infos_by_topic.get(t).map(Vec::as_slice).unwrap_or_default()).copied().collect();
+    let mut responses: Vec<u32> = next_scene.keys().chain(&greetings).chain(&force_greets).copied().collect();
     responses.sort_unstable();
     responses.dedup();
     for info in responses {
@@ -1199,6 +1265,11 @@ pub fn build(host: &mut impl MenuOutput, source: &MenuSource, names: &MenuNames,
         if greetings.contains(&info) {
             if let Some(enam) = rec.subs.iter_mut().find(|s| s.sig == *b"ENAM" && !s.data.is_empty()) {
                 enam.data[0] |= REQUIRES_PLAYER_ACTIVATION;
+            }
+        }
+        if force_greets.contains(&info) {
+            if let Some(enam) = rec.subs.iter_mut().find(|s| s.sig == *b"ENAM" && !s.data.is_empty()) {
+                enam.data[0] |= FORCE_GREET_HELLO;
             }
         }
         edits.push(rec);
@@ -1224,7 +1295,7 @@ pub fn build(host: &mut impl MenuOutput, source: &MenuSource, names: &MenuNames,
 
 /// A spoken response (FO4 `TRDA`: Neutral emotion, response 1, no camera aliases); `" "` for a silent line.
 /// XDI skips a player INFO without one and lists its `NAM1`.
-pub(crate) fn response(b: B, text: &str) -> B {
+pub fn response(b: B, text: &str) -> B {
     let mut trda = 0x000D_755Du32.to_le_bytes().to_vec();
     trda.extend([1, 0, 0, 0, 0, 1, 0, 0]);
     trda.extend([0xFF; 8]);
@@ -1238,7 +1309,7 @@ fn menu_opener(host: &mut impl MenuOutput, identity: &str, topic: FormKey, flags
     host.add(b, Parent::Topic(topic))
 }
 
-pub(crate) fn with_previous(b: B, previous: u32) -> B {
+pub fn with_previous(b: B, previous: u32) -> B {
     if previous == 0 { b } else { b.u32(b"PNAM", previous) }
 }
 
@@ -1248,9 +1319,10 @@ fn object_id(form: &str) -> &str {
 
 fn say_scene(host: &mut impl MenuOutput, key: &ConverterKey, editor_id: &str, owner_raw: u32, topic_raw: u32) -> Result<FormKey, ConversionError> {
     let key = host.allocate_keyed(key)?;
-    // Converted dialogue stays in the player's view (BGSScene::QAllowDialogueCamera): menu scenes have player
-    // dialogue and 0x800, so the camera never starts; this one has neither, so it never allows it.
-    let b = scene(B::new(b"SCEN", key).zstring(b"EDID", editor_id), 0x1004)
+    // Has Player Dialogue (0x20) though only the NPC speaks: a response that starts a scene without it ends the scene
+    // its speaker is in, with it that scene pauses until the talk is over (`TESTopicInfo::StartScene`). 0x800 keeps the
+    // dialogue in the player's view, as for the menu scenes.
+    let b = scene(B::new(b"SCEN", key).zstring(b"EDID", editor_id), 0x1824)
         .u16(b"ANAM", 0)
         .zstring(b"NAM0", "")
         .u32(b"ALID", SPEAKER_ALIAS as u32)
@@ -1458,6 +1530,21 @@ mod tests {
         assert_eq!(source.links[&0x03BCA4], (false, vec![0x03BC8E]));
     }
 
+    /// Gerdur's answers 09A03B and 0DF022 after Ralof's story are Goodbye + Invisible Continue into 0DF017, the way to
+    /// the line that sends the player to the Jarl. Taken as a goodbye they dropped that link and MQ102 stalled.
+    #[test]
+    fn a_goodbye_that_continues_keeps_its_link() {
+        let info = |form_id, flags: u8, link: Option<u32>| Rec {
+            sig: *b"INFO", form_id, flags: 0, version_control: 0, form_version: 44, version2: 0,
+            subs: std::iter::once((b"ENAM", vec![flags, 0, 0, 0])).chain(link.map(|l| (b"TCLT", l.to_le_bytes().to_vec()))).map(|(sig, data)| Sub { sig: *sig, data }).collect(),
+        };
+        let plugin = conv_core::plugin::Plugin::from_records("Skyrim.esm", &[], &[info(0x09A03B, 0x41, Some(0x0DF017)), info(0x0100, 0x41, None), info(0x0200, 0x01, Some(0x0DF017))]).unwrap();
+        let source = MenuSource::skyrim(&plugin);
+        assert_eq!(source.links[&0x09A03B], (false, vec![0x0DF017]));
+        assert!(source.continues.contains(&0x09A03B));
+        assert!(source.links[&0x0100].0 && source.links[&0x0200].0 && source.continues.len() == 1, "a goodbye with nothing to go on to, and one that only offers choices");
+    }
+
     /// MG01 First Lessons: Tolfdir's ward reply 021A6C (topic 021A66) is Invisible Continue into
     /// MG01TolfdirWardResponseFinal (021A65), which has no prompt and whose line 021A6A runs the stage fragment.
     /// The menu dropped the prompt-less topic, so the speech stopped and MG01 stalled.
@@ -1562,7 +1649,7 @@ mod tests {
             c
         };
         let many: Vec<Vec<Clause>> = (10..30u8).map(|n| vec![vec![faction(n)], vec![variable(u32::from(n))], vec![Condition::new(GET_IS_ID, u32::from(n))]]).collect();
-        assert_eq!(sigs(&any_of(&many)), vec![vec![0x0100_0444], vec![0x0100_0B56]], "past the limit the shared tests still remain");
+        assert_eq!(sigs(&any_of(&many)), vec![vec![0x0100_0444], vec![0x0100_0B56], (10..30).collect()], "past the limit the shared tests still remain");
         let mut other_name = variable(1);
         other_name.subs[1].data = b"::IsWaiting_var\0".to_vec();
         assert!(!variable(1).same(&other_name), "a different variable is a different test");
@@ -1657,6 +1744,17 @@ mod tests {
             assert_ne!(host.records[&(FakeOutput::PLUGIN | info)].first(b"ENAM").unwrap()[0] & REQUIRES_PLAYER_ACTIVATION, 0, "{info:06X}");
         }
         assert_eq!(host.records[&(FakeOutput::PLUGIN | 0x1136AC)].first(b"ENAM").unwrap()[0] & REQUIRES_PLAYER_ACTIVATION, 0, "a choice answer is said by a scene");
+    }
+
+    #[test]
+    fn a_greeting_a_package_says_needs_no_activation() {
+        let (mut host, mut source) = goodsprings_and_vms22();
+        source.force_greet_topics.insert(0x900, vec![0x51DDB1]);
+        source.scene_packages.insert(0x900);
+        build(&mut host, &source, &NAMES, OWNER).unwrap();
+        assert!(host.starts_a_scene(0x1136A9));
+        assert_eq!(host.records[&(FakeOutput::PLUGIN | 0x1136A9)].first(b"ENAM").unwrap()[0] & (REQUIRES_PLAYER_ACTIVATION | FORCE_GREET_HELLO), FORCE_GREET_HELLO, "said in a running scene");
+        assert_eq!(host.records[&(FakeOutput::PLUGIN | 0x51DDB1)].first(b"SNAM"), Some(&GREETING_TOPIC.2[..]), "the player can still start it");
     }
 
     #[test]
@@ -1767,8 +1865,14 @@ mod tests {
         let excluded = not(&a).unwrap();
         assert_eq!(excluded[0][0].ctda()[0] >> 5, 1, "== becomes !=");
         let shared = vec![Condition::new(GET_QUEST_RUNNING, 9)];
-        let many: Vec<Vec<Clause>> = (10..30).map(|n| vec![shared.clone(), vec![Condition::new(GET_IS_ID, n), Condition::new(GET_GLOBAL_VALUE, n)]]).collect();
-        assert_eq!(sigs(&any_of(&many)), vec![vec![9]], "past the limit only the common conditions remain");
+        let one = |function, n| vec![Condition::new(function, n)];
+        let named: Vec<Vec<Clause>> = (10..15).map(|n| vec![one(GET_IS_ID, n), shared.clone(), one(GET_GLOBAL_VALUE, 8)]).collect();
+        assert_eq!(sigs(&any_of(&named)), vec![vec![10, 11, 12, 13, 14], vec![9], vec![8]], "past the limit: one of the speakers, and what all answers share");
+        let mut followers: Vec<Vec<Clause>> = (10..30).map(|n| vec![one(GET_IN_FACTION, 5), one(GET_IS_ID, n), shared.clone()]).collect();
+        followers.push(vec![one(GET_IN_FACTION, 6), one(GET_IS_ID, 30), shared.clone()]);
+        assert_eq!(sigs(&any_of(&followers)), vec![vec![5, 6], vec![9]], "one of the factions; the speakers add nothing");
+        followers.push(vec![shared.clone()]);
+        assert_eq!(sigs(&any_of(&followers)), vec![vec![9]], "an answer with nothing but the shared test");
     }
 
     #[test]

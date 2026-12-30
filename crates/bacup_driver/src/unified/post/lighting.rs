@@ -38,7 +38,7 @@ pub fn bake_mod(target: &BakeTarget, runner: &Runner, fresh: bool) -> UnifiedRes
     // A new plugin outdates every sector: F4FS loads whatever files it finds, and cells may have moved or gone.
     if fresh || !is_newer(&summary, &plugin) {
         if out.exists() {
-            std::fs::remove_dir_all(&out)?;
+            crate::util::named_fs::remove_dir_all(&out)?;
         }
         runner.emit_log(LogLevel::Info, "Bake Lighting: starting a fresh bake");
     } else {
@@ -140,7 +140,7 @@ pub(crate) fn remove_deployed_except(
     for name in file_names(&destination) {
         let lower = name.to_ascii_lowercase();
         if ours(&lower) && !shipped.contains(&lower) {
-            std::fs::remove_file(destination.join(name))?;
+            crate::util::named_fs::remove_file(destination.join(name))?;
         }
     }
     Ok(())
@@ -164,10 +164,10 @@ pub fn sync_deployed_bake(mod_path: &Path, deploy_data_dir: &Path, plugin_name: 
     let (source, destination) = (mod_path.join(dir), deploy_data_dir.join(dir));
     let files = file_names(&source);
     if !files.is_empty() {
-        std::fs::create_dir_all(&destination)?;
+        crate::util::named_fs::create_dir_all(&destination)?;
     }
     for name in &files {
-        std::fs::copy(source.join(name), destination.join(name))?;
+        crate::util::named_fs::copy(source.join(name), destination.join(name))?;
     }
     Ok(files.len())
 }

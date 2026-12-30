@@ -86,6 +86,7 @@ Function Fragment_Stage_0400_Item_00()
 EndFunction
 
 Function Fragment_Stage_0425_Item_00()
+	FS03_SetSkippedStage(400)
 	SetObjectiveCompleted(400, True)
 	If !GetStageDone(450)
 		SetStage(450)
@@ -118,6 +119,7 @@ Function Fragment_Stage_0500_Item_00()
 EndFunction
 
 Function Fragment_Stage_0525_Item_00()
+	FS03_SetSkippedStage(500)
 	SetObjectiveCompleted(500, True)
 	SetObjectiveDisplayed(475, True, True)
 EndFunction
@@ -129,6 +131,7 @@ Function Fragment_Stage_0600_Item_00()
 EndFunction
 
 Function Fragment_Stage_0625_Item_00()
+	FS03_SetSkippedStage(600)
 	Actor playerRef = Alias_FS02Player.GetActorReference()
 	If playerRef != None && FS02_Fruition_NirajPassword != None && playerRef.GetItemCount(FS02_Fruition_NirajPassword) == 0
 		playerRef.AddItem(FS02_Fruition_NirajPassword, 1, True)
@@ -171,6 +174,7 @@ Function Fragment_Stage_0700_Item_00()
 EndFunction
 
 Function Fragment_Stage_0800_Item_00()
+	FS03_SetSkippedStage(700)
 	Actor playerRef = Alias_FS02Player.GetActorReference()
 	If playerRef != None
 		playerRef.SetValue(FS03_CheckpointValue, 800.0)
@@ -217,6 +221,14 @@ Function Fragment_Stage_1000_Item_00()
 	SetObjectiveCompleted(850, True)
 	CompleteQuest()
 	Stop()
+EndFunction
+
+; The game knows the Master Holotape only in the first terminal it is loaded into, so the stages for loading it into the
+; next ones do not come by themselves. The security terminal can also be used before Sam's is tried.
+Function FS03_SetSkippedStage(Int aiStage)
+	If !GetStageDone(aiStage)
+		SetStage(aiStage)
+	EndIf
 EndFunction
 
 Bool Function FS03_TryStartBoS01()

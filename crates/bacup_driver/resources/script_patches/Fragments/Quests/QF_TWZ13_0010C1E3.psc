@@ -12,6 +12,7 @@ Function Fragment_Stage_0100_Item_00()
 EndFunction
 
 Function Fragment_Stage_0200_Item_00()
+	B21:QuestObjects.Refresh(Self)
 	SetObjectiveCompleted(100, True)
 	If !IsStageDone(300)
 		SetObjectiveDisplayed(200, True)

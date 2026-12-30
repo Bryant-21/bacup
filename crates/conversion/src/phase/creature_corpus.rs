@@ -1667,11 +1667,16 @@ fn knvse_condition(
     Ok(clauses.into())
 }
 
+/// A disk error alone ("cannot find the file specified") does not say which file.
+pub(super) fn file_error(path: &Path) -> impl FnOnce(std::io::Error) -> PhaseError + '_ {
+    move |error| PhaseError::Internal(format!("{}: {error}", path.display()))
+}
+
 fn write_text_file(path: &Path, text: &str) -> Result<(), PhaseError> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| PhaseError::Internal(error.to_string()))?;
+        fs::create_dir_all(parent).map_err(file_error(parent))?;
     }
-    fs::write(path, text).map_err(|error| PhaseError::Internal(error.to_string()))
+    fs::write(path, text).map_err(file_error(path))
 }
 
 fn excluded_signatures(ctx: &PhaseCtx<'_>) -> BTreeSet<String> {
@@ -2013,10 +2018,7 @@ impl Phase for ExecuteCreatureCorpusPhase {
             .count();
 
         if registry.strict_aborted {
-            return Err(PhaseError::Internal(format!(
-                "strict creature corpus batch aborted; see {}",
-                registry_path.display()
-            )));
+            return Err(PhaseError::Internal(strict_abort_message(&registry, &registry_path)));
         }
         let mut rule_inputs = crate::rules_bridge::RuleInputs::default();
         // The fixups ran before the corpus knew which creature NPCs it would not write; null what still references them. An accounted creature
@@ -3634,8 +3636,9 @@ fn prepare_skyrim_attack_scripts(
     }
     let imports = headers.import_roots.iter().map(|path| path.to_string_lossy().into_owned()).collect::<Vec<_>>();
     let flags = headers.flags_file.as_ref().map(|path| path.to_string_lossy().into_owned());
-    creature_attack_scripts::stage_attack_scripts(&names, ctx.source_extracted_dir, &staging_root, &imports, flags.as_deref())
+    let (_, failures) = creature_attack_scripts::stage_attack_scripts(&names, ctx.source_extracted_dir, &staging_root, &imports, flags.as_deref(), &|name| creature_attack_scripts::converted_actor_value(ctx.run, name))
         .map_err(|error| PhaseError::Internal(error.to_string()))?;
+    super::log_unported_scripts(ctx, "discover_creature_corpus", &failures);
     Ok(())
 }
 
@@ -4090,8 +4093,7 @@ fn materialize_live_family_job(
         let converted_artifacts = &family.converted_artifacts;
         let family_dir_name = stable_family_dir(&family.family_id);
         let work_family_dir = work_root.join("recipes").join(&family_dir_name);
-        fs::create_dir_all(&work_family_dir)
-            .map_err(|error| PhaseError::Internal(error.to_string()))?;
+        fs::create_dir_all(&work_family_dir).map_err(file_error(&work_family_dir))?;
         let final_family_dir = final_root.join("recipes").join(&family_dir_name);
 
         let asset_recipe_path = work_family_dir.join("asset_recipe.json");
@@ -4136,8 +4138,7 @@ fn materialize_live_family_job(
         let closure_json = closure
             .canonical_json()
             .map_err(|error| PhaseError::Internal(error.to_string()))?;
-        fs::write(&closure_path, closure_json)
-            .map_err(|error| PhaseError::Internal(error.to_string()))?;
+        fs::write(&closure_path, closure_json).map_err(file_error(&closure_path))?;
         let closure_final = final_family_dir.join("creature_closure.json");
 
         let final_closure_root = relocate_live_path(
@@ -4227,7 +4228,7 @@ fn write_canonical_recipe(
     let json = recipe
         .canonical_json()
         .map_err(|error| PhaseError::Internal(error.to_string()))?;
-    fs::write(path, json.as_bytes()).map_err(|error| PhaseError::Internal(error.to_string()))?;
+    fs::write(path, json.as_bytes()).map_err(file_error(path))?;
     Ok(blake3::hash(json.as_bytes()).to_hex().to_string())
 }
 
@@ -7050,10 +7051,11 @@ struct FilesystemStager;
 impl ArtifactStager for FilesystemStager {
     fn stage(&self, source: &Path, destination: &Path) -> Result<(), ConversionError> {
         if let Some(parent) = destination.parent() {
-            fs::create_dir_all(parent).map_err(ConversionError::external)?;
+            fs::create_dir_all(parent).map_err(|error| ConversionError::context(format!("{}: {error}", parent.display()), error))?;
         }
         source_vfs::copy(source, destination)
-            .map(|_| ()).map_err(ConversionError::external)
+            .map(|_| ())
+            .map_err(|error| ConversionError::context(format!("copy {} to {}: {error}", source.display(), destination.display()), error))
     }
 }
 
@@ -7097,10 +7099,9 @@ fn execute_evidence_bound_batch(
         .join("recipe_staging")
         .join(stable_batch_id(plan));
     if source_vfs::exists(&staging_parent) {
-        fs::remove_dir_all(&staging_parent)
-            .map_err(|error| PhaseError::Internal(error.to_string()))?;
+        fs::remove_dir_all(&staging_parent).map_err(file_error(&staging_parent))?;
     }
-    fs::create_dir_all(&staging_parent).map_err(|error| PhaseError::Internal(error.to_string()))?;
+    fs::create_dir_all(&staging_parent).map_err(file_error(&staging_parent))?;
 
     let results = parallel_prepare_ordered(&plan.jobs, |job| {
         let prepared = prepare_evidence_bound_family(job, &staging_parent, roots, &run.interner)
@@ -7137,8 +7138,7 @@ fn execute_evidence_bound_batch(
         }
     }
     if prepared.is_empty() {
-        fs::remove_dir_all(&staging_parent)
-            .map_err(|error| PhaseError::Internal(error.to_string()))?;
+        fs::remove_dir_all(&staging_parent).map_err(file_error(&staging_parent))?;
         return Ok(BatchExecutionRegistry {
             version: PLAN_VERSION,
             mode,
@@ -8022,6 +8022,13 @@ fn candidate_execution_registries(
     candidates.into_values().collect()
 }
 
+/// Players see only this line, so it carries the family's own message: it names the file.
+fn strict_abort_message(registry: &BatchExecutionRegistry, registry_path: &Path) -> String {
+    let failed = registry.families.iter().find(|family| family.disposition != TerminalDisposition::AbortedStrict);
+    let (family, message) = failed.map_or(("?", "no message"), |family| (family.family_id.as_str(), family.message.as_deref().unwrap_or("no message")));
+    format!("creature {family}: {message} (details: {})", registry_path.display())
+}
+
 fn failed_evidence_bound_registry(
     plan: &CreatureCorpusExecutionPlan,
     failed_family: &str,
@@ -8107,7 +8114,7 @@ fn execute_batch(
         .join(path_from_canonical(&plan.debug_dir))
         .join("staging")
         .join(stable_batch_id(plan));
-    fs::create_dir_all(&staging_root).map_err(|error| PhaseError::Internal(error.to_string()))?;
+    fs::create_dir_all(&staging_root).map_err(file_error(&staging_root))?;
 
     let mut grouped = BTreeMap::<String, Vec<&CreatureCorpusJob>>::new();
     for job in &plan.jobs {
@@ -8811,7 +8818,7 @@ fn publish_family(
     } else {
         None
     };
-    fs::create_dir_all(parent).map_err(ConversionError::external)?;
+    fs::create_dir_all(parent).map_err(|error| ConversionError::context(format!("{}: {error}", parent.display()), error))?;
     fs::rename(&staged.staged_publish_root, &destination).map_err(|error| {
         format!(
             "promote {} to {}: {error}",
@@ -8988,10 +8995,11 @@ fn recursive_relative_files(root: &Path) -> Result<BTreeSet<String>, ConversionE
     let mut files = BTreeSet::new();
     let mut pending = vec![root.to_path_buf()];
     while let Some(directory) = pending.pop() {
-        for entry in fs::read_dir(&directory).map_err(ConversionError::external)? {
-            let entry = entry.map_err(ConversionError::external)?;
+        let in_directory = |error: std::io::Error| ConversionError::context(format!("{}: {error}", directory.display()), error);
+        for entry in fs::read_dir(&directory).map_err(in_directory)? {
+            let entry = entry.map_err(in_directory)?;
             let path = entry.path();
-            let file_type = entry.file_type().map_err(ConversionError::external)?;
+            let file_type = entry.file_type().map_err(in_directory)?;
             if file_type.is_dir() {
                 pending.push(path);
             } else if file_type.is_file() {
@@ -9236,9 +9244,9 @@ pub(super) fn write_json(path: &Path, value: &impl Serialize) -> Result<(), Phas
     let bytes = serde_json::to_vec_pretty(value)
         .map_err(|error| PhaseError::Internal(error.to_string()))?;
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| PhaseError::Internal(error.to_string()))?;
+        fs::create_dir_all(parent).map_err(file_error(parent))?;
     }
-    fs::write(path, bytes).map_err(|error| PhaseError::Internal(error.to_string()))
+    fs::write(path, bytes).map_err(file_error(path))
 }
 
 fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, PhaseError> {
@@ -10105,6 +10113,9 @@ mod tests {
             Some(&1)
         );
         assert_eq!(registry.family_disposition_counts.get("failed"), Some(&1));
+        let failed = registry.families.iter().find(|family| family.disposition == TerminalDisposition::Failed).expect("failed family");
+        let message = strict_abort_message(&registry, Path::new("registry.json"));
+        assert!(message.contains(&failed.family_id) && message.contains(failed.message.as_deref().expect("message")), "{message}");
 
         let temp = tempfile::tempdir().expect("tempdir");
         let (mut plan, roots) = two_family_fixture(temp.path());

@@ -64,7 +64,7 @@ fn write_pack(
     pack_id: Option<&str>,
 ) -> Result<PathBuf> {
     let pack_dir = mod_root.join(VIEW_MAPS_REL).join(pack_id.map_or_else(|| safe_id(worldspace), str::to_string));
-    std::fs::create_dir_all(&pack_dir)?;
+    crate::util::named_fs::create_dir_all(&pack_dir)?;
     image_ops::write_ui_dds(image, &pack_dir.join("map.dds"), true)?;
     let manifest = json!({
         "worldspace": worldspace,
@@ -155,7 +155,7 @@ fn parse_tile_name(name: &str) -> Option<(i64, i64, i64)> {
 }
 
 fn terrain_tiles(world_dir: &Path) -> Result<Vec<TerrainTile>> {
-    let mut names: Vec<String> = std::fs::read_dir(world_dir)?
+    let mut names: Vec<String> = crate::util::named_fs::read_dir(world_dir)?
         .filter_map(|entry| entry.ok())
         .filter(|entry| source_vfs::is_file(&entry.path()))
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
@@ -183,7 +183,7 @@ pub fn export_terrain_world_maps(mod_root: &Path, skip_worldspaces: &BTreeSet<St
         return Ok(exported);
     }
     let mut world_dirs: Vec<PathBuf> =
-        std::fs::read_dir(&terrain_root)?.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| source_vfs::is_dir(&p)).collect();
+        crate::util::named_fs::read_dir(&terrain_root)?.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| source_vfs::is_dir(&p)).collect();
     world_dirs.sort_by_key(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()));
     for world_dir in world_dirs {
         let worldspace = world_dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();

@@ -21,6 +21,7 @@ Function Fragment_Stage_0030_Item_00()
 EndFunction
 
 Function Fragment_Stage_0040_Item_00()
+    B21:QuestObjects.Refresh(Self)
     ObjectReference npcMarker = Alias_EnableNPCsMarker.GetReference()
     If npcMarker != None
         npcMarker.Enable()
@@ -125,6 +126,12 @@ EndFunction
 Function Fragment_Stage_1000_Item_00()
     SetObjectiveCompleted(70)
     SetObjectiveDisplayed(80)
+    ; Cut off in mid-line, Jen counts as talking for good and never says the alarm scene's first line.
+    Int secondsLeft = 90
+    While secondsLeft > 0 && W05_MQS_205P_008_LaserGridScene != None && W05_MQS_205P_008_LaserGridScene.IsPlaying()
+        Utility.Wait(1.0)
+        secondsLeft -= 1
+    EndWhile
     If W05_MQS_205P_009_AlarmScene != None && !W05_MQS_205P_009_AlarmScene.IsPlaying()
         W05_MQS_205P_009_AlarmScene.Start()
     EndIf
@@ -149,8 +156,9 @@ Function Fragment_Stage_1300_Item_00()
     If !IsStageDone(1400)
         SetStage(1400)
     EndIf
-    If W05_MQS_205P_011_RobotsDeadScene != None
-        W05_MQS_205P_011_RobotsDeadScene.Start()
+    ; Its last line sets 1500, and Penny's greeting then starts the talk about her leaving.
+    If W05_MQS_205P_013_FinishedJumpScene != None
+        W05_MQS_205P_013_FinishedJumpScene.Start()
     EndIf
 EndFunction
 
@@ -261,6 +269,8 @@ Function Fragment_Stage_9000_Item_00()
     If W05_MQA_206P_QuestStart_Keyword != None
         W05_MQA_206P_QuestStart_Keyword.SendStoryEvent(None, playerRef, playerRef)
     EndIf
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction
 
 Function Fragment_Stage_10000_Item_00()

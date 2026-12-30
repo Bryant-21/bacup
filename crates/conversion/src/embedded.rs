@@ -47,6 +47,7 @@ pub const SKYRIMSE_CONDITION_FUNCTIONS: &str =
 pub const MATERIAL_SOURCE_OVERRIDES: &str = include_str!("embedded/material_source_overrides.yaml");
 pub const WEAPON_EXTRA_FKS: &str = include_str!("embedded/weapon_extra_fks.yaml");
 pub const FO4_SWAP_ONLY_MATERIALS: &str = include_str!("embedded/fo4_swap_only_materials.txt");
+pub const STARFIELD_MATERIAL_FOLDERS: &str = include_str!("embedded/starfield_material_folders.txt");
 
 /// Primary translation maps keyed by `"<source>_to_<target>"` label.
 /// Does not include ammo/events/skeleton variant maps (accessed directly).

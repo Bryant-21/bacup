@@ -22,6 +22,7 @@ pub mod lod_ab;
 pub mod london;
 pub mod london_catalogs;
 pub mod london_map;
+pub mod model_check;
 pub mod load_order_lod;
 pub mod options;
 pub mod reports;

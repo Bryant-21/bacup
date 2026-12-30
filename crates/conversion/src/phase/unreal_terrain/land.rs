@@ -219,7 +219,7 @@ mod tests {
         let export = json!({"schema":"bethesda-unreal-export-v1","operation":"mesh","payload":{
             "coordinate_space":"unreal-local","positions":[[0,0,0],[2,0,0],[0,4,10]],"normals":[[0,0,1],[0,0,1],[0,0,1]],
             "uv_sets":[[[0,0],[1,0],[0,1]]],"indices":[0,1,2],"sections":[{"MaterialIndex":0,"FirstIndex":0,"NumTriangles":1}]}});
-        let materials = [Some(MeshMaterial { path:"Test.bgsm".into(),diffuse:"d.dds".into(),normal:"n.dds".into(),requires_unreal_surface:false,two_sided:true,alpha_test:Some(128) })];
+        let materials = [Some(MeshMaterial { path:"Test.bgsm".into(),diffuse:"d.dds".into(),normal:"n.dds".into(),requires_unreal_surface:false,two_sided:true,alpha_test:Some(128), uv_set:0 })];
         let mesh = build_visual_nif(&export,&materials,&MeshTransform::new([[1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0]]).unwrap(),false).unwrap();
         let mesh_path = root.path().join("data/Meshes").join(model);
         std::fs::create_dir_all(mesh_path.parent().unwrap()).unwrap();

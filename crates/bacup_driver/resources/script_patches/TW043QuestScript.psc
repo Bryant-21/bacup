@@ -58,6 +58,10 @@ Function StartChosenPatrolRoute()
     If PatrolRoute == 1
         routeStage = 11
     EndIf
+    Actor patrolGuard = GetPatrolGuard()
+    If patrolGuard != None && patrolGuard.IsDisabled()
+        patrolGuard.Enable()
+    EndIf
     If IsRunning() && !HasPatrolEnded() && !IsStageDone(routeStage)
         SetStage(routeStage)
     EndIf

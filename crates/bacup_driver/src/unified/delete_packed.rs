@@ -420,6 +420,7 @@ mod tests {
             enable_ba2: false,
             spill_dir: None,
             stream_archives: None,
+            lz4_frames: false,
             asset_cache: regen_core::CacheMode::Off,
         })
         .unwrap();

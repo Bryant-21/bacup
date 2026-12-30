@@ -32,6 +32,12 @@ pub(crate) struct StageCtx<'a> {
     pub manifest: Option<&'a Path>,
 }
 
+/// Its players have FusionFramework.dll, which reads LZ4-frame archives.
+fn links_fusion_framework(mod_dir: &Path) -> bool {
+    std::fs::read_to_string(mod_dir.join("xmake.lua"))
+        .is_ok_and(|text| text.contains("fusionframework_use(") || text.contains("fusionui_use("))
+}
+
 fn message(text: impl Into<String>) -> BuildError {
     BuildError::Message(text.into())
 }
@@ -586,7 +592,9 @@ fn pack_platform(ctx: &StageCtx, platform: &Platform, temp_dir: &Path, progress:
         ps: platform.ps,
         og: ctx.og,
         lz4: opts.lz4 && pc,
-        faster_archives: opts.faster_archives && pc,
+        faster_archives: pc
+            && game == "fo4"
+            && opts.faster_archives.unwrap_or_else(|| !opts.lz4 && links_fusion_framework(ctx.mod_dir)),
     };
     let mut native_plans = Vec::with_capacity(plans.len());
     for plan in &plans {

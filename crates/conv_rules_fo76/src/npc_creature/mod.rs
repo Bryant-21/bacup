@@ -37,6 +37,8 @@ pub const FACTORIES: &[RuleFactory] = &[
     leveled_templates::MATERIALIZE_LEVELED_TEMPLATE_NPCS,
     npc_templates::MATERIALIZE_INHERITED_OBJECT_TEMPLATES,
     actors::CLEAR_PROTECTED,
+    actors::CALM_PREY,
+    actors::SCRIPT_MANNEQUINS,
     face::INJECT_HEAD_PARTS,
     face::STRIP_FACE_MORPHS,
     creature_npcs::FIX_NPC_RECORDS,
@@ -52,6 +54,7 @@ pub const FACTORIES: &[RuleFactory] = &[
     creature_records::FIRE_SECONDS,
     creature_records::CLEANUP_BODYPART_DATA,
     actors::CLEAR_ORPHANED_TEMPLATE_FLAGS,
+    actors::CRATER_RAIDERS_KEEP_THEIR_FACTION,
 ];
 
 pub(crate) const NPC_: [u8; 4] = *b"NPC_";

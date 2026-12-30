@@ -69,9 +69,18 @@ EndFunction
 
 Function Fragment_Stage_0100_Item_00()
     SetObjectiveDisplayed(100)
-    If W05_MQ_004P_Crane_0100_StartScene && !W05_MQ_004P_Crane_0100_StartScene.IsPlaying()
-        W05_MQ_004P_Crane_0100_StartScene.Start()
+    ; FO76's server closes a finished quest. Left running, Strength in Numbers holds Duchess and she never leads the way to Crane.
+    Quest strengthInNumbers = Game.GetFormFromFile(0x0041A39D, "SeventySix.esm") as Quest
+    If strengthInNumbers && strengthInNumbers.IsStageDone(9000)
+        strengthInNumbers.Stop()
     EndIf
+    ; Her last scene of the other quest is still ending: a start before that is lost.
+    Int tries = 0
+    While tries < 10 && W05_MQ_004P_Crane_0100_StartScene && !W05_MQ_004P_Crane_0100_StartScene.IsPlaying()
+        Utility.Wait(1.0)
+        W05_MQ_004P_Crane_0100_StartScene.Start()
+        tries += 1
+    EndWhile
 EndFunction
 
 Function Fragment_Stage_0102_Item_00()
@@ -117,6 +126,11 @@ EndFunction
 Function Fragment_Stage_0111_Item_00()
     SetObjectiveCompleted(110)
     SetObjectiveDisplayed(111)
+    ; Essential in his record, he would survive Sol and the player alike.
+    Actor craneRef = Alias_Crane.GetActorReference()
+    If craneRef
+        craneRef.SetEssential(False)
+    EndIf
 EndFunction
 
 Function Fragment_Stage_0112_Item_00()
@@ -183,8 +197,18 @@ EndFunction
 
 Function Fragment_Stage_0310_Item_00()
     Actor solRef = Alias_Sol.GetActorReference()
+    Actor craneRef = Alias_Crane.GetActorReference()
+    ; Sol's package fires a single shot, which has to be enough. It may also miss.
+    ActorValue health = Game.GetForm(0x000002D4) as ActorValue
+    If craneRef && craneRef.GetValue(health) > 1.0
+        craneRef.DamageValue(health, craneRef.GetValue(health) - 1.0)
+    EndIf
     If solRef
         solRef.EvaluatePackage()
+    EndIf
+    Utility.Wait(8.0)
+    If craneRef && !craneRef.IsDead()
+        craneRef.Kill(solRef)
     EndIf
 EndFunction
 
@@ -266,6 +290,7 @@ Function Fragment_Stage_0495_Item_00()
 EndFunction
 
 Function Fragment_Stage_0500_Item_00()
+    SetObjectiveCompleted(111)
     SetObjectiveCompleted(300)
     SetObjectiveCompleted(399)
     SetObjectiveDisplayed(500)
@@ -643,4 +668,6 @@ Function Fragment_Stage_9000_Item_00()
     If playerRef != None && W05_LGV_Pointer_QuestStartKeyword != None
         W05_LGV_Pointer_QuestStartKeyword.SendStoryEvent(None, playerRef, playerRef)
     EndIf
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction

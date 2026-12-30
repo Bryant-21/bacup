@@ -254,6 +254,36 @@ fn record_phase_records_the_runs_measured_rows_then_its_named_row() {
 }
 
 #[test]
+fn a_panicking_phase_body_ends_the_phase() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (sent, received) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let (sink, failures, run) = (RecordingSink::default(), PhaseFailures::new(), new_run(tmp.path()));
+        let phase = RecordPhase { run: &run, runner: &sink as &Runner, failures: &failures };
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            phase.run_body_with_ctx(&ctx(), 2, "Translate Records", |_| -> Result<(), UnifiedError> { panic!("bad record") })
+        }));
+        sent.send(outcome.is_err()).unwrap();
+    });
+    assert_eq!(received.recv_timeout(std::time::Duration::from_secs(30)), Ok(true));
+}
+
+#[test]
+fn a_failed_record_phase_tells_its_error_in_the_log_the_row_and_the_result() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (sink, failures, run) = (RecordingSink::default(), PhaseFailures::new(), new_run(tmp.path()));
+    let phase = RecordPhase { run: &run, runner: &sink as &Runner, failures: &failures };
+    let error = phase
+        .run_body_with_ctx(&ctx(), 2, "Translate Records", |_| Err::<(), _>(UnifiedError::Native("master Extra.esm is missing".into())))
+        .unwrap_err();
+    assert_eq!(error.to_string(), "phase Translate Records failed: master Extra.esm is missing");
+    let events = sink.events();
+    let complete = events.iter().find(|e| e["type"] == "phase_complete").unwrap();
+    assert_eq!(complete["data"]["error"], json!("master Extra.esm is missing"));
+    assert!(events.iter().any(|e| e["type"] == "log" && e.to_string().contains("Translate Records failed: master Extra.esm is missing")), "{events:?}");
+}
+
+#[test]
 fn cancel_mid_phase_reaches_the_native_run() {
     use std::sync::atomic::Ordering;
     let tmp = tempfile::tempdir().unwrap();

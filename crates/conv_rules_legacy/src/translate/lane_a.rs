@@ -1,14 +1,16 @@
 //! Lane A: the `pre`/`post` record lowerings of `FnvFo4Hook` / `Fo3Fo4Hook`, registered by old name, and the
 //! helpers the lane's modules share.
 
+use conv_core::fo4::{legacy_armor_rating, DT_ENERGY};
 use conv_core::plugin::Sig;
 use conv_translate::default::Kind;
 use conv_translate::driver::Cand;
 use conv_translate::maps::layouts::{self, SourceFamily};
 use conv_translate::site::FormKey;
 use conv_translate::world::{Outcome, Warning, World};
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use nif_core_native::legacy_furniture;
+use terrain_native::land_fit::{self, FO4_LAND_VERTS, LandRim, agree_land_rims, land_quadrant_position, land_vtxt, put_land_base_first, retain_fo4_land_layers};
 
 use super::fields::{edit, view, Entry, V};
 use super::oblivion::sky::{FO4_RAIN_FLAGS, RAINY};
@@ -214,7 +216,8 @@ fn legacy_class_special(world: &World, entries: &mut Vec<Entry>) {
 }
 
 /// The Fallout4.esm TRNS framing a carried item: distance grows with the largest OBND extent, as across vanilla
-/// items. Unset bounds (common on legacy ARMO and MISC) get a typical framing for the type.
+/// items. Unset bounds (common on legacy ARMO and MISC) get a typical framing for the type. A book lies flat, so it is
+/// shown from above, its cover upright.
 fn preview_transform_local(sig: &Sig, entries: &[Entry]) -> u32 {
     let bounds = entries.iter().find(|e| e.is(b"OBND")).filter(|e| e.data.len() == 12);
     let extent = bounds.map_or(0, |e| {
@@ -222,6 +225,7 @@ fn preview_transform_local(sig: &Sig, entries: &[Entry]) -> u32 {
         (0..3).map(|axis| at(axis + 3) - at(axis)).max().unwrap_or(0)
     });
     match extent {
+        _ if sig == b"BOOK" => 0x23_C175,            // MiscUgly
         i32::MIN..=0 if sig == b"ARMO" => 0x18_6DD7, // ArmorTorso
         i32::MIN..=0 => 0x24_8C96,                   // MiscSmokePack
         1..=16 => 0x24_8D83,                         // MiscVacuumTube
@@ -233,10 +237,10 @@ fn preview_transform_local(sig: &Sig, entries: &[Entry]) -> u32 {
     }
 }
 
-/// Legacy games have no PTRN. Without one `Inventory3DManager::AddLoadedModel` leaves the model's local translate at
+/// Skyrim and the legacy games have no PTRN. Without one `Inventory3DManager::AddLoadedModel` leaves the model's local translate at
 /// zero, where `UpdateModelTransform` finishes it on top of the camera, so the Pip-Boy and inspect views show nothing.
-fn add_preview_transform(world: &World, c: &mut Cand) {
-    if !matches!(&c.rec.sig, b"ALCH" | b"MISC" | b"BOOK" | b"KEYM" | b"AMMO" | b"ARMO" | b"WEAP") {
+pub fn add_preview_transform(world: &World, c: &mut Cand) {
+    if !matches!(&c.rec.sig, b"ALCH" | b"INGR" | b"MISC" | b"BOOK" | b"KEYM" | b"AMMO" | b"ARMO" | b"WEAP") {
         return;
     }
     let sig = c.rec.sig;
@@ -275,12 +279,16 @@ fn consumable_object_type_keywords(world: &World, entries: &mut Vec<Entry>) {
     let equip_type = entries.iter().find(|e| e.is(b"ETYP")).and_then(|e| e.data.get(..4)).map(|b| u32::from_le_bytes(b.try_into().unwrap()));
     retain(entries, &[b"ETYP"]);
     let model = entries.iter().find(|e| e.is(b"MODL")).map_or(String::new(), |e| String::from_utf8_lossy(&e.data).to_ascii_lowercase());
+    // Magazines, a radio and a bedroll are filed under Food too, without the food flag. So are a few pies, the gum and the alien food.
+    let edible = entries.iter().find(|e| e.is(b"ENIT")).and_then(|e| e.data.get(4)).is_none_or(|flags| flags & 0x02 != 0)
+        || model.contains("food")
+        || model.contains("bubblegum");
     let keywords: &[u32] = match equip_type {
         Some(10) => &[0x0F_4AE7],
         Some(11) => &[0x0F_4AEB],
-        Some(0 | 12) if model.contains("water") => &[0x05_5ECB, 0x0F_4AED],
+        Some(0 | 12) if model.contains("water") || model.contains("aquapura") => &[0x05_5ECB, 0x0F_4AED],
         Some(0 | 12) if ["nukacola", "sodabottle", "\\ssbottle"].iter().any(|m| model.contains(m)) => &[0x24_9F30, 0x24_9F31],
-        Some(0 | 12) => &[0x05_5ECC],
+        Some(0 | 12) if edible => &[0x05_5ECC],
         Some(13) => &[0x10_C416, 0x0F_4AEC, 0x07_956D],
         _ => return,
     };
@@ -449,6 +457,7 @@ fn record_relayouts(world: &World, c: &mut Cand, land_rims: &std::sync::OnceLock
         b"IMGS" => layouts::normalize_legacy_imgs(c),
         b"WATR" => layouts::normalize_legacy_watr(c),
         b"LTEX" => relayout_legacy_ltex(world, c),
+        b"GRAS" => scale_legacy_grass_density(c),
         b"PGRE" | b"PMIS" | b"PBEA" | b"PFLA" => edit(c, |entries| entries.iter_mut().filter(|e| e.is(b"XPWR")).for_each(|e| bind_water_reference(world, e))),
         b"LAND" => fit_land_record(world, c, land_rims, Some(legacy_default_ltex(world))),
         b"SOUN" => sounds::rewrite_legacy_sound_descriptor(world, c),
@@ -546,23 +555,15 @@ pub fn relayout_armo_loader_fields(world: &World, c: &mut Cand, family: Family, 
         let dropped_materials = entries.iter().any(|e| MATERIAL_SIGS.contains(&&e.sig));
         entries.retain(|e| !(matches!(&e.sig, b"DNAM" | b"ETYP" | b"MODL") || MATERIAL_SIGS.contains(&&e.sig) || (fnv && e.is(b"TNAM"))));
         // Only the byte layout is read: the decoder builds no named DNAM struct.
-        if let Some(dnam) = dnam.as_ref().and_then(|d| d.raw()) {
-            if dnam.len() >= 2 {
-                let rating = i32::from(i16::from_le_bytes([dnam[0], dnam[1]])).clamp(0, i32::from(u16::MAX)) as u16;
-                if rating > 0 {
-                    let mut fnam = vec![0u8; 8];
-                    fnam[0..2].copy_from_slice(&rating.to_le_bytes());
-                    entries.push(Entry::bytes(b"FNAM", &fnam));
-                }
-            }
-            if fnv && dnam.len() >= 8 {
-                let dt = f32_at(dnam, 4);
-                if dt.is_finite() && dt > 0.0 {
-                    let amount = dt.round().clamp(0.0, u32::MAX as f32) as u32;
-                    let mut data = 0x0006_0A87u32.to_le_bytes().to_vec();
-                    data.extend_from_slice(&amount.to_le_bytes());
-                    entries.push(Entry::fitted(b"DAMA", data, &[(0, key(world, FO4_MASTER, 0x0006_0A87))]));
-                }
+        if let Some(dnam) = dnam.as_ref().and_then(|d| d.raw()).filter(|d| d.len() >= 2) {
+            let threshold = if fnv && dnam.len() >= 8 { f32_at(dnam, 4) } else { 0.0 };
+            let rating = legacy_armor_rating(i16::from_le_bytes([dnam[0], dnam[1]]), threshold);
+            if rating > 0 {
+                let mut fnam = vec![0u8; 8];
+                fnam[0..2].copy_from_slice(&rating.to_le_bytes());
+                entries.push(Entry::bytes(b"FNAM", &fnam));
+                let data = [DT_ENERGY.to_le_bytes(), u32::from(rating).to_le_bytes()].concat();
+                entries.push(Entry::fitted(b"DAMA", data, &[(0, key(world, FO4_MASTER, DT_ENERGY))]));
             }
         }
         (had_etyp, had_tnam, dropped_materials)
@@ -1371,11 +1372,6 @@ fn swap_flame_models(entries: &mut Vec<Entry>) {
     }
 }
 
-const FO4_LAND_VERTS: usize = 289;
-/// BTXT plus ATXT slots 0..=2. `BSLightingShaderProperty::SetLandscapeTextureSet` binds no texture for an index over
-/// 3, so the weight of a later ATXT draws nothing: the ground darkens there and the patch ends in a straight line at
-/// the quadrant edge. Vanilla Commonwealth quadrants stay within four texture sets (15372 of 15382).
-const FO4_MAX_LAND_TEXTURES: usize = 4;
 /// LAND `DATA` bit: the record carries texture layers.
 const LAND_HAS_LAYERS: u8 = 0x4;
 
@@ -1396,10 +1392,7 @@ fn base_game_key(world: &World, local: u32) -> FormKey {
     key(world, world.source.masters.first().unwrap_or(&world.source.name), local)
 }
 
-struct LandLayer {
-    head: Option<Entry>,
-    weights: Vec<f32>,
-}
+type LandLayer = land_fit::LandLayer<Option<Entry>>;
 
 fn land_texture_key(head: &Entry) -> Option<FormKey> {
     head.sites.iter().find_map(|(off, site)| match site {
@@ -1480,50 +1473,16 @@ fn additive_land_layers(base: Option<Entry>, layers: Vec<(Entry, Vec<f32>)>) -> 
     out
 }
 
-/// Shared-edge weight ranks first: a neighbouring quadrant that keeps a dropped texture shows it as a straight seam.
-fn retain_fo4_land_layers(layers: &mut Vec<LandLayer>) {
-    if layers.len() <= FO4_MAX_LAND_TEXTURES {
-        return;
-    }
-    let is_edge = |vertex: usize| vertex % 17 == 0 || vertex % 17 == 16 || vertex / 17 == 0 || vertex / 17 == 16;
-    let score = |layer: &LandLayer| {
-        let edge: f32 = layer.weights.iter().enumerate().filter(|(v, _)| is_edge(*v)).map(|(_, w)| w).sum();
-        (edge, layer.weights.iter().sum::<f32>())
-    };
-    let mut ranked: Vec<usize> = (0..layers.len()).collect();
-    ranked.sort_by(|&a, &b| {
-        let (a, b) = (score(&layers[a]), score(&layers[b]));
-        b.0.total_cmp(&a.0).then(b.1.total_cmp(&a.1))
-    });
-    ranked.truncate(FO4_MAX_LAND_TEXTURES);
-    let mut index = 0;
-    layers.retain(|_| {
-        index += 1;
-        ranked.contains(&(index - 1))
-    });
-    for vertex in 0..FO4_LAND_VERTS {
-        let total: f32 = layers.iter().map(|layer| layer.weights[vertex]).sum();
-        if total > 0.0 {
-            layers.iter_mut().for_each(|layer| layer.weights[vertex] /= total);
-        }
-    }
-}
-
-fn fit_land_quadrant(base: Option<Entry>, layers: Vec<(Entry, Vec<f32>)>) -> Vec<LandLayer> {
+fn fit_land_quadrant(base: Option<Entry>, layers: Vec<(Entry, Vec<f32>)>, grassy: &FxHashSet<FormKey>) -> Vec<LandLayer> {
     let base_id = land_texture_id(base.as_ref());
     let mut layers = additive_land_layers(base, layers);
-    retain_fo4_land_layers(&mut layers);
+    retain_fo4_land_layers(&mut layers, |head| head.as_ref().and_then(land_texture_key).is_some_and(|texture| grassy.contains(&texture)));
     let total = |layer: &LandLayer| layer.weights.iter().sum::<f32>();
     let base_at = layers.iter().position(|l| land_texture_id(l.head.as_ref()) == base_id).or_else(|| {
         (0..layers.len()).filter(|&i| layers[i].head.is_some()).max_by(|&a, &b| total(&layers[a]).total_cmp(&total(&layers[b])))
     });
     if let Some(at) = base_at {
-        let base = layers.remove(at);
-        layers.insert(0, base);
-        for vertex in 0..FO4_LAND_VERTS {
-            let others: f32 = layers[1..].iter().map(|layer| layer.weights[vertex]).sum();
-            layers[0].weights[vertex] = (1.0 - others).max(0.0);
-        }
+        put_land_base_first(&mut layers, at);
     }
     layers
 }
@@ -1538,19 +1497,13 @@ fn emit_land_quadrant(out: &mut Vec<Entry>, layers: Vec<LandLayer>) {
     for layer in layers {
         let Some(mut head) = layer.head.filter(|_| layer.weights.iter().any(|w| *w > 0.0)) else { continue };
         set_land_layer_index(&mut head, b"ATXT", slot);
-        let mut rows = Vec::new();
-        for (vertex, weight) in layer.weights.iter().enumerate().filter(|(_, w)| **w > 0.0) {
-            rows.extend_from_slice(&(vertex as u16).to_le_bytes());
-            rows.extend_from_slice(&[0, 0]);
-            rows.extend_from_slice(&weight.to_le_bytes());
-        }
         out.push(head);
-        out.push(Entry::bytes(b"VTXT", &rows));
+        out.push(Entry::bytes(b"VTXT", &land_vtxt(&layer.weights)));
         slot += 1;
     }
 }
 
-fn fit_land_layers(entries: Vec<Entry>, default_ltex: Option<FormKey>) -> ([Vec<LandLayer>; 4], Vec<Entry>, usize) {
+fn fit_land_layers(entries: Vec<Entry>, default_ltex: Option<FormKey>, grassy: &FxHashSet<FormKey>) -> ([Vec<LandLayer>; 4], Vec<Entry>, usize) {
     let mut bases: [Option<Entry>; 4] = Default::default();
     let mut quadrants: [Vec<(i16, Entry, Vec<f32>)>; 4] = Default::default();
     let mut current: Option<usize> = None;
@@ -1597,56 +1550,10 @@ fn fit_land_layers(entries: Vec<Entry>, default_ltex: Option<FormKey>) -> ([Vec<
             .into_iter()
             .filter_map(|(_, head, opacity)| Some((resolve_null_land_head(Some(head), b"ATXT", quadrant, default_ltex)?, opacity)))
             .collect();
-        fit_land_quadrant(base, layers)
+        fit_land_quadrant(base, layers, grassy)
     });
     let at = insert_at.unwrap_or(rest.len());
     (fitted, rest, at)
-}
-
-const LAND_RIM_VERTS: usize = 64;
-
-/// A quadrant vertex's place on the rim: the south and north rows, then the west and east columns between.
-fn land_rim_slot(row: usize, col: usize) -> Option<usize> {
-    match (row, col) {
-        (0, col) if col < 17 => Some(col),
-        (16, col) if col < 17 => Some(17 + col),
-        (row, 0) if row < 17 => Some(33 + row),
-        (row, 16) if row < 17 => Some(48 + row),
-        _ => None,
-    }
-}
-
-/// What a fitted quadrant draws along its rim, where it shares vertices with the quadrants around it.
-struct LandRim {
-    textures: Vec<LandTexture>,
-    weights: Vec<[f32; FO4_MAX_LAND_TEXTURES]>,
-}
-
-impl LandRim {
-    fn of(layers: &[LandLayer]) -> Self {
-        let mut weights = vec![[0.0; FO4_MAX_LAND_TEXTURES]; LAND_RIM_VERTS];
-        for vertex in 0..FO4_LAND_VERTS {
-            if let Some(slot) = land_rim_slot(vertex / 17, vertex % 17) {
-                for (at, layer) in layers.iter().enumerate() {
-                    weights[slot][at] = layer.weights[vertex];
-                }
-            }
-        }
-        LandRim { textures: layers.iter().map(|layer| land_texture_id(layer.head.as_ref())).collect(), weights }
-    }
-
-    fn weight(&self, row: usize, col: usize, texture: &LandTexture) -> f32 {
-        let at = self.textures.iter().position(|t| t == texture);
-        at.zip(land_rim_slot(row, col)).map_or(0.0, |(at, slot)| self.weights[slot][at])
-    }
-
-    /// Weight within two vertices along the rim, then on the whole rim.
-    fn presence(&self, row: usize, col: usize, texture: &LandTexture) -> (f32, f32) {
-        let near = [row.wrapping_sub(2), row.wrapping_sub(1), row + 1, row + 2].into_iter().map(|r| (r, col));
-        let near = near.chain([col.wrapping_sub(2), col.wrapping_sub(1), col + 1, col + 2].into_iter().map(|c| (row, c)));
-        let at = self.textures.iter().position(|t| t == texture);
-        (near.map(|(r, c)| self.weight(r, c, texture)).sum(), at.map_or(0.0, |at| self.weights.iter().map(|w| w[at]).sum()))
-    }
 }
 
 /// A LAND's worldspace FormID and cell coordinates.
@@ -1656,14 +1563,18 @@ type LandPlace = (u32, i32, i32);
 /// each way), so a LAND can see what the quadrants around it kept.
 #[derive(Default)]
 pub struct LandRims {
-    rims: FxHashMap<LandPlace, LandRim>,
+    rims: FxHashMap<LandPlace, LandRim<LandTexture>>,
     places: FxHashMap<FormKey, LandPlace>,
+    /// The source plugin's land textures that grow grass.
+    grassy: FxHashSet<FormKey>,
 }
 
 impl LandRims {
     fn of_source(world: &World, default_ltex: Option<FormKey>) -> Self {
         let source = &world.source;
-        let mut out = LandRims::default();
+        let grows = |texture: &u32| source.read(*texture).is_some_and(|record| record.first(b"GNAM").is_some());
+        let grassy = source.form_ids(b"LTEX").iter().copied().filter(grows).filter_map(|texture| raw_key(world, texture)).collect();
+        let mut out = LandRims { grassy, ..LandRims::default() };
         for &land in source.form_ids(b"LAND") {
             let path = source.group_path(land);
             // Group kind 1 holds a worldspace's children and kind 6 a cell's; each is labelled with its owner.
@@ -1683,67 +1594,16 @@ impl LandRims {
         if layers.is_empty() && default_ltex.is_none() {
             return;
         }
-        let (quadrants, _, _) = fit_land_layers(layers, default_ltex);
+        let (quadrants, _, _) = fit_land_layers(layers, default_ltex, &self.grassy);
         for (q, quadrant) in quadrants.iter().enumerate() {
-            self.rims.insert((worldspace, 2 * x + (q & 1) as i32, 2 * y + (q >> 1) as i32), LandRim::of(quadrant));
+            let (qx, qy) = land_quadrant_position(x, y, q);
+            self.rims.insert((worldspace, qx, qy), LandRim::of(quadrant, |head| land_texture_id(head.as_ref())));
         }
         self.places.insert(land, (worldspace, x, y));
     }
 
-    /// On a rim vertex every quadrant holding it draws the textures all of them kept, at one common weight.
-    /// A texture only one of them kept would otherwise stop in a straight line along the shared edge.
     fn agree(&self, (worldspace, x, y): LandPlace, quadrants: &mut [Vec<LandLayer>; 4]) {
-        let own: [LandRim; 4] = std::array::from_fn(|q| LandRim::of(&quadrants[q]));
-        let position = |q: usize| (2 * x + (q & 1) as i32, 2 * y + (q >> 1) as i32);
-        // The quadrants along one axis that hold a vertex: its own, and the next one over from an end vertex.
-        let across = |at: usize| [(at == 0).then_some(-1), Some(0), (at == 16).then_some(1)].into_iter().flatten();
-        for q in 0..4 {
-            let (qx, qy) = position(q);
-            for vertex in 0..FO4_LAND_VERTS {
-                let (row, col) = (vertex / 17, vertex % 17);
-                if land_rim_slot(row, col).is_none() {
-                    continue;
-                }
-                // Lowest quadrant position first, so every quadrant holding the vertex sums in the same order.
-                let holders: Vec<(&LandRim, usize, usize)> = across(row)
-                    .flat_map(|dy| across(col).map(move |dx| (dx, dy)))
-                    .filter_map(|(dx, dy)| {
-                        let rim = match (0..4).find(|&other| position(other) == (qx + dx, qy + dy)) {
-                            Some(other) => &own[other],
-                            None => self.rims.get(&(worldspace, qx + dx, qy + dy))?,
-                        };
-                        Some((rim, (row as i32 - 16 * dy) as usize, (col as i32 - 16 * dx) as usize))
-                    })
-                    .collect();
-                let common: Vec<&LandTexture> = own[q].textures.iter().filter(|texture| holders.iter().all(|(rim, _, _)| rim.textures.contains(texture))).collect();
-                if holders.len() < 2 || common.is_empty() {
-                    continue;
-                }
-                let summed = |texture: &LandTexture| holders.iter().map(|(rim, row, col)| rim.weight(*row, *col, texture)).sum::<f32>();
-                let total: f32 = common.iter().map(|texture| summed(texture)).sum();
-                // No common texture has weight here: all take the one drawn nearest along their rims.
-                let nearest = (total <= 0.0).then(|| {
-                    let presence = |texture: &LandTexture| {
-                        holders.iter().fold((0.0, 0.0), |sum: (f32, f32), (rim, row, col)| {
-                            let (near, whole) = rim.presence(*row, *col, texture);
-                            (sum.0 + near, sum.1 + whole)
-                        })
-                    };
-                    let by_presence = |a: &&&LandTexture, b: &&&LandTexture| {
-                        let (a_at, b_at) = (presence(a), presence(b));
-                        a_at.0.total_cmp(&b_at.0).then(a_at.1.total_cmp(&b_at.1)).then(b.cmp(a))
-                    };
-                    **common.iter().max_by(by_presence).expect("common is not empty")
-                });
-                for (layer, texture) in quadrants[q].iter_mut().zip(&own[q].textures) {
-                    layer.weights[vertex] = match nearest {
-                        Some(nearest) => f32::from(u8::from(nearest == *texture)),
-                        None if common.contains(&texture) => summed(texture) / total,
-                        None => 0.0,
-                    };
-                }
-            }
-        }
+        agree_land_rims(quadrants, (x, y), |head| land_texture_id(head.as_ref()), |(qx, qy)| self.rims.get(&(worldspace, qx, qy)));
     }
 }
 
@@ -1751,10 +1611,10 @@ impl LandRims {
 /// take `default_ltex` when given; Skyrim passes none, since its null layer is the engine default in FO4 too.
 pub fn fit_land_record(world: &World, c: &mut Cand, land_rims: &std::sync::OnceLock<LandRims>, default_ltex: Option<FormKey>) {
     let rims = land_rims.get_or_init(|| LandRims::of_source(world, default_ltex));
-    let shared = rims.places.get(&c.source).map(|place| (rims, *place));
+    let place = rims.places.get(&c.source).copied();
     edit(c, |entries| {
         entries.iter_mut().for_each(|head| key_land_head(world, head));
-        rebuild_land_layers(entries, default_ltex, shared)
+        rebuild_land_layers(entries, default_ltex, rims, place)
     })
 }
 
@@ -1770,7 +1630,7 @@ pub fn fit_land_step(default_ltex: Option<u32>) -> conv_translate::driver::Step 
     })
 }
 
-fn rebuild_land_layers(entries: &mut Vec<Entry>, default_ltex: Option<FormKey>, shared: Option<(&LandRims, LandPlace)>) {
+fn rebuild_land_layers(entries: &mut Vec<Entry>, default_ltex: Option<FormKey>, rims: &LandRims, place: Option<LandPlace>) {
     if !entries.iter().any(|e| matches!(&e.sig, b"BTXT" | b"ATXT" | b"VTXT")) {
         if default_ltex.is_none() {
             return;
@@ -1779,8 +1639,8 @@ fn rebuild_land_layers(entries: &mut Vec<Entry>, default_ltex: Option<FormKey>, 
             data.data[0] |= LAND_HAS_LAYERS;
         }
     }
-    let (mut quadrants, mut rest, at) = fit_land_layers(std::mem::take(entries), default_ltex);
-    if let Some((rims, place)) = shared {
+    let (mut quadrants, mut rest, at) = fit_land_layers(std::mem::take(entries), default_ltex, &rims.grassy);
+    if let Some(place) = place {
         rims.agree(place, &mut quadrants);
     }
     let mut layered = Vec::new();
@@ -1794,7 +1654,7 @@ fn rebuild_land_layers(entries: &mut Vec<Entry>, default_ltex: Option<FormKey>, 
 /// Rebuilds the BTXT/ATXT/VTXT stack for FO4's additive four-texture blend, filling legacy null references
 /// with the legacy default texture when `default_ltex` is given.
 pub fn normalize_legacy_land_layers(entries: &mut Vec<Entry>, default_ltex: Option<FormKey>) {
-    rebuild_land_layers(entries, default_ltex, None)
+    rebuild_land_layers(entries, default_ltex, &LandRims::default(), None)
 }
 
 fn fo4_material_type(source_material: u8) -> u32 {
@@ -1819,6 +1679,18 @@ pub fn relayout_legacy_ltex(world: &World, c: &mut Cand) {
         let at = entries.iter().position(|e| matches!(&e.sig, b"SNAM" | b"GNAM")).unwrap_or(entries.len());
         entries.insert(at, Entry::fk(b"MNAM", key(world, FO4_MASTER, fo4_material_type(material))));
         entries.insert(at + 1, Entry::bytes(b"HNAM", &[friction, restitution]));
+    });
+}
+
+/// FO4 tries one grass position every 20 units (`iMinGrassSize`), Oblivion, FO3 and FNV one every 80: the same `Density` percentage grows 16 times the grass.
+const GRASS_POSITIONS: u8 = 16;
+
+/// Rounds up: FO4 stores a whole percentage, and grass that rounds to 0 would be gone.
+pub(crate) fn scale_legacy_grass_density(c: &mut Cand) {
+    edit(c, |entries| {
+        if let Some(density) = entries.iter_mut().find(|e| e.is(b"DATA")).and_then(|e| e.data.first_mut()) {
+            *density = density.div_ceil(GRASS_POSITIONS);
+        }
     });
 }
 
@@ -1891,6 +1763,9 @@ const DIRECTIONAL_AMBIENT_VERTICAL: f32 = 1.0;
 /// FO4 cells that own their fog: fog max p50 0.7, fog far p5 2500 (FNV p25 2000, shorter rooms).
 const FOG_MAX: f32 = 0.7;
 const MIN_FOG_FAR: f32 = 2500.0;
+/// FO3/FNV lerp a pixel toward the fog colour in display space, FO4 in scene-linear light, where thin fog hides a dark room.
+/// Over black, 2.2 (the gamma) shows the source's fog exactly; 1.8 also suits the brighter surfaces of the rooms of both games.
+const INTERIOR_FOG_POWER_SCALE: f32 = 1.8;
 /// FO4 LGTM light fade begin/end p50; FO4 cells inherit theirs (99%).
 const TEMPLATE_LIGHT_FADE: (f32, f32) = (12_000.0, 13_000.0);
 /// FO4's unused-height-fog range on every vanilla cell (0 would put the height band at the floor).
@@ -1948,6 +1823,9 @@ fn fo4_lighting(source: &[u8], ambient_scale: f32, inherits: u32, light_fade: (f
         put_f32(&mut t, 12, near.clamp(0.0, far));
         put_f32(&mut t, 76, FOG_MAX);
     }
+    // Scaled without fog of its own too: a cell can keep only the power and take the rest from its template.
+    let power = f32_at(&t, SHORT_LIGHTING_SIZE) * INTERIOR_FOG_POWER_SCALE;
+    put_f32(&mut t, SHORT_LIGHTING_SIZE, power);
     put_f32(&mut t, 80, light_fade.0);
     put_f32(&mut t, 84, light_fade.1);
     t[88..92].copy_from_slice(&inherits.to_le_bytes());
@@ -2204,6 +2082,7 @@ mod tests {
         assert_eq!(local(b"MISC", Some([0, 0, 0, 30, 2, 2])), 0x24_8C96);
         assert_eq!(local(b"MISC", Some([0, 0, 0, 0, 200, 0])), 0x24_9EF4);
         assert_eq!(local(b"ARMO", Some([0; 6])), 0x18_6DD7);
+        assert_eq!(local(b"BOOK", Some([-9, -11, -1, 9, 11, 2])), 0x23_C175);
         assert_eq!(local(b"MISC", None), 0x24_8C96);
     }
 
@@ -2259,9 +2138,15 @@ mod tests {
         assert_eq!(drink(12, "Clutter\\Junk\\SodaBottleClosed01.NIF"), (vec![0x249F30, 0x249F31], 2));
         assert_eq!(drink(12, "Clutter\\Food\\WaterPurified01.NIF"), (vec![0x055ECB, 0x0F4AED], 2));
         assert_eq!(drink(12, "clutter\\junk\\SSBottle01.NIF"), (vec![0x249F30, 0x249F31], 2));
-        assert_eq!(drink(0, "Clutter\\Junk\\Cram01.NIF"), (vec![0x055ECC], 2));
+        assert_eq!(drink(0, "Clutter\\Food\\Cram01.NIF"), (vec![0x055ECC], 2));
+        assert_eq!(drink(0, "Clutter\\Junk\\BubbleGum.NIF"), (vec![0x055ECC], 2));
+        assert_eq!(drink(0, "DLC05\\Clutter\\AlienFood\\DLC05AlienFood01.NIF"), (vec![0x055ECC], 2));
         assert_eq!(drink(12, "Clutter\\Food\\GlassBottleStew.NIF"), (vec![0x055ECC], 2));
         assert_eq!(drink(10, "Clutter\\Chems\\WaterChem.NIF"), (vec![0x0F4AE7], 0));
+        assert_eq!(drink(12, "dlc03\\clutter\\DLC03AquaPura.NIF"), (vec![0x055ECB, 0x0F4AED], 2));
+        let mut magazine = vec![Entry::str(b"MODL", "clutter\\Magazine\\MagBarter.NIF"), Entry::bytes(b"ETYP", &12u32.to_le_bytes()), Entry::bytes(b"ENIT", &[0; 20])];
+        consumable_object_type_keywords(&w, &mut magazine);
+        assert!(magazine.iter().all(|x| !x.is(b"KWDA") && (!x.is(b"ENIT") || x.data[4] == 0)));
         for (etyp, expected) in [(10, vec![0x0F4AE7]), (11, vec![0x0F4AEB]), (12, vec![0x055ECC]), (13, vec![0x10C416, 0x0F4AEC, 0x07956D])] {
             let e = alch(etyp, vec![]);
             let sigs: Vec<&[u8]> = e.iter().map(|x| &x.sig[..]).collect();
@@ -2630,6 +2515,28 @@ mod tests {
         assert!(WIND_DRIVEN_SOURCE.contains("windSpeed * 68.25"), "impulse sized for fGameplayImpulseScale and the 0.5 s timer");
     }
 
+    #[test]
+    fn legacy_armor_gets_fo4_ratings_against_bullets_and_energy() {
+        let plugin = |name: &str| std::sync::Arc::new(conv_core::plugin::Plugin::from_records(name, &[], &[]).unwrap());
+        let config = conv_translate::world::RunConfig { source_game: "fnv".into(), target_game: "fo4".into(), output_plugin: "Out.esm".into(), target_localized: false };
+        let world = World::new(config, plugin("FalloutNV.esm"), false, Default::default(), vec![], vec![plugin(FO4_MASTER)]).unwrap();
+        let armor = |family, rating: i16, threshold: &[u8]| {
+            let key = FormKey { plugin: 0, local: 1 };
+            let mut c = Cand::new(key, conv_translate::rec::TRec { sig: *b"ARMO", key, flags: 0, version_control: 0, form_version: 0, version2: 0, subs: vec![], sites: vec![], warnings: vec![] }, vec![]);
+            let dnam = [&rating.to_le_bytes()[..], &[0, 0], threshold].concat();
+            super::super::fields::put(&mut c, vec![Entry::bytes(b"DNAM", &dnam)]);
+            relayout_armo_loader_fields(&world, &mut c, family, &mut { Outcome::KEEP });
+            view(&c).iter().map(|e| (e.sig, e.data.clone())).collect::<Vec<_>>()
+        };
+        let rated = |rating: u32| {
+            let energy = [DT_ENERGY.to_le_bytes(), rating.to_le_bytes()].concat();
+            vec![(*b"FNAM", [&rating.to_le_bytes()[..], &[0; 4]].concat()), (*b"DAMA", energy)]
+        };
+        assert_eq!(armor(Family::Fo3, 1200, &[]), rated(6), "Vault 101 security armor, 12%");
+        assert_eq!(armor(Family::Fnv, 0, &[15f32.to_le_bytes(), [0; 4]].concat()), rated(15), "combat armor, threshold 15");
+        assert_eq!(armor(Family::Fo3, 0, &[]), vec![]);
+    }
+
     fn tuned(sig: &[u8; 4], entries: Vec<Entry>) -> Vec<Entry> {
         let plugin = conv_core::plugin::Plugin::from_records("FalloutNV.esm", &[], &[]).unwrap();
         let config = conv_translate::world::RunConfig { source_game: "fnv".into(), target_game: "fo4".into(), output_plugin: "Out.esm".into(), target_localized: false };
@@ -2818,6 +2725,26 @@ mod tests {
     }
 
     #[test]
+    fn land_keeps_a_patch_of_grass_inside_a_quadrant_over_bare_ground_on_its_edge() {
+        let grassy = 20;
+        let ground = |rims: &LandRims| {
+            let mut e = vec![land_head(b"BTXT", 1, 0, -1)];
+            for (slot, local) in (10u32..=13).chain([grassy]).enumerate() {
+                e.push(land_head(b"ATXT", local, 0, slot as i16));
+                // Bare textures cover nine vertices of the south edge, the grass ten well inside.
+                let first = if local == grassy { 140 } else { 0 };
+                e.push(land_alpha(&(first..first + if local == grassy { 10 } else { 9 }).map(|v| (v, 0.2)).collect::<Vec<_>>()));
+            }
+            rebuild_land_layers(&mut e, None, rims, None);
+            assert_eq!(e.iter().filter(|x| x.is(b"ATXT")).count(), 3);
+            land_weight(&e, grassy, 145)
+        };
+        assert_eq!(ground(&LandRims::default()), None, "without grass the edge decides");
+        let rims = LandRims { grassy: [FormKey { plugin: 0, local: grassy }].into_iter().collect(), ..LandRims::default() };
+        assert_eq!(ground(&rims), Some(0.2));
+    }
+
+    #[test]
     fn land_quadrants_draw_the_same_along_a_shared_edge() {
         // Cell (0,0) quadrant 1 meets cell (1,0) quadrant 0 on its east column. Both keep base 1 and texture 40;
         // only the west one has 20 and only the east one has 30. At row 8 neither common texture has weight.
@@ -2829,8 +2756,8 @@ mod tests {
         rims.insert(FormKey { plugin: 0, local: 0xA }, (7, 0, 0), west.clone(), None);
         rims.insert(FormKey { plugin: 0, local: 0xB }, (7, 1, 0), east.clone(), None);
         let (mut west, mut east) = (west, east);
-        rebuild_land_layers(&mut west, None, Some((&rims, (7, 0, 0))));
-        rebuild_land_layers(&mut east, None, Some((&rims, (7, 1, 0))));
+        rebuild_land_layers(&mut west, None, &rims, Some((7, 0, 0)));
+        rebuild_land_layers(&mut east, None, &rims, Some((7, 1, 0)));
         for row in 1..16u16 {
             let (w, e) = (row * 17 + 16, row * 17);
             let shared = if row == 8 { 1.0 } else { 0.4 / 0.7 };
@@ -2953,7 +2880,25 @@ mod tests {
         short.truncate(SHORT_LIGHTING_SIZE);
         let short = tuned(b"CELL", vec![Entry::bytes(b"XCLL", &short)]);
         assert_eq!(short[0].data.len(), FO4_LIGHTING_SIZE);
-        assert_eq!((float(&short[0], 36), float(&short[0], 108), float(&short[0], 120)), (1.0, 1.0, 1.0), "fog power and FO4's fog colour scales");
+        assert_eq!((float(&short[0], 36), float(&short[0], 108), float(&short[0], 120)), (INTERIOR_FOG_POWER_SCALE, 1.0, 1.0), "fog power and FO4's fog colour scales");
+    }
+
+    /// Doc Mitchell's house: fog 73/68/48 from 64 to 5000, power 0.6, over surfaces no lamp reaches.
+    #[test]
+    fn interior_fog_shows_over_dark_surfaces_as_in_the_source() {
+        let mut source = legacy_lighting([31, 31, 45], 64.0, 5000.0);
+        put_f32(&mut source, 36, 0.6);
+        let fitted = float(&tuned(b"CELL", vec![Entry::bytes(b"XCLL", &source)])[0], 36);
+        let fog = 0.265f32;
+        for distance in [300.0f32, 600.0, 1000.0] {
+            let range = (distance - 64.0) / (5000.0 - 64.0);
+            for surface in [0.0f32, 0.05] {
+                let source = surface + range.powf(0.6) * (fog - surface);
+                let shown = |power: f32| (surface.powf(2.2) + range.powf(power) * (fog.powf(2.2) - surface.powf(2.2))).powf(1.0 / 2.2);
+                assert!((shown(fitted) - source).abs() < 0.02, "{distance} {surface}: {} {source}", shown(fitted));
+                assert!(shown(0.6) - source > 0.03, "the copied power is the reported haze");
+            }
+        }
     }
 
     #[test]

@@ -1,4 +1,6 @@
 Function Fragment_Stage_0010_Item_00()
+	; Saves can hold the closing scene of an earlier day, still started; it would pay the reward again.
+	SFS02_Play_ChloeEnd.Stop()
 	SFS02_Play_ActivityGlobal.SetValueInt(0)
 	ConfigureActivityObjectives(0)
 	SetStage(50)
@@ -111,6 +113,7 @@ EndFunction
 
 Function Fragment_Stage_0400_Item_00()
 	SetObjectiveDisplayed(400, True)
+	Alias_FeralGhouls.EnableAll()
 EndFunction
 
 Function Fragment_Stage_0410_Item_00()
@@ -132,6 +135,7 @@ Function Fragment_Stage_0450_Item_00()
 EndFunction
 
 Function Fragment_Stage_0500_Item_00()
+	B21:QuestObjects.Refresh(Self)
 	SetObjectiveDisplayed(500, True)
 EndFunction
 
@@ -167,10 +171,6 @@ Function Fragment_Stage_0600_Item_00()
 EndFunction
 
 Function Fragment_Stage_1000_Item_00()
-	; shortcut: The existing one-second stop can truncate Chloe's closing lines; extend playback when scene completion is verified.
-	If SFS02_Play_ChloeEnd != None
-		SFS02_Play_ChloeEnd.Start()
-	EndIf
 	SetObjectiveCompleted(600, True)
 	Actor playerRef = Alias_SFS02Player.GetActorReference()
 	If playerRef != None

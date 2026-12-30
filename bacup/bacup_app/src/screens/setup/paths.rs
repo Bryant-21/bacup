@@ -11,11 +11,12 @@ use dear_app::imgui::Ui;
 use mk_core::settings::ToolkitSettings;
 use serde_json::{Value, json};
 use ui_kit::dialogs::pick_folder;
-use ui_kit::widgets::{heading, scaled, semantic_color};
+use ui_kit::widgets::{heading, scaled, semantic_color, toggle};
 
 use super::{Footer, SetupState, SetupStep, ShellState, StepOutcome};
 use crate::app::{App, Cx, Route};
 use crate::project::{self, Profile, ProjectId};
+use crate::screens::main_view::panel_settings::CONVERT_FALLOUT3_KEY;
 use crate::services::Services;
 use crate::settings_store::SettingsStore;
 
@@ -49,6 +50,8 @@ pub enum Prep {
 pub struct Wizard {
     pub project: ProjectId,
     pub profile: &'static Profile,
+    /// Fallout 3 beside New Vegas; only the wasteland project asks.
+    pub convert_fallout3: bool,
     pub roots: Vec<String>,
     pub extracted: Vec<String>,
     pub usmaps: Vec<String>,
@@ -131,10 +134,13 @@ fn is_inside(path: &str, root: &str) -> bool {
 impl Wizard {
     fn new(project: ProjectId, settings: &ToolkitSettings, store: &SettingsStore) -> Option<Self> {
         let profile = project::profile(project)?;
+        let convert_fallout3 =
+            store.panel_get(settings, project, CONVERT_FALLOUT3_KEY).and_then(|v| v.as_bool()).unwrap_or(true);
         let flag = |key: &str, default: bool| store.setup_get(settings, project, key).and_then(|v| v.as_bool()).unwrap_or(default);
         Some(Self {
             project,
-            profile,
+            profile: project::chosen_profile(project, convert_fallout3)?,
+            convert_fallout3,
             roots: profile.games.iter().map(|g| setting_text(settings, g, "root_dir")).collect(),
             extracted: profile.games.iter().map(|g| setting_text(settings, g, "extracted_dir")).collect(),
             usmaps: profile.games.iter().map(|g| setting_text(settings, g, "usmap_path")).collect(),
@@ -166,8 +172,22 @@ impl Wizard {
         !dir.is_empty() && self.probe(dir)
     }
 
+    /// With Fallout 3 switched off too: `roots` and `extracted` keep its folder for when it is switched on.
+    fn all_games(&self) -> &'static [&'static str] {
+        project::profile(self.project).map_or(&[][..], |profile| profile.games)
+    }
+
+    fn set_fallout3(&mut self, on: bool) {
+        self.convert_fallout3 = on;
+        self.profile = project::chosen_profile(self.project, on).expect("known project");
+    }
+
     fn index(&self, game: &str) -> usize {
-        self.profile.games.iter().position(|g| *g == game).unwrap_or(0)
+        self.all_games().iter().position(|g| *g == game).unwrap_or(0)
+    }
+
+    fn asks_for_fallout3(&self) -> bool {
+        self.all_games().contains(&"fo3")
     }
 
     pub fn preparing(&self) -> bool {
@@ -187,7 +207,7 @@ impl Wizard {
                     Ok(prep) => {
                         for (game, root) in prep.game_roots {
                             let index = self.index(&game);
-                            if self.profile.games.contains(&game.as_str()) && self.roots[index].is_empty() {
+                            if self.all_games().contains(&game.as_str()) && self.roots[index].is_empty() {
                                 self.roots[index] = root.display().to_string();
                             }
                         }
@@ -289,6 +309,9 @@ impl Wizard {
     }
 
     fn persist_paths(&self, cx: &mut Cx) {
+        if self.asks_for_fallout3() {
+            cx.store.panel_set(cx.settings, self.project, CONVERT_FALLOUT3_KEY, json!(self.convert_fallout3));
+        }
         for (index, game) in self.profile.games.iter().enumerate() {
             if needs_usmap(game) {
                 if let Err(error) = cx.settings.set_game_usmap_path(game, self.usmaps[index].trim()) {
@@ -402,6 +425,14 @@ impl SetupStep for Step {
             );
             let [success, warning, error] = ["success", "warning", "error"].map(|role| semantic_color(ui, role));
             let mut all_valid = true;
+            if w.asks_for_fallout3() {
+                let mut on = w.convert_fallout3;
+                if toggle(ui, "Convert Fallout 3 as well", &mut on) {
+                    w.set_fallout3(on);
+                }
+                ui.text_disabled("Off = New Vegas only; you do not need Fallout 3. You can add it later.");
+                ui.separator();
+            }
             for game in w.profile.games {
                 let index = w.index(game);
                 ui.text(game_label(game));
@@ -584,6 +615,23 @@ pub(super) mod tests {
         assert!(w.extracted_error(&FakeServices, &rig.settings).contains("must be outside"));
         w.extracted[1] = r"C:\Games\Fallout 76 Extracted".into();
         assert_eq!(w.extracted_error(&FakeServices, &rig.settings), "");
+    }
+
+    #[test]
+    fn without_fallout_3_setup_asks_for_new_vegas_only_and_keeps_the_fallout_3_folder() {
+        let mut rig = Rig::new();
+        let mut w = Wizard::new("wasteland", &rig.settings, &rig.store).unwrap();
+        assert_eq!(w.profile.games, ["fo4", "fnv", "fo3"]);
+        w.set_fallout3(false);
+        assert_eq!(w.profile.games, ["fo4", "fnv"]);
+        w.roots = vec![r"C:\Games\Fallout 4".into(), r"C:\Games\New Vegas".into(), r"C:\Games\Fallout 3".into()];
+        w.persist_paths(&mut rig.cx("wasteland"));
+        let mut reopened = Wizard::new("wasteland", &rig.settings, &rig.store).unwrap();
+        assert_eq!((reopened.convert_fallout3, reopened.profile.source_games), (false, &["fnv"][..]));
+        reopened.set_fallout3(true);
+        assert_eq!(reopened.profile.games, ["fo4", "fnv", "fo3"]);
+        assert_eq!(rig.settings.get_game_paths("fnv").get("root_dir").and_then(Value::as_str), Some(r"C:\Games\New Vegas"));
+        assert!(rig.settings.get_game_paths("fo3").get("root_dir").and_then(Value::as_str).unwrap_or("").is_empty());
     }
 
     #[test]

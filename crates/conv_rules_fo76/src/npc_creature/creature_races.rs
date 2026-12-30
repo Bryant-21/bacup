@@ -69,6 +69,7 @@ const DATA_RATES: [usize; 2] = [36, 40];
 const RACE_FLIES: u32 = 0x80;
 const MIN_MOVEMENT_RATE: f32 = 0.2;
 const POWER_ARMOR_RACE: u32 = 0x01D31E;
+const RAD_ROACH_RACE: u32 = 0x04716C;
 
 const HUMAN_PROJECT: &str = "actors\\Character\\RaiderProject.hkx";
 const CAT_PET_PROJECT: &str = "Actors\\Cat_Pet\\Cat_PetProject.hkx";
@@ -98,6 +99,9 @@ impl RaceRecords {
         let project = if race_rule_applies(&rec) {
             let inferred = infer_project(&rec);
             fix_creature_race(w, &mut rec, self.source_behaviors);
+            if self.source_behaviors && race_key(&rec).as_deref() == Some("mirelurkspawn") {
+                borrow_radroach_graphs(&self.order, &mut rec);
+            }
             if let Some(donor) = donor {
                 seed_power_armor(&mut rec, donor);
             }
@@ -143,6 +147,13 @@ fn fix_creature_race(w: &World, rec: &mut Rec, source_behaviors: bool) {
     if !source_behaviors {
         add_h2h_paths(rec);
     }
+}
+
+/// FO4's mirelurk hatchling is a RadRoachRace actor. FO76 gave it a copy of that race, and the private copy of the roach's
+/// nested graph never starts in FO4: the hatchling hangs in the air. Like the rad ant, it borrows the roach's graphs.
+fn borrow_radroach_graphs(order: &MemberOrder, rec: &mut Rec) {
+    rec.subs.retain(|s| !is_subgraph_sig(&s.sig) && s.sig != *b"SRAC");
+    order.insert(rec, Sub { sig: *b"SRAC", data: RAD_ROACH_RACE.to_le_bytes().to_vec() });
 }
 
 fn zdata(text: &str) -> Vec<u8> {
@@ -815,6 +826,20 @@ mod tests {
                 "Actors\\Character\\Behaviors\\MTBehavior.hkx",
             ]
         );
+    }
+
+    #[test]
+    fn the_mirelurk_hatchling_borrows_the_radroach_graphs() {
+        let mut rec = race(vec![
+            z(b"SGNM", "Actors\\Shared\\Behaviors\\RadroachSharedCoreWrappingBehavior.hkx"),
+            z(b"SAPT", "Actors\\RadRoach\\Animations"),
+            Sub { sig: SRAF, data: vec![1, 0, 0, 0] },
+            Sub { sig: *b"PTOP", data: vec![0; 4] },
+        ]);
+        borrow_radroach_graphs(&MemberOrder::for_game("fo4").unwrap(), &mut rec);
+        let sigs: Vec<Sig> = rec.subs.iter().map(|s| s.sig).filter(|s| s != b"EDID").collect();
+        assert_eq!(sigs, [*b"SRAC", *b"PTOP"]);
+        assert!(has_subgraph_template_race(&rec));
     }
 
     #[test]

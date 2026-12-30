@@ -27,7 +27,8 @@ Event OnQuestInit()
         EndIf
         activeBoss.Enable(False)
         Actor playerRef = Game.GetPlayer()
-        If playerRef != None && !activeBoss.IsDead()
+        ; The quest can start while the player is far away; the boss must not hunt him from there.
+        If playerRef != None && activeBoss.Is3DLoaded() && !activeBoss.IsDead()
             activeBoss.StartCombat(playerRef)
         EndIf
     EndIf

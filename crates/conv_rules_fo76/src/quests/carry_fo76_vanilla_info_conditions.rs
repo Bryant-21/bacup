@@ -193,6 +193,7 @@ fn normalize_fo76_row(info_local: u32, c: &mut Ctda) {
         10017 => (c.function, c.param1, c.unused2, c.param2) = (560, 0x0079_CCE5, [0; 2], 0),
         10016 => (c.function, c.unused2) = (682, [0; 2]),
         852 if c.param1 == 0x0F => c.function = 47,
+        832 => c.function = 58,
         833 | 917 => c.function = 59,
         276 => c.function = 300,
         844 => c.function = 359,

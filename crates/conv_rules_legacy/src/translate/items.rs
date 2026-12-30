@@ -308,6 +308,8 @@ pub fn lower_legacy_debris(world: &World, c: &mut Cand, family: Family) -> Resul
         for e in entries.iter_mut().filter(|e| e.is(b"DATA")) {
             let Some((pct, path, collision)) = e.raw().and_then(decode_debris_data) else { continue };
             let target = format!("{namespace}\\{}", path.trim().replace('/', "\\"));
+            // The engine draws a piece without collision ten times larger. Two gore pieces miss the flag though their models have it.
+            let collision = collision || target.to_ascii_lowercase().contains("\\gore\\");
             let data: Vec<u8> = std::iter::once(pct).chain(target.bytes()).chain([0, u8::from(collision)]).collect();
             *e = Entry::bytes(b"DATA", &data);
         }

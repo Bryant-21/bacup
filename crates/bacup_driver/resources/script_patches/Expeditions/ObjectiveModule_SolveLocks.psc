@@ -1,6 +1,4 @@
 Event OnQuestInit()
-	EnsureLocalModuleLocation()
-	ConfigurePittLocks()
 	InitializeLocalLockStages()
 	Actor playerRef = Game.GetPlayer()
 	If playerRef != None
@@ -11,68 +9,6 @@ Event OnQuestInit()
 	EndIf
 	ReconcileLocalLocks()
 EndEvent
-
-Function ConfigurePittLocks()
-	LocationAlias area = GetAlias(3) as LocationAlias
-	If area == None || area.GetLocation() == None || LockedObjectSets == None || LockedObjectSets.Length < 3
-		Return
-	EndIf
-	Location currentArea = area.GetLocation()
-	Bool foundry = currentArea == Game.GetFormFromFile(0x6274EA, "SeventySix.esm") as Location
-	Bool sanctum = currentArea == Game.GetFormFromFile(0x648299, "SeventySix.esm") as Location
-	If (!foundry && !sanctum) || RandomPlacementPoints == None
-		Return
-	EndIf
-	Int markerCount = RandomPlacementPoints.GetCount()
-	If (foundry && markerCount < 3) || (sanctum && markerCount < 2)
-		Return
-	EndIf
-
-	; The Foundry has only pooled points. The Sanctum reserves alias 37 for the wall terminal.
-	LockedObjectSetData[] localSets = new LockedObjectSetData[3]
-	Int offset = Utility.RandomInt(0, markerCount - 1)
-	Int index = 0
-	While index < localSets.Length
-		LockedObjectSetData row = LockedObjectSets[index]
-		If sanctum && index == 2
-			row.LockedObject_PlacementPoint = GetAlias(37) as ReferenceAlias
-		Else
-			row.LockedObject_PlacementPoint.ForceRefTo(RandomPlacementPoints.GetAt((offset + index) % markerCount))
-		EndIf
-		If foundry
-			row.LockedObject_Form = Game.GetFormFromFile(0x645D5B, "SeventySix.esm")
-			row.ContainedItem_Form = Game.GetFormFromFile(0x645D5D, "SeventySix.esm")
-		Else
-			row.ContainedItem_Form = None
-			row.LockedTerminal_MenuItem = 1
-			If index == 0
-				row.LockedObject_Form = Game.GetFormFromFile(0x65C44E, "SeventySix.esm")
-			ElseIf index == 1
-				row.LockedObject_Form = Game.GetFormFromFile(0x64D0DF, "SeventySix.esm")
-			Else
-				row.LockedObject_Form = Game.GetFormFromFile(0x64D0E0, "SeventySix.esm")
-			EndIf
-		EndIf
-		localSets[index] = row
-		index += 1
-	EndWhile
-	LockedObjectSets = localSets
-	AllowEarlyUnlocks = True
-	If sanctum
-		LockSolved_Message = Game.GetFormFromFile(0x663F87, "SeventySix.esm") as Message
-	EndIf
-EndFunction
-
-Function EnsureLocalModuleLocation()
-	LocationAlias moduleLocation = GetAlias(3) as LocationAlias
-	Actor playerRef = Game.GetPlayer()
-	If moduleLocation != None && playerRef != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None && moduleLocation.GetLocation() != currentLocation
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
-	EndIf
-EndFunction
 
 Event OnQuestShutdown()
 	UnregisterForAllEvents()
@@ -128,6 +64,8 @@ Function ReconcileLocalLocks()
 	If IsStageDone(GetCompleteStage()) || LockedObjectSets == None
 		Return
 	EndIf
+	B21:QuestVariables.Show(Self, "LocksSolved", CountCompletedLocalLocks())
+	B21:QuestVariables.Show(Self, "LocksToSolveTotal", CountValidLocalLocks())
 	LinearProg_i = 0
 	Int setIndex = 0
 	While setIndex < LockedObjectSets.Length
@@ -151,8 +89,14 @@ Function PrepareLocalLockSet(Int setIndex)
 	LockedObjectSetData setData = LockedObjectSets[setIndex]
 	ObjectReference lockedRef = setData.LockedObject_Alias.GetReference()
 	Bool wasPrepared = setData.StageToSetOnThisSetPrepared >= 0 && IsStageDone(setData.StageToSetOnThisSetPrepared)
-	If lockedRef == None && setData.LockedObject_Form != None && setData.LockedObject_PlacementPoint != None
-		ObjectReference placementRef = setData.LockedObject_PlacementPoint.GetReference()
+	If lockedRef == None && setData.LockedObject_Form != None
+		ObjectReference placementRef
+		If setData.LockedObject_PlacementPoint != None
+			placementRef = setData.LockedObject_PlacementPoint.GetReference()
+		EndIf
+		If placementRef == None
+			placementRef = TakeRandomLocalPlacementPoint()
+		EndIf
 		If placementRef != None
 			lockedRef = placementRef.PlaceAtMe(setData.LockedObject_Form, 1, True, False, False)
 			If lockedRef != None
@@ -187,6 +131,32 @@ Function PrepareLocalLockSet(Int setIndex)
 	If setData.StageToSetOnThisSetPrepared >= 0
 		SetObjectiveDisplayed(setData.StageToSetOnThisSetPrepared, True)
 	EndIf
+EndFunction
+
+; A point leaves its collection when it is taken, so two locks never share one, also after a reload.
+ObjectReference Function TakeRandomLocalPlacementPoint()
+	If RandomPlacementPointSets != None && RandomPlacementPointSets.Length > 0
+		Int offset = Utility.RandomInt(0, RandomPlacementPointSets.Length - 1)
+		Int index = 0
+		While index < RandomPlacementPointSets.Length
+			RandomPlacementPointSetData pointSet = RandomPlacementPointSets[(offset + index) % RandomPlacementPointSets.Length]
+			If pointSet.PointSet != None && pointSet.PointSet.GetCount() > 0
+				ObjectReference setPoint = pointSet.PointSet.GetAt(Utility.RandomInt(0, pointSet.PointSet.GetCount() - 1))
+				pointSet.PointSet.RemoveAll()
+				If pointSet.EnableMarkerAlias != None
+					pointSet.EnableMarkerAlias.TryToEnable()
+				EndIf
+				Return setPoint
+			EndIf
+			index += 1
+		EndWhile
+	EndIf
+	If RandomPlacementPoints == None || RandomPlacementPoints.GetCount() == 0
+		Return None
+	EndIf
+	ObjectReference point = RandomPlacementPoints.GetAt(Utility.RandomInt(0, RandomPlacementPoints.GetCount() - 1))
+	RandomPlacementPoints.RemoveRef(point)
+	Return point
 EndFunction
 
 Function CompleteLocalLockForReference(ObjectReference lockedRef)

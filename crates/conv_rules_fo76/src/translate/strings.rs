@@ -11,9 +11,27 @@ const MODEL_EXTENSIONS: &[&str] = &[".nif", ".hkx", ".kf", ".egm", ".egt"];
 const KNOWN_ASSET_PREFIXES: &[&str] = &["fo76", "fnv", "fo3", "fo4", "skyrim", "skyrimse", "starfield", "oblivion"];
 const STATIC_MODEL_PREFIX: &str = "BACUP_Static";
 const FO76_XALG_SKIP_HAVOK_ON_LOAD: u32 = 0x0000_0001;
-const FONT_ALIAS_REPLACEMENTS: [(&str, &str); 3] = [("$Typewriter_Font", "$Terminal_Font"), ("$76HandwrittenNeat_Font", "$HandwrittenFont"), ("$76HandwrittenIlliterate", "$HandwrittenFont")];
+const HANDWRITING: &str = "$HandwrittenFont";
+/// Font names FO4's font config lacks, in lower case: Scaleform matches names in any case. FO4 draws a box for every letter of
+/// a name it does not know.
+const FONT_ALIAS_REPLACEMENTS: [(&str, &str); 9] = [
+    ("$typewriter_font", "$Terminal_Font"),
+    ("$nixietube_font", "$Terminal_Font"),
+    ("$76handwrittenneat_font", HANDWRITING),
+    ("$76handwrittenilliterate", HANDWRITING),
+    ("$evascript_font", HANDWRITING),
+    ("$leiascript_font", HANDWRITING),
+    ("$guidestone", HANDWRITING),
+    ("$handwrittenfont_font", HANDWRITING),
+    ("$handwritten_font", HANDWRITING),
+];
+/// FO4's handwriting and Brody fonts have no Cyrillic and miss Polish letters, so these languages get the menu fonts.
+const LANGUAGES_WITHOUT_HANDWRITING: [&str; 2] = ["pl", "ru"];
 /// FO76 numeric tokens a script fills digit by digit in FO4 (which only substitutes a form's name).
 const DIGIT_TEXT_TOKENS: [(&str, usize); 2] = [("StoredCandy", 5), ("PlayerCandy", 5)];
+/// FO76 tokens a script fills with a number: FO4 prints nothing for the `Name` of a global.
+const NUMERIC_TEXT_TOKENS: [&str; 6] =
+    ["MSiloControlLaunchPrepPercent", "LaunchPrepProgress", "MSiloControlRobotIndex", "MSiloOperationsValue", "MSiloFacilitiesCoresCurrent", "MSiloFacilitiesCoresTotal"];
 const LOOP_CULL_WEAPONS_EVENT: &str = "dyn_ActivationLoopCullWeapons";
 const CULL_WEAPONS_EVENT: &str = "dyn_ActivationCullWeapons";
 // No graph at these FO4 paths routes the FO76 looping cull event; the FO76-native graphs do.
@@ -42,6 +60,8 @@ pub fn canonical_model_path(path: &str) -> Option<String> {
     Some(n.replace('/', "\\"))
 }
 
+const VARIABLE_TAG: &str = "<Variable=";
+
 fn rewrite_texts(c: &mut Cand, f: impl Fn(&str) -> Option<String>) {
     edit(c, |entries| {
         for e in entries.iter_mut() {
@@ -57,11 +77,25 @@ pub fn normalize_model_paths(_: &World, c: &mut Cand) -> Outcome {
     Outcome::KEEP
 }
 
-fn rewritten_font_aliases(text: &str) -> Option<String> {
-    FONT_ALIAS_REPLACEMENTS.iter().any(|(s, _)| text.contains(s)).then(|| FONT_ALIAS_REPLACEMENTS.iter().fold(text.to_string(), |t, (s, r)| t.replace(s, r)))
+fn rewritten_font_aliases(text: &str, language: &str) -> Option<String> {
+    let no_handwriting = LANGUAGES_WITHOUT_HANDWRITING.contains(&language);
+    let mut parts = text.split('$');
+    let mut out = parts.next()?.to_string();
+    for part in parts {
+        let end = part.find(|c: char| !c.is_ascii_alphanumeric() && c != '_').unwrap_or(part.len());
+        let name = format!("${}", &part[..end]);
+        let font = FONT_ALIAS_REPLACEMENTS.iter().find(|(source, _)| name.eq_ignore_ascii_case(source)).map_or(name.as_str(), |(_, font)| font);
+        out.push_str(match font {
+            f if no_handwriting && f.eq_ignore_ascii_case(HANDWRITING) => "$MAIN_Font",
+            f if no_handwriting && f.eq_ignore_ascii_case("$BRODY") => "$MAIN_Font_Bold",
+            f => f,
+        });
+        out.push_str(&part[end..]);
+    }
+    (out != text).then_some(out)
 }
 
-/// FO76 `<Token=Label>` is FO4's `<Token.Name=Label>`; digit tokens expand to one token per digit.
+/// FO76 `<Token=Label>` is FO4's `<Token.Name=Label>`, or `<Token.ValueInt=Label>` for a number; digit tokens expand to one token per digit.
 fn rewritten_tokens(text: &str) -> Option<String> {
     if !text.contains("<Token=") {
         return None;
@@ -71,18 +105,32 @@ fn rewritten_tokens(text: &str) -> Option<String> {
         let expanded: String = (1..=digits).map(|d| format!("<Token.Name={label}{d}>")).collect();
         out = out.replace(&format!("<Token={label}>"), &expanded);
     }
+    for label in NUMERIC_TEXT_TOKENS {
+        out = out.replace(&format!("<Token={label}>"), &format!("<Token.ValueInt={label}>"));
+    }
     Some(out.replace("<Token=", "<Token.Name="))
 }
 
-pub fn rewritten_text_markup(text: &str) -> Option<String> {
-    match rewritten_font_aliases(text) {
-        Some(fonts) => Some(rewritten_tokens(&fonts).unwrap_or(fonts)),
-        None => rewritten_tokens(text),
+/// Five objectives end a counter with `(<Variable=Name)`; FO4 then prints the tag instead of the number.
+fn closed_variable_tags(text: &str) -> Option<String> {
+    let mut parts = text.split(VARIABLE_TAG);
+    let mut out = parts.next()?.to_string();
+    for part in parts {
+        let end = part.find(|c: char| !c.is_ascii_alphanumeric() && c != '_').unwrap_or(part.len());
+        out.extend([VARIABLE_TAG, &part[..end], if part[end..].starts_with(')') { ">" } else { "" }, &part[end..]]);
     }
+    (out != text).then_some(out)
+}
+
+/// `language` is a string table's code (`en`, `pl`).
+pub fn rewritten_text_markup(text: &str, language: &str) -> Option<String> {
+    let fonts = rewritten_font_aliases(text, language);
+    let tokens = rewritten_tokens(fonts.as_deref().unwrap_or(text)).or(fonts);
+    closed_variable_tags(tokens.as_deref().unwrap_or(text)).or(tokens)
 }
 
 pub fn rewrite_fo76_font_aliases_in_record(_: &World, c: &mut Cand) -> Outcome {
-    rewrite_texts(c, rewritten_text_markup);
+    rewrite_texts(c, |text| rewritten_text_markup(text, "en"));
     Outcome::KEEP
 }
 
@@ -235,7 +283,26 @@ mod tests {
     fn model_paths_and_markup() {
         assert_eq!(canonical_model_path(r"Meshes\fo76\Landscape\Trees\Tree.nif").as_deref(), Some(r"Landscape\Trees\Tree.nif"));
         assert_eq!(canonical_model_path(r"textures\x.dds"), None);
-        assert_eq!(rewritten_text_markup("<font face='$Typewriter_Font'><Token=StoredCandy>").as_deref(), Some("<font face='$Terminal_Font'><Token.Name=StoredCandy1><Token.Name=StoredCandy2><Token.Name=StoredCandy3><Token.Name=StoredCandy4><Token.Name=StoredCandy5>"));
-        assert_eq!(rewritten_text_markup("plain"), None);
+        assert_eq!(rewritten_text_markup("<font face='$Typewriter_Font'><Token=StoredCandy>", "en").as_deref(), Some("<font face='$Terminal_Font'><Token.Name=StoredCandy1><Token.Name=StoredCandy2><Token.Name=StoredCandy3><Token.Name=StoredCandy4><Token.Name=StoredCandy5>"));
+        assert_eq!(
+            rewritten_text_markup("<Token.Name=MSiloTitleBar> <Token=MSiloControlLaunchPrepPercent>% <Token=GeneratedKeyDigit1>", "en").as_deref(),
+            Some("<Token.Name=MSiloTitleBar> <Token.ValueInt=MSiloControlLaunchPrepPercent>% <Token.Name=GeneratedKeyDigit1>")
+        );
+        assert_eq!(rewritten_text_markup("plain, 5$ and $HandwrittenFont", "en"), None);
+        assert_eq!(rewritten_text_markup("Left: (<Variable=A_1>/<Variable=B_1)", "en").as_deref(), Some("Left: (<Variable=A_1>/<Variable=B_1>)"));
+        assert_eq!(rewritten_text_markup("Left: (<Variable=A_1>)", "en"), None);
+    }
+
+    #[test]
+    fn every_font_name_becomes_one_the_target_has() {
+        let text = "<font face='$EvaScript_font'>a <font face='$typewriter_font'>b <font face='$HandwrittenFont_Font'>c <font face='$Brody'>5$ d";
+        assert_eq!(
+            rewritten_text_markup(text, "de").as_deref(),
+            Some("<font face='$HandwrittenFont'>a <font face='$Terminal_Font'>b <font face='$HandwrittenFont'>c <font face='$Brody'>5$ d")
+        );
+        assert_eq!(
+            rewritten_text_markup(text, "ru").as_deref(),
+            Some("<font face='$MAIN_Font'>a <font face='$Terminal_Font'>b <font face='$MAIN_Font'>c <font face='$MAIN_Font_Bold'>5$ d")
+        );
     }
 }

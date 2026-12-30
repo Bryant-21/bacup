@@ -46,8 +46,8 @@ pub fn remove_existing_anim_text_data(mod_dir: &Path) -> UnifiedResult<usize> {
     };
     let mut removed = 0;
     for meshes in entries.flatten().map(|e| e.path()).filter(|p| is_dir_named(p, "meshes")) {
-        for candidate in fs::read_dir(&meshes)?.flatten().map(|e| e.path()).filter(|p| is_dir_named(p, "animtextdata")) {
-            fs::remove_dir_all(candidate)?;
+        for candidate in crate::util::named_fs::read_dir(&meshes)?.flatten().map(|e| e.path()).filter(|p| is_dir_named(p, "animtextdata")) {
+            crate::util::named_fs::remove_dir_all(candidate)?;
             removed += 1;
         }
     }
@@ -332,6 +332,7 @@ mod tests {
             enable_ba2: true,
             spill_dir: Some(mod_path.join("_sink_spills")),
             stream_archives: None,
+            lz4_frames: false,
             asset_cache: regen_core::CacheMode::Off,
         })
         .unwrap();

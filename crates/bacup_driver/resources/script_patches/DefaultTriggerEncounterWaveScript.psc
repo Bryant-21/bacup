@@ -147,12 +147,25 @@ Function RemoveTriggerWaveActor(Actor akActor)
         Return
     EndIf
     UnregisterForRemoteEvent(akActor, "OnDeath")
+    DeleteWaveActor(akActor)
+EndFunction
+
+; Delete takes a body away at once, with everything on it, so a body stays until nobody can see it.
+Function DeleteWaveActor(Actor akActor)
     If !akActor.IsDead()
         akActor.DisableNoWait()
+        akActor.Delete()
+    ElseIf akActor.Is3DLoaded()
+        RegisterForRemoteEvent(akActor, "OnUnload")
+    Else
+        akActor.Delete()
     EndIf
-    ; Delete leaves a corpse lootable until its cell unloads.
-    akActor.Delete()
 EndFunction
+
+Event ObjectReference.OnUnload(ObjectReference akSender)
+    UnregisterForRemoteEvent(akSender, "OnUnload")
+    akSender.Delete()
+EndEvent
 
 Function EndTriggerWave()
     B21WaveActors = None

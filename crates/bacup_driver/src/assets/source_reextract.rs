@@ -78,7 +78,7 @@ fn restore_missing(extracted_root: &Path, archive_dirs: &[PathBuf], wanted: fn(&
             .map_err(|_| format!("not found in {archive_name}"))
             .and_then(|payload| {
                 if let Some(parent) = destination.parent() {
-                    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+                    crate::util::named_fs::create_dir_all(parent).map_err(|e| e.to_string())?;
                 }
                 std::fs::write(&destination, payload).map_err(|e| e.to_string())
             });

@@ -71,12 +71,12 @@ pub fn remove(mod_path: &Path, plugin: &str) {
 /// Every cell of the plugin counts, so the catalog lists no worldspaces.
 pub fn write(mod_path: &Path, plugin: &str, object_id: u32, stings: &[(&str, u32)]) -> Result<PathBuf> {
     let path = catalog_path(mod_path, plugin);
-    fs::create_dir_all(path.parent().unwrap())?;
+    crate::util::named_fs::create_dir_all(path.parent().unwrap())?;
     let mut catalog = json!({ "music": format!("{object_id:06X}:{plugin}") });
     for (key, id) in stings {
         catalog[*key] = json!(format!("{id:06X}:{plugin}"));
     }
-    fs::write(&path, format!("{catalog:#}\n"))?;
+    crate::util::named_fs::write(&path, format!("{catalog:#}\n"))?;
     Ok(path)
 }
 
@@ -149,8 +149,8 @@ pub fn stage_audio(
             match find(relative) {
                 Some(source) => {
                     let destination = mod_path.join("data").join(relative);
-                    fs::create_dir_all(destination.parent().unwrap())?;
-                    source_vfs::copy(&source, &destination)?;
+                    crate::util::named_fs::create_dir_all(destination.parent().unwrap())?;
+                    crate::util::named_fs::source::copy(&source, &destination)?;
                 }
                 None if relative == main => missing.push(main.clone()),
                 None => {}

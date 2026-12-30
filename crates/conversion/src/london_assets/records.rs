@@ -152,6 +152,12 @@ impl<'a> Files<'a> {
                 }
             }
         }
+        if sig == "ADDN" {
+            let index = subs.iter().position(|sub| sub.signature == "DATA");
+            if let Some((at, new)) = index.and_then(|at| Some((at, self.rewriter.addon_nodes().get(&form_id(&subs[at].data)?)?))) {
+                edit.set.push((at, new.to_le_bytes().to_vec()));
+            }
+        }
         let Some(slots) = fo4_model_slots().get(sig) else { return edit };
         for slot in slots {
             let swap_sig = swap_sig(&slot.path_sig);
@@ -674,6 +680,17 @@ mod tests {
         let edit = files.edit("STAT", &subs, &none);
         assert_eq!(edit.set, [(1, b"FOLON\\arch\\wall.nif\0".to_vec())]);
         assert_eq!(edit.copies, ["meshes/arch/wall.nif"]);
+    }
+
+    #[test]
+    fn londons_addon_nodes_are_renumbered() {
+        let rewriter = rewriter().with_addon_nodes([(1006, 45_000)].into_iter().collect());
+        let london = LondonArchives::empty();
+        let direct = FxHashSet::default();
+        let files = Files::new(&rewriter, &NoFiles, &london, &[], &direct);
+        let none = |_: u32| None;
+        let node = [sub("EDID", b"Lamp\0"), sub("DATA", &1006u32.to_le_bytes())];
+        assert_eq!(files.edit("ADDN", &node, &none).set, [(1, 45_000u32.to_le_bytes().to_vec())]);
     }
 
     fn record(signature: &'static str, form_id: u32, subrecords: Vec<ParsedSubrecord>) -> ParsedRecord {

@@ -77,9 +77,9 @@ impl Builder<'_> {
         let converted = converted.unwrap_or(original);
         let target = self.output_data.join(path);
         if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
-        std::fs::write(&target, converted)?;
+        crate::util::named_fs::write(&target, converted)?;
         self.list("files").push(json!({"path": path, "sha256": sha(converted), "source_sha256": sha(original)}));
         Ok(())
     }
@@ -119,7 +119,7 @@ impl Builder<'_> {
                 if !source_vfs::is_file(&self.source_root.join(&path)) && source_vfs::is_file(&self.source_root.join(&xwm)) {
                     path = xwm.to_string_lossy().replace('\\', "/");
                 }
-                let bytes = source_vfs::read(self.source_root.join(&path))?;
+                let bytes = crate::util::named_fs::source::read(self.source_root.join(&path))?;
                 self.write(&path, &bytes, None)?;
             }
             if let Some(descriptor) = entry.get("Descriptor") {
@@ -292,7 +292,7 @@ pub fn convert_catalog(source_root: &Path, output_data: &Path, plugin: &Plugin, 
         for (key, value) in &geometry {
             row.insert(key.clone(), value.clone());
         }
-        let image = source_vfs::read(&source)?;
+        let image = crate::util::named_fs::source::read(&source)?;
         if !image.starts_with(b"DDS ") {
             return invalid(format!("Invalid photo-mode overlay: {path}"));
         }
@@ -335,10 +335,10 @@ pub fn convert_catalog(source_root: &Path, output_data: &Path, plugin: &Plugin, 
     });
     let destination: PathBuf = output_data.parent().unwrap_or(Path::new("")).join(CATALOG);
     if let Some(parent) = destination.parent() {
-        std::fs::create_dir_all(parent)?;
+        crate::util::named_fs::create_dir_all(parent)?;
     }
     let catalog = Value::Object(std::mem::take(&mut builder.catalog));
-    std::fs::write(&destination, mk_core::py_json::dumps_indent2(&catalog) + "\n")?;
+    crate::util::named_fs::write(&destination, mk_core::py_json::dumps_indent2(&catalog) + "\n")?;
     let lines: Vec<String> = builder.translations.iter().map(|(key, value)| format!("{key}\t{value}")).collect();
     merge_ui_translations(output_data, &lines)?;
     Ok(catalog)

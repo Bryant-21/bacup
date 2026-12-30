@@ -60,8 +60,11 @@ pub struct BarInputs<'a> {
 }
 
 /// Convert: the Nexus companion check, then the free-space check; the wait / low-space dialogs start the run.
-pub fn request_conversion(cx: &mut Cx, settings: &PanelSettings, upgrade_requires_full: bool) {
-    let request = settings.build_request(settings.convert_mode(upgrade_requires_full));
+pub fn request_conversion(cx: &mut Cx, settings: &PanelSettings, upgrade_requires_full: bool, can_add_fallout3: bool) {
+    let mut request = settings.build_request(settings.convert_mode(upgrade_requires_full));
+    if can_add_fallout3 && settings.keep_new_vegas {
+        request = bacup_driver::regen::chain::step_request(&request, bacup_driver::PairId::Fo3Fo4);
+    }
     crate::dialogs::nexus_companions::check_then_convert(cx, request);
 }
 
@@ -81,12 +84,12 @@ pub fn draw(ui: &Ui, cx: &mut Cx, bar: &BarState, inputs: &BarInputs) {
     let height = scaled(ui, BUTTON_HEIGHT);
 
     if action_button(ui, "Convert##appalachia", true, width, height, ICON_PLAY, gates.can_convert) {
-        request_conversion(cx, settings, bar.upgrade_requires_full);
+        request_conversion(cx, settings, bar.upgrade_requires_full, bar.deploy.can_add_fallout3);
     }
     let fo76 = settings.pair == bacup_driver::PairId::Fo76Fo4;
     let blocker = fo76.then(super::game_download::convert_blocker).flatten();
     if !gates.can_convert
-        && let Some(hint) = blocker.as_deref().or(Some(bar.hint()).filter(|hint| !hint.is_empty()))
+        && let Some(hint) = blocker.as_deref().or(bar.deploy.convert_blocker.as_deref())
     {
         tooltip(ui, hint);
     } else if gates.can_convert
@@ -180,7 +183,7 @@ mod tests {
     }
 
     fn convert_modes(s: &PanelSettings, requires_full: bool) -> Vec<RunMode> {
-        with_cx(|cx| request_conversion(cx, s, requires_full))
+        with_cx(|cx| request_conversion(cx, s, requires_full, false))
             .into_iter()
             .map(|action| match action {
                 Action::OpenModal(Modal::SpaceWait { request, .. }) => request.mode,

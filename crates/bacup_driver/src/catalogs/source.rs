@@ -327,7 +327,7 @@ impl<'a> Resolver<'a> {
 pub fn sha256_file(path: &Path) -> Result<String> {
     use sha2::{Digest, Sha256};
     use std::io::Read;
-    let mut file = source_vfs::open(path)?;
+    let mut file = crate::util::named_fs::source::open(path)?;
     let mut hash = Sha256::new();
     let mut buffer = vec![0u8; 1 << 20];
     loop {

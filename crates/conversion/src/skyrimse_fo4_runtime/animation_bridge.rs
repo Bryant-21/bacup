@@ -79,6 +79,37 @@ const FAMILY_CLIPS: &[(&str, &[(&str, &str, &str, &str)])] = &[(
     ],
 )];
 
+/// A creature lying, sitting or standing in its furniture until it wakes; the FURN ids are Skyrim.esm's.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BridgeRestEntry {
+    pub furniture: u32,
+    pub idle: String,
+    pub exit: String,
+}
+
+/// `(families, (FURN, idle stem, exit stem))`: the pairs the family's IDLE tree picks by furniture form.
+const FAMILY_RESTS: &[(&[&str], &[(u32, &str, &str)])] = &[(
+    &["draugr", "draugr_skeleton"],
+    &[
+        (0x038A49, "alcove_idle", "alcove_wake"),
+        (0x046B81, "specialidle_alcovelayingidle", "specialidle_alcovelayingexit"),
+        (0x07DD71, "specialidle_sitidle", "specialidle_sitexit"),
+        (0x08CDDE, "specialidle_sitslouchedidle", "specialidle_sitslouchedexit"),
+        (0x08CDE7, "specialidle_sitslouched2idle", "specialidle_sitslouched2exit"),
+    ],
+)];
+
+/// Its source travel is stored a quarter turn off its pose: the draugr would leave its niche along the wall, feet sliding.
+const SIDEWAYS_TRAVEL_CLIP: &str = "specialidle_alcovelayingexit";
+
+fn turn_travel_forward(clip: &mut b21clip::Clip) {
+    for track in clip.tracks.iter_mut().filter(|track| track.bone == clip.accumulation_root) {
+        if let b21clip::Channel::Sampled(values) = &mut track.translation {
+            values.iter_mut().for_each(|value| *value = [-value[1], value[0], value[2]]);
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BridgeLookBone {
     pub bone: String,
@@ -100,6 +131,8 @@ pub struct BridgeCreatureEntry {
     pub look_limit: Option<f32>,
     pub look_threshold: Option<f32>,
     pub clips: Vec<BridgeClipEntry>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rests: Vec<BridgeRestEntry>,
     /// `ObjectID:Plugin` of the flyer's ground-only twin RACE; written only while [`CATALOG_GROUND_RACE`] is on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ground_race: Option<String>,
@@ -195,8 +228,10 @@ fn stage_files(
     let behaviors = behavior_closure(&character, read).map_err(ConversionError::InvalidData)?;
     let project_stem = project_file.file_stem().and_then(|stem| stem.to_str()).unwrap_or_default().to_ascii_lowercase();
     let bound = source_vfs::read_to_string(asset(&format!("animationdata/boundanims/anims_{project_stem}.txt"))).ok();
+    let rest_table = FAMILY_RESTS.iter().find(|(families, _)| families.contains(&family_id)).map_or(&[][..], |(_, table)| *table);
+    let scene_clips: Vec<&str> = rest_table.iter().flat_map(|(_, idle, exit)| [*idle, *exit]).collect();
     let staged = bridge_family(
-        &FamilySource { skeleton_hkx: &skeleton, character_hkx: &character, behavior_hkx: &behaviors, bound_anims: bound.as_deref() },
+        &FamilySource { skeleton_hkx: &skeleton, character_hkx: &character, behavior_hkx: &behaviors, bound_anims: bound.as_deref(), scene_clips: &scene_clips },
         read,
     )
     .map_err(|error| ConversionError::InvalidData(format!("stage bridge clips for {}: {error}", family_id)))?;
@@ -253,6 +288,20 @@ fn stage_files(
             clips.push(BridgeClipEntry { file, role: role.into(), set: "default".into(), variant: "normal".into(), attack_event: String::new(), idle_events: Vec::new() });
         }
     }
+    let mut rests = Vec::with_capacity(rest_table.len());
+    for (furniture, idle, exit) in rest_table {
+        let file = |stem: &str| {
+            let clip = staged.scene_clips.get(stem).ok_or_else(|| ConversionError::InvalidData(format!("bridged family {family_id} has no clip {stem}")))?;
+            let file = format!("{stem}.b21clip");
+            let mut clip = clip.clone();
+            if stem == SIDEWAYS_TRAVEL_CLIP {
+                turn_travel_forward(&mut clip);
+            }
+            fs::write(clip_dir.join(&file), b21clip::write(&clip)).map_err(ConversionError::external)?;
+            Ok::<_, ConversionError>(file)
+        };
+        rests.push(BridgeRestEntry { furniture: *furniture, idle: file(idle)?, exit: file(exit)? });
+    }
     let look = staged.look_at.as_ref();
     let look_at: Vec<BridgeLookBone> = look
         .map(|look| look.bones.iter().map(|b| BridgeLookBone { bone: b.bone.clone(), forward: b.forward, limit: b.limit, on_gain: b.on_gain, off_gain: b.off_gain }).collect())
@@ -271,6 +320,7 @@ fn stage_files(
             look_limit: look.map(|look| look.limit),
             look_threshold: look.map(|look| look.threshold),
             clips: clips.clone(),
+            rests: rests.clone(),
             ground_race: None,
         })
         .collect();
@@ -396,6 +446,32 @@ mod tests {
         assert!(horse[0].clips.iter().any(|clip| clip.role == "sprint"));
         for event in ["jumpStanding", "jumpForward", "jumpSprint"] {
             assert!(horse[0].clips.iter().any(|clip| clip.role == "jump" && clip.attack_event == event), "{event}");
+        }
+    }
+
+    #[test]
+    fn draugr_stage_a_pose_and_a_way_out_for_every_resting_place() {
+        if !source_vfs::is_dir(&Path::new(SKYRIM).join("meshes/actors/draugr")) {
+            eprintln!("skipped: no extracted Skyrim data");
+            return;
+        }
+        for (family, project, character, skeleton) in [
+            ("draugr", r"Actors\Draugr\DraugrProject.hkx", r"Actors\Draugr\Characters\Draugr.hkx", r"Actors\Draugr\Character Assets\skeleton.hkx"),
+            ("draugr_skeleton", r"Actors\Draugr\DraugrSkeletonProject.hkx", r"Actors\Draugr\CharacterSkeleton\Draugr_Skeleton.hkx", r"Actors\Draugr\Character Assets\skeleton.hkx"),
+        ] {
+            let temp = tempfile::tempdir().unwrap();
+            let (staged, _) = stage_files(family, project, character, skeleton, Path::new(SKYRIM), temp.path(), &[("000D53:Skyrim.esm".to_string(), 96.0)]).unwrap();
+            assert_eq!(staged[0].rests.len(), 5, "{family}");
+            let read = |file: &str| b21clip::read(&fs::read(temp.path().join(family).join(file)).unwrap()).unwrap();
+            for rest in &staged[0].rests {
+                let (idle, exit) = (read(&rest.idle), read(&rest.exit));
+                assert!(idle.tracks.len() > 20 && exit.tracks.len() > 20, "{family} {rest:?}");
+                let b21clip::Channel::Sampled(travel) = &exit.tracks[0].translation else { panic!("{family} {rest:?}") };
+                let [side, ..] = *travel.last().unwrap();
+                assert!(side.abs() < 20.0, "{family} {rest:?} leaves to the side: {side}");
+                // Older frameworks pick special idles at random: a pose listed there would lay standing draugr down.
+                assert!(staged[0].clips.iter().all(|clip| clip.file != rest.idle && clip.file != rest.exit), "{family} {rest:?}");
+            }
         }
     }
 

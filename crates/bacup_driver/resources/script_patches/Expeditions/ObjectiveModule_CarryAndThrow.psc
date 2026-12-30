@@ -1,6 +1,4 @@
 Event OnQuestInit()
-	EnsureLocalModuleLocation()
-	ConfigurePittCarryObject()
 	InitializeLocalCarryStages()
 	Actor playerRef = Game.GetPlayer()
 	If playerRef != None
@@ -12,32 +10,6 @@ Event OnQuestInit()
 	SuccessfulThrownObjects = new ObjectReference[0]
 	PrepareLocalCarryTargets()
 EndEvent
-
-Function ConfigurePittCarryObject()
-	LocationAlias area = GetAlias(3) as LocationAlias
-	If area == None || area.GetLocation() == None
-		Return
-	EndIf
-	Location currentArea = area.GetLocation()
-	If currentArea == Game.GetFormFromFile(0x6274EA, "SeventySix.esm") as Location
-		CarryObject_Weapon = Game.GetFormFromFile(0x63DAAA, "SeventySix.esm") as Weapon
-		CarryObject_CollectedAndEquipped_Message = Game.GetFormFromFile(0x63DAA0, "SeventySix.esm") as Message
-	ElseIf currentArea == Game.GetFormFromFile(0x648299, "SeventySix.esm") as Location
-		CarryObject_Weapon = Game.GetFormFromFile(0x6539AE, "SeventySix.esm") as Weapon
-		CarryObject_CollectedAndEquipped_Message = Game.GetFormFromFile(0x6539AA, "SeventySix.esm") as Message
-	EndIf
-EndFunction
-
-Function EnsureLocalModuleLocation()
-	LocationAlias moduleLocation = GetAlias(3) as LocationAlias
-	Actor playerRef = Game.GetPlayer()
-	If moduleLocation != None && playerRef != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None && moduleLocation.GetLocation() != currentLocation
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
-	EndIf
-EndFunction
 
 Event OnQuestShutdown()
 	UnregisterForAllEvents()
@@ -123,6 +95,8 @@ Function PrepareLocalCarryTargets()
 		EndIf
 		targetIndex += 1
 	EndWhile
+	B21:QuestVariables.Show(Self, "ThrowTargetsCompleted", TargetPointsCompleted)
+	B21:QuestVariables.Show(Self, "ThrowTargetsTotal", targetLimit)
 	If targetLimit > 0 && TargetPointsCompleted >= targetLimit
 		CompleteLocalCarryModule()
 	EndIf
@@ -216,8 +190,9 @@ Function CompleteLocalCarryTarget(Int targetIndex)
 		SetObjectiveCompleted(targetData.StageToSetOnTargetActive, True)
 	EndIf
 	TargetPointsCompleted += 1
+	B21:QuestVariables.Show(Self, "ThrowTargetsCompleted", TargetPointsCompleted)
 	If UseReinforcingWaves && EWS_Script != None && targetData.EWS_ReinforcementsWave >= 0
-		EWS_Script.StartLocalEncounterWave(targetData.EWS_ReinforcementsWave)
+		EWS_Script.StartEncounterWave(targetData.EWS_ReinforcementsWave)
 	EndIf
 	If TargetPointsCompleted >= GetLocalCarryTargetLimit()
 		CompleteLocalCarryModule()

@@ -104,6 +104,7 @@ fn roots(root: &Path, base: &Path) -> CleanupRoots {
         game_roots: vec![root.join("game")],
         temp_root: base.join("temp"),
         legacy_local_data_root: base.join("legacy"),
+        ..Default::default()
     }
 }
 
@@ -144,6 +145,46 @@ fn tree(base: &Path) -> Value {
         .collect();
     rows.sort_by_key(|(rel, _)| rel.to_lowercase());
     json!(rows)
+}
+
+#[test]
+fn cleanup_offers_only_what_a_conversion_left_behind() {
+    let (_guard, root) = canonical_root();
+    let (mods, install) = (root.join("game/BACUP/mods"), root.join("game/Data"));
+    for file in [
+        "game/BACUP/mods/SeventySix/data/a.nif",
+        "game/BACUP/mods/bacup-pack-preflight-x1/merge/m.esm",
+        "game/BACUP/mods/SeventySix.bacup-removing-1/b.nif",
+        "game/BACUP/mods/MyOwnMod/c.nif",
+        "game/BACUP/logs/conversion/SeventySix/run/r.json",
+        "game/Data/SeventySix - Main.ba2.spill",
+        "game/Data/SeventySix - Textures.ba2.tmp",
+        "game/Data/SeventySix - Main.ba2",
+        "game/Data/Other - Main.ba2.tmp",
+    ] {
+        put(&root.join(file), 10);
+    }
+    let targets = discover_targets(&CleanupRoots {
+        forbidden_roots: vec![root.join("game/BACUP")],
+        game_roots: vec![root.join("game")],
+        temp_root: root.join("none"),
+        legacy_local_data_root: root.join("none2"),
+        work_dirs: vec![mods.join("SeventySix")],
+        install_dirs: vec![(install.clone(), "SeventySix".into())],
+        run_logs_dir: Some(root.join("game/BACUP/logs/conversion")),
+        ..Default::default()
+    });
+    assert_eq!(keys(&targets), json!(["work_SeventySix", "abandoned_files", "run_logs"]));
+    assert_eq!(targets[0].paths, [mods.join("SeventySix")]);
+    assert_eq!(
+        targets[1].paths,
+        [
+            mods.join("SeventySix.bacup-removing-1"),
+            mods.join("bacup-pack-preflight-x1"),
+            install.join("SeventySix - Main.ba2.spill"),
+            install.join("SeventySix - Textures.ba2.tmp"),
+        ]
+    );
 }
 
 #[test]

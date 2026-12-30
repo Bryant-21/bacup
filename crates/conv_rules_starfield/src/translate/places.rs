@@ -2,12 +2,15 @@
 
 use conv_rules_fo76::translate::fields::{bind_struct_links, edit, Entry, V};
 use conv_translate::default::Kind;
-use conv_translate::driver::Cand;
+use conv_translate::driver::{Cand, Step};
 use conv_translate::site::SiteKind;
 use conv_translate::world::{Outcome, World};
+use rustc_hash::FxHashSet;
 
+use super::material_swap::source_raw;
+use super::placed_picks::base_raw;
 use super::seed::{PLATFORM_HELPER, PLATFORM_HELPER_SCALE};
-use super::util::{f32_at, set_bytes, STARFIELD_METERS_TO_FO4_UNITS};
+use super::util::{f32_at, set_bytes, u32_at, STARFIELD_METERS_TO_FO4_UNITS};
 
 const STARFIELD_XLIG_LEN: usize = 32;
 /// `ExtraLightDataStruct::fDefaultShadowDepthBias` in Fallout4.exe; the other defaults are zero.
@@ -23,9 +26,31 @@ const FO4_POI_MARKER_TYPE: u8 = 77;
 /// Raw bytes keep the Starfield FormID, which FO4 reads as a `Fallout4.esm` record.
 const STRUCT_LINKS: &[(&[u8; 4], &[usize])] = &[(b"XTEL", &[0, 32]), (b"XLKR", &[0, 4]), (b"XPLK", &[0]), (b"XESP", &[0]), (b"XOWN", &[0])];
 
+/// "No AI Acquire" in the header of a placed ref. In a fight FO4's people take better weapons from any other container
+/// near them, whoever owns it.
+const NO_AI_ACQUIRE: u32 = 0x0200_0000;
+
 /// Five Starfield refs carry a `LCTN` in `XEZN`; FO4's field only takes an `ECZN`.
 fn location_as_encounter_zone(world: &World, e: &Entry) -> bool {
     e.is(b"XEZN") && e.sites.iter().any(|(_, kind)| matches!(kind, SiteKind::FormRef(k) if world.sig_of(*k) == Some(*b"LCTN")))
+}
+
+/// A container a quest points at (a location ref type, or an alias that names it) keeps its contents for the player.
+pub fn quest_containers(world: &World) -> Step {
+    let source = &world.source;
+    let named: FxHashSet<u32> = source
+        .form_ids(b"QUST")
+        .iter()
+        .filter_map(|&quest| source.read(quest))
+        .flat_map(|quest| quest.subs.into_iter().filter(|s| s.sig == *b"ALFR" && s.data.len() == 4).map(|s| u32_at(&s.data, 0)))
+        .collect();
+    Box::new(move |world, c| {
+        let quest_points_at_it = |c: &Cand| c.rec.subs.iter().any(|s| s.sig == *b"XLRT") || source_raw(world, c.source).is_some_and(|raw| named.contains(&raw));
+        if c.rec.sig == *b"REFR" && quest_points_at_it(c) && base_raw(world, c).and_then(|base| world.source.sig(base)) == Some(*b"CONT") {
+            c.rec.flags |= NO_AI_ACQUIRE;
+        }
+        Outcome::KEEP
+    })
 }
 
 pub fn normalize_placed_reference(world: &World, c: &mut Cand) -> Outcome {
@@ -190,6 +215,33 @@ mod tests {
             normalize_placed_reference(&w, &mut c);
             assert_eq!(take(&mut c).iter().find(|e| e.is(b"XSCL")).map(|e| f32_at(&e.data, 0)), Some(expected));
         }
+    }
+
+    #[test]
+    fn quest_containers_are_left_to_the_player() {
+        use crate::translate::resources::tests::rec;
+        let records = [
+            rec(b"CONT", 0x10, &[]),
+            rec(b"ACTI", 0x11, &[]),
+            rec(b"QUST", 0x12, &[(b"ALFR", 0x901u32.to_le_bytes().to_vec())]),
+            rec(b"LCRT", 0x13, &[]),
+        ];
+        let source = conv_core::plugin::Plugin::from_records("Starfield.esm", &[], &records).unwrap();
+        let config = conv_translate::world::RunConfig { source_game: "starfield".into(), target_game: "fo4".into(), output_plugin: "Out.esm".into(), target_localized: false };
+        let w = World::new(config, std::sync::Arc::new(source), false, Default::default(), Vec::new(), Vec::new()).unwrap();
+        let step = quest_containers(&w);
+        let flags = |placed: u32, base: u32, typed: bool| {
+            let mut fields = vec![Entry::fk(b"NAME", w.source_key(base).unwrap())];
+            fields.extend(typed.then(|| Entry::fk(b"XLRT", w.source_key(0x13).unwrap())));
+            let mut c = cand(b"REFR", fields);
+            c.source = conv_translate::site::FormKey { local: placed, ..w.source_key(base).unwrap() };
+            step(&w, &mut c);
+            c.rec.flags
+        };
+        assert_eq!(flags(0x900, 0x10, true), NO_AI_ACQUIRE, "by location ref type");
+        assert_eq!(flags(0x901, 0x10, false), NO_AI_ACQUIRE, "named by an alias");
+        assert_eq!(flags(0x902, 0x10, false), 0, "any other container");
+        assert_eq!(flags(0x901, 0x11, true), 0, "not a container");
     }
 
     #[test]

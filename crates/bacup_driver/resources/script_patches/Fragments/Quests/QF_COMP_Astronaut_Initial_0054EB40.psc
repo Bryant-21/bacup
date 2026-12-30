@@ -41,6 +41,7 @@ Function Fragment_Stage_0300_Item_00()
 EndFunction
 
 Function Fragment_Stage_0305_Item_00()
+    Game.GetPlayer().SetValue(AV_PlayerGave_MedKit, 1.0)
     Actor player = GetPlayerActor()
     If player
         RemoveOneStimpak(player)

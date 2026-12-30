@@ -17,6 +17,9 @@ pub struct RegenResources {
     pub companion_search_start: PathBuf,
 }
 
+pub const MISSING_FILES_HINT: &str = "BACUP is a program, not a mod: a mod manager installs only part of it. Download it from \
+     Nexus with Manual download and unzip it into a folder of its own, outside Fallout 4 and your mod manager's folders";
+
 static ACTIVE: OnceLock<RegenResources> = OnceLock::new();
 
 impl RegenResources {
@@ -37,9 +40,8 @@ impl RegenResources {
         let bacup_resources = crates.join("bacup_driver/resources");
         if !source_vfs::is_dir(&bacup_resources) {
             return Err(RegenError::NotFound(format!(
-                "bacup_driver resources not found in {} or {}",
-                shipped.display(),
-                bacup_resources.display()
+                "BACUP's own files are missing from {}. {MISSING_FILES_HINT}",
+                shipped.display()
             )));
         }
         Ok(Self {

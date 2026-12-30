@@ -25,11 +25,13 @@ const INITIALLY_DISABLED: u32 = 0x800;
 const OBJECT_ID: u32 = 0x00FF_FFFF;
 const PLACED: [Sig; 5] = [*b"REFR", *b"ACHR", *b"PGRE", *b"PHZD", *b"PGRD"];
 // No "storm": FO76 prefixes all Skyline Valley content `Storm_`, so that token disabled every alias-filled
-// ref of ~50 live quests while matching no runtime-enabled weather visual.
-const QUEST_RUNTIME_TOKENS: &[&str] = &["nuke", "nuked", "blast", "distantcloud", "weathercloud", "76trailer", "chargentrailer", "mpscripttest", "testserver"];
+// ref of ~50 live quests while matching no runtime-enabled weather visual. No "nuke" or "blast" either:
+// they disabled the silo scanners, keypads and targeting computers, and Pitt enemies at the blast furnace.
+const QUEST_RUNTIME_TOKENS: &[&str] = &["distantcloud", "weathercloud", "76trailer", "chargentrailer", "mpscripttest", "testserver"];
 const RUNTIME_LAYER_TOKENS: &[&str] = &["76trailer", "babylon", "chargentrailer", "mpscripttest", "testserver", "donotuse"];
 const EDITOR_ONLY_BASE_TOKENS: &[&str] = &["mpscripttest", "testserver", "donotuse"];
-const MANUAL_DISABLED: &[u32] = &[0x0779_B387, 0x0779_B388, 0x0743_CF1C, 0x073C_006D, 0x0752_04E4];
+// 59270A: a sawhorse under the stairs of The Wayward. FO4 cuts the path of everybody on the steps above it, so nobody gets upstairs.
+const MANUAL_DISABLED: &[u32] = &[0x0779_B387, 0x0779_B388, 0x0743_CF1C, 0x073C_006D, 0x0752_04E4, 0x0059_270A];
 const MANUAL_ENABLED: &[u32] = &[0x0785_AD03];
 const ALWAYS_GATED_BASES: &[&str] =
     &["WorkshopCapturePointBorderCylinderHalf512", "WorkshopCapturePointBorderCylinderHalf512Trigger", "WorkshopCapturePointBorderCylinder512Trigger"];
@@ -283,7 +285,12 @@ impl RuleSet for Gates {
                 }
                 let flags = if disable { rec.flags | INITIALLY_DISABLED } else { rec.flags & !INITIALLY_DISABLED };
                 let slot = if disable { 0 } else { 2 };
-                if flags == rec.flags {
+                // An enable parent would switch the ref on again.
+                let parented = disable && matches!(gates.gated.get(local), Some(Evidence::Manual)) && rec.subs.iter().any(|sub| &sub.sig == b"XESP");
+                if parented {
+                    rec.subs.retain(|sub| &sub.sig != b"XESP");
+                }
+                if flags == rec.flags && !parented {
                     stats[slot + 1] += 1;
                     continue;
                 }
@@ -320,7 +327,7 @@ mod tests {
         let sub = |sig: &[u8; 4], data: Vec<u8>| Sub { sig: *sig, data };
         let u = |v: u32| v.to_le_bytes().to_vec();
         let mut gates = Gates::default();
-        gates.special_refs.insert(0x50, vec![(0x60, 0x70), (0x61, 0x71)]);
+        gates.special_refs.insert(0x50, vec![(0x60, 0x70), (0x61, 0x71), (0x62, 0x72)]);
         let quest = Rec {
             sig: *b"QUST",
             form_id: 1,
@@ -334,8 +341,13 @@ mod tests {
                 sub(b"ALLS", u(1)),
                 sub(b"ALFL", u(0x50)),
                 sub(b"ALST", u(2)),
+                sub(b"ALID", b"DistantCloud\0".to_vec()),
                 sub(b"ALFA", u(1)),
                 sub(b"ALRT", u(0x60)),
+                sub(b"ALST", u(3)),
+                sub(b"ALID", b"LaunchAKeypad\0".to_vec()),
+                sub(b"ALFA", u(1)),
+                sub(b"ALRT", u(0x62)),
             ],
         };
         gates.quest(&quest);

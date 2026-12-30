@@ -8,6 +8,9 @@
 //! The source games save the global the opening's start-up stage picks its intro entry by as a constant, and Papyrus
 //! cannot set a constant global, so `RunOpeningOnce` could not set it to -1 and the intro ran (Skyrim's MQ101 emptied
 //! the player's inventory and moved them to the Helgen cart). Those globals lose their constant flag.
+//!
+//! FO76 globals that our scripts set lose it too: the forest event selector (seven forest events never started) and
+//! the countdowns of W05_MQR_203P's shooting rounds (the shown time never moved).
 
 use crate::engine::{Report, RuleFactory, RuleSet, RunContext};
 use crate::error::ConversionError;
@@ -23,9 +26,18 @@ const CONSTANT_GLOBAL: u32 = 0x40;
 
 const SKYRIM_QUICKSTART_GLOBALS: &[&str] = &["MQQuickstart"];
 
-fn quickstart_globals_of(source_game: &str) -> &'static [&'static str] {
+const FO76_SCRIPT_SET_GLOBALS: &[&str] = &[
+    "ForestEventDebugGlobal",
+    "W05_MQR_203P_Round01ObjectiveTimer",
+    "W05_MQR_203P_Round02ObjectiveTimer",
+    "W05_MQR_203P_Round03ObjectiveTimer",
+    "W05_MQR_203P_Round03CheatObjectiveTimer",
+];
+
+fn script_set_globals_of(source_game: &str) -> &'static [&'static str] {
     match source_game.to_ascii_lowercase().as_str() {
         "skyrimse" => SKYRIM_QUICKSTART_GLOBALS,
+        "fo76" => FO76_SCRIPT_SET_GLOBALS,
         _ => &[],
     }
 }
@@ -48,8 +60,8 @@ fn starters_of(source_game: &str) -> &'static [&'static str] {
 
 fn build(run: &RunContext<'_>) -> Result<Option<Box<dyn RuleSet>>, ConversionError> {
     let starters = starters_of(run.source_game);
-    let rules = Rules { quests: starters, globals: quickstart_globals_of(run.source_game) };
-    Ok((run.target_game == "fo4" && !starters.is_empty()).then(|| Box::new(rules) as Box<dyn RuleSet>))
+    let rules = Rules { quests: starters, globals: script_set_globals_of(run.source_game) };
+    Ok((run.target_game == "fo4" && !(starters.is_empty() && rules.globals.is_empty())).then(|| Box::new(rules) as Box<dyn RuleSet>))
 }
 
 struct Rules {
@@ -149,5 +161,17 @@ mod tests {
         let changed = run_on("skyrimse", &records);
         assert_eq!(changed.iter().map(|r| (r.form_id, r.flags)).collect::<Vec<_>>(), [(0x0104_679E, 0)], "other constants stay");
         assert!(run_on("fnv", &records).is_empty());
+    }
+
+    #[test]
+    fn fo76_globals_our_scripts_set_can_be_set() {
+        let records = [
+            global(0x0139_1164, "ForestEventDebugGlobal", 0.0),
+            global(0x0142_F5AA, "W05_MQR_203P_Round01ObjectiveTimer", 293.0),
+            global(0x015D_D1A5, "BS01_MQ06_Settlers_ValuablesMax", 3.0),
+            quest(0x0100_0001, "VCG01", 0x19),
+        ];
+        let changed = run_on("fo76", &records);
+        assert_eq!(changed.iter().map(|r| (r.form_id, r.flags)).collect::<Vec<_>>(), [(0x0139_1164, 0), (0x0142_F5AA, 0)]);
     }
 }

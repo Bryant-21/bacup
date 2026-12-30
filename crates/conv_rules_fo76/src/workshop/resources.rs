@@ -3,6 +3,7 @@
 //! `WorkshopResourceObject` (sleepable furniture and actors excepted), a bed adds only its `resourceBed`, and
 //! WorkshopParentScript only assigns settlers to objects carrying WorkshopObjectScript. Each buildable bed
 //! and each object with a food, water, defense or power rating gets what its vanilla FO4 counterpart carries.
+//! The vertibird landing pads stand beside their workshops without a recipe and only need to be counted.
 
 use conv_core::error::ConversionError;
 use rustc_hash::FxHashSet;
@@ -22,6 +23,7 @@ const IS_SLEEP_FURNITURE: u32 = 0x021B18;
 const WORKSHOP_WORK_OBJECT: u32 = 0x020592;
 const WORKSHOP_RESOURCE_OBJECT: u32 = 0x129A8C;
 const RESOURCE_BED: u32 = 0x000334;
+const VERTIBIRD_LANDING_PAD: u32 = 0x04DFD0;
 const RATINGS: [u32; 4] = [0x00032E, 0x000331, 0x000332, 0x000333];
 const WORKSHOP_PARENT: u32 = 0x02058E;
 const SCRIPT_NAME: &str = "WorkshopObjectScript";
@@ -69,6 +71,11 @@ impl RuleSet for Resources {
             }
         }
 
+        let landing_pad = FormKey { plugin: own, local: VERTIBIRD_LANDING_PAD };
+        if world.target_raw(landing_pad).and_then(|id| world.target_record(id)).is_some_and(|rec| rec.sig == *b"ACTI") {
+            created.push(landing_pad);
+        }
+
         let script = Script {
             name: SCRIPT_NAME.as_bytes().to_vec(),
             flags: 0,
@@ -84,7 +91,7 @@ impl RuleSet for Resources {
             let furniture = rec.sig == *b"FURN";
             let bed = furniture && furniture_category.contains(&fk) && keywords(&rec).contains(&raw(IS_SLEEP_FURNITURE));
             let has_rating = RATINGS.iter().any(|&av| property_value(&rec, raw(av)).is_some_and(|v| v != 0.0));
-            if !bed && !has_rating {
+            if !bed && !has_rating && fk != landing_pad {
                 continue;
             }
             if bed {
@@ -103,10 +110,12 @@ impl RuleSet for Resources {
             if furniture {
                 edited |= append_keywords(&mut rec, &[raw(WORKSHOP_WORK_OBJECT)], &self.order);
             }
-            match self.bind_script(&mut rec, &script, raw(WORKSHOP_PARENT)) {
-                Attach::Changed => edited = true,
-                Attach::AlreadyPresent => {}
-                Attach::Conflict => unsupported += 1,
+            if fk != landing_pad {
+                match self.bind_script(&mut rec, &script, raw(WORKSHOP_PARENT)) {
+                    Attach::Changed => edited = true,
+                    Attach::AlreadyPresent => {}
+                    Attach::Conflict => unsupported += 1,
+                }
             }
             if edited {
                 changed.push(rec);

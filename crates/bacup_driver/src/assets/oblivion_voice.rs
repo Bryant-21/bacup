@@ -119,11 +119,11 @@ pub fn stage_remastered(source: &UnrealSource, legacy_root: &Path, root: &Path, 
     if let Ok(text) = source_vfs::read_to_string(&marker) {
         return serde_json::from_str(&text).map_err(|e| e.to_string());
     }
-    std::fs::create_dir_all(root).map_err(|e| e.to_string())?;
+    crate::util::named_fs::create_dir_all(root).map_err(|e| e.to_string())?;
     let work = tempfile::tempdir_in(root).map_err(|e| e.to_string())?;
     let events = list_events(source, work.path(), cancel)?;
     let report = stage_events(source, &events, legacy_root, root, work.path(), workers, cancel)?;
-    std::fs::write(&marker, serde_json::to_string(&report).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    crate::util::named_fs::write(&marker, serde_json::to_string(&report).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     Ok(report)
 }
 

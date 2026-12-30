@@ -1126,6 +1126,9 @@ fn build_fo4_watr_dnam_from_fo76(source: Option<&[u8]>) -> Vec<u8> {
 
 const UNITS_PER_METRE: f32 = 70.0;
 
+/// FO4's stock outdoor waters keep this share of the colour below for their surface, at the same under-water colour.
+const FO4_BODY_SHARE: f32 = 0.4;
+
 struct Fo4WaterFog {
     depth_units: f32,
     shallow: [u8; 3],
@@ -1146,7 +1149,8 @@ fn linear_to_srgb(c: f32) -> u8 {
 /// FO76 water is physical: absorption RGB at 4, scattering RGB at 16, turbidity at 28, all per metre. Looking
 /// down, the extinction is `turbidity + 2 * absorption`. FO4 fades to a lit colour over Depth Amount instead:
 /// the deep colour is the in-scatter the under-water colour carries, scaled to its share of that extinction,
-/// and the shallow colour is the bed's tint after one optical depth.
+/// and the shallow colour is the bed's tint after one optical depth. The under-water colour is the fog a swimmer
+/// sees, too light for the surface, so both are darkened unless the scattering itself is that bright.
 fn fo76_water_fog(s: &[u8]) -> Option<Fo4WaterFog> {
     let absorption: [f32; 3] = std::array::from_fn(|ch| read_f32(s, 4 + ch * 4).unwrap_or(0.0).max(0.0));
     let turbidity = read_f32(s, 28)?.max(0.0);
@@ -1156,14 +1160,19 @@ fn fo76_water_fog(s: &[u8]) -> Option<Fo4WaterFog> {
     }
     let inscatter: [f32; 3] = std::array::from_fn(|ch| srgb_to_linear(s[32 + ch]));
     let share = turbidity / extinction;
+    let scattered: f32 = (0..3)
+        .map(|ch| read_f32(s, 16 + ch * 4).unwrap_or(0.0).max(0.0) * turbidity / (turbidity + 2.0 * absorption[ch]).max(f32::EPSILON))
+        .sum();
+    let fogged = inscatter.iter().sum::<f32>() * share;
+    let body = (scattered / fogged.max(f32::EPSILON)).clamp(FO4_BODY_SHARE, 1.0);
     let tint = absorption.map(|a| (-2.0 * a / extinction).exp());
     let brightest = tint.iter().cloned().fold(0.0f32, f32::max).max(f32::EPSILON);
     let level = inscatter.iter().cloned().fold(0.0f32, f32::max);
     Some(Fo4WaterFog {
         // 95% opaque after three optical depths.
         depth_units: 3.0 / extinction * UNITS_PER_METRE,
-        shallow: tint.map(|v| linear_to_srgb(v / brightest * level)),
-        deep: inscatter.map(|v| linear_to_srgb(v * share)),
+        shallow: tint.map(|v| linear_to_srgb(v / brightest * level * body)),
+        deep: inscatter.map(|v| linear_to_srgb(v * share * body)),
     })
 }
 
@@ -1216,9 +1225,25 @@ mod fo76_watr_tests {
         assert!((depth - expected).abs() < 0.05, "3 optical depths at turbidity 8 + 2 * mean absorption: {depth} vs {expected}");
         let spread = |c: &[u8]| c.iter().max().unwrap() - c.iter().min().unwrap();
         assert!(spread(&t[4..7]) <= 12, "shallow: the near-neutral absorption tint, not the raw coefficients: {:?}", &t[4..7]);
-        assert!(t[4..7].iter().all(|&v| v > 60), "shallow is light: {:?}", &t[4..7]);
+        assert!(t[4..7].iter().all(|&v| v > 40), "shallow is light: {:?}", &t[4..7]);
         assert!(t[8..11].iter().zip([60u8, 90, 70]).all(|(deep, authored)| deep <= &authored), "deep: the authored under-water colour scaled by its in-scatter share");
         assert_eq!(&t[36..39], &[60, 90, 70]);
+    }
+
+    #[test]
+    fn surface_is_darker_than_the_under_water_fog_unless_the_water_scatters_that_brightly() {
+        let with_scattering = |scattering: [f32; 3]| {
+            let mut s = fo76_dnam([0.1, 0.1, 0.1], 2.0, [80, 84, 63]);
+            for (i, value) in scattering.iter().enumerate() {
+                s[16 + i * 4..20 + i * 4].copy_from_slice(&value.to_le_bytes());
+            }
+            build_fo4_watr_dnam_from_fo76(Some(&s))
+        };
+        let (dim, bright) = (with_scattering([0.0085, 0.005, 0.0012]), with_scattering([0.27, 0.52, 0.2]));
+        // FO4's own water with this under-water colour has the deep colour [43, 51, 50].
+        assert!((46..=56).contains(&dim[9]), "deep green: {:?}", &dim[8..11]);
+        assert!(bright[9] > 75, "a brightly scattering water keeps its colour: {:?}", &bright[8..11]);
+        assert_eq!(&dim[36..39], &bright[36..39]);
     }
 }
 

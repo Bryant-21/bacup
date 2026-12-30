@@ -1,6 +1,8 @@
 //! FO76 Papyrus `VMAD` rewrites (quest, alias, perk-fragment and placed-ref script bindings) and the quest
 //! alias event-fill proofs built on them.
 
+use conv_codecs::vmad::{Member, Value, Vmad};
+use conv_codecs::{Codec, Game};
 use conv_translate::driver::Cand;
 use conv_translate::world::{Outcome, Warning, World};
 
@@ -83,6 +85,31 @@ pub fn strip_en07_invalid_code_topic_bindings(q: &Rq, fields: &mut [Entry]) {
     if q.local & 0x00FF_FFFF == FO76_EN07_NUKE_MASTER_FORM_ID && q.fo76 {
         vmad_entries(fields, strip_en07_invalid_code_topics);
     }
+}
+
+pub fn strip_unpicked_struct_aliases(q: &Rq, fields: &mut [Entry]) {
+    if q.fo76 {
+        vmad_entries(fields, |b| drop_unpicked_struct_aliases(b, q.local & 0x00FF_FFFF));
+    }
+}
+
+/// An alias nobody picked is saved as the quest itself with alias -1. FO4 reads that as a Quest, which is no
+/// alias, and rejects the entire struct array: a mission lost all its enemy waves to a few unused ones.
+fn drop_unpicked_struct_aliases(data: &[u8], quest: u32) -> Option<Vec<u8>> {
+    let mut vmad = Vmad::parse(data, (Game::Fo76, *b"QUST"))?;
+    let unpicked = |member: &Member| matches!(member.value, Value::Object(o) if o.alias == -1 && o.form_id & 0x00FF_FFFF == quest);
+    let mut changed = false;
+    for script in vmad.scripts_mut() {
+        for property in &mut script.properties {
+            let Value::StructArray(rows) = &mut property.value else { continue };
+            for row in rows {
+                let members = row.len();
+                row.retain(|member| !unpicked(member));
+                changed |= row.len() != members;
+            }
+        }
+    }
+    changed.then(|| vmad.encode())
 }
 
 fn strip_en07_invalid_code_topics(data: &[u8]) -> Option<Vec<u8>> {
@@ -448,8 +475,34 @@ fn normalize_re_alias_vmad_bytes(data: &[u8], source_quest: Option<u32>) -> Opti
     }
     if let Some(owner) = source_quest {
         repair_encounter_registration(owner, &mut normalized);
+        order_mischief_pyres(owner, &mut normalized);
     }
     Some(normalized)
+}
+
+/// Mischief Night's later pyres hang on an enable parent, so FO4 refuses to disable them and the player could light the
+/// next one before the current area was done.
+fn order_mischief_pyres(owner: u32, data: &mut Vec<u8>) {
+    use conv_codecs::vmad::{Fragments, Tail, Value};
+    use conv_codecs::Codec;
+
+    if owner != 0x77FA14 {
+        return;
+    }
+    let Some(mut vmad) = crate::encounter::vmad::parse_exact(data, *b"QUST") else { return };
+    let Tail::Fragments(Fragments::Quest(block)) = &mut vmad.tail else { return };
+    for alias in &mut block.aliases {
+        let area_done = match alias.object.alias {
+            16 => 290,
+            17 => 390,
+            18 => 490,
+            _ => continue,
+        };
+        for script in alias.scripts.iter_mut().filter(|s| s.name.eq_ignore_ascii_case(b"DefaultAliasOnActivate")) {
+            script.properties.push(crate::encounter::vmad::property("PrereqStage", Value::Int(area_done)));
+        }
+    }
+    *data = vmad.encode();
 }
 
 fn repair_encounter_registration(owner: u32, data: &mut Vec<u8>) {
@@ -531,6 +584,14 @@ fn encounter_registration_preserves_actor_deaths_and_bound_groups() {
     let groups = property("DeadCountGroups", Value::StructArray(vec![vec![]]));
     let bound = binding(vec![groups], 18, vec![track]);
     assert_eq!(apply(&bound, 0x37E132), bound);
+    let pyre = |properties| {
+        let mut quest = Vmad::parse(&binding(vec![], 17, vec![]), (Game::Fo4, *b"QUST")).unwrap();
+        let Tail::Fragments(Fragments::Quest(block)) = &mut quest.tail else { unreachable!() };
+        block.aliases[0].scripts = vec![script("DefaultAliasOnActivate", properties)];
+        quest.encode()
+    };
+    let stage = property("StageToSet", Value::Int(400));
+    assert_eq!(apply(&pyre(vec![stage.clone()]), 0x77FA14), pyre(vec![stage, property("PrereqStage", Value::Int(390))]));
     let kora = binding(vec![property("StopQuestWhenAliasesUnloaded", Value::Bool(0))], 17, vec![]);
     assert_eq!(apply(&kora, 0x3337E7), binding(vec![], 17, vec![]));
     assert_eq!(apply(&kora, 0x4F946F), kora);
@@ -1531,6 +1592,16 @@ mod change_location_tests {
         }.encode();
         data.extend_from_slice(&[FO76_QUST_FRAGMENT_VERSION, 0, 0, 0, 0, 0, 0]);
         data
+    }
+
+    #[test]
+    fn a_wave_without_a_picked_spawn_area_keeps_its_other_settings() {
+        let alias = |name, alias| member(name, Value::Object(Object { form_id: 0x0062_74EC, alias, unused: 0 }));
+        let id = || member("IDString", Value::String(b"Trogs".to_vec()));
+        let unused = binding(SCRIPT, vec![vec![alias("SpawnArea", -1), id()], vec![alias("SpawnArea", 277)]]);
+        let clean = binding(SCRIPT, vec![vec![id()], vec![alias("SpawnArea", 277)]]);
+        assert_eq!(drop_unpicked_struct_aliases(&unused, 0x62_74EC), Some(clean.clone()));
+        assert_eq!(drop_unpicked_struct_aliases(&clean, 0x62_74EC), None);
     }
 
     #[test]

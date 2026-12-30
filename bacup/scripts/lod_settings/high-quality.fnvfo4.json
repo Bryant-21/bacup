@@ -26,7 +26,7 @@
         "diffuse_format": "Bc7",
         "diffuse_mipmap": true,
         "normal_size": 1024,
-        "normal_format": "Bc5",
+        "normal_format": "Bc7",
         "normal_mipmap": false,
         "normal_rise": 1.0
       },
@@ -38,7 +38,7 @@
         "diffuse_format": "Bc7",
         "diffuse_mipmap": false,
         "normal_size": 1024,
-        "normal_format": "Bc5",
+        "normal_format": "Bc7",
         "normal_mipmap": false,
         "normal_rise": 1.0
       },
@@ -50,7 +50,7 @@
         "diffuse_format": "Bc7",
         "diffuse_mipmap": false,
         "normal_size": 512,
-        "normal_format": "Bc5",
+        "normal_format": "Bc7",
         "normal_mipmap": false,
         "normal_rise": 1.0
       },
@@ -62,7 +62,7 @@
         "diffuse_format": "Bc7",
         "diffuse_mipmap": false,
         "normal_size": 512,
-        "normal_format": "Bc5",
+        "normal_format": "Bc7",
         "normal_mipmap": false,
         "normal_rise": 1.0
       }

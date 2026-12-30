@@ -5,6 +5,7 @@
 //! action ships `PTOP`+`NTOP` only and crashes when its menu opens. The NPC side is null-checked, so actions
 //! with no NPC responses (601 in `Fallout4.esm`) keep it empty. `CWPointLookoutFO4.esm` carries scene DIALs
 //! of exactly `PNAM QNAM DATA SNAM TIFC`, so each pad copies a sibling slot's DIAL with `TIFC` = 0.
+//! An action without any topic (MTN_MQ_Rose_MadiganScene) crashes the same way and offers nothing: it goes.
 
 use conv_core::converter_ids::{ConverterKey, form};
 use conv_core::error::ConversionError;
@@ -20,6 +21,8 @@ pub const FACTORY: RuleFactory = RuleFactory { name: "pad_scene_player_dialogue_
 
 const PLAYER_SLOTS: [Sig; 4] = [*b"PTOP", *b"NTOP", *b"NETO", *b"QTOP"];
 const NPC_SLOTS: [Sig; 4] = [*b"NPOT", *b"NNGT", *b"NNUT", *b"NQUT"];
+/// What a player-dialogue action holds besides topics and subtype keywords.
+const TOPICLESS_FIELDS: [Sig; 8] = [*b"ANAM", *b"NAM0", *b"ALID", *b"INAM", *b"FNAM", *b"SNAM", *b"ENAM", *b"DTGT"];
 const DONOR_FIELDS: [Sig; 4] = [*b"PNAM", *b"QNAM", *b"DATA", *b"SNAM"];
 const QUEST_CHILD_GROUP: i32 = 10;
 
@@ -50,19 +53,20 @@ impl RuleSet for Rules {
 
         let mut scen_ids = world.target_form_ids(b"SCEN");
         scen_ids.sort_by_key(|raw| raw & OBJECT_ID);
-        let scenes: Vec<(Rec, Vec<ActionPlan>)> = scen_ids
+        let scenes: Vec<(Rec, bool, Vec<ActionPlan>)> = scen_ids
             .into_iter()
             .filter_map(|raw| world.target_record(raw))
-            .map(|rec| {
+            .map(|mut rec| {
+                let dropped = drop_topicless_choices(&mut rec);
                 let plans = plan_scene(&rec);
-                (rec, plans)
+                (rec, dropped, plans)
             })
-            .filter(|(_, plans)| !plans.is_empty())
+            .filter(|(_, dropped, plans)| *dropped || !plans.is_empty())
             .collect();
 
-        let scene_sources = crate::lowest_sources(world, &scenes.iter().map(|(rec, _)| rec.form_id).collect());
+        let scene_sources = crate::lowest_sources(world, &scenes.iter().map(|(rec, ..)| rec.form_id).collect());
         let mut donors: FxHashMap<u32, Vec<Sub>> = FxHashMap::default();
-        for donor in scenes.iter().flat_map(|(_, plans)| plans.iter().flat_map(|p| [p.player_donor, p.npc_donor])) {
+        for donor in scenes.iter().flat_map(|(.., plans)| plans.iter().flat_map(|p| [p.player_donor, p.npc_donor])) {
             if donor >> 24 >= own
                 && !donors.contains_key(&donor)
                 && let Some(subs) = world.target_record(own_raw(donor, own)).and_then(|rec| donor_subs(&rec, &own_quests, own))
@@ -74,7 +78,7 @@ impl RuleSet for Rules {
         let mut changed = Vec::new();
         let mut pads = Vec::new();
         let mut unparentable = 0;
-        for (mut rec, plans) in scenes {
+        for (mut rec, dropped, plans) in scenes {
             let scene = match scene_sources.get(&rec.form_id) {
                 Some(source) => form(world.name(*source), source.local).to_string(),
                 None => match rec.first(b"EDID").map(|d| String::from_utf8_lossy(d).trim_end_matches(char::from(0)).to_string()).filter(|eid| !eid.is_empty()) {
@@ -123,6 +127,8 @@ impl RuleSet for Rules {
             }
             if !filled.is_empty() {
                 rec.subs = row_spans(&rec.subs).into_iter().flat_map(|(s, e)| emit_row(&rec.subs[s..e], filled.get(&s))).collect();
+            }
+            if dropped || !filled.is_empty() {
                 changed.push(rec);
             }
         }
@@ -177,6 +183,18 @@ fn row_spans(subs: &[Sub]) -> Vec<(usize, usize)> {
     }
     spans.push((start, subs.len()));
     spans
+}
+
+fn drop_topicless_choices(rec: &mut Rec) -> bool {
+    let choices: Vec<_> = row_spans(&rec.subs)
+        .into_iter()
+        .filter(|&(start, end)| rec.subs[start].data == [3, 0] && rec.subs[start..end].iter().all(|s| TOPICLESS_FIELDS.contains(&s.sig)))
+        .collect();
+    for &(start, end) in choices.iter().rev() {
+        // An empty `ANAM` closes the action.
+        rec.subs.drain(start..=end.min(rec.subs.len() - 1));
+    }
+    !choices.is_empty()
 }
 
 fn plan_scene(rec: &Rec) -> Vec<ActionPlan> {
@@ -294,5 +312,26 @@ mod tests {
         let second = pad_ids(&[action(2), action(9), action(7)], Registry::from_entries(first.clone()).unwrap());
         assert_eq!(second.len(), 9);
         assert!(first.iter().all(|entry| second.contains(entry)), "{first:?} vs {second:?}");
+    }
+
+    #[test]
+    fn a_choice_without_topics_goes_and_its_neighbours_stay() {
+        let row = |kind: u8, index: u32, topic: Option<&[u8; 4]>| {
+            let mut row = vec![sub(b"ANAM", vec![kind, 0]), raw(b"INAM", index), raw(b"SNAM", 0), raw(b"DTGT", 2)];
+            row.extend(topic.map(|sig| raw(sig, 0x810)));
+            row.push(sub(b"ANAM", vec![]));
+            row
+        };
+        let (line, empty, choice) = (row(0, 1, Some(b"DATA")), row(3, 2, None), row(3, 3, Some(b"PTOP")));
+        let scene = |rows: &[&Vec<Sub>]| {
+            let mut subs = vec![sub(b"EDID", b"S\0".to_vec())];
+            subs.extend(rows.iter().flat_map(|r| r.iter().cloned()));
+            subs.push(raw(b"PNAM", 0x800));
+            rec(b"SCEN", 0x820, subs)
+        };
+        let mut found = scene(&[&line, &empty, &choice, &empty]);
+        assert!(drop_topicless_choices(&mut found));
+        assert_eq!(found.subs, scene(&[&line, &choice]).subs);
+        assert!(!drop_topicless_choices(&mut found));
     }
 }

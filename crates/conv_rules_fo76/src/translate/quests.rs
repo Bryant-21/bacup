@@ -14,9 +14,15 @@ pub const QUST_ALIAS_SIGS: &[[u8; 4]] = &[
     *b"ALFC", *b"ALPC", *b"VTCK", *b"ALED", *b"ALLS", *b"ALFL", *b"ALCS", *b"ALMI",
 ];
 pub const QUST_ALIAS_ANCHOR_SIGS: &[[u8; 4]] = &[*b"ALST", *b"ALLS", *b"ALCS"];
+const QUST_ALIAS_FILL_SIGS: &[[u8; 4]] =
+    &[*b"ALFR", *b"ALUA", *b"ALFE", *b"ALFD", *b"ALFA", *b"ALEQ", *b"ALEA", *b"ALCO", *b"ALNA"];
 pub const QUST_ALIAS_OPTIONAL_FLAG: u32 = 0x2;
 const QUST_ALIAS_ALLOW_DEAD_FLAG: u32 = 0x10;
+const QUST_ALIAS_ALLOW_RESERVED_FLAG: u32 = 0x200;
+/// The alias looks for a player.
+const FO76_QUST_ALIAS_PLAYER_FLAG: u32 = 0x0400_0000;
 const QUST_ALIAS_ALLOW_DISABLED_FLAG: u32 = 0x80;
+const QUST_ALIAS_ACTORS_ONLY_FLAG: u32 = 0x4_0000;
 pub const FO76_QUST_FRAGMENT_VERSION: u8 = 4;
 const ILOC_EVENT: u32 = u32::from_le_bytes(*b"ILOC");
 pub const FO76_ONLY_QUST_EVENT_TYPES: [u32; 6] = [
@@ -65,7 +71,16 @@ const FLY_SWATTER_FORM_ID: u32 = 0x0002_9183;
 const FLY_SWATTER_EID: &str = "ffz16_swatter";
 const FLY_SWATTER_EVENT_LOCATION_ALIAS_ID: u32 = 6;
 const FLY_SWATTER_LOCATION_REF_TYPES: &[(u32, u32)] =
-    &[(2, 0x0001_9479), (4, 0x0002_271F), (11, 0x0001_9479)];
+    &[(2, 0x0001_9479), (4, FLY_SWATTER_SPAWN_REF_TYPE), (11, 0x0001_9479)];
+const FLY_SWATTER_SPAWN_REF_TYPE: u32 = 0x0002_271F;
+const FLY_SWATTER_CENTER_REF_TYPE: u32 = 0x0037_0B78;
+/// The persistent vertibird start marker nearest to the event's locations.
+const FLY_SWATTER_START_MARKER_REF: u32 = 0x0001_9BEA;
+const BIG_BLOOM_LANDMINE_TRIGGERS_ALIAS_ID: u32 = 16;
+const STRANGE_BREW_FORM_ID: u32 = 0x0004_695D;
+const STRANGE_BREW_EID: &str = "ffz13_strangebrew";
+/// The chosen hive locations and the ones they take: the nearest to Sweetwater that hold one hive marker each.
+const STRANGE_BREW_HIVE_LOCATION_ALIASES: &[(u32, u32)] = &[(26, 31), (41, 29), (42, 30), (43, 38)];
 const TRAP_FORM_ID: u32 = 0x0030_4A39;
 const TRAP_EID: &str = "fss01_trap";
 const TRAP_PARENT_LOCATION_ALIAS_ID: u32 = 16;
@@ -200,12 +215,23 @@ const FO76_REPEATABLE_ACTIVITY_QUESTS: [u32; 29] = [
     0x0056_0B13,
     0x0034_608A,
 ];
-const FO76_REPEATABLE_SINGLE_PLAYER_EVENT_QUESTS: [(u32, &str); 47] = [
+const FO76_REPEATABLE_SINGLE_PLAYER_EVENT_QUESTS: [(u32, &str); 60] = [
     // Interiors of recurring random encounters: the roadside quest only ends once these start.
     (0x0005_F95E, "re_scenekmk02_gq"),
     (0x0043_000F, "re_scenets01_gq"),
     (0x004F_8D00, "re_scenekmk01_gq"),
+    // A run-once quest can be reset but never started again: one silo visit per save, any silo.
+    (0x003D_72E6, "msilo"),
+    (0x003E_03AA, "msilopersonal"),
+    (0x002D_0F68, "en07_mq_fleesilo"),
     (0x002D_0F69, "en07_mq_fleeblast"),
+    // A failed training course must be open to another try, and Bunker Buster with its master must start again in
+    // saves where leaving the bunker had ended both: the way to the nuclear silos leads through all of them.
+    (0x0000_D783, "mtr06_physicalexam"),
+    (0x0008_D23B, "en05_marksmanshiptraining"),
+    (0x0009_C824, "en05_obstaclecourse"),
+    (0x0007_14FE, "en01_mq_bunker"),
+    (0x0007_1505, "en01_mq_bunker_master"),
     (0x0034_43FB, "mtr07_earth"),
     (0x007B_95E1, "fishing_bigfish"),
     (0x0013_FB17, "lookouttowerquest"),
@@ -272,6 +298,10 @@ const FO76_REPEATABLE_SINGLE_PLAYER_EVENT_QUESTS: [(u32, &str); 47] = [
     // The government air drop and the launch-card vertibot patrol ran again every time on FO76's server.
     (0x0000_FFE7, "gq_dropgovtmaster"),
     (0x003E_133F, "nuke_launchcardpatrol"),
+    // Offered again after a failed or finished round: the code card search, the pipe defence, the robot hunt.
+    (0x002D_0F6A, "en07_mq_codehunt"),
+    (0x005A_4F49, "w05_community_raiderfishcamp_defend"),
+    (0x0000_D02C, "enz04_bots"),
     (0x0001_9487, "mtrz05_lucky"),
     (0x0041_7BE8, "m01c_archery"),
     (0x0041_78BD, "m01c_swimming"),
@@ -285,9 +315,13 @@ const FO76_REPEATABLE_SINGLE_PLAYER_EVENT_QUESTS: [(u32, &str); 47] = [
     (0x0054_B3FB, "e02a_meat_bbq_personal"),
     (0x0058_BCFE, "e05_radiation_miscquest"),
     (0x0059_13E5, "e05_caravan_misc"),
+    // The tracker station of a daily that hands out a new thief each time.
+    (0x0054_A71B, "w05_daily_f01_radio"),
     // Scorchbeast summon-allies: every ability re-sends the start event, and the quest stops once its
     // summoner is gone.
     (0x0034_608B, "sq_scorchbeastsummonallies"),
+    // Recruitment Blues' ticket calls: stop before the quest begins and after each department, started by its terminal.
+    (0x0004_E89B, "bos02_dmv_support"),
 ];
 /// RD01 Gleaming Depths master and its five encounter modules: FO4 needs RunOnce cleared so a wipe can retry
 /// and a finished raid can be rerun.
@@ -298,6 +332,54 @@ const FO76_REPEATABLE_RAID_QUESTS: [(u32, &str); 6] = [
     (0x0078_B59E, "rd01_enc04_enclavesquad"),
     (0x0078_8127, "rd01_enc05_researchlab"),
     (0x0078_6D41, "rd01_enc06_scorchtongue"),
+];
+/// Expeditions with their shared modules, speakers and hub encounters, and the Daily Ops modes. Tales resets and
+/// starts them for every run, and FO4 refuses a RunOnce quest that has run, reset or not.
+const FO76_REPEATABLE_EXPEDITION_QUESTS: [(u32, &str); 44] = [
+    (0x0062_74EC, "xpd_pitt01_mission"),
+    (0x0064_8280, "xpd_pitt02_mission"),
+    (0x0069_9AD1, "xpd_rttp01_mission"),
+    (0x006B_231C, "xpd_ac02_mission_sensation"),
+    (0x006B_AA3D, "xpd_ac01_mission_tax"),
+    (0x006D_BABB, "xpd_ac03_mission_human"),
+    (0x0064_BC50, "xpd_module_solvelocks"),
+    (0x0064_BC52, "xpd_module_assassination"),
+    (0x0064_C2D0, "xpd_module_objectdestruction"),
+    (0x0064_CD4D, "xpd_module_carryandthrow"),
+    (0x0064_CD4E, "xpd_module_repelenemies"),
+    (0x0064_D26C, "xpd_module_freeprisoners"),
+    (0x0064_DD30, "xpd_module_gatheranddeposit"),
+    (0x0064_EA14, "xpd_module_defendnpc"),
+    (0x0065_07B5, "xpd_module_proximitytracker"),
+    (0x006B_ABB6, "xpd_module_race"),
+    (0x0065_4525, "xpd_module_dialogue_lennox_mission"),
+    (0x006C_3517, "xpd_ac_dialogue_sal"),
+    (0x006D_5082, "xpd_ac_dialogue_billy"),
+    (0x006D_E1E5, "xpd_ac_dialogue_annabarone"),
+    (0x006E_06AC, "xpd_ac_dialogue_friedalane"),
+    (0x006E_337F, "xpd_ac_dialogue_buttercup"),
+    (0x006F_A1DF, "xpd_ac_dialogue_mothercharlotte"),
+    (0x006F_AA69, "xpd_ac_dialogue_veraciocruz"),
+    (0x0063_272C, "xpd_hubre_settledispute_garbageday"),
+    (0x0063_3790, "xpd_hubre_takephoto_hotelmakeover"),
+    (0x0064_22F9, "xpd_hubre_lostandfound_chessproblem"),
+    (0x0064_3EB9, "xpd_hubre_lostandfound_readingmaterial"),
+    (0x0064_53B9, "xpd_hubre_repairrobot_conversionerror"),
+    (0x0064_54DF, "xpd_hubre_takephoto_nosurprises"),
+    (0x0064_5790, "xpd_hubre_lostandfound_honorroll"),
+    (0x0064_5D90, "xpd_hubre_repairrobot_fussfungle"),
+    (0x0064_6E8B, "xpd_hubre_takephoto_camerashy"),
+    (0x0064_78A4, "xpd_hubre_settledispute_ultimateshowdown"),
+    (0x0064_7A3E, "xpd_hubre_repairrobot_toothache"),
+    (0x0064_7FC1, "xpd_hubre_repairrobot_dogexmachina"),
+    (0x0064_9ED9, "xpd_hubre_takephoto_impostorsyndrome"),
+    (0x0064_A14E, "xpd_hubre_settledispute_responderrecruitment"),
+    (0x0064_A88E, "xpd_hubre_settledispute_loversquarrel"),
+    (0x0064_ACD7, "xpd_hubre_repairrobot_mrmakeover"),
+    (0x0064_BAD0, "xpd_hubre_takephoto_letterstohome"),
+    (0x0064_DBEF, "xpd_hubre_settledispute_weaponofchoice"),
+    (0x005A_77D4, "dailyops_mode01_quest"),
+    (0x005F_0897, "dailyops_mode02_quest"),
 ];
 /// FO76's region manager re-ran these ambient encounters every pulse; Tales' region pulse
 /// restarts them, which FO4 refuses for a RunOnce quest.
@@ -315,8 +397,8 @@ const ROAMING_ENCOUNTER_SCRIPT_FILLED_ALIASES: [(u32, &[u32]); 3] = [
     (0x0000_123F, &[16, 31]),
     // NearbyLocation, LocationCenter, SwarmCenterMarker.
     (0x0018_6DEE, &[25, 26, 27]),
-    // SpawnRegion (ALFA on the empty RandomPlayer), EdgeMarkers.
-    (0x0019_B932, &[2, 5]),
+    // RandomPlayer, SpawnRegion (ALFA on RandomPlayer), EdgeMarkers.
+    (0x0019_B932, &[0, 2, 5]),
 ];
 pub const BURN_GRUNT_HUNT_FORM_ID: u32 = 0x007D_6A80;
 const BURN_GRUNT_HUNT_EID: &str = "burn_bountyhunt_grunthunt";
@@ -454,6 +536,7 @@ fn qust_is_repeatable_event(q: &Rq) -> bool {
             FO76_REPEATABLE_SINGLE_PLAYER_EVENT_QUESTS
                 .iter()
                 .chain(FO76_REPEATABLE_RAID_QUESTS.iter())
+                .chain(FO76_REPEATABLE_EXPEDITION_QUESTS.iter())
                 .chain(FO76_ROAMING_ENCOUNTER_QUESTS.iter())
                 .any(|(l, e)| local == *l && eid == *e)
         })
@@ -682,12 +765,38 @@ fn adapt_nuke_launch_card_patrol_location_ref_types(q: &Rq, fields: &mut Vec<Ent
     }
 }
 
-fn adapt_fly_swatter_location_ref_types(q: &Rq, fields: &mut Vec<Entry>) {
+/// No location that can host the event has the vertibird's markers, so its start and departure use a placed
+/// marker and the vertibird appears at the event's centre.
+fn adapt_fly_swatter_location_ref_types(q: &Rq, own: u16, fields: &mut Vec<Entry>) {
     if !q.is(FLY_SWATTER_FORM_ID, FLY_SWATTER_EID) || !fields.iter().any(|e| e.is(b"ALLS") && e.u32() == Some(FLY_SWATTER_EVENT_LOCATION_ALIAS_ID)) {
         return;
     }
-    if let Some(replacements) = alff_replacements(fields, FLY_SWATTER_LOCATION_REF_TYPES) {
-        alff_to_alfa(fields, replacements, FLY_SWATTER_EVENT_LOCATION_ALIAS_ID);
+    let Some(replacements) = alff_replacements(fields, FLY_SWATTER_LOCATION_REF_TYPES) else { return };
+    let own_key = |local| conv_translate::site::FormKey { plugin: own, local };
+    for (at, ref_type) in replacements.into_iter().rev() {
+        if ref_type.fk_key().map_or(ref_type.u32(), |k| Some(k.local)).is_some_and(|id| id & 0x00FF_FFFF == FLY_SWATTER_SPAWN_REF_TYPE) {
+            alff_to_alfa(fields, vec![(at, Entry::fk(b"ALRT", own_key(FLY_SWATTER_CENTER_REF_TYPE)))], FLY_SWATTER_EVENT_LOCATION_ALIAS_ID);
+            continue;
+        }
+        fields[at] = Entry::fk(b"ALFR", own_key(FLY_SWATTER_START_MARKER_REF));
+        let end = fields[at..].iter().position(|e| e.is(b"ALED")).map_or(fields.len(), |i| at + i);
+        let mut index = 0..;
+        // The marker's old conditions ask the event location for its ref type.
+        fields.retain(|e| {
+            let i = index.next().unwrap();
+            !(e.is(b"CTDA") && (at..end).contains(&i))
+        });
+    }
+}
+
+/// The mine field's objects are not converted, so its triggers have nothing to fill them with.
+fn make_big_bloom_landmines_optional(q: &Rq, fields: &mut [Entry]) {
+    if !q.is(0x0079_AA0F, "sse_bigbloom") {
+        return;
+    }
+    let Some((start, end)) = alias_at(fields, b"ALST", BIG_BLOOM_LANDMINE_TRIGGERS_ALIAS_ID) else { return };
+    if let Some(flags) = fields[start..end].iter_mut().find(|e| e.is(b"FNAM")) {
+        mark_optional(flags);
     }
 }
 
@@ -698,6 +807,21 @@ fn has_ref_type_condition(function: u16, form: u32) -> Entry {
     condition[12..16].copy_from_slice(&form.to_le_bytes());
     condition[28..32].copy_from_slice(&u32::MAX.to_le_bytes());
     Entry::bytes(b"CTDA", &condition)
+}
+
+/// `ALFF` searches by location ref type or keyword. FO4 has no such fill: it would take any reference that passes the
+/// other conditions, or nothing at all when there are none.
+fn ask_for_searched_type(fields: &mut Vec<Entry>, is_keyword: impl Fn(conv_translate::site::FormKey) -> bool) {
+    for (start, end) in reference_alias_ranges(fields).into_iter().rev() {
+        let alias = &fields[start..end];
+        let Some(searched) = alias.iter().find(|e| e.is(b"ALFF")).and_then(Entry::fk_key) else { continue };
+        if alias.iter().any(|e| QUST_ALIAS_FILL_SIGS.contains(&e.sig)) {
+            continue;
+        }
+        let head = alias.iter().rposition(|e| matches!(&e.sig, b"ALST" | b"ALID" | b"FNAM" | b"ALFI" | b"ALCC")).unwrap_or(0);
+        let function = if is_keyword(searched) { 560 } else { 561 };
+        fields.insert(start + head + 1, has_ref_type_condition(function, searched.local));
+    }
 }
 
 fn alias_at(fields: &[Entry], anchor: &[u8; 4], id: u32) -> Option<(usize, usize)> {
@@ -762,6 +886,21 @@ fn adapt_mom_active_location(q: &Rq, fields: &mut Vec<Entry>) {
     fields.insert(end, location);
 }
 
+/// Nothing chooses the four hive locations, and their markers and hives can only fill while the quest starts.
+fn choose_strange_brew_hives(q: &Rq, fields: &mut Vec<Entry>) {
+    if !q.is(STRANGE_BREW_FORM_ID, STRANGE_BREW_EID) {
+        return;
+    }
+    for &(chosen, hive) in STRANGE_BREW_HIVE_LOCATION_ALIASES {
+        let Some((start, end)) = alias_at(fields, b"ALLS", hive) else { continue };
+        let Some(location) = fields[start..end].iter().find(|e| e.is(b"ALFL")).cloned() else { continue };
+        let Some((start, end)) = alias_at(fields, b"ALLS", chosen) else { continue };
+        if !fields[start..end].iter().any(|e| e.is(b"ALFL")) {
+            fields.insert(end, location);
+        }
+    }
+}
+
 fn adapt_trap_parent_location_fill(q: &Rq, fields: &mut [Entry]) {
     if !q.is(TRAP_FORM_ID, TRAP_EID) {
         return;
@@ -810,20 +949,6 @@ fn make_roaming_encounter_aliases_script_filled(q: &Rq, fields: &mut [Entry]) {
             current = None;
         }
     }
-}
-
-fn restrict_nuke_edge_marker_alias(q: &Rq, own: u16, fields: &mut Vec<Entry>) {
-    if !(q.fo76 && q.local == 0x002D_0F69 && q.eid.as_deref() == Some("en07_mq_fleeblast")) {
-        return;
-    }
-    let Some(start) = fields.iter().position(|e| e.is(b"ALST") && e.u32() == Some(13)) else { return };
-    let Some(end) = fields[start..].iter().position(|e| e.is(b"ALED")).map(|o| start + o) else { return };
-    let alias = &fields[start..end];
-    if !alias.iter().any(|e| e.is(b"ALFF") && fk_is(e, own, 0x002D_116A)) {
-        return;
-    }
-    let Some(condition_index) = alias.iter().position(|e| e.is(b"CTDA")) else { return };
-    fields.insert(start + condition_index, has_ref_type_condition(561, 0x002D_116A));
 }
 
 pub fn repair_mile_caravan_intro_cargo_alias(q: &Rq, own: u16, fields: &mut Vec<Entry>) {
@@ -915,6 +1040,23 @@ const ENCLAVE_EVENT_CENTERS: &[(u32, &str, u32, u32, u32)] = &[
     (0x00D053, "ens02_blast", 31, 25, 0x17CE71),
 ];
 
+/// The landing pad makes its vertibird by script and keeps it switched off until it is called. FO4 lists no such actor at
+/// its location, and leaves switched-off ones out of a search among actors.
+fn call_the_waiting_vertibird(q: &Rq, fields: &mut Vec<Entry>) {
+    const WORKSHOP: u32 = 16;
+    if !q.is(0x24_5337, "sq_workshopvertibird") {
+        return;
+    }
+    let Some((start, end)) = alias_at(fields, b"ALST", 14) else { return };
+    let Some(role) = fields[start..end].iter().find(|e| e.is(b"ALRT")).and_then(Entry::fk_key) else { return };
+    let Some(at) = fields[start..end].iter().position(|e| e.is(b"FNAM")).map(|i| start + i) else { return };
+    let Some(flags) = fields[at].u32() else { return };
+    fields[at].set_u32_count((flags | QUST_ALIAS_ALLOW_DISABLED_FLAG) & !QUST_ALIAS_ACTORS_ONLY_FLAG);
+    let mut rest: Vec<Entry> = fields.drain(at + 1..end).filter(|e| !e.is(b"ALFA") && !e.is(b"ALRT")).collect();
+    rest.splice(0..0, [Entry::uint(b"ALCC", WORKSHOP), has_ref_type_condition(561, role.local)]);
+    fields.splice(at + 1..at + 1, rest);
+}
+
 /// Enclave events: FO76's `ALFF` search forced the event centre; FO4 resolves the same ref type inside a
 /// location alias the local event producer fills.
 fn adapt_enclave_event_center(q: &Rq, fields: &mut Vec<Entry>) {
@@ -960,30 +1102,27 @@ fn adapt_enclave_event_center(q: &Rq, fields: &mut Vec<Entry>) {
     for (k, e) in event_location_alias(event_alias_id, "B21_EnclaveEventLocation").into_iter().enumerate() {
         fields.insert(next_alias_index + 1 + k, e);
     }
+    // FO4 never looks up an alias itself once another one is forced into it.
+    for (start, end) in reference_alias_ranges(fields).into_iter().rev() {
+        if !fields[start + 1..end].iter().any(|e| e.is(b"ALFI") && e.u32() == Some(center_id)) {
+            continue;
+        }
+        for i in (start + 1..end).rev() {
+            if matches!(&fields[i].sig, b"ALFI" | b"ALFF" | b"CTDA") {
+                fields.remove(i);
+            } else if fields[i].is(b"FNAM") {
+                let flags = fields[i].u32().unwrap_or_default();
+                fields[i].set_u32_count(flags | QUST_ALIAS_OPTIONAL_FLAG);
+            }
+        }
+    }
 }
 
-const MERCHANT_QUEST_FORM_ID: u32 = 0x0016_AECD;
-const MERCHANT_QUEST_EID: &str = "gq_supermutantmerchant";
-const MERCHANT_DESTINATION_SELECTORS: &[(u32, u32, u16)] = &[(2, 0x0002_34E9, 561), (3, 0x0002_34E9, 561), (11, 0x0005_231A, 560), (13, 0x0001_F40F, 561)];
-
-fn restrict_merchant_destination_aliases(q: &Rq, own: u16, fields: &mut Vec<Entry>) {
-    if !(q.fo76 && q.local == MERCHANT_QUEST_FORM_ID && q.eid.as_deref() == Some(MERCHANT_QUEST_EID)) {
-        return;
-    }
-    let mut insertions = Vec::new();
-    for &(alias_id, selector, function) in MERCHANT_DESTINATION_SELECTORS {
-        let Some((start, end)) = alias_at(fields, b"ALST", alias_id) else { return };
-        let alias = &fields[start..end];
-        let selectors: Vec<&Entry> = alias.iter().filter(|e| e.is(b"ALFF")).collect();
-        let [only] = selectors.as_slice() else { return };
-        if !fk_is(only, own, selector) {
-            return;
-        }
-        let Some(first_condition) = alias.iter().position(|e| e.is(b"CTDA")) else { return };
-        insertions.push((start + first_condition, has_ref_type_condition(function, selector)));
-    }
-    for (index, condition) in insertions.into_iter().rev() {
-        fields.insert(index, condition);
+/// Fallout 4 puts a running quest whose dormancy location loads at the end of its greeting list, whatever its
+/// priority, so the greeting of a lesser quest wins (Gearin' Up: the Beastmaster never offered the event).
+fn drop_dormant_location(q: &Rq, fields: &mut Vec<Entry>) {
+    if q.fo76 {
+        fields.retain(|e| !e.is(b"LNAM"));
     }
 }
 
@@ -997,29 +1136,37 @@ pub fn strip_qust_runtime_scopes(world: &World, c: &mut Cand) -> Outcome {
     let own = c.rec.key.plugin;
     let player = key(world, FO4_MASTER, FO4_PLAYER_REF_FORM_ID);
     edit(c, |fields| {
+        drop_dormant_location(&q, fields);
         add_storm_fabricator_wait_target(&q, fields);
         adapt_nuke_launch_card_patrol_location_ref_types(&q, fields);
-        adapt_fly_swatter_location_ref_types(&q, fields);
+        adapt_fly_swatter_location_ref_types(&q, own, fields);
+        make_big_bloom_landmines_optional(&q, fields);
         adapt_trap_parent_location_fill(&q, fields);
         adapt_mom_active_location(&q, fields);
+        choose_strange_brew_hives(&q, fields);
         if let Some(event) = storm_dialogue_location_event(&q, fields) {
             fields[event].write_u32(FO76_QUEST_EVENT_SCPT);
         }
         adapt_invaders_event_location_fill(&q, fields);
         make_roaming_encounter_aliases_script_filled(&q, fields);
-        restrict_nuke_edge_marker_alias(&q, own, fields);
+        force_player_into_player_search_aliases(&q, player, fields);
         adapt_enclave_event_center(&q, fields);
+        call_the_waiting_vertibird(&q, fields);
         repair_mile_caravan_intro_cargo_alias(&q, own, fields);
         remove_tw043_guard_startup_link(&q, own, fields);
-        restrict_merchant_destination_aliases(&q, own, fields);
+        if q.fo76 {
+            ask_for_searched_type(fields, |k| world.sig_of(k) == Some(*b"KYWD"));
+        }
         strip_fo4_shutdown_script_bindings(&q, fields);
         strip_rd01_enc02_dead_topic_bindings(&q, fields);
         strip_en07_invalid_code_topic_bindings(&q, fields);
+        strip_unpicked_struct_aliases(&q, fields);
         let player_event_consumer_alias_ids = qust_vmad_player_event_consumer_alias_ids(fields);
         let remove_players_alias_ids = qust_vmad_remove_players_alias_ids(&q, fields);
         let reference1_event_alias_ids = qust_reference1_event_alias_ids(&q, fields);
         let reset_squad_bosses = q.is(0x0078_B59E, "rd01_enc04_enclavesquad");
         let reset_drill_rocks = q.is(0x0078_F7A1, "rd01_enc02_drill");
+        let unlit_bonfire = q.is(0x0049_886E, "e01f_fasnacht");
 
         let mut retained: Vec<Entry> = Vec::with_capacity(fields.len());
         let mut after_next_alias_id = false;
@@ -1124,7 +1271,7 @@ pub fn strip_qust_runtime_scopes(world: &World, c: &mut Cand) -> Outcome {
                 if entry.is(b"FNAM") {
                     if reset_squad_bosses && matches!(current_alias_id, Some(41..=43)) {
                         entry.set_u32_bits(QUST_ALIAS_ALLOW_DEAD_FLAG | QUST_ALIAS_ALLOW_DISABLED_FLAG);
-                    } else if reset_drill_rocks && current_alias_id == Some(42) {
+                    } else if (reset_drill_rocks && current_alias_id == Some(42)) || (unlit_bonfire && current_alias_id == Some(61)) {
                         entry.set_u32_bits(QUST_ALIAS_ALLOW_DISABLED_FLAG);
                     }
                     if current_alias_lost_event_fill {
@@ -1425,6 +1572,37 @@ fn force_specific_location_alias(own: u16, fields: &mut Vec<Entry>, start: usize
     fields.remove(event_index + 1);
 }
 
+/// FO4's find-matching fill skips the player and takes any other reference the conditions allow, so a
+/// "find a player" alias held objects (`MTNM04_Guest`: everything within 45000 units), or nothing without conditions,
+/// which keeps the quest from starting (`RE_SceneCMB02`). The player is forced in
+/// instead; FO4 still tests the alias conditions on a forced reference.
+fn force_player_into_player_search_aliases(q: &Rq, player: conv_translate::site::FormKey, fields: &mut Vec<Entry>) {
+    if !q.fo76 {
+        return;
+    }
+    let mut at = 0;
+    while let Some(start) = fields[at..].iter().position(|e| e.is(b"ALST")).map(|o| at + o) {
+        let Some(end) = fields[start..].iter().position(|e| e.is(b"ALED")).map(|o| start + o) else { return };
+        at = end;
+        let Some(flags) = alias_field_index(fields, start..end, b"FNAM") else { continue };
+        // ALCS and ALMI open a collection right before its ALST; a collection holds no forced reference.
+        let collection = fields[start.saturating_sub(2)..end].iter().any(|e| e.is(b"ALCS"));
+        let searches = fields[flags].u32().is_some_and(|f| f & FO76_QUST_ALIAS_PLAYER_FLAG != 0)
+            && fields[start..end].iter().any(|e| e.is(b"CTDA") || (e.is(b"ALCC") && !collection))
+            && !fields[start..end].iter().any(|e| QUST_ALIAS_FILL_SIGS.contains(&e.sig));
+        if !searches {
+            continue;
+        }
+        fields[flags].set_u32_bits(QUST_ALIAS_ALLOW_RESERVED_FLAG);
+        // FO4 reads ALCC as a search again, whatever fill came before it.
+        if let Some(closest) = alias_field_index(fields, start..end, b"ALCC") {
+            fields.remove(closest);
+        }
+        let flags = alias_field_index(fields, start..end, b"FNAM").expect("alias flags");
+        fields.insert(flags + 1, Entry::fk(b"ALFR", player));
+    }
+}
+
 /// Quests FO4 starts directly (expeditions, hub REs, raid modules) have no story event to fill their event
 /// aliases: the player alias is forced to the player, module locations go Optional or are forced.
 pub fn adapt_direct_start_quest_aliases(world: &World, c: &mut Cand) -> Outcome {
@@ -1492,6 +1670,163 @@ mod tests {
         fields[5].write_u32(FO4_QUEST_EVENT_LOCATION1);
         fields[9] = Entry::fk(b"ALRT", FormKey { plugin: 0, local: 0x75CBEE });
         assert_eq!(storm_dialogue_location_event(&q, &fields), None);
+    }
+
+    #[test]
+    fn a_player_search_alias_gets_the_player() {
+        let player = FormKey { plugin: 1, local: FO4_PLAYER_REF_FORM_ID };
+        let alias = |flags: u32, extra: Entry| {
+            vec![Entry::uint(b"ALST", 1), Entry::uint(b"FNAM", flags), Entry::uint(b"ALCC", 0), extra, Entry::none(b"ALED")]
+        };
+        let condition = || Entry::bytes(b"CTDA", &[0; 32]);
+        let run = |fo76, mut fields: Vec<Entry>| {
+            let q = Rq { fo76, local: 0x04E257, eid: Some("mtnm04_guest".into()) };
+            force_player_into_player_search_aliases(&q, player, &mut fields);
+            fields
+        };
+        let searching = [alias(0x0400_0002, condition()), alias(0x0400_0002, condition())].concat();
+        let forced = [
+            Entry::uint(b"ALST", 1), Entry::uint(b"FNAM", 0x0400_0202), Entry::fk(b"ALFR", player), condition(), Entry::none(b"ALED"),
+        ];
+        assert_eq!(run(true, searching.clone()), [forced.clone(), forced].concat());
+        assert_eq!(run(false, searching.clone()), searching);
+        let bare = run(true, alias(0x0400_0000, Entry::uint(b"VTCK", 0)));
+        assert!(bare.iter().any(|e| e.is(b"ALFR")) && !bare.iter().any(|e| e.is(b"ALCC")), "a search without conditions");
+        for other in [alias(0x2, condition()), alias(0x0400_0002, Entry::uint(b"ALUA", 7)), alias(0x0400_0002, Entry::none(b"ALCS"))] {
+            assert_eq!(run(true, other.clone()), other);
+        }
+    }
+
+    #[test]
+    fn a_failed_training_course_can_be_started_again() {
+        let source = parse_fo76_qust_data(&[&0x0380_8100_u64.to_le_bytes()[..], &[50, 0, 0, 0], &[0; 4], &[1, 0, 0, 0]].concat()).unwrap();
+        let run_once = |local, eid: &str| {
+            let q = Rq { fo76: true, local, eid: Some(eid.into()) };
+            let dnam = build_fo4_qust_dnam_with_daily_repeat_controller(source, false, qust_is_repeatable_event(&q));
+            u16::from_le_bytes([dnam[0], dnam[1]]) & QUST_DNAM_FLAG_RUN_ONCE != 0
+        };
+        assert!(!run_once(0x08D23B, "en05_marksmanshiptraining"));
+        assert!(!run_once(0x09C824, "en05_obstaclecourse"));
+        assert!(!run_once(0x0714FE, "en01_mq_bunker"));
+        assert!(!run_once(0x071505, "en01_mq_bunker_master"));
+        assert!(run_once(0x08C881, "en05_patriotismcourse"));
+        assert!(!run_once(0x00D783, "mtr06_physicalexam"));
+        assert!(!run_once(0x6274EC, "xpd_pitt01_mission"));
+        assert!(!run_once(0x54A71B, "w05_daily_f01_radio"));
+        assert!(!run_once(0x04E89B, "bos02_dmv_support"));
+    }
+
+    #[test]
+    fn fly_swatter_uses_a_placed_marker_and_the_event_centre() {
+        let q = Rq { fo76: true, local: FLY_SWATTER_FORM_ID, eid: Some(FLY_SWATTER_EID.into()) };
+        let alias = |id, ref_type| {
+            vec![
+                Entry::uint(b"ALST", id), Entry::uint(b"FNAM", 0), Entry::fk(b"ALFF", FormKey { plugin: 0, local: ref_type }),
+                Entry::bytes(b"CTDA", &[0; 32]), Entry::none(b"ALED"),
+            ]
+        };
+        let mut fields = vec![Entry::uint(b"ALLS", 6), Entry::none(b"ALED")];
+        for &(id, ref_type) in FLY_SWATTER_LOCATION_REF_TYPES {
+            fields.extend(alias(id, ref_type));
+        }
+        adapt_fly_swatter_location_ref_types(&q, 0, &mut fields);
+        let sigs = |id| {
+            let (start, end) = alias_at(&fields, b"ALST", id).unwrap();
+            fields[start + 2..end].iter().map(|e| e.sig).collect::<Vec<_>>()
+        };
+        assert_eq!((sigs(2), sigs(11)), (vec![*b"ALFR"], vec![*b"ALFR"]));
+        assert_eq!(sigs(4), [*b"ALFA", *b"ALRT", *b"CTDA"]);
+        let (spawn, _) = alias_at(&fields, b"ALST", 4).unwrap();
+        assert!(fk_is(&fields[spawn + 3], 0, FLY_SWATTER_CENTER_REF_TYPE));
+        let (start, _) = alias_at(&fields, b"ALST", 11).unwrap();
+        assert!(fk_is(&fields[start + 2], 0, FLY_SWATTER_START_MARKER_REF));
+    }
+
+    #[test]
+    fn an_enclave_event_looks_up_its_centre_at_its_own_place() {
+        let q = Rq { fo76: true, local: 0x00D053, eid: Some("ens02_blast".into()) };
+        let search = |id, flags| {
+            vec![
+                Entry::uint(b"ALST", id), Entry::uint(b"FNAM", flags), Entry::uint(b"ALFI", 25), Entry::bytes(b"CTDA", &[0; 32]),
+                Entry::fk(b"ALFF", FormKey { plugin: 0, local: 0x17CE71 }), Entry::none(b"ALED"),
+            ]
+        };
+        let centre = vec![
+            Entry::uint(b"ALST", 25), Entry::uint(b"FNAM", 0x808), Entry::fk(b"ALFR", FormKey { plugin: 0, local: 0 }), Entry::none(b"ALED"),
+        ];
+        let mut fields = [vec![Entry::uint(b"ANAM", 64)], search(31, 0x8), search(32, 0xA), centre].concat();
+        adapt_enclave_event_center(&q, &mut fields);
+        let alias = |id| {
+            let (start, end) = alias_at(&fields, b"ALST", id).unwrap();
+            (fields[start + 1].u32().unwrap(), fields[start + 2..end].iter().map(|e| e.sig).collect::<Vec<_>>())
+        };
+        assert_eq!(alias(25), (0x8, vec![*b"ALFA", *b"ALRT"]));
+        assert_eq!((alias(31), alias(32)), ((0xA, vec![]), (0xA, vec![])));
+        assert!(alias_at(&fields, b"ALLS", 64).is_some());
+    }
+
+    #[test]
+    fn a_search_keeps_the_type_it_looks_for() {
+        let search = |id, rest: Vec<Entry>| [vec![Entry::uint(b"ALST", id), Entry::uint(b"FNAM", 0)], rest, vec![Entry::none(b"ALED")]].concat();
+        let searched = |local| Entry::fk(b"ALFF", FormKey { plugin: 0, local });
+        let distance = Entry::bytes(b"CTDA", &[1; 32]);
+        let forced = Entry::fk(b"ALFR", FormKey { plugin: 0, local: 0 });
+        let mut fields = [
+            search(1, vec![Entry::uint(b"ALCC", 0), searched(0x549DE5)]),
+            search(2, vec![distance.clone(), searched(0x05231A)]),
+            search(3, vec![forced.clone(), searched(0x7697F6)]),
+        ]
+        .concat();
+        ask_for_searched_type(&mut fields, |k| k.local == 0x05231A);
+        let expected = [
+            search(1, vec![Entry::uint(b"ALCC", 0), has_ref_type_condition(561, 0x549DE5), searched(0x549DE5)]),
+            search(2, vec![has_ref_type_condition(560, 0x05231A), distance, searched(0x05231A)]),
+            search(3, vec![forced, searched(0x7697F6)]),
+        ]
+        .concat();
+        assert_eq!(fields, expected);
+    }
+
+    #[test]
+    fn the_call_finds_the_vertibird_that_waits_switched_off() {
+        let slot = |flags, fill: Vec<Entry>| {
+            [vec![Entry::uint(b"ALST", 14), Entry::uint(b"FNAM", flags)], fill, vec![Entry::uint(b"ALPC", 1), Entry::none(b"ALED")]].concat()
+        };
+        let mut fields = slot(0xC0001, vec![Entry::uint(b"ALFA", 18), Entry::fk(b"ALRT", FormKey { plugin: 0, local: 0x04DFD3 })]);
+        call_the_waiting_vertibird(&Rq { fo76: true, local: 0x24_5337, eid: Some("sq_workshopvertibird".into()) }, &mut fields);
+        assert_eq!(fields, slot(0x80081, vec![Entry::uint(b"ALCC", 16), has_ref_type_condition(561, 0x04DFD3)]));
+    }
+
+    #[test]
+    fn a_quest_keeps_its_priority_among_the_greetings() {
+        let source = vec![Entry::uint(b"DNAM", 0), Entry::uint(b"LNAM", 0x7D6A9A), Entry::uint(b"ALST", 1)];
+        for (fo76, kept) in [(true, 2), (false, 3)] {
+            let mut fields = source.clone();
+            drop_dormant_location(&Rq { fo76, local: 0x7F1E8A, eid: Some("burn_e01_gear".into()) }, &mut fields);
+            assert_eq!(fields.len(), kept);
+            assert!(fields[0].is(b"DNAM") && fields[kept - 1].is(b"ALST"));
+        }
+    }
+
+    #[test]
+    fn strange_brew_has_four_hive_locations_at_its_start() {
+        let q = Rq { fo76: true, local: STRANGE_BREW_FORM_ID, eid: Some(STRANGE_BREW_EID.into()) };
+        let mut fields = Vec::new();
+        for id in 28..=39 {
+            fields.extend([Entry::uint(b"ALLS", id), Entry::fk(b"ALFL", FormKey { plugin: 0, local: id }), Entry::none(b"ALED")]);
+        }
+        for id in [26, 41, 42, 43] {
+            fields.extend([Entry::uint(b"ALLS", id), Entry::uint(b"FNAM", QUST_ALIAS_OPTIONAL_FLAG), Entry::none(b"ALED")]);
+        }
+        choose_strange_brew_hives(&q, &mut fields);
+        let once = fields.clone();
+        choose_strange_brew_hives(&q, &mut fields);
+        assert_eq!(fields, once);
+        for &(chosen, hive) in STRANGE_BREW_HIVE_LOCATION_ALIASES {
+            let (start, end) = alias_at(&fields, b"ALLS", chosen).unwrap();
+            assert_eq!(end - start, 3);
+            assert!(fk_is(&fields[start + 2], 0, hive));
+        }
     }
 
     #[test]

@@ -139,22 +139,22 @@ Bool Function RegisterLocalTaxSelection(Int aiSelectionStage, Bool abResetModule
 	Int moduleFormID = 0
 	If aiSelectionStage == 11
 		phase = 1
-		moduleFormID = 0x0064CD4E
+		moduleFormID = 0x006BAB2A
 	ElseIf aiSelectionStage == 12
 		phase = 1
-		moduleFormID = 0x0064CD4D
+		moduleFormID = 0x006E4AAA
 	ElseIf aiSelectionStage == 13
 		phase = 1
-		moduleFormID = 0x0064BC52
+		moduleFormID = 0x006E4AA9
 	ElseIf aiSelectionStage == 21
 		phase = 2
-		moduleFormID = 0x0064DD30
+		moduleFormID = 0x006BDC30
 	ElseIf aiSelectionStage == 22
 		phase = 2
-		moduleFormID = 0x0064BC50
+		moduleFormID = 0x006C35CD
 	ElseIf aiSelectionStage == 23
 		phase = 2
-		moduleFormID = 0x006507B5
+		moduleFormID = 0x006C35CE
 	EndIf
 	If phase == 0
 		Return False
@@ -190,10 +190,6 @@ Function PollLocalTaxPhase(Int aiPhase, Int aiCompletionStage, Int aiTimerID)
 	If moduleQuest != None && moduleQuest.IsStageDone(9000)
 		SetStage(aiCompletionStage)
 	Else
-		; Billy opens phase B in the night club, but its module only fills inside the casino.
-		If aiPhase == 2 && missionMaster != None && Game.GetPlayer().GetCurrentLocation() == Game.GetFormFromFile(0x006B5535, "SeventySix.esm") as Location
-			missionMaster.StartObjectiveModuleForPhase(aiPhase)
-		EndIf
 		StartTimer(1.0, aiTimerID)
 	EndIf
 EndFunction

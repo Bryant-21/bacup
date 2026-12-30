@@ -475,7 +475,7 @@ fn align_to_blocks(image: &mut FogImage) {
 
 fn write_bundle(output_mod: &Path, catalog: &Value, images: &mut [FogImage]) -> Result<Value> {
     let bundle = output_mod.join(OUTPUT);
-    std::fs::create_dir_all(&bundle)?;
+    crate::util::named_fs::create_dir_all(&bundle)?;
     let mut layers = Vec::new();
     let mut files = Vec::new();
     for image in images {
@@ -493,13 +493,13 @@ fn write_bundle(output_mod: &Path, catalog: &Value, images: &mut [FogImage]) -> 
             true,
         )
         .map_err(CatalogError::Invalid)?;
-        let digest = sha256_hex(&source_vfs::read(&destination)?);
+        let digest = sha256_hex(&crate::util::named_fs::source::read(&destination)?);
         layers.push(json!({"file": name, "width": image.width, "height": image.height, "scale": image.scale,
                            "period": image.period, "sha256": digest}));
         files.push(json!({"path": format!("{OUTPUT}/{name}"), "sha256": digest}));
     }
     let manifest = json!({"version": SCHEMA_VERSION, "fog": {"symbol": FOG_SYMBOL, "layers": layers}, "files": files});
-    std::fs::write(bundle.join("presentation.json"), mk_core::py_json::dumps_indent2(&manifest) + "\n")?;
+    crate::util::named_fs::write(bundle.join("presentation.json"), mk_core::py_json::dumps_indent2(&manifest) + "\n")?;
     let Value::Object(document) = to_document(catalog) else { unreachable!("to_document builds an object") };
     write_document(FEATURE, PLUGIN, &document, output_mod)?;
     remove_legacy_bundle(output_mod);
@@ -530,7 +530,7 @@ pub fn convert_infestations(
     if !source_vfs::is_file(&movie) {
         return invalid(format!("Infestation fog requires the extracted FO76 map movie: {}", movie.display()));
     }
-    let mut images = extract_fog(&source_vfs::read(&movie)?)?;
+    let mut images = extract_fog(&crate::util::named_fs::source::read(&movie)?)?;
     let mut catalog =
         conversion_native::infestations::build(source.id(), converted.id(), &data_version(source_root))
             .map_err(|error| CatalogError::Invalid(error.to_string()))?;

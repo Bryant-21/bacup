@@ -358,8 +358,9 @@ Function BeginCappyHunt(Int aiAvailableCappys)
 	SetQuestVariable("CappysToFind", B21CappyHuntTotal as Float)
 EndFunction
 
+; The list starts empty, and Fallout 4 takes a list without members for None: don't ask for it here.
 Function HandleCappyFound(ObjectReference akCappy)
-	If B21CappyHuntTotal <= 0 || akCappy == None || cappys == None || cappys.Find(akCappy) >= 0
+	If B21CappyHuntTotal <= 0 || akCappy == None || cappys.Find(akCappy) >= 0
 		Return
 	EndIf
 	cappys.Add(akCappy)
@@ -384,7 +385,7 @@ Function BeginChickenChase(Int aiChickenCount)
 EndFunction
 
 Function HandleChickenCaught(ObjectReference akChicken)
-	If B21ChickensRemaining <= 0 || akChicken == None || B21CaughtChickens == None || B21CaughtChickens.Find(akChicken) >= 0
+	If B21ChickensRemaining <= 0 || akChicken == None || B21CaughtChickens.Find(akChicken) >= 0
 		Return
 	EndIf
 	B21CaughtChickens.Add(akChicken)

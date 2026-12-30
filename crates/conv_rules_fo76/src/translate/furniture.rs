@@ -23,6 +23,18 @@ const POWER_ARMOR_BATTERY_INSERT_SCRIPT: &str = "PowerArmorBatteryInsertScript";
 const FO4_WORKBENCH_GENERAL_KEYWORD: u32 = 0x091FD4;
 const FO4_WORKSHOP_ITEM_KEYWORD: u32 = 0x054BA6;
 const WORKBENCH_SCRIPT: &str = "WorkbenchScript";
+const POWER_ARMOR_WORKBENCH_SCRIPT: &str = "PowerArmorWorkbench";
+/// The properties FO4's script uses, as FO4's own stations set them.
+const POWER_ARMOR_WORKBENCH_PROPERTIES: [(&str, u32); 8] = [
+    ("powerArmorFurnitureKW", FO4_POWER_ARMOR_FURNITURE_KEYWORD),
+    ("workbenchAnimKeyword", 0x15FA1C),
+    ("workbenchKeyword", 0x102152),
+    ("ignoreWorkbenchDataKeyword", 0x16FF02),
+    ("powerArmorKW", 0x04D8A1),
+    ("LinkedWorkbenchContainerKeyword", 0x1D1BEF),
+    ("AnimFurnWorkbenchPowerArmor", 0x15FA1C),
+    ("Tutorial", 0x160147),
+];
 const MUSIC_INSTRUMENT_SCRIPT: &str = "B21MusicInstrumentScript";
 const DEFAULT_ONE_STATE_ACTIVATOR_SCRIPT: &str = "Default1StateActivator";
 const FO76_DEFAULT_ONE_STATE_ANIMATION: &str = "Play01";
@@ -92,6 +104,14 @@ fn power_armor_furniture_vmad_bytes() -> Vec<u8> {
 
 fn workbench_script_vmad_bytes() -> Vec<u8> {
     single_script_vmad(WORKBENCH_SCRIPT, vec![fo4_vmad_object_property("WorkshopItemKeyword", FO4_WORKSHOP_ITEM_KEYWORD)])
+}
+
+fn fill_power_armor_workbench_script(f: &mut [Entry]) {
+    let Some(bytes) = f.iter_mut().find(|e| e.is(b"VMAD")).and_then(raw_mut) else { return };
+    if single_propertyless_script_count_offset(bytes, POWER_ARMOR_WORKBENCH_SCRIPT).is_some() {
+        let properties = POWER_ARMOR_WORKBENCH_PROPERTIES.iter().map(|&(name, id)| fo4_vmad_object_property(name, id)).collect();
+        *bytes = single_script_vmad(POWER_ARMOR_WORKBENCH_SCRIPT, properties);
+    }
 }
 
 fn append_furniture_vmad_script(f: &mut Vec<Entry>, script: Vec<u8>, script_name: &str) {
@@ -229,6 +249,21 @@ pub fn strip_workbench_destructibles(_: &World, c: &mut Cand) -> Outcome {
     Outcome::KEEP
 }
 
+/// FO4 cannot limit the damage per second an object takes, and the 100 health of the pipe in the raiders'
+/// defence event were gone within seconds.
+pub fn harden_raider_camp_pipe(_: &World, c: &mut Cand) -> Outcome {
+    if c.rec.sig == *b"ACTI" && eid(c).is_some_and(|e| e.eq_ignore_ascii_case("W05_Wl059_Pipe_LDI")) {
+        edit(c, |f| set_destructible_health(f, 1000));
+    }
+    Outcome::KEEP
+}
+
+fn set_destructible_health(f: &mut [Entry], health: u32) {
+    if let Some(dest) = f.iter_mut().find(|e| e.is(b"DEST")) {
+        dest.write_u32(health);
+    }
+}
+
 fn strip_workbench_destruction(f: &mut Vec<Entry>) {
     if f.iter().any(|e| e.is(b"WBDT") && !no_bench_type(e)) {
         super::actors::strip_destructible_groups(f, |_| true);
@@ -243,10 +278,14 @@ pub fn ensure_power_armor_furniture_vmad(world: &World, c: &mut Cand) -> Outcome
 }
 
 /// Every FO4 crafting bench carries `WorkbenchScript` (claims an unowned linked workshop); FO76 benches carry
-/// their own scripts, so the FO4 one is appended.
+/// their own scripts, so the FO4 one is appended. FO76's power armor stations name FO4's station script without
+/// any property, and FO4 has no defaults for them: such a station would do nothing.
 pub fn ensure_workbench_script_vmad(world: &World, c: &mut Cand) -> Outcome {
     if c.rec.sig == *b"FURN" && has_keyword(world, c, FO4_WORKBENCH_GENERAL_KEYWORD) {
-        edit(c, |f| append_furniture_vmad_script(f, workbench_script_vmad_bytes(), WORKBENCH_SCRIPT));
+        edit(c, |f| {
+            fill_power_armor_workbench_script(f);
+            append_furniture_vmad_script(f, workbench_script_vmad_bytes(), WORKBENCH_SCRIPT);
+        });
     }
     Outcome::KEEP
 }
@@ -519,6 +558,32 @@ mod tests {
             Entry::bytes(b"KSIZ", &[0; 4]),
             Entry::bytes(b"WBDT", &[bench_type, 0]),
         ]
+    }
+
+    #[test]
+    fn a_power_armor_station_script_without_properties_gets_fo4s() {
+        let vmad = |script: &str, properties: Vec<Value>| vec![Entry::bytes(b"VMAD", &single_script_vmad(script, properties))];
+        let mut station = vmad(POWER_ARMOR_WORKBENCH_SCRIPT, vec![]);
+        fill_power_armor_workbench_script(&mut station);
+        let filled = raw(&station[0]).unwrap().to_vec();
+        for (name, _) in POWER_ARMOR_WORKBENCH_PROPERTIES {
+            assert!(vmad_contains_name(&filled, name), "{name}");
+        }
+
+        let own = fo4_vmad_object_property("powerArmorFurnitureKW", 0x800);
+        for mut other in [vmad(POWER_ARMOR_WORKBENCH_SCRIPT, vec![own]), vmad("OtherScript", vec![])] {
+            let before = raw(&other[0]).unwrap().to_vec();
+            fill_power_armor_workbench_script(&mut other);
+            assert_eq!(raw(&other[0]).unwrap(), before);
+        }
+    }
+
+    #[test]
+    fn destructible_health_changes_alone() {
+        let mut f = bench(2);
+        set_destructible_health(&mut f, 1000);
+        assert_eq!(raw(&f[1]).unwrap(), &[0xE8, 0x03, 0, 0, 1, 0, 0, 0]);
+        assert_eq!(sigs(&f), sigs(&bench(2)));
     }
 
     #[test]

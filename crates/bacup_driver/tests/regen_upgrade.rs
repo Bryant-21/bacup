@@ -60,6 +60,7 @@ fn paths(root: &Path, virtual_deploy: bool) -> RegenPaths {
         resource_dir: Some(root.join("resource")),
         deploy_data_dir: virtual_deploy.then(|| root.join("mo2/mods/SeventySix")),
         xdi_esm: None,
+        mods_dir: None,
         runtime_ini_path: None,
         diagnostics_root: None,
         target_archives: Default::default(),

@@ -9,6 +9,8 @@ Function Fragment_Stage_0050_Item_00()
 EndFunction
 
 Function Fragment_Stage_0051_Item_00()
+    W05_MQS_202P_QuestScript acrobat = (Self as Quest) as W05_MQS_202P_QuestScript
+    Game.GetPlayer().ModValue(acrobat.W05_MQS_202P_JenDisposition, 1.0)
     SetObjectiveCompleted(50)
 EndFunction
 
@@ -109,6 +111,8 @@ Function Fragment_Stage_0250_Item_00()
 EndFunction
 
 Function Fragment_Stage_0251_Item_00()
+    W05_MQS_202P_QuestScript acrobat = (Self as Quest) as W05_MQS_202P_QuestScript
+    Game.GetPlayer().ModValue(acrobat.W05_MQS_202P_JenDisposition, 1.0)
     SetObjectiveCompleted(250)
 EndFunction
 
@@ -260,6 +264,8 @@ Function Fragment_Stage_0800_Item_00()
 EndFunction
 
 Function Fragment_Stage_0851_Item_00()
+    W05_MQS_202P_QuestScript acrobat = (Self as Quest) as W05_MQS_202P_QuestScript
+    Game.GetPlayer().ModValue(acrobat.W05_MQS_202P_JenDisposition, 1.0)
     SetObjectiveCompleted(800)
     If !IsStageDone(899)
         SetStage(899)

@@ -30,6 +30,17 @@ EndFunction
 
 Function Fragment_Stage_1050_Item_00()
 	; Both instanced travel-to-ATHENA packages are conditioned on GetStageDone(1050).
+	; The room they wait in has no way out.
+	ObjectReference entrance = Alias_XMarker_ATHENAroom_Entrance.GetReference()
+	Actor emerson = Alias_Emerson_Instanced.GetActorReference()
+	Actor astronaut = Alias_Astronaut_Instanced.GetActorReference()
+	If entrance && emerson && astronaut
+		emerson.MoveTo(entrance)
+		astronaut.MoveTo(entrance)
+		; ARTEMIS radiates. They take that for an attack, strike back, and a fight cuts off their talk with A.T.H.E.N.A.
+		emerson.SetGhost()
+		astronaut.SetGhost()
+	EndIf
 	EvaluateInstancedActor(Alias_Emerson_Instanced)
 	EvaluateInstancedActor(Alias_Astronaut_Instanced)
 EndFunction

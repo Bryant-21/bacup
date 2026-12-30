@@ -164,6 +164,7 @@ impl MainScreen {
             .refresh(cx, panel_settings, now, running.iter().any(|active| *active));
         view.storage.get_or_insert_with(|| storage::StorageState::new(cx)).refresh(cx, panel_settings, usage_generation);
         view.bar.refresh(cx, panel_settings, now);
+        let chosen = panel_settings.profile();
 
         let info = view.info.clone().expect("refreshed above");
         let Self { logos, views, settings_scroll, page, own_mod: own_mod_state, pbr_upgrade, .. } = self;
@@ -218,7 +219,7 @@ impl MainScreen {
                         let PanelState { run_state: run, settings: panel_settings, .. } = &mut panels[index];
                         let panel_settings = panel_settings.as_mut().expect("loaded above");
                         let _id = ui.push_id(profile.id);
-                        header::draw(ui, profile, &logos[index], &info);
+                        header::draw(ui, chosen, &logos[index], &info);
                         let status = status_column::StatusView {
                             run,
                             can_convert: info.can_convert,

@@ -1,6 +1,5 @@
 use std::cell::OnceCell;
 use std::collections::HashSet;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
@@ -286,7 +285,7 @@ impl TargetDedupe {
         if !source_vfs::is_file(&out) {
             return Ok(false);
         }
-        fs::remove_file(out)?;
+        crate::util::named_fs::remove_file(out)?;
         Ok(true)
     }
 
@@ -297,7 +296,7 @@ impl TargetDedupe {
         };
         let out = self.asset_output_path(asset);
         if let Some(parent) = out.parent() {
-            fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
         source_vfs::copy(Path::new(resolved), out).map(|_| ())
     }
@@ -314,6 +313,8 @@ impl TargetDedupe {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
     use crate::asset_phases::animation_expand::expand_animation_dirs;
     use std::collections::BTreeMap;

@@ -1419,6 +1419,42 @@ fn multipart_executable_recipe_fixture() -> SourceRigExecutableRecipe {
 }
 
 #[test]
+fn an_npc_with_its_own_skin_wears_every_part_of_it() {
+    let base = executable_recipe_fixture("fnv", "FalloutNV.esm", "fallout_new_vegas");
+    let mut projection = base.projection.clone();
+    let part = |local, nif: &str| CreatureBodyNifRecordPart {
+        body_nif: nif.to_string(),
+        armor_addon_form_key: TargetFormKey::new(local, "B21_CreatureRecipe.esp"),
+        armor_addon_editor_id: format!("B21_FoxAA_{local:X}"),
+    };
+    let npc = projection.variants[0].form_key.clone();
+    projection.race_runtime.npc_skins = vec![CreatureNpcSkin {
+        form_key: TargetFormKey::new(0xE00, "B21_CreatureRecipe.esp"),
+        editor_id: "B21_FoxSkin".into(),
+        body_nif_parts: vec![part(0xE01, "Actors\\Fox.nif"), part(0xE02, "Actors\\FoxTail.nif")],
+        npcs: vec![npc.clone()],
+    }];
+    let field_receipts = SourceRigExecutableRecipe::required_field_receipts_from_source_for_intent(
+        &base.rig, &base.graph, &projection, &base.key_plan, &base.batch_intent, None, "fallout_new_vegas",
+    );
+    let recipe = SourceRigExecutableRecipe::new(base.rig, base.graph, projection, base.key_plan, base.batch_intent, field_receipts).unwrap();
+    assert_eq!(SourceRigExecutableRecipe::from_json(&recipe.canonical_json().unwrap()).unwrap(), recipe);
+
+    let interner = crate::sym::StringInterner::new();
+    let closure = recipe.rebuild_projection_closure(&interner).unwrap().closure;
+    let record = |local: u32| closure.records.iter().find(|record| record.form_key.local == local).unwrap();
+    let value = |local: u32, sig: &str| record(local).fields.iter().find(|field| field.sig.as_str() == sig).unwrap().value.clone();
+    let link = |local: u32, sig: &str| match value(local, sig) {
+        FieldValue::FormKey(key) => key.local,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(link(npc.local, "WNAM"), 0xE00);
+    assert_ne!(link(link(npc.local, "RNAM"), "WNAM"), 0xE00, "the race keeps its own skin");
+    assert_eq!([0xE00, 0xE01, 0xE02].map(|local| link(local, "RNAM")), [link(npc.local, "RNAM"); 3]);
+    assert_ne!(value(0xE01, "BOD2"), value(0xE02, "BOD2"), "parts sharing a biped slot would replace each other");
+}
+
+#[test]
 fn multipart_body_recipe_preserves_ordered_armatures_and_closure() {
     let recipe = multipart_executable_recipe_fixture();
     let interner = crate::sym::StringInterner::new();
@@ -4889,6 +4925,7 @@ fn race_runtime_emits_health_gore_movement_types_and_a_ground_twin() {
             fly: Some(CreatureMovementType::Vanilla { form_key: fo4(0x0D8689) }),
         }),
         ground_race: Some(CreatureGroundRace { form_key: TargetFormKey::new(0xD81, "B21_CreatureRecipe.esp"), editor_id: "B21_TestRaceGround".into() }),
+        npc_skins: Vec::new(),
     };
     let interner = crate::sym::StringInterner::new();
     let plain = emit_creature_capability_record_projection(&recipe.rig, &recipe.graph, &recipe.projection, &interner).unwrap();

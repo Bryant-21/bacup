@@ -18,6 +18,7 @@ Function Fragment_Stage_0300_Item_00()
 EndFunction
 
 Function Fragment_Stage_0400_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_001P_Wayward_PlayerApproachedWayward, 1.0)
     SetObjectiveCompleted(300)
     If IsStageDone(600) || IsStageDone(9000)
         Return
@@ -76,6 +77,7 @@ Function Fragment_Stage_0302_Item_00()
 EndFunction
 
 Function Fragment_Stage_0310_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_001P_Wayward_PlayerApproachedWayward, 1.0)
     SetObjectiveCompleted(300)
 EndFunction
 
@@ -209,7 +211,7 @@ EndFunction
 Function Fragment_Stage_0705_Item_00()
     ; FO76 grants the Hunter for Hire reward through GMRW 6313B0, not a VMAD property.
     ; The single-player quest route does not depend on that online reward service.
-    Return
+    Game.GetPlayer().SetValue(W05_MQ_001P_Wayward_PlayerGotSpecialReward, 1.0)
 EndFunction
 
 Function Fragment_Stage_0710_Item_00()

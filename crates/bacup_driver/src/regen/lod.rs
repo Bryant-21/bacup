@@ -130,7 +130,7 @@ fn py_str_repr(text: &str) -> String {
 
 /// Stamps the plugin's size and mtime into the overlay so lodgen can reject a stale overlay.
 pub fn bind_object_lod_overlay_to_plugin(path: &Path, plugin_path: &Path) -> Result<(), RegenError> {
-    let mut document: Value = serde_json::from_str(&source_vfs::read_to_string(path)?)
+    let mut document: Value = serde_json::from_str(&crate::util::named_fs::source::read_to_string(path)?)
         .map_err(|e| RegenError::Invalid(format!("JSONDecodeError: {e}")))?;
     let plugin_file_name = plugin_path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let plugin_name = document.get("plugin_name");
@@ -142,7 +142,7 @@ pub fn bind_object_lod_overlay_to_plugin(path: &Path, plugin_path: &Path) -> Res
             py_str_repr(&plugin_file_name)
         )));
     }
-    let metadata = fs::metadata(plugin_path)?;
+    let metadata = crate::util::named_fs::metadata(plugin_path)?;
     let mtime_ns = metadata
         .modified()?
         .duration_since(std::time::UNIX_EPOCH)
@@ -651,14 +651,14 @@ pub(crate) fn clear_world_lod_outputs(output_dir: &Path, world: &str) -> Result<
     let mesh_terrain_root = output_dir.join("Meshes").join("Terrain");
     for entry in sorted_entries(&mesh_terrain_root) {
         if source_vfs::is_dir(&entry.path()) && entry.file_name().to_string_lossy().to_lowercase() == wanted {
-            fs::remove_dir_all(entry.path())?;
+            crate::util::named_fs::remove_dir_all(entry.path())?;
             removed += 1;
         }
     }
 
     for world_dir in world_texture_dirs(output_dir, world) {
         for file in lod_family_files(output_dir, &world_dir)? {
-            fs::remove_file(&file)?;
+            crate::util::named_fs::remove_file(&file)?;
             removed += 1;
         }
         let mut dirs: Vec<PathBuf> = walkdir::WalkDir::new(&world_dir)
@@ -678,7 +678,7 @@ pub(crate) fn clear_world_lod_outputs(output_dir: &Path, world: &str) -> Result<
     let lodsettings_name = format!("{world}.lod").to_lowercase();
     for entry in sorted_entries(&output_dir.join("LODSettings")) {
         if source_vfs::is_file(&entry.path()) && entry.file_name().to_string_lossy().to_lowercase() == lodsettings_name {
-            fs::remove_file(entry.path())?;
+            crate::util::named_fs::remove_file(entry.path())?;
             removed += 1;
         }
     }

@@ -415,7 +415,7 @@ pub fn load_creature_record_race_data_evidence(
                 });
             }
         }
-        let source_level = struct_u16(record, "ACBS", "level", interner);
+        let source_level = xp_level(record, interner);
         if source_level.is_none() {
             issues.push(CreatureRecordEvidenceIssue::MissingEvidence {
                 creature: selection.source_creature.clone(),
@@ -515,6 +515,26 @@ pub fn scalar_f32(
     }
 }
 
+/// The level a creature pays experience for. A player-levelled FO3/FNV creature keeps a multiplier (1000 = the player's
+/// level) in ACBS.level, so its lowest level counts.
+pub fn xp_level(record: &Record, interner: &StringInterner) -> Option<u16> {
+    player_level_range(record, interner).map(|(lowest, _)| lowest).or_else(|| struct_u16(record, "ACBS", "level", interner))
+}
+
+/// The lowest and highest level of a creature that levels with the player (0 = no limit); `None` for a fixed level.
+pub fn player_level_range(record: &Record, interner: &StringInterner) -> Option<(u16, u16)> {
+    let acbs = &record.fields.iter().find(|field| field.sig.as_str() == "ACBS")?.value;
+    let player_levelled = match acbs {
+        FieldValue::Bytes(bytes) => bytes.len() == 24 && bytes[0] & 0x80 != 0,
+        FieldValue::Struct(fields) => fields.iter().any(|(name, value)| {
+            interner.resolve(*name) == Some("flags") && matches!(value, FieldValue::Uint(flags) if flags & 0x80 != 0)
+        }),
+        _ => false,
+    };
+    let limit = |member| struct_u16(record, "ACBS", member, interner);
+    if player_levelled { Some((limit("calc_min")?, limit("calc_max")?)) } else { None }
+}
+
 pub fn struct_u16(
     record: &Record,
     signature: &str,
@@ -546,6 +566,8 @@ pub fn struct_u16(
         FieldValue::Bytes(bytes) if signature == "ACBS" && bytes.len() == 24 => {
             let offset = match member {
                 "level" => 8,
+                "calc_min" => 10,
+                "calc_max" => 12,
                 "speed_multiplier" => 14,
                 _ => return None,
             };
@@ -2383,6 +2405,33 @@ impl std::error::Error for LegacyMovementIssue {}
 #[cfg(test)]
 mod legacy_movement_rate_tests {
     use super::*;
+
+    #[test]
+    fn a_player_levelled_creature_pays_for_its_lowest_level_not_the_multiplier() {
+        use conv_legacy_model::ids::{FormKey, SigCode, SubrecordSig};
+        use conv_legacy_model::record::FieldEntry;
+        let interner = StringInterner::new();
+        let creature = |flags: u32, level: u16, decoded: bool| {
+            let acbs = if decoded {
+                FieldValue::Struct([("flags", u64::from(flags)), ("level", u64::from(level)), ("calc_min", 14), ("calc_max", 18)]
+                    .into_iter().map(|(name, value)| (interner.intern(name), FieldValue::Uint(value))).collect())
+            } else {
+                let mut bytes = [0_u8; 24];
+                bytes[..4].copy_from_slice(&flags.to_le_bytes());
+                bytes[8..10].copy_from_slice(&level.to_le_bytes());
+                bytes[10..12].copy_from_slice(&14_u16.to_le_bytes());
+                bytes[12..14].copy_from_slice(&18_u16.to_le_bytes());
+                FieldValue::Bytes(bytes.as_slice().into())
+            };
+            let mut record = Record::new(SigCode(*b"CREA"), FormKey { local: 0x0E849E, plugin: interner.intern("FalloutNV.esm") });
+            record.fields.push(FieldEntry { sig: SubrecordSig(*b"ACBS"), value: acbs });
+            (xp_level(&record, &interner), player_level_range(&record, &interner))
+        };
+        for decoded in [false, true] {
+            assert_eq!(creature(0x0010_0080, 1000, decoded), (Some(14), Some((14, 18))));
+            assert_eq!(creature(0x0010_0000, 9, decoded), (Some(9), None));
+        }
+    }
 
     #[test]
     fn a_body_with_a_particle_emitter_measures_its_mesh() {

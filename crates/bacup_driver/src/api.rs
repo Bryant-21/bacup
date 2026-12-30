@@ -154,10 +154,10 @@ pub enum Fo76Source {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Fo4Faces {
-    /// Human and ghoul NPCs get FO4's own head shaped by fitted FO4 face morphs (MSDK/MSDV, FMRI/FMRS) built at
+    /// Human and ghoul NPCs get FO4's own head in the shape and with the texture of their FNV/FO3 face, built at
     /// runtime, instead of their FNV/FO3 FaceGen head.
     pub morphs: bool,
-    /// With `morphs`: humans wear the FO4 hair style paired with their FNV/FO3 hair instead of the converted hair
+    /// With `morphs`: humans wear FO4's hair instead of the converted hair where FO4 has the same style
     /// (ghouls keep theirs: FO4 has no ghoul hair).
     pub fo4_hair: bool,
 }
@@ -417,7 +417,8 @@ pub struct RunRequest {
     /// None = default, else 1, 6 or 9.
     pub ba2_compression_level: Option<u8>,
     pub ba2_lz4: bool,
-    /// Packs Fallout 4 archives whose chunks are LZ4 frames (Faster Archives); the game needs FasterArchives.dll.
+    /// Packs Fallout 4 archives whose chunks are LZ4 frames (Faster Archives), which Fusion Framework reads.
+    /// `ba2_lz4` or a zlib level replaces it. See [`RunRequest::packs_faster_archives`].
     pub ba2_faster_archives: bool,
     pub stream_archives: bool,
     pub delete_while_packing: bool,
@@ -430,13 +431,16 @@ pub struct RunRequest {
     pub skip_shared_mods: bool,
     /// Pending Tales Config edits, written into the installed ini on companion deploy.
     pub tales_config_edits: BTreeMap<String, String>,
-    /// Standalone B21 mods (`model::split_mods`) the player unticked; the companion deploy skips and removes them.
+    /// Companion mods the player switched off: the companion deploy skips them and removes the standalone B21 ones
+    /// (`model::split_mods`).
     pub excluded_mods: Vec<String>,
     /// UI setup prefs: remove the mod output / app-owned extracted dirs after a clean deploy.
     pub cleanup_mod_output_after_deploy: bool,
     pub cleanup_extracted_after_deploy: bool,
 
     pub native_assets: bool,
+    /// The player chose PBR materials although Fusion Shaders was not found.
+    pub pbr_without_shaders: bool,
     pub replace_fo4_materials: bool,
     pub frame_power_armor: bool,
     pub upgrade_fo4_materials: bool,
@@ -542,6 +546,7 @@ impl Default for RunRequest {
             cleanup_mod_output_after_deploy: true,
             cleanup_extracted_after_deploy: false,
             native_assets: false,
+            pbr_without_shaders: false,
             replace_fo4_materials: false,
             frame_power_armor: false,
             upgrade_fo4_materials: false,
@@ -591,6 +596,14 @@ impl Default for RunRequest {
 }
 
 impl RunRequest {
+    pub fn packs_faster_archives(&self) -> bool {
+        self.ba2_faster_archives
+            && !self.ba2_lz4
+            && self.ba2_compression_level.is_none()
+            && !self.deploy_loose
+            && self.pair != PairId::Fo4Starfield
+    }
+
     pub fn pairs(&self) -> Vec<PairId> {
         std::iter::once(self.pair).chain(self.chain.iter().copied()).collect()
     }
@@ -787,6 +800,12 @@ pub struct SpaceVolume {
     pub total_bytes: u64,
     /// None = could not be measured.
     pub free_bytes: Option<u64>,
+    /// What takes or raises the need on this drive, one sentence each.
+    #[serde(default)]
+    pub notes: Vec<String>,
+    /// So far short that the run is certain to fail.
+    #[serde(default)]
+    pub blocked: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -429,6 +429,7 @@ fn input<'a>(source: &'a str, target: &'a str, dir: &'a Path) -> TranslateInput<
         source_extracted_dir: Some(dir),
         terrain_graft_source: None,
         source_archive_dirs: &[],
+        user_mod: false,
     }
 }
 
@@ -493,6 +494,19 @@ fn fo76_translate_flow_orders_phases_and_folds_summary() {
     let messages: Vec<String> = sink.events().iter().map(|e| e["message"].as_str().unwrap().to_owned()).collect();
     assert!(messages.contains(&"Native backend: translate_all done; translated=10, dropped=2, deferred=1, warnings=3".to_owned()));
     assert!(messages.contains(&"Native backend: translated=14, dropped=2, deferred=1, warnings=3".to_owned()));
+}
+
+#[test]
+fn a_user_mod_skips_the_catalogs_of_the_whole_game() {
+    let dir = tempfile::tempdir().unwrap();
+    let catalogs = |source: &str, user_mod: bool| {
+        let run = run_with_reports();
+        let input = TranslateInput { user_mod, ..input(source, "fo4", dir.path()) };
+        translate_records(&input, &run, &FakeHooks::default(), &RecordingSink::default(), &Mutex::default()).unwrap();
+        run.calls().iter().filter(|call| call.ends_with("_catalog") || matches!(call.as_str(), "emit_perk_cards" | "emit_starfield_runtime_data")).count()
+    };
+    assert!(catalogs("fo76", false) > 0 && catalogs("starfield", false) > 0);
+    assert_eq!((catalogs("fo76", true), catalogs("starfield", true)), (0, 0));
 }
 
 #[test]

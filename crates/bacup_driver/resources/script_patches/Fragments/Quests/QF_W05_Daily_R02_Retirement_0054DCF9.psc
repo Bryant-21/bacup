@@ -17,6 +17,13 @@ Function ResolveHunterObjectives()
     EndIf
 EndFunction
 
+; Every outcome of the talk counts as an interception; their greetings wait for these two stages.
+Function InterceptHunter(Int aiStage)
+    If !IsStageDone(aiStage)
+        SetStage(aiStage)
+    EndIf
+EndFunction
+
 Function CloseOptionalObjectives()
     SetObjectiveDisplayed(2000, False)
     SetObjectiveDisplayed(2005, False)
@@ -119,36 +126,38 @@ EndFunction
 
 Function Fragment_Stage_2100_Item_00()
     StartAliasCombat(Alias_Hunter)
+    InterceptHunter(2000)
 EndFunction
 
 Function Fragment_Stage_2200_Item_00()
-    ResolveHunterObjectives()
+    InterceptHunter(2000)
 EndFunction
 
 Function Fragment_Stage_2300_Item_00()
-    ResolveHunterObjectives()
+    InterceptHunter(2000)
 EndFunction
 
 Function Fragment_Stage_2400_Item_00()
-    ResolveHunterObjectives()
+    InterceptHunter(2000)
 EndFunction
 
 Function Fragment_Stage_2500_Item_00()
     SetObjectiveDisplayed(2500, True, True)
+    InterceptHunter(2000)
 EndFunction
 
 Function Fragment_Stage_2510_Item_00()
     SetObjectiveCompleted(2500, True)
-    ResolveHunterObjectives()
+    InterceptHunter(2000)
 EndFunction
 
 Function Fragment_Stage_2520_Item_00()
     SetObjectiveCompleted(2500, True)
-    ResolveHunterObjectives()
+    InterceptHunter(2000)
 EndFunction
 
 Function Fragment_Stage_2600_Item_00()
-    ResolveHunterObjectives()
+    InterceptHunter(2000)
 EndFunction
 
 Function Fragment_Stage_2700_Item_00()
@@ -162,36 +171,38 @@ EndFunction
 
 Function Fragment_Stage_3100_Item_00()
     StartAliasCombat(Alias_Hunter2)
+    InterceptHunter(3000)
 EndFunction
 
 Function Fragment_Stage_3200_Item_00()
-    ResolveHunterObjectives()
+    InterceptHunter(3000)
 EndFunction
 
 Function Fragment_Stage_3300_Item_00()
-    ResolveHunterObjectives()
+    InterceptHunter(3000)
 EndFunction
 
 Function Fragment_Stage_3400_Item_00()
-    ResolveHunterObjectives()
+    InterceptHunter(3000)
 EndFunction
 
 Function Fragment_Stage_3500_Item_00()
     SetObjectiveDisplayed(2505, True, True)
+    InterceptHunter(3000)
 EndFunction
 
 Function Fragment_Stage_3510_Item_00()
     SetObjectiveCompleted(2505, True)
-    ResolveHunterObjectives()
+    InterceptHunter(3000)
 EndFunction
 
 Function Fragment_Stage_3520_Item_00()
     SetObjectiveCompleted(2505, True)
-    ResolveHunterObjectives()
+    InterceptHunter(3000)
 EndFunction
 
 Function Fragment_Stage_3600_Item_00()
-    ResolveHunterObjectives()
+    InterceptHunter(3000)
 EndFunction
 
 Function Fragment_Stage_3700_Item_00()

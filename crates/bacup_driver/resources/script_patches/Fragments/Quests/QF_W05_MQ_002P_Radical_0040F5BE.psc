@@ -80,6 +80,7 @@ Function Fragment_Stage_0700_Item_00()
 EndFunction
 
 Function Fragment_Stage_0998_Item_00()
+    SetObjectiveCompleted(800)
     SetObjectiveDisplayed(998)
 EndFunction
 
@@ -91,10 +92,14 @@ EndFunction
 
 Function Fragment_Stage_1020_Item_00()
     SetObjectiveDisplayed(1020)
+    ; "I think I've got everything I need" waits for 1050.
+    SetStage(1050)
 EndFunction
 
 Function Fragment_Stage_1030_Item_00()
     SetObjectiveDisplayed(1030)
+    ; "I think I've got everything I need" waits for 1050.
+    SetStage(1050)
 EndFunction
 
 Function Fragment_Stage_1210_Item_00()
@@ -121,6 +126,8 @@ EndFunction
 Function Fragment_Stage_2000_Item_00()
     ; Duchess's wrap-up greeting 545D53 requires the player's checkpoint to be at least 50.
     AdvanceDuchessCheckpoint(50.0)
+    SetObjectiveCompleted(800)
+    SetObjectiveCompleted(998)
     If IsStageDone(1500) || IsStageDone(1550)
         SetObjectiveCompleted(1010)
         SetObjectiveDisplayed(1000, False)
@@ -144,12 +151,37 @@ Function Fragment_Stage_0505_Item_00()
     If playerRef
         playerRef.SetValue(W05_MQ_002P_Radical_PlayerWasAJerkToFirstEnc, 1.0)
     EndIf
+    SendFirstVisitorAway(1.0)
 EndFunction
 
 Function Fragment_Stage_0510_Item_00()
-    Actor playerRef = Alias_owningPlayer.GetActorReference()
-    If playerRef
-        playerRef.SetValue(W05_MQ_002P_Radical_FirstEncDismissed, 1.0)
+    SendFirstVisitorAway(1.0)
+EndFunction
+
+; The treasure hunter's own exit packages wait for this value on him, not on the player: 1 walks (40F68B), 2 runs (411F79).
+Function SendFirstVisitorAway(Float pace)
+    Actor visitorRef = Alias_FirstEncNPC.GetActorReference()
+    If visitorRef && visitorRef.GetValue(W05_MQ_002P_Radical_FirstEncDismissed) < pace
+        visitorRef.SetValue(W05_MQ_002P_Radical_FirstEncDismissed, pace)
+        visitorRef.EvaluatePackage()
+    EndIf
+EndFunction
+
+; The gangers' exit packages read it the other way round: 1 runs (40F68A, 40F690), 2 walks (543873, 543874).
+Function SendGangersAway(Float pace)
+    Actor[] gangers = new Actor[2]
+    gangers[0] = Alias_RadGanger01.GetActorReference()
+    gangers[1] = Alias_RadGanger02.GetActorReference()
+    Int index = 0
+    While index < gangers.Length
+        If gangers[index] && gangers[index].GetValue(W05_MQ_002P_Radical_SecondEncDismissedFast) < 1.0
+            gangers[index].SetValue(W05_MQ_002P_Radical_SecondEncDismissedFast, pace)
+        EndIf
+        index += 1
+    EndWhile
+    ; Nothing else reports the end of their scene, and stage 760 is what moves the quest on.
+    If !IsStageDone(760)
+        SetStage(760)
     EndIf
 EndFunction
 
@@ -167,17 +199,16 @@ Function Fragment_Stage_0709_Item_00()
 EndFunction
 
 Function Fragment_Stage_0720_Item_00()
-    Actor playerRef = Alias_owningPlayer.GetActorReference()
-    If playerRef
-        playerRef.SetValue(W05_MQ_002P_Radical_SecondEncDismissedFast, 1.0)
-    EndIf
+    SendGangersAway(1.0)
 EndFunction
 
 Function Fragment_Stage_0736_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_002P_Radical_SecondEncChoiceIndex, 4.0)
     Actor playerRef = Alias_owningPlayer.GetActorReference()
     If playerRef
         playerRef.SetValue(W05_MQ_002P_Radical_PlayerKnowsPassword, 1.0)
     EndIf
+    SendGangersAway(2.0)
 EndFunction
 
 Function Fragment_Stage_1220_Item_00()
@@ -364,8 +395,8 @@ Function Fragment_Stage_0511_Item_00()
         If W05_MQ_002_FirstEncFlees
             visitorRef.Say(W05_MQ_002_FirstEncFlees)
         EndIf
-        visitorRef.EvaluatePackage()
     EndIf
+    SendFirstVisitorAway(2.0)
 EndFunction
 
 Function Fragment_Stage_0515_Item_00()
@@ -401,23 +432,26 @@ Function Fragment_Stage_0710_Item_00()
 EndFunction
 
 Function Fragment_Stage_0725_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_002P_Radical_SecondEncChoiceIndex, 4.0)
     Actor playerRef = Alias_owningPlayer.GetActorReference()
     If playerRef
         playerRef.SetValue(W05_MQ_002P_Radical_PlayerKnowsRadicalsLocation, 1.0)
     EndIf
-    If !IsStageDone(799)
-        SetStage(799)
-    EndIf
+    SendGangersAway(2.0)
 EndFunction
 
 Function Fragment_Stage_0735_Item_00()
+    Game.GetPlayer().SetValue(W05_MQ_002P_Radical_SecondEncChoiceIndex, 3.0)
     Actor playerRef = Alias_owningPlayer.GetActorReference()
     If playerRef
         playerRef.RemoveFromFaction(W05_RadicalEnemyFaction)
         playerRef.AddToFaction(W05_RadicalFriendFaction)
         playerRef.SetValue(W05_MQ_002P_Radical_RadicalFriendValue, 1.0)
         playerRef.SetValue(W05_MQ_002P_Radical_PlayerKnowsRadicalsLocation, 1.0)
+        ; Line 54382D also tells the player the password.
+        playerRef.SetValue(W05_MQ_002P_Radical_PlayerKnowsPassword, 1.0)
     EndIf
+    SendGangersAway(2.0)
 EndFunction
 
 Function Fragment_Stage_0745_Item_00()
@@ -482,15 +516,19 @@ EndFunction
 
 Function Fragment_Stage_0799_Item_00()
     SetObjectiveCompleted(700)
+    SendFirstVisitorAway(1.0)
     If WVMapMarker
         WVMapMarker.AddToMap(False)
     EndIf
-    If !IsStageDone(998)
-        SetStage(998)
+    ; 998 is for a talk with Mort that was left early; Duchess says nothing about the hideout once it is done.
+    SetObjectiveDisplayed(800)
+    If !IsStageDone(1000)
+        SetStage(1000)
     EndIf
 EndFunction
 
 Function Fragment_Stage_1100_Item_00()
+    SetObjectiveCompleted(800)
     SetObjectiveCompleted(998)
     If IsStageDone(1575) || IsStageDone(1600) || IsStageDone(2000)
         Return

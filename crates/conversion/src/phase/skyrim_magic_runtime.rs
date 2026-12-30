@@ -5,9 +5,6 @@ use super::{LogLevel, Phase, PhaseCtx, PhaseError, PhaseEvent, PhaseReport};
 mod casting;
 pub(super) use casting::publish_creature_cast_catalog;
 
-#[path = "skyrim_trap_publication.rs"]
-mod traps;
-
 pub struct PrepareSkyrimMagicRuntimePhase;
 
 impl Phase for PrepareSkyrimMagicRuntimePhase {
@@ -25,7 +22,6 @@ impl Phase for PrepareSkyrimMagicRuntimePhase {
                 .map_err(|error| PhaseError::Internal(error.to_string()))?
                 .unwrap_or(0);
         let riding_assets = publish_riding_runtime(ctx)?;
-        let trap_assets = traps::publish_trap_scripts(ctx)?;
         let shout_assets = crate::skyrimse_fo4_runtime::shouts_runtime::prepare_shout_runtime_output(
             ctx.run,
             ctx.source_extracted_dir,
@@ -57,7 +53,7 @@ impl Phase for PrepareSkyrimMagicRuntimePhase {
                 .map_err(|error| PhaseError::Internal(error.to_string()))?
         else {
             return Ok(PhaseReport {
-                assets_written: weapon_assets + riding_assets + trap_assets + shout_assets + skill_assets + origin_assets,
+                assets_written: weapon_assets + riding_assets + shout_assets + skill_assets + origin_assets,
                 ..Default::default()
             });
         };
@@ -98,7 +94,7 @@ impl Phase for PrepareSkyrimMagicRuntimePhase {
         Ok(PhaseReport {
             records_changed: output.records_changed,
             warnings: output.lost_death_items.len() as u32,
-            assets_written: 1 + weapon_assets + riding_assets + trap_assets + shout_assets + skill_assets + origin_assets,
+            assets_written: 1 + weapon_assets + riding_assets + shout_assets + skill_assets + origin_assets,
             ..Default::default()
         })
     }

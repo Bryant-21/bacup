@@ -273,7 +273,11 @@ fn classify_single(
     if legacy_rgba8_data_truncated(&probe, &input.path) {
         return pass_through_single(input, output, "truncated legacy DDS pixel data");
     }
-    if probe.is_cubemap || probe.array_size > 1 || probe.dxgi_format == 0 {
+    if probe.is_cubemap {
+        // The residue path writes a single image: a cube would keep one side and reflect black.
+        return pass_through_single(input, output, "cube map");
+    }
+    if probe.array_size > 1 || probe.dxgi_format == 0 {
         return residue();
     }
     let Some(source_format) = probe_format_name(probe.dxgi_format) else {

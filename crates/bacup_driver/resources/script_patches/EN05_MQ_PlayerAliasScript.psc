@@ -32,6 +32,8 @@ Int Function EN05MQ_CommendationValueFor(Actor akVictim)
         isTarget = True
     ElseIf CB15_QuestKillTarget != None && akVictim.HasKeyword(CB15_QuestKillTarget)
         isTarget = True
+    ElseIf awarded == 0 && EpicRankAV != None && akVictim.GetValue(EpicRankAV) > 0.0
+        isTarget = True
     EndIf
 
     If isTarget && EN05_MQ_KillCommendenationValue != None
@@ -71,9 +73,7 @@ Event OnKill(Actor akVictim)
         player.SetValue(EN05_Officer_KillCompletedValue, player.GetValue(EN05_Officer_KillCompletedValue) + awarded as Float)
     EndIf
 
-    If EpicRankAV != None && EN05_Officer_EpicAVThreshold != None \
-        && akVictim.GetValue(EpicRankAV) >= EN05_Officer_EpicAVThreshold.GetValue() \
-        && !owner.GetStageDone(iFirstLegendaryKill)
+    If EpicRankAV != None && akVictim.GetValue(EpicRankAV) > 0.0 && !owner.GetStageDone(iFirstLegendaryKill)
         owner.SetObjectiveCompleted(iFirstLegendaryKill)
         owner.SetStage(iFirstLegendaryKill)
     EndIf

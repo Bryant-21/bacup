@@ -94,10 +94,10 @@ pub struct CreateRunParams {
 fn normalize_fo76_font_aliases_for_fo4(
     strings: &mut esp_authoring_core::plugin_runtime::LocalizedStringsState,
 ) {
-    for table in strings.by_language.values_mut() {
+    for (language, table) in strings.by_language.iter_mut() {
         for text in table.values_mut() {
             if let Some(rewritten) =
-                conv_rules_fo76::translate::strings::rewritten_text_markup(text)
+                conv_rules_fo76::translate::strings::rewritten_text_markup(text, language)
             {
                 *text = rewritten;
             }
@@ -305,6 +305,7 @@ pub fn detach_target(owned: &OwnedRun, run_nvnm_validator: bool) -> ApiResult<Ow
                     run.target.as_str(),
                 )?;
             }
+            crate::plugin_header::list_quest_children_for_scripts(run.target_handle_id, run.target.as_str())?;
             if run_nvnm_validator {
                 crate::phase::build_esp::emit_navmesh_validation_warnings(
                     run.target_handle_id,
@@ -442,6 +443,7 @@ fn save_target_impl(owned: &OwnedRun, params: SaveTargetParams, rebuild_offsets:
                 gate_fo4_formlinks(run)?;
                 gate_fo4_null_slots(run)?;
             }
+            crate::plugin_header::list_quest_children_for_scripts(run.target_handle_id, run.target.as_str())?;
             if let Some(parent) = output_path.parent() {
                 std::fs::create_dir_all(parent).map_err(|error| {
                     RunError::InvalidConfig(format!("create output directory: {error}"))

@@ -128,8 +128,8 @@ fn process_voice(voice_manifest: &Value, ctx: &UnifiedCtx, request: &PluginPortR
     if cfg!(windows) {
         text = text.replace('\n', "\r\n");
     }
-    std::fs::create_dir_all(&report_root)?;
-    std::fs::write(&manifest_path, text)?;
+    crate::util::named_fs::create_dir_all(&report_root)?;
+    crate::util::named_fs::write(&manifest_path, text)?;
 
     let roots = voice_source_roots(ctx, request)?;
     // Oblivion: a staged remastered line (an additional root) wins over the extracted 2006 MP3 of it.

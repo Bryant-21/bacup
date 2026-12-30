@@ -224,10 +224,39 @@ fn generated_outputs_are_removed_from_both_trees() {
     assert!(remove_generated_script_outputs(tmp.path(), "B21:Thing").is_empty());
 }
 
+/// The scripts a BACUP copy at `root` brings for Fallout 76.
+fn script_libraries(root: &Path) -> PathBuf {
+    std::fs::create_dir_all(root.join("mods/B21_TalesFromAppalachia/data/Scripts")).unwrap();
+    let library = root.join("mods/fusion-papyrus-fo4/Scripts/Source/User/Fusion/FO76.psc");
+    std::fs::create_dir_all(library.parent().unwrap()).unwrap();
+    std::fs::write(&library, "Scriptname Fusion:FO76 Native Hidden\n").unwrap();
+    library
+}
+
+#[test]
+fn an_incomplete_bacup_copy_is_named_before_the_scripts_convert() {
+    const LIBRARY: &str = "mods/fusion-papyrus-fo4/Scripts/Source/User/Fusion/FO76.psc";
+    let tmp = tempfile::tempdir().unwrap();
+    let library = script_libraries(tmp.path());
+    let exe = tmp.path().join("BACUP.exe");
+    let missing = |source: &str, target: &str| missing_script_libraries(source, target, &[&exe]);
+    assert!(missing("fo76", "fo4").is_empty());
+    assert_eq!(missing("starfield", "fo4"), ["mods/B21_ToTheStars/data/Scripts"]);
+    assert!(missing("fo4", "starfield").is_empty());
+
+    for damaged in [&b""[..], &[0; 64], b"\xff\xfe"] {
+        std::fs::write(&library, damaged).unwrap();
+        assert_eq!(missing("fo76", "fo4"), [LIBRARY], "{damaged:?}");
+    }
+    std::fs::remove_dir_all(tmp.path().join("mods")).unwrap();
+    assert_eq!(missing("fo76", "fo4"), ["mods/B21_TalesFromAppalachia/data/Scripts", LIBRARY]);
+}
+
 // Owned-run path on an empty output plugin: the native phase runs, finds no references and reports every functional patch as undelivered.
 #[test]
 fn convert_scripts_on_an_empty_plugin_reports_undelivered_patches() {
     let tmp = tempfile::tempdir().unwrap();
+    script_libraries(tmp.path());
     let mut request = PluginPortRequest::new(Game::Fo76, Game::Fo4, Vec::new(), tmp.path().join("out"));
     request.diagnostics_root = Some(tmp.path().join("diag"));
     request.source_data_dir = Some(tmp.path().join("source"));

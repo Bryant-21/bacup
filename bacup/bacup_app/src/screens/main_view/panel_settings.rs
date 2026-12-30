@@ -46,6 +46,9 @@ pub struct LoadContext {
 
 /// Settings keys persisted under the project's panel settings. `add_archives_to_ini`, `upgrade`
 /// and `re_use_land` are deliberately not keys: they live in memory only.
+/// Shared with setup, whose game paths step has the same switch.
+pub const CONVERT_FALLOUT3_KEY: &str = "convert_fallout3";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
     InstallLocation,
@@ -72,12 +75,14 @@ pub enum Key {
     PrevisGpu,
     InteriorCdxOnly,
     NativeAssets,
+    PbrWithoutShaders,
     ReplaceFo4Materials,
     UpgradeFo4Materials,
     RecoveryPhase,
     TalesConfigEdits,
     ExcludedMods,
     StarfieldDlc,
+    ConvertFallout3,
     Fo4MorphFaces,
     Fo4Hair,
     FramePowerArmor,
@@ -89,7 +94,7 @@ pub enum Key {
 }
 
 impl Key {
-    pub const ALL: [Key; 38] = [
+    pub const ALL: [Key; 40] = [
         Key::InstallLocation,
         Key::InstallPath,
         Key::Mo2UseProfileIni,
@@ -114,12 +119,14 @@ impl Key {
         Key::PrevisGpu,
         Key::InteriorCdxOnly,
         Key::NativeAssets,
+        Key::PbrWithoutShaders,
         Key::ReplaceFo4Materials,
         Key::UpgradeFo4Materials,
         Key::RecoveryPhase,
         Key::TalesConfigEdits,
         Key::ExcludedMods,
         Key::StarfieldDlc,
+        Key::ConvertFallout3,
         Key::Fo4MorphFaces,
         Key::Fo4Hair,
         Key::FramePowerArmor,
@@ -156,12 +163,14 @@ impl Key {
             Key::PrevisGpu => "previs_gpu",
             Key::InteriorCdxOnly => "interior_cdx_only",
             Key::NativeAssets => "native_assets",
+            Key::PbrWithoutShaders => "pbr_without_shaders",
             Key::ReplaceFo4Materials => "replace_fo4_materials",
             Key::UpgradeFo4Materials => "upgrade_fo4_materials",
             Key::RecoveryPhase => "recovery_phase",
             Key::TalesConfigEdits => "tales_config_edits",
             Key::ExcludedMods => "excluded_mods",
             Key::StarfieldDlc => "starfield_dlc",
+            Key::ConvertFallout3 => CONVERT_FALLOUT3_KEY,
             Key::Fo4MorphFaces => "fo4_morph_faces",
             Key::Fo4Hair => "fo4_hair",
             Key::FramePowerArmor => "frame_power_armor",
@@ -178,7 +187,8 @@ impl Key {
 pub struct PanelSettings {
     pub project: ProjectId,
     pub pair: PairId,
-    pub chain: &'static [PairId],
+    /// Every further pair the project can convert; [`PanelSettings::chain`] is what this player converts.
+    pub full_chain: &'static [PairId],
     pub install_location: InstallLocation,
     pub install_path: String,
     pub mo2_use_profile_ini: bool,
@@ -206,18 +216,23 @@ pub struct PanelSettings {
     pub previs_gpu: bool,
     pub interior_cdx_only: bool,
     pub native_assets: bool,
+    pub pbr_without_shaders: bool,
     pub replace_fo4_materials: bool,
     pub upgrade_fo4_materials: bool,
     pub recovery_phase: ResumePhase,
     /// Pending Tales Config edits, written into the installed ini on companion deploy.
     pub tales_config_edits: BTreeMap<String, String>,
-    /// Standalone B21 mods the player unticked under Tales from Appalachia.
+    /// Companion mods whose switch is off.
     pub excluded_mods: Vec<String>,
     /// To The Stars: merge the installed Starfield DLC masters (default off).
     pub starfield_dlc: bool,
-    /// Legends of the Wasteland: FO4 heads shaped by fitted FO4 face morphs instead of the FNV/FO3 heads (default off).
+    /// Legends of the Wasteland: Fallout 3 after New Vegas (default on). Off = no Fallout 3 needed.
+    pub convert_fallout3: bool,
+    /// In memory only: with New Vegas converted and Fallout 3 not yet, Convert runs Fallout 3 alone.
+    pub keep_new_vegas: bool,
+    /// Legends of the Wasteland: FO4's head in the shape and texture of the FNV/FO3 face instead of the FNV/FO3 head (default off).
     pub fo4_morph_faces: bool,
-    /// With `fo4_morph_faces`: NPCs wear the FO4 hair style paired with their FNV/FO3 hair (default off).
+    /// With `fo4_morph_faces`: NPCs wear FO4's hair where FO4 has their FNV/FO3 hairstyle (default off).
     pub fo4_hair: bool,
     pub frame_power_armor: bool,
     /// Baked Lighting (WIP): a regen runs a fresh interior lighting bake afterwards (FO4 targets; default off).
@@ -248,7 +263,7 @@ impl PanelSettings {
         Self {
             project,
             pair,
-            chain: crate::project::profile(project).filter(|profile| profile.pair == pair).map_or(&[], |profile| profile.chain),
+            full_chain: crate::project::profile(project).filter(|profile| profile.pair == pair).map_or(&[], |profile| profile.chain),
             install_location: InstallLocation::Mo2,
             install_path: String::new(),
             mo2_use_profile_ini: true,
@@ -266,19 +281,22 @@ impl PanelSettings {
             delete_while_packing: false,
             full_logging: false,
             continue_on_error: true,
-            install_devtools: true,
-            install_f4fs: true,
+            install_devtools: false,
+            install_f4fs: false,
             build_precombines: true,
             generate_previs: true,
             previs_gpu: true,
             interior_cdx_only: false,
             native_assets: false,
+            pbr_without_shaders: false,
             replace_fo4_materials: true,
             upgrade_fo4_materials: false,
             recovery_phase: ResumePhase::Lodgen,
             tales_config_edits: BTreeMap::new(),
-            excluded_mods: Vec::new(),
+            excluded_mods: super::companion_mods::default_excluded_mods(),
             starfield_dlc: false,
+            convert_fallout3: true,
+            keep_new_vegas: true,
             fo4_morph_faces: false,
             fo4_hair: false,
             frame_power_armor: false,
@@ -336,7 +354,7 @@ impl PanelSettings {
             _ => None,
         });
         this.ba2_lz4 = flag(Key::Ba2Lz4, false);
-        this.ba2_faster_archives = flag(Key::Ba2FasterArchives, false) && !this.ba2_lz4;
+        this.ba2_faster_archives = !this.ba2_lz4 && flag(Key::Ba2FasterArchives, false);
         this.workers = get(Key::Workers)
             .and_then(|value| value.as_i64())
             .map_or(this.workers, |saved| saved.clamp(0, i64::from(context.max_workers)) as u32);
@@ -350,16 +368,18 @@ impl PanelSettings {
         this.delete_while_packing = flag(Key::DeleteWhilePacking, false);
         this.full_logging = flag(Key::FullLogging, false);
         this.continue_on_error = flag(Key::ContinueOnError, true);
-        this.install_devtools = flag(Key::InstallDevtools, true);
-        this.install_f4fs = flag(Key::InstallF4fs, true);
+        this.install_devtools = flag(Key::InstallDevtools, false);
+        this.install_f4fs = flag(Key::InstallF4fs, false);
         this.build_precombines = flag(Key::BuildPrecombines, true);
         this.generate_previs = flag(Key::GeneratePrevis, true);
         this.previs_gpu = flag(Key::PrevisGpu, true);
         this.interior_cdx_only = flag(Key::InteriorCdxOnly, false);
         this.native_assets = flag(Key::NativeAssets, false);
+        this.pbr_without_shaders = flag(Key::PbrWithoutShaders, false);
         this.replace_fo4_materials = flag(Key::ReplaceFo4Materials, true);
         this.upgrade_fo4_materials = flag(Key::UpgradeFo4Materials, false);
         this.starfield_dlc = flag(Key::StarfieldDlc, false);
+        this.convert_fallout3 = flag(Key::ConvertFallout3, true);
         this.fo4_morph_faces = flag(Key::Fo4MorphFaces, false);
         this.fo4_hair = flag(Key::Fo4Hair, false);
         this.frame_power_armor = flag(Key::FramePowerArmor, false);
@@ -382,7 +402,7 @@ impl PanelSettings {
         };
         this.excluded_mods = match get(Key::ExcludedMods) {
             Some(Value::Array(names)) => names.iter().filter_map(|name| name.as_str().map(str::to_owned)).collect(),
-            _ => Vec::new(),
+            _ => this.excluded_mods,
         };
         let setup_flag = |key: &str| store.setup_get(settings, project, key).is_some_and(|value| truthy(&value));
         this.cleanup_mod_output_after_deploy = setup_flag(CLEANUP_MOD_OUTPUT_KEY);
@@ -424,12 +444,14 @@ impl PanelSettings {
             Key::PrevisGpu => json!(self.previs_gpu),
             Key::InteriorCdxOnly => json!(self.interior_cdx_only),
             Key::NativeAssets => json!(self.native_assets),
+            Key::PbrWithoutShaders => json!(self.pbr_without_shaders),
             Key::ReplaceFo4Materials => json!(self.replace_fo4_materials),
             Key::UpgradeFo4Materials => json!(self.upgrade_fo4_materials),
             Key::RecoveryPhase => json!(self.recovery_phase),
             Key::TalesConfigEdits => json!(self.tales_config_edits),
             Key::ExcludedMods => json!(self.excluded_mods),
             Key::StarfieldDlc => json!(self.starfield_dlc),
+            Key::ConvertFallout3 => json!(self.convert_fallout3),
             Key::Fo4MorphFaces => json!(self.fo4_morph_faces),
             Key::Fo4Hair => json!(self.fo4_hair),
             Key::FramePowerArmor => json!(self.frame_power_armor),
@@ -458,7 +480,15 @@ impl PanelSettings {
     }
 
     pub fn pairs(&self) -> Vec<PairId> {
-        std::iter::once(self.pair).chain(self.chain.iter().copied()).collect()
+        std::iter::once(self.pair).chain(self.chain().iter().copied()).collect()
+    }
+
+    pub fn chain(&self) -> &'static [PairId] {
+        if self.convert_fallout3 { self.full_chain } else { &[] }
+    }
+
+    pub fn profile(&self) -> &'static crate::project::Profile {
+        crate::project::chosen_profile(self.project, self.convert_fallout3).expect("known project")
     }
 
     /// The conversion builds FNV/FO3 NPC faces, which the FO4 face-morph option applies to.
@@ -502,7 +532,6 @@ impl PanelSettings {
             && self.is_default_pair()
             && self.ba2_compression.is_none()
             && !self.ba2_lz4
-            && !self.ba2_faster_archives
             && !self.upgrade_fo4_materials_effective()
             && mode != RunMode::Upgrade
     }
@@ -549,7 +578,8 @@ impl PanelSettings {
         RunRequest {
             mode,
             pair: self.pair,
-            chain: self.chain.to_vec(),
+            // With Fallout 3 switched off, an FO3.esm of an earlier run must still go: it cannot load without FNV.esm.
+            chain: if mode == RunMode::Undeploy { self.full_chain } else { self.chain() }.to_vec(),
             fo76_source: self.fo76_source,
             fo76_menu_video: if default_pair { super::intro_video::conversion_video(self.fo76_menu_video) } else { None },
             starfield_dlc: self.pair == PairId::StarfieldFo4 && self.starfield_dlc,
@@ -580,6 +610,7 @@ impl PanelSettings {
             write_lodl: self.write_lodl_effective(),
             bake_exteriors: self.bake_exteriors.split(',').map(str::trim).filter(|w| !w.is_empty()).map(str::to_owned).collect(),
             native_assets: native,
+            pbr_without_shaders: self.pbr_without_shaders,
             replace_fo4_materials: default_pair && native && self.replace_fo4_materials,
             upgrade_fo4_materials: self.upgrade_fo4_materials_effective(),
             lod_mode: Some(self.lod_mode()),
@@ -690,6 +721,16 @@ mod tests {
     }
 
     #[test]
+    fn without_fallout_3_the_wasteland_converts_new_vegas_only_and_undeploys_both() {
+        let mut wasteland = load_with(json!({}), "wasteland", CONTEXT);
+        assert_eq!(wasteland.profile().source_games, ["fnv", "fo3"]);
+        wasteland.convert_fallout3 = false;
+        assert_eq!(wasteland.build_request(RunMode::Full).pairs(), [PairId::FnvFo4]);
+        assert_eq!(wasteland.build_request(RunMode::Undeploy).pairs(), [PairId::FnvFo4, PairId::Fo3Fo4]);
+        assert_eq!(wasteland.profile().source_games, ["fnv"]);
+    }
+
+    #[test]
     fn request_cleanup_flags_come_from_setup_keys_and_default_false() {
         let missing = load_with(json!({}), "appalachia", CONTEXT).build_request(RunMode::Full);
         assert!(!missing.cleanup_mod_output_after_deploy && !missing.cleanup_extracted_after_deploy);
@@ -730,6 +771,19 @@ mod tests {
         assert_eq!(s.recovery_phase, ResumePhase::TerrainAssets);
         assert_eq!(s.tales_config_edits, BTreeMap::from([("iFoo".to_owned(), "3".to_owned()), ("bBar".to_owned(), "true".to_owned())]));
         assert_eq!((s.excluded_mods.as_slice(), s.build_request(RunMode::Full).excluded_mods), (["B21_Teams".to_owned()].as_slice(), vec!["B21_Teams".to_owned()]));
+    }
+
+    #[test]
+    fn only_vertibird_travel_is_on_until_the_player_picks_more() {
+        use bacup_driver::real_driver::nexus_companions;
+        let asked = |saved: Value| -> Vec<&str> {
+            let request = load_with(saved, "appalachia", CONTEXT).build_request(RunMode::Full);
+            nexus_companions::required(&request).iter().map(|companion| companion.name.as_str()).collect()
+        };
+        let needed = ["fusion-framework-fo4", "fusion-papyrus-fo4", "B21_VertibirdTravel", "B21_TalesFromAppalachia", "B21_CND"];
+        assert_eq!(asked(json!({})), needed);
+        assert!(!asked(json!({"excluded_mods": ["B21_VertibirdTravel"]})).contains(&"B21_VertibirdTravel"));
+        assert!(asked(json!({"excluded_mods": []})).contains(&"B21_Teams"), "saved picks stay");
     }
 
     #[test]
@@ -777,6 +831,7 @@ mod tests {
         edited.archive_max_gb = 12;
         edited.ba2_compression = Some(9);
         edited.ba2_lz4 = true;
+        edited.ba2_faster_archives = false;
         edited.workers = 3;
         edited.lod_profile = LodProfile::Performance;
         edited.atlas_mip_flooding = true;
@@ -791,6 +846,7 @@ mod tests {
         edited.generate_previs = false;
         edited.interior_cdx_only = true;
         edited.native_assets = true;
+        edited.pbr_without_shaders = true;
         edited.replace_fo4_materials = false;
         edited.upgrade_fo4_materials = true;
         edited.recovery_phase = ResumePhase::Pack;
@@ -896,6 +952,24 @@ mod tests {
         assert!(!r.stream_archives);
         s.deploy_format = DeployFormat::Loose;
         assert!(!s.build_request(RunMode::Full).ba2_lz4);
+    }
+
+    #[test]
+    fn faster_archives_is_off_until_picked() {
+        for (saved, faster) in [
+            (json!({}), false),
+            (json!({"ba2_lz4": true}), false),
+            (json!({"ba2_faster_archives": false}), false),
+            (json!({"ba2_faster_archives": true, "ba2_compression": 9}), true),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let mut settings = open(dir.path());
+            for (key, value) in saved.as_object().unwrap() {
+                SettingsStore.panel_set(&mut settings, "appalachia", key, value.clone());
+            }
+            let loaded = PanelSettings::load(&SettingsStore, &mut settings, "appalachia", PairId::Fo76Fo4, CONTEXT);
+            assert_eq!(loaded.ba2_faster_archives, faster, "{saved}");
+        }
     }
 
     #[test]
@@ -1094,12 +1168,14 @@ mod tests {
 
     fn deploy_state(all: bool) -> DeployState {
         DeployState {
-            fusion_shaders_dll: None,
+            fusion_shaders_available: false,
             esm_exists: all,
             can_convert: all,
+            convert_blocker: None,
             can_deploy_existing: all,
             can_deploy_companions: all,
             can_undeploy: all,
+            can_add_fallout3: false,
             undeploy_targets: Vec::new(),
             path_error: None,
             hint: String::new(),

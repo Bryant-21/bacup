@@ -1,4 +1,5 @@
 Event OnQuestInit()
+    EN02_OpenBunker()
     InitializePlayer()
     If iStartingStage <= 0
         iStartingStage = 5
@@ -27,8 +28,12 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
     UpdateCheckpoint(auiStageID)
     If auiStageID == 35
         StartDecontamination()
+    ElseIf auiStageID == 90
+        EN02_ListenForModus()
     ElseIf auiStageID == 140
         ResetExam()
+    ElseIf auiStageID == 190
+        EN02_UnblockModus()
     ElseIf auiStageID == iExamCompleteStage
         CompleteExam()
     ElseIf auiStageID == iModuleInsertedStage
@@ -66,8 +71,123 @@ Event OnTimer(Int aiTimerID)
         SpawnOrbitalDrop()
     ElseIf aiTimerID == iBroadcastFailsafeID
         CheckOrbitalRewards()
+    ElseIf aiTimerID == 11
+        EN02_StartModusTalk()
     EndIf
 EndEvent
+
+; The bunker belongs to the Enclave: its robots attack a player who walks in or uses anything there. The Public flag
+; only covers walking in, so the cell loses its owner. The save keeps that, for the later quests in the bunker too.
+Function EN02_OpenBunker()
+    Cell bunker = Game.GetFormFromFile(0x001294F4, "SeventySix.esm") as Cell
+    If bunker == None || bunker.GetFactionOwner() == None
+        Return
+    EndIf
+    Faction owner = bunker.GetFactionOwner()
+    bunker.SetFactionOwner(None)
+    owner.SetPlayerEnemy(False)
+    Game.GetPlayer().StopCombatAlarm()
+EndFunction
+
+; EN_MasterQuestScript calls this after each load.
+Function EN02_RepairLoadedSave()
+    If !IsStageDone(5)
+        Return
+    EndIf
+    EN02_OpenBunker()
+    If !IsRunning() || IsCompleted()
+        Return
+    EndIf
+    ; Saves from before the fix: both aliases were filled at the start, which locks the questionnaire.
+    If !IsStageDone(160) && !IsStageDone(170)
+        PlayerCompletedExam.Clear()
+        PlayerAcedExam.Clear()
+    EndIf
+    If IsStageDone(90)
+        EN02_ListenForModus()
+    EndIf
+    If IsStageDone(190)
+        EN02_UnblockModus()
+    EndIf
+    EN02_GiveMissingItem()
+EndFunction
+
+; A save already past a dispenser's stage never reruns the fragment that hands its item over.
+Function EN02_GiveMissingItem()
+    Int itemAlias = 0
+    If IsStageDone(300)
+        If !IsStageDone(315)
+            itemAlias = 46
+        EndIf
+    ElseIf IsStageDone(260)
+        If !IsStageDone(280)
+            itemAlias = 44
+        EndIf
+    ElseIf IsStageDone(200) && !IsStageDone(230)
+        itemAlias = 26
+    EndIf
+    If itemAlias == 0
+        Return
+    EndIf
+    ObjectReference itemRef = (GetAlias(itemAlias) as ReferenceAlias).GetReference()
+    If itemRef != None && Game.GetPlayer().GetItemCount(itemRef.GetBaseObject()) <= 0
+        Game.GetPlayer().AddItem(itemRef)
+    EndIf
+EndFunction
+
+Function EN02_ListenForModus()
+    RefCollectionAlias terminals = GetAlias(24) as RefCollectionAlias
+    Int i = 0
+    While terminals != None && i < terminals.GetCount()
+        RegisterForRemoteEvent(terminals.GetAt(i), "OnActivate")
+        i += 1
+    EndWhile
+EndFunction
+
+; His last line before the dispenser blocks his terminal, and nothing else frees it for the final talk.
+Function EN02_UnblockModus()
+    ObjectReference terminalRef = (GetAlias(25) as ReferenceAlias).GetReference()
+    If terminalRef != None
+        terminalRef.BlockActivation(False)
+    EndIf
+EndFunction
+
+; MODUS often does not answer the player, and only his greeting starts these two talks. He gets three seconds, then the
+; talk starts without it. His greeting does not start a talk that is already playing.
+Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akActionRef)
+    If akActionRef == Game.GetPlayer() && EN02_GetDueModusTalk() != None
+        (GetAlias(25) as ReferenceAlias).ForceRefTo(akSender)
+        StartTimer(3.0, 11)
+    EndIf
+EndEvent
+
+Scene Function EN02_GetDueModusTalk()
+    Scene talk = None
+    If !IsRunning() || IsCompleted()
+        Return None
+    ElseIf IsStageDone(360)
+        If !IsStageDone(400)
+            talk = Game.GetFormFromFile(0x0058590A, "SeventySix.esm") as Scene
+        EndIf
+    ElseIf IsStageDone(90) && !IsStageDone(190) && !IsStageDone(200) && !IsStageDone(260) && !IsStageDone(300)
+        talk = Game.GetFormFromFile(0x0013AB75, "SeventySix.esm") as Scene
+    EndIf
+    If talk != None && talk.IsPlaying()
+        Return None
+    EndIf
+    Return talk
+EndFunction
+
+Function EN02_StartModusTalk()
+    Scene talk = EN02_GetDueModusTalk()
+    If talk == None
+        Return
+    EndIf
+    If !IsStageDone(186)
+        SetStage(186)
+    EndIf
+    talk.Start()
+EndFunction
 
 Function InitializePlayer()
     Actor playerRef = Game.GetPlayer()
@@ -235,12 +355,19 @@ Function SpawnOrbitalDrop()
     Form crateBase = Game.GetFormFromFile(0x0029CC0A, "SeventySix.esm")
     Form scanGrenadeBase = Game.GetFormFromFile(0x00052213, "SeventySix.esm")
     Form strikeGrenadeBase = Game.GetFormFromFile(0x0029CC0F, "SeventySix.esm")
-    ObjectReference dropRef = None
-    If playerRef != None && crateBase != None
+    ; The crate the quest chose stands on open ground. One placed beside the player hangs in the air next to the roof.
+    ObjectReference dropRef = ResourceDropContainer.GetReference()
+    If dropRef != None
+        dropRef.Enable()
+        ENz01_ResourceDropRefScript dropCrate = dropRef as ENz01_ResourceDropRefScript
+        If dropCrate != None
+            dropCrate.ENz01_BeginDrop()
+        EndIf
+    ElseIf playerRef != None && crateBase != None
         dropRef = playerRef.PlaceAtMe(crateBase, 1, False, False)
+        dropRef.MoveTo(playerRef, 180.0, 0.0, 20.0, True)
     EndIf
     If dropRef != None
-        dropRef.MoveTo(playerRef, 180.0, 0.0, 20.0, True)
         If scanGrenadeBase != None
             dropRef.AddItem(scanGrenadeBase, 1, True)
         EndIf
@@ -284,11 +411,8 @@ Function CheckOrbitalRewards()
         EndIf
         Return
     EndIf
-    Float delay = iBroadcastFailsafeLength as Float
-    If delay <= 0.0
-        delay = 1.0
-    EndIf
-    StartTimer(delay, iBroadcastFailsafeID)
+    ; Nothing else notices that the player took both items, and the property's 45 seconds look like a stuck quest.
+    StartTimer(3.0, iBroadcastFailsafeID)
 EndFunction
 
 Function UpdateCheckpoint(Int aiStage)

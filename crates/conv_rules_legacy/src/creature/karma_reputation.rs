@@ -22,6 +22,8 @@ pub const KARMA_REPUTATION_DIR: &str = "F4SE/Plugins/FusionFramework/Reputation"
 const LEGACY_KARMA_REPUTATION_DIR: &str = "F4SE/Plugins/B21_KarmaReputation";
 const MAJOR_CRIME_INFAMY: f32 = 30.0;
 const MINOR_CRIME_INFAMY: f32 = 2.0;
+/// fKarmaModStealing, the same in FNV and FO3: every theft costs it, seen or not.
+const STEALING_KARMA: f32 = -5.0;
 /// FNV / FO3 `ACBS`: karma (f32) at 16, template flags (u16) at 22; "Use Traits" takes the karma from `TPLT`.
 const ACBS_KARMA: usize = 16;
 const ACBS_TEMPLATE_FLAGS: usize = 22;
@@ -177,6 +179,11 @@ pub fn prepare(family: Family, out: &Out) -> Option<KarmaReputationOutput> {
     if !creatures.is_empty() {
         catalog["creatures"] = json!(creatures);
     }
+    // FO3.esm needs FNV.esm: one rule covers both, two would charge a theft twice.
+    // shortcut: an evil owner's things cost no karma in FNV/FO3 (4% of owned things); the game's count doesn't name the owner.
+    if family == Family::Fnv {
+        catalog["stats"] = json!([{ "stat": "Items Stolen", "karma": STEALING_KARMA }]);
+    }
     if family == Family::Fo3 {
         let [good, neutral, evil] = FO3_KARMA_TITLES;
         catalog["karma_titles"] = json!({ "good": good, "neutral": neutral, "evil": evil });
@@ -256,9 +263,11 @@ mod tests {
         assert_eq!(fnv["creatures"], json!(["002003:Converted.esm"]));
         assert_eq!(fnv["kill_karma"]["good"], json!(-50));
         assert!(fnv.get("karma_titles").is_none(), "FNV's titles are the runtime default");
+        assert_eq!(fnv["stats"], json!([{ "stat": "Items Stolen", "karma": -5.0 }]));
 
         let fo3 = catalog(Family::Fo3);
         assert_eq!(fo3["kill_karma"]["creature"], json!(-25));
+        assert!(fo3.get("stats").is_none(), "FNV.esm is loaded with FO3.esm and already charges a theft");
         assert_eq!(fo3["karma_titles"]["evil"][0], json!("Vault Delinquent"));
         assert_eq!(fo3["karma_titles"]["good"][29], json!("Messiah"));
     }

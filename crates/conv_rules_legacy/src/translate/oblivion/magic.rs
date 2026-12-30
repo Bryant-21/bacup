@@ -54,8 +54,9 @@ const CONSTANT: u8 = 0;
 const FIRE_AND_FORGET: u8 = 1;
 const SELF: u8 = 0;
 const CONTACT: u8 = 1;
-/// FO4 Aimed: the TES4 target range. No projectile is converted, so the runtime casts these at the target.
-const AIMED: u8 = 2;
+/// FO4 Target Actor: the TES4 target range. TES4 names a bolt model and speed, not a projectile record, and an NPC that
+/// carries an FO4 Aimed item without a projectile crashes the game when it picks its weapon for a fight.
+const TARGET_ACTOR: u8 = 3;
 
 const SCRIPT: u32 = 1;
 const BOUND_WEAPON: u32 = 17;
@@ -212,7 +213,7 @@ fn variant(world: &World, effects: &BTreeMap<[u8; 4], Effect>, sig: &Sig, castin
     let delivery = match (sig, e.range) {
         (b"ALCH" | b"INGR", _) | (_, 0) => SELF,
         (_, 1) => CONTACT,
-        (_, 2) => AIMED,
+        (_, 2) => TARGET_ACTOR,
         (_, range) => return Err(format!("effect {code} has unknown range {range}")),
     };
     let casting = casting.unwrap_or(if e.range == 0 { CONSTANT } else { FIRE_AND_FORGET });
@@ -734,7 +735,7 @@ mod tests {
         let (c, o) = lowered(&w, 0x807);
         assert_eq!(o.verdict, Verdict::Keep);
         let enit = c.rec.subs.iter().find(|s| s.sig == *b"ENIT").unwrap();
-        assert_eq!(u32_at(&enit.data, 20), 12, "staff enchantment");
+        assert_eq!((u32_at(&enit.data, 16), u32_at(&enit.data, 20)), (u32::from(TARGET_ACTOR), 12), "a staff enchantment that needs no projectile");
         assert!(c.rec.subs.iter().all(|s| s.sig != *b"SCIT") && c.rec.subs.iter().filter(|s| s.sig == *b"FULL").count() == 0);
         let script = magic(&w).unwrap().variants.iter().find(|(v, _)| v.code == *b"SEFF").unwrap();
         assert_eq!(script.0.script.map(|k| k.local), Some(0x20));

@@ -134,15 +134,10 @@ fn prepare_jobs(
             continue;
         }
         let input = data_root.join("textures").join(&spec);
-        // Vanilla ships landscape sets naming textures it never packed: with no converted diffuse either, there is nothing to convert. A missing
-        // map beside a converted diffuse still fails.
+        // Vanilla ships landscape sets naming textures it never packed, and some releases lack more of them.
         if !source_vfs::is_file(&input) {
-            let diffuse = texture_path(&texture, b"TX00", mapper.interner).map(|p| crate::relocation::normalize_rel(&p));
-            let diffuse = diffuse.as_deref().map(|p| p.strip_prefix("textures/").unwrap_or(p));
-            if diffuse.is_none_or(|p| !source_vfs::is_file(&data_root.join("textures").join(p))) {
-                dangling.push(format!("LTEX {:06X} ({spec})", key.local));
-                continue;
-            }
+            dangling.push(format!("LTEX {:06X} ({spec})", key.local));
+            continue;
         }
         let stem = spec
             .strip_suffix(".dds")
@@ -263,6 +258,7 @@ mod tests {
             .to_vec();
         let cutout = directxtex_native::encode_dds_from_owned_rgba8_chain(masked, "BC7_UNORM", false, None).unwrap();
         std::fs::write(&diffuse, &cutout).unwrap();
+        std::fs::write(texture_dir.join("ghost02_d.dds"), &cutout).unwrap();
         let interner = StringInterner::new();
         let key = |local| FormKey {
             plugin: interner.intern(OUTPUT),
@@ -469,7 +465,7 @@ pub(super) fn convert(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, PhaseError>
             phase: "finalize_plugin_records",
             level: LogLevel::Warn,
             message: format!(
-                "finalize_plugin_records: {} landscape texture set(s) name source textures the game never shipped; smooth/spec left as is: {}",
+                "finalize_plugin_records: {} landscape texture set(s) name source textures the game does not have; smooth/spec left as is: {}",
                 dangling.len(),
                 dangling.join(", ")
             ),

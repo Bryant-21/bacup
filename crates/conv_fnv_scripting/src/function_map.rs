@@ -839,27 +839,27 @@ AddScriptPackage:
   arg_kinds: [package]
   return_kind: void
 StartConversation/1:
-  papyrus: "Fusion:Geck.StartConversation({self} as Actor, {arg0} as Actor, None)"
+  papyrus: "Fusion:Geck.StartConversation({self} as ObjectReference, {arg0} as Actor, None)"
   arg_kinds: [object_reference]
   return_kind: void
 StartConversation/2:
-  papyrus: "Fusion:Geck.StartConversation({self} as Actor, {arg0} as Actor, {arg1})"
+  papyrus: "Fusion:Geck.StartConversation({self} as ObjectReference, {arg0} as Actor, {arg1})"
   arg_kinds: [object_reference, topic]
   return_kind: void
 StartConversation/3:
-  papyrus: "Fusion:Geck.StartConversation({self} as Actor, {arg0} as Actor, {arg1})"
+  papyrus: "Fusion:Geck.StartConversation({self} as ObjectReference, {arg0} as Actor, {arg1})"
   arg_kinds: [object_reference, topic, ignored]
   return_kind: void
 StartConversation/4:
-  papyrus: "Fusion:Geck.StartConversation({self} as Actor, {arg0} as Actor, {arg1})"
+  papyrus: "Fusion:Geck.StartConversation({self} as ObjectReference, {arg0} as Actor, {arg1})"
   arg_kinds: [object_reference, topic, ignored, ignored]
   return_kind: void
 StartConversation/5:
-  papyrus: "Fusion:Geck.StartConversation({self} as Actor, {arg0} as Actor, {arg1})"
+  papyrus: "Fusion:Geck.StartConversation({self} as ObjectReference, {arg0} as Actor, {arg1})"
   arg_kinds: [object_reference, topic, ignored, ignored, ignored]
   return_kind: void
 StartConversation/6:
-  papyrus: "Fusion:Geck.StartConversation({self} as Actor, {arg0} as Actor, {arg1})"
+  papyrus: "Fusion:Geck.StartConversation({self} as ObjectReference, {arg0} as Actor, {arg1})"
   arg_kinds: [object_reference, topic, ignored, ignored, ignored, ignored]
   return_kind: void
 IsAnimPlaying:

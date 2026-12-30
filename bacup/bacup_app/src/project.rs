@@ -48,7 +48,7 @@ pub const PROFILES: [Profile; 7] = [
         games: &["fo4", "fnv", "fo3"],
         source_games: &["fnv", "fo3"],
         generated_mod_names: &["FNV", "FO3"],
-        description: "Convert Fallout: New Vegas, then Fallout 3 on top of it, with their DLC into Fallout 4.",
+        description: "Convert Fallout: New Vegas, then Fallout 3 on top of it, with their DLC into Fallout 4. Fallout 3 is optional.",
     },
     Profile {
         id: "north",
@@ -130,6 +130,25 @@ impl Profile {
 
 pub fn profile(id: &str) -> Option<&'static Profile> {
     PROFILES.iter().find(|profile| profile.id == id)
+}
+
+/// The wasteland project with Fallout 3 switched off. FO3.esm masters FNV.esm, so there is no Fallout 3 alone.
+static NEW_VEGAS_ONLY: Profile = Profile {
+    id: "wasteland",
+    title: "Legends of the Wasteland",
+    icon: "\u{f7b9}",
+    source_label: "Fallout: New Vegas",
+    pair: PairId::FnvFo4,
+    chain: &[],
+    games: &["fo4", "fnv"],
+    source_games: &["fnv"],
+    generated_mod_names: &["FNV"],
+    description: "Convert Fallout: New Vegas with its DLC into Fallout 4.",
+};
+
+/// The project as the player set it up: `fallout3` changes only the wasteland project.
+pub fn chosen_profile(id: &str, fallout3: bool) -> Option<&'static Profile> {
+    if id == NEW_VEGAS_ONLY.id && !fallout3 { Some(&NEW_VEGAS_ONLY) } else { profile(id) }
 }
 
 /// The project that converts `pair`, alone or in its chain.

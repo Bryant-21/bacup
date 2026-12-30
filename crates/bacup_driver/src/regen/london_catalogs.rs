@@ -92,15 +92,15 @@ fn native(error: impl ToString) -> RegenError {
 }
 
 fn write_json(path: &Path, value: &Value) -> Result<(), RegenError> {
-    std::fs::create_dir_all(path.parent().unwrap())?;
-    std::fs::write(path, format!("{value:#}\n"))?;
+    crate::util::named_fs::create_dir_all(path.parent().unwrap())?;
+    crate::util::named_fs::write(path, format!("{value:#}\n"))?;
     Ok(())
 }
 
 /// Reads `debug/decouple_report.json`; writes the load screen and music catalogs into `F4SE/Plugins/FusionFramework/` under the output root.
 pub fn write(paths: &RegenPaths, runner: &Runner) -> Result<(), RegenError> {
     let plugin = get_pair(PairId::FolonFo4).output_plugin_name();
-    let report: Value = serde_json::from_slice(&std::fs::read(paths.output_root.join("debug/decouple_report.json"))?)
+    let report: Value = serde_json::from_slice(&crate::util::named_fs::read(paths.output_root.join("debug/decouple_report.json"))?)
         .map_err(|e| RegenError::Invalid(e.to_string()))?;
     let clones: Clones = serde_json::from_value(report["clones"].clone()).map_err(|e| RegenError::Invalid(e.to_string()))?;
     let output = Plugin::load(&paths.output_root.join("data").join(plugin), "fo4").map_err(native)?;

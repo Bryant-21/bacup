@@ -23,7 +23,7 @@ pub(super) fn sort_key(posix: &str) -> Vec<String> {
 /// Data-relative target (posix) and absolute source of every file the game needs before archives load.
 pub fn startup_assets(mod_dir: &Path) -> Result<Vec<(String, PathBuf)>> {
     let read_json = |path: &Path| -> Result<Value> {
-        serde_json::from_slice(&source_vfs::read(path)?)
+        serde_json::from_slice(&crate::util::named_fs::source::read(path)?)
             .map_err(|error| TalesUiError::Invalid(format!("{}: {error}", path.display())))
     };
     let catalog = mod_dir.join(CATALOG);

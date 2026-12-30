@@ -45,6 +45,7 @@ EndEvent
 
 Event Actor.OnPlayerLoadGame(Actor akSender)
     If akSender == Game.GetPlayer() && !QuestShuttingDown
+        B21:QuestObjects.Refresh(Self)
         ReconcileUncollectedScorched()
         ReconcileLocalEncounterWaveRegistrations()
         Int waveIndex = 0
@@ -600,6 +601,28 @@ Function StartEncounterWave(Int aiWaveIndex)
     SpawnEncounterSubwave(aiWaveIndex)
 EndFunction
 
+; Starts the wave afresh and returns the first actor it places, None while nothing could be placed.
+Actor Function SpawnWaveLeader(Int aiWaveIndex, RefCollectionAlias akFollowers)
+    Int row = 0
+    If B21WaveActors != None
+        row = B21WaveActors.Length
+    EndIf
+    StopEncounterWave(aiWaveIndex)
+    StartEncounterWave(aiWaveIndex)
+    Actor leader = None
+    While B21WaveActors != None && row < B21WaveActors.Length
+        If B21WaveActorWaves[row] == aiWaveIndex && B21WaveActorOwned[row]
+            If leader == None
+                leader = B21WaveActors[row]
+            ElseIf akFollowers != None
+                akFollowers.AddRef(B21WaveActors[row])
+            EndIf
+        EndIf
+        row += 1
+    EndWhile
+    Return leader
+EndFunction
+
 Function StopEncounterWave(Int aiWaveIndex, Bool abRemoveActors = False)
     If !EncounterWaves || aiWaveIndex < 0 || aiWaveIndex >= EncounterWaves.Length
         Return
@@ -1016,15 +1039,51 @@ Function HandleSpawnedWaveActorDeath(Actor akActor)
             waveData.BossRefCollection.RemoveRef(akActor)
         EndIf
     EndIf
-    ; Delete leaves the corpse lootable until its cell unloads; dropping the row keeps endless waves from growing the arrays.
+    ; Dropping the row keeps endless waves from growing the arrays.
     If B21WaveActorOwned[index]
-        akActor.Delete()
+        DeleteWaveActor(akActor)
     EndIf
     RemoveWaveActorRow(index)
     If !QuestShuttingDown
         EvaluateSpawnedWaveEnd(waveIndex)
     EndIf
 EndFunction
+
+; Delete takes a body away at once, with everything on it, so a body stays until nobody can see it. Endless
+; waves in one place would pile up bodies, so past twenty the oldest goes.
+Function DeleteWaveActor(Actor akActor)
+    If !akActor.IsDead()
+        akActor.DisableNoWait()
+        akActor.Delete()
+    ElseIf akActor.Is3DLoaded()
+        RegisterForRemoteEvent(akActor, "OnUnload")
+        If B21WaveBodies == None
+            B21WaveBodies = New Actor[0]
+        EndIf
+        B21WaveBodies.Add(akActor)
+        If B21WaveBodies.Length > 20
+            Actor oldest = B21WaveBodies[0]
+            B21WaveBodies.Remove(0)
+            If oldest != None
+                UnregisterForRemoteEvent(oldest, "OnUnload")
+                oldest.Delete()
+            EndIf
+        EndIf
+    Else
+        akActor.Delete()
+    EndIf
+EndFunction
+
+Event ObjectReference.OnUnload(ObjectReference akSender)
+    UnregisterForRemoteEvent(akSender, "OnUnload")
+    If B21WaveBodies != None
+        Int body = B21WaveBodies.Find(akSender as Actor)
+        If body >= 0
+            B21WaveBodies.Remove(body)
+        EndIf
+    EndIf
+    akSender.Delete()
+EndEvent
 
 Function RemoveWaveActorRow(Int aiRow)
     B21WaveActors.Remove(aiRow)
@@ -1057,10 +1116,7 @@ Function RemoveWaveActors(Int aiWaveIndex)
             If waveActor != None
                 UnregisterForRemoteEvent(waveActor, "OnDeath")
                 If B21WaveActorOwned[index]
-                    If !waveActor.IsDead()
-                        waveActor.DisableNoWait()
-                    EndIf
-                    waveActor.Delete()
+                    DeleteWaveActor(waveActor)
                 EndIf
             EndIf
             RemoveWaveActorRow(index)

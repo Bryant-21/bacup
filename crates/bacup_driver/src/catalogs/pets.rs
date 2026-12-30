@@ -199,7 +199,7 @@ fn progression_tracks(
     let curve_path = root.join("misc/curvetables/json").join(curve_file.replace('\\', "/"));
     let (_, cap) = reader.lookup("GLOB", "WorldPets_MaxLVL")?;
     let cap = first(&cap, "Value").as_f64().map_or_else(|| invalid("TypeError"), |v| Ok(v as i64))?;
-    let curve: Value = serde_json::from_str(&source_vfs::read_to_string(&curve_path)?).map_err(|e| CatalogError::Invalid(e.to_string()))?;
+    let curve: Value = serde_json::from_str(&crate::util::named_fs::source::read_to_string(&curve_path)?).map_err(|e| CatalogError::Invalid(e.to_string()))?;
     *xp = sample_curve(curve["curve"].as_array().map_or(&[][..], Vec::as_slice), cap)?;
     let mut tracks = Vec::new();
     for (species, (race, _)) in RACES.iter().enumerate() {

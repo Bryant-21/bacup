@@ -97,6 +97,7 @@ fn paths_for(root: &Path) -> RegenPaths {
         source_game_roots: Vec::new(),
         user_mod: None,
         xdi_esm: None,
+        mods_dir: None,
     }
 }
 

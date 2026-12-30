@@ -179,7 +179,7 @@ pub fn generate(
     let started = Instant::now();
     let plugins = LoadOrderPlugins::open(&inputs.plugins).map_err(native)?;
     log(&format!("read {} plugins in {:.1}s", inputs.plugins.len(), started.elapsed().as_secs_f64()));
-    std::fs::create_dir_all(output_dir)?;
+    crate::util::named_fs::create_dir_all(output_dir)?;
     let mut data_dirs = vec![output_dir.to_path_buf()];
     data_dirs.extend(inputs.data_dirs.iter().cloned());
     let staged_settings = std::env::temp_dir().join(format!("bacup_load_order_lod_{}", std::process::id()));

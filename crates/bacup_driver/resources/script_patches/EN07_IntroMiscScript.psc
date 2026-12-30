@@ -82,7 +82,7 @@ Function RecountLocalTutorials(Actor akPlayer)
             done = akPlayer.GetValue(datum.CompletionValue) >= 1.0
         EndIf
         If !done && datum.TutorialQuest != None
-            done = datum.TutorialQuest.IsCompleted()
+            done = datum.TutorialQuest.IsStageDone(10)
         EndIf
         If done && !datum.bComplete
             datum.bComplete = True
@@ -160,10 +160,12 @@ Function RegisterLocalStations()
         EndIf
         i += 1
     EndWhile
-    ObjectReference commandTerminal = GetLocalAliasRef(10)
-    If commandTerminal != None
-        RegisterForRemoteEvent(commandTerminal, "OnActivate")
-    EndIf
+    RefCollectionAlias commandTerminals = GetAlias(9) as RefCollectionAlias
+    i = 0
+    While commandTerminals != None && i < commandTerminals.GetCount()
+        RegisterForRemoteEvent(commandTerminals.GetAt(i), "OnActivate")
+        i += 1
+    EndWhile
 EndFunction
 
 Function HandleStage(Int aiStage)
@@ -189,7 +191,8 @@ Function HandleStage(Int aiStage)
         EndIf
         SetStage(30)
 
-    ElseIf aiStage == iTutorialsDoneStage
+    ElseIf aiStage == iTutorialsDoneStage && !GetStageDone(30)
+        ; The posters still count after the training was skipped, but only stage 30 completes this objective.
         SetObjectiveCompleted(iDoTutorialsIndex)
         SetObjectiveDisplayed(iBypassTutorialsIndex, False)
         SetObjectiveDisplayed(27)
@@ -297,6 +300,8 @@ Function EvaluateLocalProgress()
     EndIf
 
     If GetStageDone(iDoTutorialsIndex) && !GetStageDone(iTutorialsDoneStage)
+        ; Saves from before both Command Terminals were listened to.
+        RegisterLocalStations()
         RecountLocalTutorials(player)
         If TutorialData.Length > 0 && iTutorialsCompleted >= TutorialData.Length
             SetStage(iTutorialsDoneStage)
@@ -348,7 +353,10 @@ Event OnQuestInit()
 EndEvent
 
 Event OnTimer(Int aiTimerID)
-    If aiTimerID != 7201
+    If aiTimerID == 7202
+        StartLocalNextStepTalk()
+        Return
+    ElseIf aiTimerID != 7201
         Return
     EndIf
     If !IsRunning() || IsCompleted()
@@ -364,14 +372,32 @@ Event OnTimer(Int aiTimerID)
     EndIf
 EndEvent
 
+; MODUS often does not answer the player, and only his greeting starts this talk and ends the training. He gets three
+; seconds, then it goes on without the greeting.
+Function StartLocalNextStepTalk()
+    If !IsRunning() || IsCompleted() || GetStageDone(30)
+        Return
+    EndIf
+    If GetStageDone(iTutorialsDoneStage)
+        SetStage(30)
+    Else
+        SetStage(iBypassTutorialsIndex)
+    EndIf
+    Scene nextStep = Game.GetFormFromFile(0x003D7FE5, "SeventySix.esm") as Scene
+    If nextStep != None && !nextStep.IsPlaying()
+        nextStep.Start()
+    EndIf
+EndFunction
+
 Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akActionRef)
     If akActionRef != GetLocalQuestPlayer() || !IsRunning() || IsCompleted()
         Return
     EndIf
 
-    If akSender == GetLocalAliasRef(10)
-        If GetStageDone(iTutorialsDoneStage) && !GetStageDone(30)
-            SetStage(30)
+    RefCollectionAlias commandTerminals = GetAlias(9) as RefCollectionAlias
+    If commandTerminals != None && commandTerminals.Find(akSender) >= 0
+        If GetStageDone(iDoTutorialsIndex) && !GetStageDone(30)
+            StartTimer(3.0, 7202)
         EndIf
         Return
     EndIf

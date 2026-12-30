@@ -112,6 +112,17 @@ Int Function GetAvailableLocalLaunchID()
     Return -1
 EndFunction
 
+Bool Function IsSiloCoolingDown(Location akSilo)
+    Int i = 3
+    While i < CodeData.Length
+        If CodeData[i].SiloLocation == akSilo
+            Return CodeData[i].bIsInCooldown
+        EndIf
+        i += 1
+    EndWhile
+    Return False
+EndFunction
+
 Bool Function BeginLocalLaunch(Int aiSiloID, Int aiLaunchID, Actor akLaunchingPlayer, ObjectReference akRequestedTarget = None)
     If aiSiloID < 0 || aiSiloID > 2 || aiLaunchID < 3 || aiLaunchID >= CodeData.Length
         Debug.Trace("[B21 Nuke] Launch rejected: invalid silo/launch IDs " + aiSiloID + "/" + aiLaunchID)
@@ -238,7 +249,9 @@ Function CompleteLocalLaunch(Int aiSiloID, Int aiLaunchID)
     EndIf
 
     Quest personalQuest = Game.GetFormFromFile(0x003E03AA, "SeventySix.esm") as Quest
-    If personalQuest != None && personalQuest.IsRunning() && !personalQuest.IsStageDone(1000)
+    Quest siloQuest = Game.GetFormFromFile(0x003D72E6, "SeventySix.esm") as Quest
+    ; A C.A.M.P. launch may use another silo, or one still being cleared: that mission goes on.
+    If personalQuest != None && personalQuest.IsRunning() && personalQuest.IsStageDone(530) && !personalQuest.IsStageDone(1000) && (siloQuest.GetAlias(2) as LocationAlias).GetLocation() == launchData.SiloLocation
         personalQuest.SetStage(1000)
     EndIf
 
@@ -284,7 +297,11 @@ Function ResetLocalSilo(Int aiSiloID, Int aiLaunchID)
     Quest fleeSiloQuest = Game.GetFormFromFile(0x002D0F68, "SeventySix.esm") as Quest
     EN07_FleeSiloScript fleeSilo = fleeSiloQuest as EN07_FleeSiloScript
     If fleeSilo != None
-        fleeSilo.ResetLocalSilo()
+        fleeSilo.ResetLocalSilo(aiSiloID)
+    EndIf
+    MSiloStartupQuestScript startup = Game.GetFormFromFile(0x0050FDEE, "SeventySix.esm") as MSiloStartupQuestScript
+    If startup != None
+        startup.RebuildSilo(launchData.SiloLocation, launchData.SiloCell)
     EndIf
 EndFunction
 

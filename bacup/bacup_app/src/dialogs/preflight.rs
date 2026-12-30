@@ -21,7 +21,7 @@ pub fn open_pending(run_state: &mut RunState, actions: &mut ActionQueue) {
 pub fn draw(ui: &Ui, cx: &mut Cx, report: &mut PreflightResult) -> DialogResult {
     let mut closed = false;
     ui.window(WINDOW).size([scaled(ui, 640.0), scaled(ui, 440.0)], Condition::Appearing).build(|| {
-        ui.text_wrapped("Conversion cannot start until these inputs are extracted:");
+        ui.text_wrapped("Conversion cannot start while these are missing:");
         ui.separator();
         for item in &report.required_missing {
             ui.text_colored(semantic_color(ui, "warning"), &item.label);

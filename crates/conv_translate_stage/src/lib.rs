@@ -229,11 +229,20 @@ fn seed(world: &mut World, state: &mut MapperState, opts: &Options, out: &mut co
                 out.try_add(rec)?;
                 log.push("seed starfield snow precipitation: 1".into());
             }
+            let skins = conv_rules_starfield::translate::skins::seed(world, state)?;
+            log.push(format!("seed starfield skins: {}", skins.len()));
+            for (head, subs, sites) in skins {
+                out.try_add(emitter.bind(&world.names, &head, subs, &sites))?;
+            }
         }
         _ => {
             let n = conv_rules_starfield::translate::seed::seed_mapper(world, state, &starfield_rows(&opts.preflight));
             log.push(format!("seed preflight: {n}"));
         }
+    }
+    if target == "fo4" && matches!(source.as_str(), "fnv" | "fo3" | "oblivion") {
+        let follows = conv_rules_legacy::translate::packages::seed_follow_template(world, state, out, emitter)?;
+        log.push(format!("seed legacy follow template: {follows}"));
     }
     if target == "fo4" && source != target {
         // Only Skyrim's MATTs are FO4's forebears, so only there does a shared object id mean the same material.
@@ -525,6 +534,9 @@ pub fn run(world: &mut World, opts: &Options, out: &mut conv_core::world::World,
     }
     if let Some(owner) = owner {
         log.extend(conv_rules_skyrim::translate::dialogue_menu::synthesize(world, &mut state, owner, out, emitter)?);
+    }
+    if tail && world.config.source_game == "starfield" && world.config.target_game == "fo4" {
+        log.push(conv_rules_starfield::translate::greetings::synthesize(world, &mut state, out, emitter)?);
     }
     if legacy {
         log.push(conv_rules_legacy::translate::lane_c::finish(world)?);
@@ -877,6 +889,21 @@ mod tests {
         assert!(region.first(b"RDSD").is_none());
     }
 
+    #[test]
+    fn legacy_grass_density_fits_the_closer_fo4_grid() {
+        for (game, master) in [("fnv", "FalloutNV.esm"), ("fo3", "Fallout3.esm"), ("oblivion", "Oblivion.esm")] {
+            let grass = |id: u32, density: u8| record(b"GRAS", id, vec![(b"EDID", format!("Grass{density}\0").into_bytes()), (b"MODL", b"Landscape\\Grass\\Tuft.NIF\0".to_vec()), (b"DATA", [vec![density, 5, 40, 0xCD], vec![0; 28]].concat())]);
+            let source = Arc::new(Plugin::from_records(master, &[], &[grass(0x900, 0), grass(0x901, 3), grass(0x902, 30), grass(0x903, 100)]).unwrap());
+            let config = RunConfig { source_game: game.into(), target_game: "fo4".into(), output_plugin: master.into(), target_localized: false };
+            let mut world = World::new(config, source, false, Default::default(), vec![], vec![Arc::new(Plugin::from_records("Fallout4.esm", &[], &[]).unwrap())]).unwrap();
+            let (output, ran) = translate(&mut world, Options { whole_plugin: true, ..Options::default() });
+            assert_eq!(ran.report.totals.failed, 0, "{game}: {:?}", ran.report.warnings);
+            let data: Vec<_> = output.added.iter().filter(|r| r.sig == *b"GRAS").map(|r| r.first(b"DATA").unwrap()).collect();
+            assert_eq!(data.iter().map(|d| d[0]).collect::<Vec<_>>(), [0, 1, 2, 7], "{game}: grass that grows keeps at least 1%");
+            assert!(data.iter().all(|d| d[1..3] == [5, 40] && d.len() == 32), "{game}: only the density changes");
+        }
+    }
+
     /// The hook drops the ARMO's model path before the kernel turns `BMDT` into `BOD2`, so only the whole pipeline shows
     /// which slots a hat gets.
     #[test]
@@ -1006,6 +1033,46 @@ mod tests {
         assert_eq!(ids(location.first(b"ACEP").unwrap(), &[0, 4, 12, 16]), [own(0x904), own(0x905), own(0x906), own(0x905)], "the garrison marker gates Skyrim's guards");
         assert_eq!(ids(location.first(b"ACUN").unwrap(), &[4, 8]), [own(0x906), own(0x903)]);
         assert_ne!(ids(location.first(b"RCEC").unwrap(), &[0])[0], 0x3C, "Skyrim's world, not the Commonwealth");
+    }
+
+    /// Addressing someone starts the latest greeting scene that holds; a scene without the greeting flag is no answer.
+    #[test]
+    fn starfield_greeting_scenes_start_from_their_quests_greeting_topic() {
+        let u32s = |v: u32| v.to_le_bytes().to_vec();
+        let test = |function: u16, param: u32, value: f32| {
+            let mut row = vec![0u8; 32];
+            row[4..8].copy_from_slice(&value.to_le_bytes());
+            row[8..10].copy_from_slice(&function.to_le_bytes());
+            row[12..16].copy_from_slice(&param.to_le_bytes());
+            (b"CTDA", row)
+        };
+        let scene = |id: u32, flags: u32, index: u32, tests: Vec<(&'static [u8; 4], Vec<u8>)>| {
+            let mut subs = vec![(b"EDID", format!("Scene{id:X}\0").into_bytes()), (b"FNAM", u32s(flags)), (b"PNAM", u32s(0x800)), (b"INAM", u32s(1)), (b"VNAM", vec![0; 20])];
+            subs.extend(tests);
+            subs.push((b"XNAM", u32s(index)));
+            record(b"SCEN", id, subs)
+        };
+        let person = || test(72, 0x810, 1.0);
+        let source = Arc::new(Plugin::from_records("Starfield.esm", &[], &[
+            record(b"NPC_", 0x810, vec![(b"EDID", b"Sarah\0".to_vec())]),
+            record(b"QUST", 0x800, vec![(b"EDID", b"MQ102\0".to_vec()), (b"DNAM", vec![0; 12])]),
+            scene(0x820, 0x1010, 100, vec![person()]),
+            scene(0x821, 0x1010, 200, vec![person()]),
+            scene(0x822, 0x1010, 200, vec![test(59, 0x800, 1.0), person()]),
+            scene(0x823, 0x2010, 300, vec![person()]),
+        ]).unwrap());
+        let config = RunConfig { source_game: "starfield".into(), target_game: "fo4".into(), output_plugin: "Starfield.esm".into(), target_localized: false };
+        let mut world = World::new(config, source, false, Default::default(), vec![], vec![Arc::new(Plugin::from_records("Fallout4.esm", &[], &[]).unwrap())]).unwrap();
+        let (out, ran) = translate(&mut world, Options { whole_plugin: true, ..Options::default() });
+        assert_eq!(ran.report.totals.failed, 0, "{:?}", ran.report.warnings);
+        let first = |r: &Rec, sig: &[u8; 4]| r.subs.iter().find(|s| s.sig == *sig).map(|s| s.data.clone());
+        let parent = |r: &Rec| out.placement[&r.form_id].last().map(|g| (u32::from_le_bytes(g.label), g.kind));
+        let greeting = out.added.iter().find(|r| r.sig == *b"DIAL" && first(r, b"SNAM") == Some(b"GREE".to_vec())).expect("greeting topic");
+        assert_eq!(parent(greeting), Some((0x0100_0800, 10)));
+        let lines: Vec<&Rec> = out.added.iter().filter(|r| r.sig == *b"INFO" && parent(r) == Some((greeting.form_id, 7))).collect();
+        let started: Vec<Vec<u8>> = lines.iter().map(|r| first(r, b"TSCE").unwrap()).collect();
+        assert_eq!(started, [0x0100_0822, 0x0100_0821, 0x0100_0820].map(u32s));
+        assert_eq!(lines[0].subs.iter().filter(|s| s.sig == *b"CTDA").count(), 2);
     }
 
     /// A Starfield safe keeps its loot rows; the row whose item FO4 has no record type for goes, with a warning.
@@ -1664,6 +1731,29 @@ mod tests {
         let list = out.added.iter().find(|record| record.sig == *b"LVLN").unwrap();
         let entry = list.first(b"LVLO").unwrap();
         assert_eq!(u32::from_le_bytes(entry[4..8].try_into().unwrap()) & 0xffffff, target);
+    }
+
+    #[test]
+    fn fnv_adults_pay_xp_when_killed_and_children_do_not() {
+        let mut acbs = vec![0u8; 24];
+        acbs[8..10].copy_from_slice(&9u16.to_le_bytes());
+        let person = |id: u32, name: &[u8], race: u32| {
+            record(b"NPC_", id, vec![(b"EDID", name.to_vec()), (b"ACBS", acbs.clone()), (b"RNAM", race.to_le_bytes().to_vec()), (b"AIDT", vec![0; 20])])
+        };
+        let mut world = fnv_world(&[
+            record(b"RACE", 0x900, vec![(b"EDID", b"Caucasian\0".to_vec())]),
+            record(b"RACE", 0x901, vec![(b"EDID", b"CaucasianChild\0".to_vec())]),
+            person(0x902, b"Raider\0", 0x900),
+            person(0x903, b"Kid\0", 0x901),
+        ]);
+        let race = |id, name: &[u8]| record(b"RACE", id, vec![(b"EDID", name.to_vec())]);
+        world.masters[0] = Arc::new(Plugin::from_records("Fallout4.esm", &[], &[race(0x01_3746, b"HumanRace\0"), race(0x11_D83F, b"HumanChildRace\0")]).unwrap());
+        let (out, _) = translate(&mut world, Options::default());
+        let xp_offset = |name: &[u8]| {
+            let npc = out.added.iter().find(|r| r.sig == *b"NPC_" && r.first(b"EDID") == Some(name)).unwrap();
+            i16::from_le_bytes(npc.first(b"ACBS").unwrap()[4..6].try_into().unwrap())
+        };
+        assert_eq!((xp_offset(b"Raider\0"), xp_offset(b"Kid\0")), (15, 0));
     }
 
     #[test]

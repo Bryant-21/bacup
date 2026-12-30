@@ -1,7 +1,6 @@
 ; FO4 keeps script state between runs and several missions share this module.
 Event OnQuestInit()
 	SecureComplete = False
-	EnsureLocalModuleLocation()
 	InitializeLocalRepelStages()
 	Actor playerRef = Game.GetPlayer()
 	TeamLeader = playerRef
@@ -11,20 +10,6 @@ Event OnQuestInit()
 	EndIf
 	RegisterLocalRepelReferences()
 EndEvent
-
-Function EnsureLocalModuleLocation()
-	LocationAlias moduleLocation = GetAlias(3) as LocationAlias
-	Actor playerRef = Game.GetPlayer()
-	If moduleLocation != None && playerRef != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None && moduleLocation.GetLocation() != currentLocation
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
-		If currentLocation != None && (currentLocation == Game.GetFormFromFile(0x6274EB, "SeventySix.esm") as Location || currentLocation == Game.GetFormFromFile(0x648299, "SeventySix.esm") as Location)
-			SecureGoalTime = 70.0
-		EndIf
-	EndIf
-EndFunction
 
 Event OnQuestShutdown()
 	CancelTimer(PROGRESS_TIMER)
@@ -180,6 +165,7 @@ Function ReconcileLocalSecureAreaEnemies()
 			enemyIndex += 1
 		EndIf
 	EndWhile
+	B21:QuestVariables.Show(Self, "EnemiesInSecureArea", enemyIndex)
 EndFunction
 
 Function ApplyLocalRepelThresholds(Float oldProgressPercent, Float newProgressPercent)
@@ -190,8 +176,11 @@ Function ApplyLocalRepelThresholds(Float oldProgressPercent, Float newProgressPe
 			If thresholdData.MissionQuestStageToSet >= 0 && !IsStageDone(thresholdData.MissionQuestStageToSet)
 				SetStage(thresholdData.MissionQuestStageToSet)
 			EndIf
+			If EWS_Script != None && thresholdData.WaveToStop >= 0
+				EWS_Script.StopEncounterWave(thresholdData.WaveToStop)
+			EndIf
 			If EWS_Script != None && thresholdData.WaveToStart >= 0
-				EWS_Script.StartLocalEncounterWave(thresholdData.WaveToStart)
+				EWS_Script.StartEncounterWave(thresholdData.WaveToStart)
 			EndIf
 		EndIf
 		thresholdIndex += 1

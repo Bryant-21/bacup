@@ -88,7 +88,7 @@ pub fn remove_existing_vis(mod_data_dir: &Path, plugin_name: &str) -> Result<usi
         .map(|entries| entries.filter_map(Result::ok).map(|e| e.path()).filter(|p| source_vfs::is_dir(&p) && p.file_name().is_some_and(|n| n.to_string_lossy().to_lowercase() == "vis")).collect::<Vec<_>>())
         .unwrap_or_default();
     for vis_dir in vis_dirs {
-        for candidate in std::fs::read_dir(&vis_dir).map_err(|e| e.to_string())?.filter_map(Result::ok).map(|e| e.path()) {
+        for candidate in crate::util::named_fs::read_dir(&vis_dir).map_err(|e| e.to_string())?.filter_map(Result::ok).map(|e| e.path()) {
             if source_vfs::is_dir(&candidate) && candidate.file_name().is_some_and(|n| n.to_string_lossy().to_lowercase() == plugin_name.to_lowercase()) {
                 std::fs::remove_dir_all(&candidate).map_err(|e| format!("{}: {e}", candidate.display()))?;
                 removed += 1;

@@ -445,7 +445,7 @@ pub fn compile_generated_psc_manifest(
         .diagnostics_root
         .filter(|p| !p.as_os_str().is_empty())
         .map_or_else(|| mod_path.to_path_buf(), Path::to_path_buf);
-    fs::create_dir_all(&report_root)?;
+    crate::util::named_fs::create_dir_all(&report_root)?;
     let report_path = report_root.join(spec.report_filename);
     let psc_root = mod_path.join("Scripts").join("Source").join("User");
     let mut resolutions: IndexMap<String, Resolution> = IndexMap::new();
@@ -672,7 +672,7 @@ fn compile_manifest_batch(
 ) -> UnifiedResult<Vec<(String, Resolution)>> {
     let mod_path = inputs.mod_path;
     let output_root = mod_path.join("data").join("Scripts");
-    fs::create_dir_all(&output_root)?;
+    crate::util::named_fs::create_dir_all(&output_root)?;
     let all = |status: &str, message: String| -> Vec<(String, Resolution)> {
         names.iter().map(|n| (n.clone(), resolution(n, status, None, message.clone()))).collect()
     };
@@ -687,7 +687,7 @@ fn compile_manifest_batch(
                 std::io::Error::new(std::io::ErrorKind::NotFound, format!("missing current-run source for {name}"))
             })?;
             let target = staged_source.join(relative_path(name, "psc"));
-            fs::create_dir_all(target.parent().unwrap_or(&staged_source))?;
+            crate::util::named_fs::create_dir_all(target.parent().unwrap_or(&staged_source))?;
             source_vfs::copy(source, target).map(drop)
         })();
         if let Err(e) = staged {

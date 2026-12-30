@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use conv_core::error::ConversionError;
 use conv_legacy_model::formkey_mapper::FormKeyMapper;
 use conv_legacy_model::ids::{FormKey, SigCode};
+use conv_legacy_model::record::{FieldValue, Record};
 use havok_native::animation::pose::quat_rotate;
 use havok_native::starfield_anim::afx::parse_afx_str;
 use rayon::prelude::*;
@@ -221,6 +222,18 @@ fn vehicle_furniture(session: &mut PluginSession, mapper: &mut FormKeyMapper, so
     Ok(found)
 }
 
+/// Starfield centres a vehicle's bounds on its middle; its origin is on the ground, where Fusion Vehicles parks it by the bounds' bottom.
+fn stand_bounds_on_origin(record: &mut Record) {
+    let Some(FieldValue::Bytes(bounds)) = record.fields.iter_mut().find(|field| field.sig.0 == *b"OBND").map(|field| &mut field.value) else { return };
+    let Some(bottom) = bounds.get(4..6).map(|z| i16::from_le_bytes([z[0], z[1]])) else { return };
+    for corner in [4, 10] {
+        if let Some(z) = bounds.get_mut(corner..corner + 2) {
+            let raised = i16::from_le_bytes([z[0], z[1]]).saturating_sub(bottom);
+            z.copy_from_slice(&raised.to_le_bytes());
+        }
+    }
+}
+
 fn set_furniture(set: &RiderSet, furniture: &[(FormKey, String)]) -> Vec<FormKey> {
     let named = |editor_id: &str| SETS.iter().any(|other| other.vehicle.is_some_and(|vehicle| vehicle.eq_ignore_ascii_case(editor_id)));
     furniture
@@ -244,6 +257,14 @@ pub(crate) fn convert(
     workers: Option<usize>,
 ) -> Result<Vec<Result<(StagedRover, FixupReport), ConversionError>>, ConversionError> {
     let furniture = vehicle_furniture(session, mapper, source_handle)?;
+    if !furniture.is_empty() {
+        let schema = session.schema().map_err(ConversionError::external)?;
+        for (key, _) in &furniture {
+            let mut record = session.record_decoded(key, &schema, mapper.interner).map_err(ConversionError::external)?;
+            stand_bounds_on_origin(&mut record);
+            session.replace_record_contents(record, &schema, mapper.interner).map_err(ConversionError::external)?;
+        }
+    }
     let sets: Vec<(&RiderSet, Vec<FormKey>)> =
         SETS.iter().map(|set| (set, set_furniture(set, &furniture))).filter(|(_, furniture)| !furniture.is_empty()).collect();
     if sets.is_empty() {
@@ -343,6 +364,40 @@ mod tests {
             assert_eq!(travel(&clip, "Root"), root.map(|v| v.to_vec()));
             assert_eq!(travel(&clip, "COM"), com_after.map(|v| v.to_vec()));
         }
+    }
+
+    #[test]
+    fn vehicle_bounds_stand_on_the_origin() {
+        use conv_legacy_model::sym::StringInterner;
+        use esp_authoring_core::plugin_runtime::{ParsedRecord, ParsedSubrecord, plugin_handle_close_native, plugin_handle_new_native};
+        use smol_str::SmolStr;
+        let row = |values: [i16; 6]| values.iter().flat_map(|value| value.to_le_bytes()).collect::<Vec<u8>>();
+        let field = |signature: &str, data: Vec<u8>| ParsedSubrecord { signature: SmolStr::new(signature), data: data.into(), semantic_type: None };
+        let target = plugin_handle_new_native("B21_RoverBounds.esm", Some("fo4")).unwrap();
+        let mut session = crate::session::open_session(target, None).unwrap();
+        session.add_target_parsed_records(vec![ParsedRecord {
+            signature: SmolStr::new("FURN"),
+            form_id: 0x800,
+            flags: 0,
+            version_control: 0,
+            form_version: Some(131),
+            version2: Some(0),
+            subrecords: vec![field("EDID", b"Rover\0".to_vec()), field("OBND", row([-139, -209, -116, 139, 176, 112]))],
+            raw_payload: None,
+            parse_error: None,
+        }]);
+        let mut interner = StringInterner::new();
+        let key = FormKey { local: 0x800, plugin: interner.intern("B21_RoverBounds.esm") };
+        let schema = session.schema().unwrap();
+        let mut record = session.record_decoded(&key, &schema, &interner).unwrap();
+        stand_bounds_on_origin(&mut record);
+        session.replace_record_contents(record, &schema, &interner).unwrap();
+        let scan = session.handle_raw_scan(target).unwrap();
+        let bounds = scan.with_record_context(0x800, |record, _, _| record.subrecords.iter().find(|s| s.signature == "OBND").map(|s| s.data.to_vec()));
+        assert_eq!(bounds.flatten(), Some(row([-139, -209, 0, 139, 176, 228])));
+        drop(scan);
+        drop(session);
+        plugin_handle_close_native(target);
     }
 
     #[test]

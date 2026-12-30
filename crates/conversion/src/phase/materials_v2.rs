@@ -191,6 +191,7 @@ impl Phase for ConvertMaterialsV2Phase {
             base_overwrite_paths: ctx.run.native_overwrite_paths.clone(),
             copy_as_authored: crate::run::native_assets_active(ctx.run),
             copies: material_copies(ctx),
+            user_mod: ctx.run.config.user_mod,
         };
         let jobs_core = crate::phase::nifs::outputs::job_core(ctx);
         let overwrites = crate::native_overwrites::begin_phase(ctx, "convert_materials_v2");

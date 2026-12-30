@@ -11,7 +11,7 @@ use conversion_native::{script_conversion, script_headers, script_patches};
 use serde_json::{Value, json};
 
 use crate::api::LogLevel;
-use crate::catalogs::companions::{companion_mod, companion_pex_root};
+use crate::catalogs::companions::{FUSION_PAPYRUS_MOD, companion_mod, companion_pex_root, script_companion_mods};
 use crate::model::models::PluginPortRequest;
 use crate::unified::context::UnifiedCtx;
 use crate::unified::error::{UnifiedError, UnifiedResult};
@@ -165,16 +165,36 @@ fn companion_type_headers(request: &PluginPortRequest, runner: &Runner) -> Vec<P
 }
 
 /// Converted FO76 and Starfield scripts call Fusion:FO76 / Fusion:Starfield (FusionPapyrus); its source is a compile import root.
-fn fusion_fo76_import_root(ctx: &UnifiedCtx, runner: &Runner) -> Vec<PathBuf> {
-    let root = script_conversion::fusion_papyrus_import_root(&std::env::current_exe().unwrap_or_default())
-        .or_else(|| script_conversion::fusion_papyrus_import_root(&ctx.mod_path));
-    if root.is_none() {
-        runner.emit_log(
-            LogLevel::Warn,
-            "[Scripts] FusionPapyrus scripts are missing from this BACUP build; scripts calling Fusion:FO76 or Fusion:Starfield will not compile",
-        );
+fn fusion_fo76_import_root(ctx: &UnifiedCtx) -> Vec<PathBuf> {
+    script_conversion::fusion_papyrus_import_root(&std::env::current_exe().unwrap_or_default())
+        .or_else(|| script_conversion::fusion_papyrus_import_root(&ctx.mod_path))
+        .into_iter()
+        .collect()
+}
+
+pub const MISSING_LIBRARY_HINT: &str = "This is part of BACUP, and the converted scripts cannot be built without it; the \
+     mods you installed from Nexus do not replace it. Download BACUP again from Nexus with Manual download and unzip \
+     all of it, over this copy or into a folder of its own, outside Fallout 4 and your mod manager's folders.";
+
+/// The scripts this BACUP copy lacks for a pair, relative to its folder; `starts` are where the lookups walk up from.
+pub fn missing_script_libraries(source_game: &str, target_game: &str, starts: &[&Path]) -> Vec<String> {
+    let companions = script_companion_mods(source_game, target_game);
+    if companions.is_empty() {
+        return Vec::new();
     }
-    root.into_iter().collect()
+    let mut missing: Vec<String> = companions
+        .into_iter()
+        .filter(|name| *name != FUSION_PAPYRUS_MOD && !starts.iter().any(|start| companion_pex_root(start, name).is_some()))
+        .map(|name| format!("mods/{name}/data/Scripts"))
+        .collect();
+    // The compiler calls a script it finds but cannot read "undefined" too, so a damaged file counts as missing.
+    let readable = |root: PathBuf| {
+        source_vfs::read_to_string(root.join("Fusion/FO76.psc")).is_ok_and(|text| papyrus_core::parser::parse_script(&text).ast.is_some())
+    };
+    if !starts.iter().find_map(|start| script_conversion::fusion_papyrus_import_root(start)).is_some_and(readable) {
+        missing.push(format!("mods/{FUSION_PAPYRUS_MOD}/Scripts/Source/User/Fusion/FO76.psc"));
+    }
+    missing
 }
 
 fn path_text(path: &Path) -> String {
@@ -195,11 +215,16 @@ pub fn run_convert_scripts_phase_on(
     if !script_conversion::converts_scripts(request.source_game, request.target_game) {
         return Err(UnifiedError::Invalid(script_conversion::SCRIPT_PAIRS.into()));
     }
+    let exe = std::env::current_exe().unwrap_or_default();
+    let missing = missing_script_libraries(request.source_game.as_str(), request.target_game.as_str(), &[&exe, &ctx.mod_path]);
+    if !missing.is_empty() {
+        return Err(UnifiedError::Invalid(format!("Missing from this BACUP copy: {}. {MISSING_LIBRARY_HINT}", missing.join(", "))));
+    }
     let diagnostics = request.diagnostics_root.clone().unwrap_or_else(|| ctx.mod_path.clone());
     let source_dir = request.source_data_dir.clone().unwrap_or_default();
     let bundled = papyrus_core::corpus::bundled_corpus_root(request.target_game.as_str()).ok().flatten();
     let fo4_library_roots = match request.target_game {
-        Game::Fo4 => [companion_type_headers(request, runner), fusion_fo76_import_root(ctx, runner)].concat(),
+        Game::Fo4 => [companion_type_headers(request, runner), fusion_fo76_import_root(ctx)].concat(),
         _ => Vec::new(),
     };
     let compiler = serde_json::to_value(request.options.papyrus_compiler).unwrap_or_else(|_| json!("native"));
@@ -240,7 +265,7 @@ pub fn run_convert_scripts_phase_on(
     ctx.summary.lock().unwrap_or_else(|e| e.into_inner()).scripts_flagged += u64::from(report.warnings);
 
     let timing_path = diagnostics.join("script_port_timing.json");
-    let timing: Value = serde_json::from_str(&source_vfs::read_to_string(&timing_path)?)
+    let timing: Value = serde_json::from_str(&crate::util::named_fs::source::read_to_string(&timing_path)?)
         .map_err(|err| UnifiedError::Invalid(format!("{}: {err}", timing_path.display())))?;
     let phase_offset = started
         .saturating_duration_since(ctx.timing.lock().unwrap_or_else(|e| e.into_inner()).started_at)

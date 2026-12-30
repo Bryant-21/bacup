@@ -95,6 +95,19 @@ Function SetBasketFull(Bool abFull)
     EndIf
 EndFunction
 
+; The box hangs on the season's marker, which nothing else switches on.
+Function ShowBoomBox(Bool abShow)
+    ObjectReference seasonMarker = Game.GetFormFromFile(0x79C38D, "SeventySix.esm") as ObjectReference
+    If seasonMarker == None
+        Return
+    EndIf
+    If abShow
+        seasonMarker.Enable()
+    Else
+        seasonMarker.Disable()
+    EndIf
+EndFunction
+
 Event Scene.OnAction(Scene akSender, Int auiActionID, ReferenceAlias akAlias)
     If auiActionID == 4 && IsStageDone(questStartStage) && !IsStageDone(125)
         SetStage(125)
@@ -120,6 +133,7 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
         CancelTimer(flowerWarningTimerID)
         StopWaves()
         SetBasketFull(True)
+        ShowBoomBox(True)
     ElseIf auiStageID == 710
         Int wave = 7
         While wave <= 10
@@ -127,6 +141,7 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
             wave += 1
         EndWhile
     ElseIf auiStageID == 750
+        StopWaves()
         StartTimer(3.0, 50)
     ElseIf auiStageID == 770
         StopWaves()
@@ -215,6 +230,7 @@ Event OnQuestShutdown()
     CancelTimer(beezlebabyTimerID)
     CancelTimer(50)
     StopWaves()
+    ShowBoomBox(False)
     If BigBloomWeather != None
         Weather.ReleaseOverride()
     EndIf

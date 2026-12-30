@@ -1,6 +1,6 @@
 Event OnQuestInit()
-	EnsureLocalModuleLocation()
 	InitializeLocalPrisonStages()
+	ChooseLocalPrisonDoors()
 	Actor playerRef = Game.GetPlayer()
 	If playerRef != None
 		If ModuleExpeditionTeam_RefCollAlias != None && ModuleExpeditionTeam_RefCollAlias.Find(playerRef) < 0
@@ -23,18 +23,19 @@ Function ResetDoorKeyInventoryListener(Actor playerRef)
 	EndIf
 EndFunction
 
-Function EnsureLocalModuleLocation()
-	LocationAlias moduleLocation = GetAlias(3) as LocationAlias
-	Actor playerRef = Game.GetPlayer()
-	If moduleLocation != None && playerRef != None
-		Location currentLocation = playerRef.GetCurrentLocation()
-		If currentLocation != None && moduleLocation.GetLocation() != currentLocation
-			moduleLocation.ForceLocationTo(currentLocation)
-		EndIf
-	EndIf
-EndFunction
-
 Event OnQuestShutdown()
+	CancelTimer(1)
+	CloseLocalPrisonDoors()
+	Int prisonerIndex = PrisonersRefCollection.GetCount() - 1
+	While prisonerIndex >= 0
+		ObjectReference prisonerRef = PrisonersRefCollection.GetAt(prisonerIndex)
+		If prisonerRef != None
+			prisonerRef.DisableNoWait()
+			prisonerRef.Delete()
+		EndIf
+		prisonerIndex -= 1
+	EndWhile
+	PrisonersRefCollection.RemoveAll()
 	UnregisterForAllEvents()
 	RemoveAllInventoryEventFilters()
 EndEvent
@@ -59,15 +60,8 @@ Event Actor.OnDeath(Actor akSender, Actor akKiller)
 EndEvent
 
 Event ObjectReference.OnActivate(ObjectReference akSender, ObjectReference akActivator)
-	If akActivator == Game.GetPlayer() && PrisonDoors_RefColAlias != None && PrisonDoors_RefColAlias.Find(akSender) >= 0
-		Utility.Wait(0.1)
-		ReconcileLocalPrisonDoors()
-	EndIf
-EndEvent
-
-Event ObjectReference.OnLockStateChanged(ObjectReference akSender)
-	If PrisonDoors_RefColAlias != None && PrisonDoors_RefColAlias.Find(akSender) >= 0
-		ReconcileLocalPrisonDoors()
+	If akActivator == Game.GetPlayer() && IsStageDone(PlayersHaveKeyStage) && !akSender.HasKeyword(XPD_ObjMod_FreePrisoners_DoorOpen_Keyword)
+		OpenLocalPrisonDoor(akSender)
 	EndIf
 EndEvent
 
@@ -88,20 +82,21 @@ Function ReconcileLocalPrisonState()
 	EndIf
 
 	JailorEnemy = JailorEnemy_Alias.GetReference() as Actor
+	If JailorEnemy == None && !IsStageDone(JailorDeadStage)
+		SpawnLocalJailor()
+	EndIf
 	If JailorEnemy != None
-		If !IsStageDone(JailorFoundStage)
-			EWS_Script = (Self as Quest) as defaultquestencounterwavescript
-			If EWS_Script != None && JailorWaveIndex >= 0
-				EWS_Script.StartLocalEncounterWave(JailorWaveIndex)
-			EndIf
-			SetStage(JailorFoundStage)
+		If IsStageDone(JailorFoundStage)
+			SetObjectiveCompleted(300, True)
+			SetObjectiveDisplayed(400, True)
+		ElseIf !JailorEnemy.IsDead()
+			RegisterForDistanceLessThanEvent(Game.GetPlayer(), JailorEnemy, JailorDistanceToFind)
 		EndIf
-		SetObjectiveCompleted(300, True)
-		SetObjectiveDisplayed(400, True)
 		If JailorEnemy.IsDead()
 			If !IsStageDone(JailorDeadStage)
 				SetStage(JailorDeadStage)
 			EndIf
+			SetObjectiveCompleted(300, True)
 			SetObjectiveCompleted(400, True)
 			SetObjectiveDisplayed(500, True)
 		Else
@@ -124,46 +119,149 @@ Function ReconcileLocalPrisonState()
 	ReconcileLocalPrisonDoors()
 EndFunction
 
-Function ReconcileLocalPrisonDoors()
-	If IsStageDone(GetCompleteStage()) || PrisonDoors_RefColAlias == None
-		Return
+Function SpawnLocalJailor()
+	Int poolCount = JailorSCM_Pool_RefColAlias.GetCount()
+	If JailorSCM_Alias.GetReference() == None && poolCount > 0
+		JailorSCM_Alias.ForceRefTo(JailorSCM_Pool_RefColAlias.GetAt(Utility.RandomInt(0, poolCount - 1)))
 	EndIf
+	EWS_Script = (Self as Quest) as defaultquestencounterwavescript
+	If EWS_Script != None
+		JailorEnemy = EWS_Script.SpawnWaveLeader(JailorWaveIndex, JailorFollowers_RefColAlias)
+	EndIf
+	If JailorEnemy != None
+		JailorEnemy_Alias.ForceRefTo(JailorEnemy)
+	Else
+		StartTimer(2.0, 1)
+	EndIf
+EndFunction
 
-	DoorsToUnlockTotal = PrisonDoors_RefColAlias.GetCount()
-	If NumRandomPrisons > 0 && NumRandomPrisons < DoorsToUnlockTotal
+Event OnTimer(Int aiTimerID)
+	If aiTimerID == 1 && IsRunning()
+		ReconcileLocalPrisonState()
+	EndIf
+EndEvent
+
+Event OnDistanceLessThan(ObjectReference akObj1, ObjectReference akObj2, Float afDistance)
+	If !IsStageDone(JailorFoundStage)
+		SetStage(JailorFoundStage)
+		ReconcileLocalPrisonState()
+	EndIf
+EndEvent
+
+; The placed doors start hidden and open like any two-state activator, so the key is this script's to check.
+Function ChooseLocalPrisonDoors()
+	CloseLocalPrisonDoors()
+	Int doorCount = PrisonDoors_RefColAlias.GetCount()
+	DoorsUnlocked = 0
+	DoorsToUnlockTotal = doorCount
+	If NumRandomPrisons > 0 && NumRandomPrisons < doorCount
 		DoorsToUnlockTotal = NumRandomPrisons
+	EndIf
+	Int missing = DoorsToUnlockTotal
+	Int doorIndex = 0
+	While doorIndex < doorCount && missing > 0
+		ObjectReference prisonDoor = PrisonDoors_RefColAlias.GetAt(doorIndex)
+		If prisonDoor != None && Utility.RandomInt(1, doorCount - doorIndex) <= missing
+			prisonDoor.BlockActivation(True, True)
+			prisonDoor.Enable()
+			PlaceLocalPrisoners(prisonDoor)
+			missing -= 1
+		EndIf
+		doorIndex += 1
+	EndWhile
+EndFunction
+
+Function CloseLocalPrisonDoors()
+	Int doorIndex = 0
+	While doorIndex < PrisonDoors_RefColAlias.GetCount()
+		ObjectReference prisonDoor = PrisonDoors_RefColAlias.GetAt(doorIndex)
+		If prisonDoor != None
+			prisonDoor.RemoveKeyword(XPD_ObjMod_FreePrisoners_HasKey_Keyword)
+			prisonDoor.RemoveKeyword(XPD_ObjMod_FreePrisoners_DoorOpen_Keyword)
+			prisonDoor.DisableNoWait()
+			Default2StateActivator doorState = prisonDoor as Default2StateActivator
+			If doorState != None && doorState.isOpen
+				doorState.SetOpenNoWait(False)
+			EndIf
+		EndIf
+		doorIndex += 1
+	EndWhile
+EndFunction
+
+Function ReconcileLocalPrisonDoors()
+	If IsStageDone(GetCompleteStage())
+		Return
 	EndIf
 	DoorsUnlocked = 0
 	Int doorIndex = 0
-	While doorIndex < DoorsToUnlockTotal
+	While doorIndex < PrisonDoors_RefColAlias.GetCount()
 		ObjectReference prisonDoor = PrisonDoors_RefColAlias.GetAt(doorIndex)
-		If prisonDoor != None
-			RegisterForRemoteEvent(prisonDoor, "OnActivate")
-			RegisterForRemoteEvent(prisonDoor, "OnLockStateChanged")
-			If !prisonDoor.IsLocked()
+		If prisonDoor != None && prisonDoor.IsEnabled()
+			If prisonDoor.HasKeyword(XPD_ObjMod_FreePrisoners_DoorOpen_Keyword)
 				DoorsUnlocked += 1
-				FreeLocalPrisoner(prisonDoor)
+			Else
+				RegisterForRemoteEvent(prisonDoor, "OnActivate")
+				If IsStageDone(PlayersHaveKeyStage)
+					prisonDoor.AddKeyword(XPD_ObjMod_FreePrisoners_HasKey_Keyword)
+					prisonDoor.BlockActivation(False)
+				EndIf
 			EndIf
 		EndIf
 		doorIndex += 1
 	EndWhile
 
+	B21:QuestVariables.Show(Self, DoorsUnlockedTextVariable, DoorsUnlocked)
+	B21:QuestVariables.Show(Self, DoorsToUnlockTotalTextVariable, DoorsToUnlockTotal)
 	If DoorsToUnlockTotal > 0 && DoorsUnlocked >= DoorsToUnlockTotal
 		SetObjectiveCompleted(600, True)
 		SetStage(GetCompleteStage())
 	EndIf
 EndFunction
 
-Function FreeLocalPrisoner(ObjectReference prisonDoor)
-	Actor prisonerRef = prisonDoor.GetLinkedRef(XPD_ObjMod_FreePrisoners_LinkPrisoner_Keyword) as Actor
-	If prisonerRef != None
-		If CaptiveFaction != None
-			prisonerRef.RemoveFromFaction(CaptiveFaction)
+Function OpenLocalPrisonDoor(ObjectReference prisonDoor)
+	prisonDoor.AddKeyword(XPD_ObjMod_FreePrisoners_DoorOpen_Keyword)
+	FreeLocalPrisoners(prisonDoor)
+	ReconcileLocalPrisonDoors()
+	Default2StateActivator doorState = prisonDoor as Default2StateActivator
+	Utility.Wait(0.5)
+	prisonDoor.BlockActivation(True, True)
+	If doorState != None && !doorState.isOpen
+		doorState.SetOpenNoWait(True)
+	EndIf
+EndFunction
+
+Function PlaceLocalPrisoners(ObjectReference prisonDoor)
+	ObjectReference[] markers = prisonDoor.GetRefsLinkedToMe(XPD_ObjMod_FreePrisoners_LinkPrisonerMarker_Keyword)
+	ObjectReference[] furniture = prisonDoor.GetRefsLinkedToMe(XPD_ObjMod_FreePrisoners_LinkPrisonFurniture_Keyword)
+	If furniture.Length == 0
+		furniture = prisonDoor.GetRefsLinkedToMe(XPD_ObjMod_FreePrisoners_LinkPrisonerToFurniture_Keyword)
+	EndIf
+	Int markerIndex = 0
+	While markerIndex < markers.Length
+		Actor prisonerRef = markers[markerIndex].PlaceAtMe(PrisonerBase, 1, True) as Actor
+		If prisonerRef != None
+			prisonerRef.SetLinkedRef(prisonDoor, XPD_ObjMod_FreePrisoners_LinkPrisoner_Keyword)
+			If markerIndex < furniture.Length
+				prisonerRef.SetLinkedRef(furniture[markerIndex], XPD_ObjMod_FreePrisoners_LinkPrisonerToFurniture_Keyword)
+			EndIf
+			prisonerRef.AddToFaction(CaptiveFaction)
+			prisonerRef.AddKeyword(XPD_ObjMod_FreePrisoners_PrisonerImprisoned_Keyword)
+			PrisonersRefCollection.AddRef(prisonerRef)
 		EndIf
-		prisonerRef.EvaluatePackage()
-	EndIf
-	ObjectReference prisonFurniture = prisonDoor.GetLinkedRef(XPD_ObjMod_FreePrisoners_LinkPrisonFurniture_Keyword)
-	If prisonFurniture != None
-		prisonFurniture.DisableNoWait()
-	EndIf
+		markerIndex += 1
+	EndWhile
+EndFunction
+
+Function FreeLocalPrisoners(ObjectReference prisonDoor)
+	Int prisonerIndex = 0
+	While prisonerIndex < PrisonersRefCollection.GetCount()
+		Actor prisonerRef = PrisonersRefCollection.GetActorAt(prisonerIndex)
+		If prisonerRef != None && prisonerRef.GetLinkedRef(XPD_ObjMod_FreePrisoners_LinkPrisoner_Keyword) == prisonDoor
+			prisonerRef.RemoveFromFaction(CaptiveFaction)
+			prisonerRef.RemoveKeyword(XPD_ObjMod_FreePrisoners_PrisonerImprisoned_Keyword)
+			prisonerRef.AddKeyword(XPD_ObjMod_FreePrisoners_PrisonerFreed_Keyword)
+			prisonerRef.EvaluatePackage()
+		EndIf
+		prisonerIndex += 1
+	EndWhile
 EndFunction

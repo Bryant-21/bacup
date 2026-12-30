@@ -255,7 +255,7 @@ impl<'a> ScriptCompiler<'a> {
     ) -> UnifiedResult<Vec<(String, Resolution)>> {
         let psc_root = self.psc_root();
         let output_root = self.output_root();
-        fs::create_dir_all(&output_root)?;
+        crate::util::named_fs::create_dir_all(&output_root)?;
         let Some(prepared) = self.prepared_universe()? else {
             return Ok(all(
                 script_names,
@@ -373,7 +373,7 @@ impl<'a> ScriptCompiler<'a> {
 
     /// Sources must already be under `Scripts/Source/User`: the shared batch does not stage `psc_paths`.
     pub fn compile_scripts_batch(&self, script_names: &[String]) -> UnifiedResult<Vec<(String, Resolution)>> {
-        fs::create_dir_all(self.output_root())?;
+        crate::util::named_fs::create_dir_all(self.output_root())?;
         let roots = self.exe_roots()?;
         let cancel = AtomicBool::new(false);
         let log = |l, m| self.forward_log(l, m);

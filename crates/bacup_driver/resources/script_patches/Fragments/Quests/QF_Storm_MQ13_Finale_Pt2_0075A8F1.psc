@@ -152,11 +152,24 @@ Function Fragment_Stage_0600_Item_00()
     SetObjectiveDisplayed(50)
 EndFunction
 
+; The new overseer's desk package (7828B6, 7828B7) and Hugo's cell package (7828B5) read the choice on the actor himself.
+Function RecordHugoChoice(Float choice)
+    Actor[] choosers = new Actor[4]
+    choosers[0] = PlayerReference()
+    choosers[1] = Alias_Actor_Audrey_Atrium.GetActorReference()
+    choosers[2] = Alias_Actor_Oberlin.GetActorReference()
+    choosers[3] = Alias_Actor_Hugo.GetActorReference()
+    Int index = 0
+    While index < choosers.Length
+        If choosers[index] != None
+            choosers[index].SetValue(Storm_MQ13_HugoChoice, choice)
+        EndIf
+        index += 1
+    EndWhile
+EndFunction
+
 Function Fragment_Stage_0610_Item_00()
-    Actor choosingPlayer = PlayerReference()
-    If choosingPlayer != None
-        choosingPlayer.SetValue(Storm_MQ13_HugoChoice, 1.0)
-    EndIf
+    RecordHugoChoice(1.0)
     SetObjectiveCompleted(50)
     If !IsStageDone(700)
         SetStage(700)
@@ -164,10 +177,7 @@ Function Fragment_Stage_0610_Item_00()
 EndFunction
 
 Function Fragment_Stage_0620_Item_00()
-    Actor choosingPlayer = PlayerReference()
-    If choosingPlayer != None
-        choosingPlayer.SetValue(Storm_MQ13_HugoChoice, 2.0)
-    EndIf
+    RecordHugoChoice(2.0)
     SetObjectiveCompleted(50)
     SetObjectiveDisplayed(70)
     Actor hugo = Alias_Actor_Hugo_WeatherLab.GetActorReference()
@@ -186,10 +196,7 @@ Function Fragment_Stage_0625_Item_00()
 EndFunction
 
 Function Fragment_Stage_0630_Item_00()
-    Actor choosingPlayer = PlayerReference()
-    If choosingPlayer != None
-        choosingPlayer.SetValue(Storm_MQ13_HugoChoice, 3.0)
-    EndIf
+    RecordHugoChoice(3.0)
     SetObjectiveCompleted(50)
     Actor hugo = Alias_Actor_Hugo_WeatherLab.GetActorReference()
     If hugo != None

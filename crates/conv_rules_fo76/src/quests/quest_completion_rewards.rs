@@ -3,7 +3,8 @@
 //! treasury-note payouts. FO76 hands quest rewards out server-side from `QRWD` -> `GMRW` rows; FO4 has no
 //! equivalent, so the reward scripts pay them when the stage is set. Per `ITME`-separated reward group:
 //! condition-free rows pay always; rows gated on the player's actor values or globals carry their conditions
-//! for the script; teammate rows (`GetIsActivePlayer == 0`) and gates the script cannot read are skipped.
+//! for the script; gates only the engine can read become a gated item of the stage, which the script answers;
+//! teammate rows (`GetIsActivePlayer == 0`) and gates FO4 lacks are skipped.
 //! Completion XP stays on `XNAM` (`repair_quest_completion_xp`).
 
 use conv_core::error::ConversionError;
@@ -11,7 +12,7 @@ mod condition_forms;
 mod currencies;
 
 use conv_codecs::ctda::Ctda;
-use conv_codecs::vmad::{Property, Value};
+use conv_codecs::vmad::{Property, Value, Vmad};
 use conv_codecs::{Codec, Game};
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -27,10 +28,12 @@ const REWARD_SCRIPT: &str = "B21:QuestRewards";
 const FO76_CAPS: u32 = 0x00000F;
 const FO76_BOOK_IS_RECIPE_FLAG: u8 = 0x20;
 const MAX_REWARD_LIST_DEPTH: usize = 32;
+const LEVELED_USE_ALL: u8 = 0x04;
 const GET_IS_ACTIVE_PLAYER: u16 = 837;
 const GET_VALUE: u16 = 14;
 const GET_GLOBAL_VALUE: u16 = 74;
 const CONDITION_FLAG_MASK: u8 = 0x1F;
+const STAGE_ITEM: i32 = 3;
 
 fn build(run: &conv_core::engine::RunContext<'_>) -> Result<Option<Box<dyn RuleSet>>, ConversionError> {
     let source_game = run.source_game;
@@ -50,11 +53,12 @@ struct SourcePayload {
     caps_amount: Option<FormKey>,
     items: Vec<(FormKey, i32)>,
     conditions: Vec<RewardCondition>,
+    stage_item: Vec<Sub>,
 }
 
 impl SourcePayload {
     fn new(stage: i32, completes_quest: bool, conditions: Vec<RewardCondition>) -> Self {
-        Self { stage, completes_quest, xp_global: None, caps_item: None, caps_amount: None, items: Vec::new(), conditions }
+        Self { stage, completes_quest, xp_global: None, caps_item: None, caps_amount: None, items: Vec::new(), conditions, stage_item: Vec::new() }
     }
 }
 
@@ -71,7 +75,7 @@ struct TargetPayload {
 }
 
 /// One CTDA the reward script evaluates against the player; `kind` is the script's `ConditionKinds` code (1
-/// actor value, 2 global).
+/// actor value, 2 global, 3 the stage item that ran).
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct RewardCondition {
     kind: i32,
@@ -85,6 +89,7 @@ enum Gate {
     Unconditional,
     Teammates,
     Conditions(Vec<RewardCondition>),
+    StageItem(Vec<Sub>),
     Unsupported,
 }
 
@@ -132,7 +137,7 @@ impl RuleSet for Rules {
                         continue;
                     }
                     match world.source_record(reward) {
-                        Some(rec) => payloads.extend(group_payloads(world, &rec, stage, completes).into_iter().flatten()),
+                        Some(rec) => payloads.extend(group_payloads(world, &rec, stage, completes, target.form_id).into_iter().flatten()),
                         None => unreadable = true,
                     }
                 }
@@ -146,6 +151,9 @@ impl RuleSet for Rules {
                     defer_grave_journal(source_fk, world.name(source_fk), payload);
                 }
             }
+            for payload in &mut payloads {
+                stand_up_power_armor(world, &mut payload.items);
+            }
             let mut unresolved_items = 0;
             for payload in &mut payloads {
                 payload.items.retain(|(item, _)| {
@@ -157,22 +165,38 @@ impl RuleSet for Rules {
             if unresolved_items > 0 {
                 warn(&mut report, raw, "reward_item_type_unresolved");
             }
-            let has_local_reward = payloads.iter().any(|p| {
-                (!p.completes_quest && p.xp_global.is_some()) || (p.caps_item.is_some() && p.caps_amount.is_some()) || !p.items.is_empty()
-            });
-            if has_local_reward {
+            payloads.retain(|p| (!p.completes_quest && p.xp_global.is_some()) || (p.caps_item.is_some() && p.caps_amount.is_some()) || !p.items.is_empty());
+            let already_attached = target.first(b"VMAD").and_then(|v| Vmad::parse(v, (Game::Fo4, *b"QUST"))).is_some_and(|v| v.scripts.iter().any(|s| s.name == REWARD_SCRIPT.as_bytes()));
+            if !payloads.is_empty() && !already_attached {
+                let gated: Vec<_> = payloads.iter().filter(|p| !p.stage_item.is_empty()).map(|p| (p.stage, p.stage_item.clone())).collect();
+                let mut edited = target.clone();
+                match currencies::append_items(&mut edited, &gated) {
+                    Ok(indices) => {
+                        for (payload, index) in payloads.iter_mut().filter(|p| !p.stage_item.is_empty()).zip(indices) {
+                            payload.conditions = vec![RewardCondition { kind: STAGE_ITEM, form: source_fk, operator: 0, comparison_bits: (index as f32).to_bits() }];
+                        }
+                    }
+                    Err(reason) => {
+                        warn(&mut report, raw, &reason.to_string());
+                        payloads.retain(|p| p.stage_item.is_empty());
+                        edited = target.clone();
+                    }
+                }
                 let target_payload = map_payloads(world, payloads);
                 if target_payload.xp.is_empty() && target_payload.caps.is_empty() && target_payload.items.is_empty() {
                     warn(&mut report, raw, "reward_payload_unmapped");
                 } else if let Some(properties) = script_properties(world, &target_payload) {
                     let reward_script = script(REWARD_SCRIPT, properties);
-                    let mut vmads = target.subs.iter_mut().filter(|s| s.sig == *b"VMAD");
+                    let mut vmads = edited.subs.iter_mut().filter(|s| s.sig == *b"VMAD");
                     let outcome = match (vmads.next(), vmads.next()) {
                         (Some(vmad), None) => Some(attach_script(&mut vmad.data, &reward_script)),
                         (Some(_), Some(_)) => Some(Attach::Conflict("multiple_vmad_subrecords")),
                         (None, _) => None,
                     };
-                    record_changed |= outcome == Some(Attach::Changed);
+                    if outcome == Some(Attach::Changed) {
+                        record_changed = true;
+                        target = edited;
+                    }
                     match outcome {
                         Some(Attach::Changed | Attach::AlreadyPresent) => {}
                         Some(Attach::Conflict(reason)) => warn(&mut report, raw, reason),
@@ -229,7 +253,7 @@ fn group_conditions<'a>(group: &[&'a Sub]) -> Vec<&'a Sub> {
     group.iter().copied().filter(|s| matches!(&s.sig, b"CTDA" | b"CIS1" | b"CIS2")).collect()
 }
 
-fn group_payloads(world: &World, rec: &Rec, stage: i32, completes: bool) -> Option<Vec<SourcePayload>> {
+fn group_payloads(world: &World, rec: &Rec, stage: i32, completes: bool, owner: u32) -> Option<Vec<SourcePayload>> {
     if rec.sig != *b"GMRW" {
         return None;
     }
@@ -240,7 +264,7 @@ fn group_payloads(world: &World, rec: &Rec, stage: i32, completes: bool) -> Opti
         .filter(|g| !g.is_empty())
         .collect();
     let first_conditions = group_conditions(groups.first()?);
-    let first_gate = match gate(world, &first_conditions) {
+    let first_gate = match gate(world, &first_conditions, owner) {
         Gate::Unsupported => Gate::Unconditional,
         gate => gate,
     };
@@ -248,11 +272,15 @@ fn group_payloads(world: &World, rec: &Rec, stage: i32, completes: bool) -> Opti
     let mut conditional = Vec::new();
     for (index, group) in groups.iter().enumerate() {
         let conditions = group_conditions(group);
-        let gate = if index == 0 || conditions == first_conditions { first_gate.clone() } else { gate(world, &conditions) };
+        let gate = if index == 0 || conditions == first_conditions { first_gate.clone() } else { gate(world, &conditions, owner) };
         let payload = match gate {
             Gate::Unconditional => &mut unconditional,
             Gate::Conditions(conditions) => {
                 conditional.push(SourcePayload::new(stage, completes, conditions));
+                conditional.last_mut().expect("just pushed")
+            }
+            Gate::StageItem(conditions) => {
+                conditional.push(SourcePayload { stage_item: conditions, ..SourcePayload::new(stage, completes, Vec::new()) });
                 conditional.last_mut().expect("just pushed")
             }
             Gate::Teammates | Gate::Unsupported => continue,
@@ -313,7 +341,7 @@ pub(super) fn reward_items(world: &World, data: &[u8]) -> Vec<(FormKey, i32)> {
 
 // FO76 marks the teammate rows with GetIsActivePlayer == 0 and gates quest choices and event tiers on the
 // player's actor values and globals.
-fn gate(world: &World, conditions: &[&Sub]) -> Gate {
+fn gate(world: &World, conditions: &[&Sub], owner: u32) -> Gate {
     let mut gates = Vec::new();
     let mut supported = true;
     for sub in conditions {
@@ -325,7 +353,8 @@ fn gate(world: &World, conditions: &[&Sub]) -> Gate {
         }
     }
     if !supported {
-        Gate::Unsupported
+        let mapped = conditions.iter().map(|sub| currencies::mapped_condition(world, sub, owner)).collect::<Result<_, _>>();
+        mapped.map_or(Gate::Unsupported, Gate::StageItem)
     } else if gates.is_empty() {
         Gate::Unconditional
     } else {
@@ -399,6 +428,38 @@ fn classify(world: &World, form: FormKey, cache: &mut FxHashMap<FormKey, Disposi
         cache.insert(form, disposition);
     }
     disposition
+}
+
+/// FO4 has no chassis item. Each chassis, given by itself or in a list that gives everything, becomes the furniture
+/// its suit stands in; the reward script places that.
+fn stand_up_power_armor(world: &World, items: &mut Vec<(FormKey, i32)>) {
+    let stands = |form: FormKey| -> Vec<FormKey> {
+        let Some(rec) = world.source_record(form) else { return Vec::new() };
+        match &rec.sig {
+            b"PACH" => chassis_furniture(world, &rec).into_iter().collect(),
+            b"LVLI" if gives_everything(&rec) => leveled_members(world, &rec)
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(|member| chassis_furniture(world, &world.source_record(member)?))
+                .collect(),
+            _ => Vec::new(),
+        }
+    };
+    let placed: Vec<(FormKey, i32)> = items.iter().flat_map(|(form, count)| stands(*form).into_iter().map(|stand| (stand, *count))).collect();
+    items.retain(|(form, _)| world.source_record(*form).is_none_or(|rec| rec.sig != *b"PACH"));
+    items.extend(placed);
+}
+
+fn chassis_furniture(world: &World, chassis: &Rec) -> Option<FormKey> {
+    if chassis.sig != *b"PACH" {
+        return None;
+    }
+    let list = chassis.subs.iter().find(|s| s.sig == *b"PAEQ").and_then(|s| form_field(world, &s.data))?;
+    leveled_members(world, &world.source_record(list)?)?.into_iter().find(|form| world.source_record(*form).is_some_and(|rec| rec.sig == *b"FURN"))
+}
+
+fn gives_everything(list: &Rec) -> bool {
+    list.subs.iter().find(|s| s.sig == *b"LVLF").and_then(|s| s.data.first()).is_some_and(|flags| flags & LEVELED_USE_ALL != 0)
 }
 
 /// `LVLO`/`LVLE` references: FO4's 12-byte entry (reference at offset 4) or a bare 4-byte reference.
@@ -501,4 +562,107 @@ fn script_properties(world: &World, payload: &TargetPayload) -> Option<Vec<Prope
         properties.push(property("ConditionValues", Value::FloatArray(conditions.iter().map(|c| f32::from_bits(c.comparison_bits)).collect())));
     }
     Some(properties)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use conv_core::plugin::Plugin;
+    use std::sync::Arc;
+
+    const QUEST: u32 = 0x054B3FA;
+    const FULL: u32 = 0x000900;
+    const PART: u32 = 0x000901;
+
+    fn rec(sig: &[u8; 4], form_id: u32, subs: Vec<Sub>) -> Rec {
+        Rec { sig: *sig, form_id, flags: 0, version_control: 0, form_version: 131, version2: 0, subs }
+    }
+
+    fn sub(sig: &[u8; 4], data: Vec<u8>) -> Sub {
+        Sub { sig: *sig, data }
+    }
+
+    fn meter(function: u16, flags: u8, value: f32) -> Vec<Sub> {
+        let mut data = vec![0; 32];
+        data[0] = flags;
+        data[4..8].copy_from_slice(&value.to_le_bytes());
+        data[8..10].copy_from_slice(&function.to_le_bytes());
+        data[12..16].copy_from_slice(&QUEST.to_le_bytes());
+        vec![sub(b"CTDA", data), sub(b"CIS2", b"::CurrPercentage_var\0".to_vec())]
+    }
+
+    fn pays(item: u32) -> Sub {
+        sub(b"QSRD", [item.to_le_bytes(), 1u32.to_le_bytes()].concat())
+    }
+
+    #[test]
+    fn rewards_by_a_script_meter_hang_on_gated_stage_items() {
+        let stage = || vec![sub(b"INDX", vec![0x28, 0x23, 0, 0]), sub(b"QSDT", vec![1])];
+        let mut source_quest = stage();
+        source_quest.push(sub(b"QRWD", 0x631201u32.to_le_bytes().to_vec()));
+        let mut rewards = vec![pays(FULL)];
+        rewards.extend(meter(834, 0x60, 100.0));
+        rewards.extend([sub(b"ITME", vec![]), pays(PART)]);
+        rewards.extend(meter(834, 0x80, 100.0));
+        let source = Plugin::from_records(
+            "SeventySix.esm",
+            &[],
+            &[rec(b"QUST", QUEST, source_quest), rec(b"GMRW", 0x631201, rewards), rec(b"MISC", FULL, vec![]), rec(b"MISC", PART, vec![])],
+        )
+        .unwrap();
+        let mut quest = vec![sub(b"VMAD", vec![6, 0, 2, 0, 0, 0])];
+        quest.extend(stage());
+        quest.push(sub(b"ANAM", vec![0; 4]));
+        let target = Plugin::from_records("SeventySix.esm", &[], &[rec(b"QUST", QUEST, quest)]).unwrap();
+        let mut world = World::new(target, vec![], Some(Arc::new(source)));
+        for id in [QUEST, FULL, PART] {
+            let key = world.source_key(id);
+            world.add_mapping(key, key);
+        }
+
+        let rules = Rules { target_fo4: true };
+        rules.run(&mut world);
+        let once = world.target_record(QUEST).unwrap();
+        rules.run(&mut world);
+        assert!(world.target_record(QUEST).unwrap().subs == once.subs, "a second run adds no more items");
+
+        let mut expected = vec![sub(b"QSDT", vec![1])];
+        for flags in [0x60, 0x80] {
+            expected.push(sub(b"QSDT", vec![0]));
+            expected.extend(meter(629, flags, 100.0));
+        }
+        expected.push(sub(b"ANAM", vec![0; 4]));
+        assert!(once.subs[2..] == expected[..]);
+        let vmad = Vmad::parse(&once.subs[0].data, (Game::Fo4, *b"QUST")).unwrap();
+        let value = |name: &str| &vmad.scripts[0].properties.iter().find(|p| p.name == name.as_bytes()).unwrap().value;
+        assert!(matches!(value("ItemConditionSets"), Value::IntArray(v) if v == &[0, 1]));
+        assert!(matches!(value("ConditionKinds"), Value::IntArray(v) if v == &[STAGE_ITEM; 2]));
+        assert!(matches!(value("ConditionValues"), Value::FloatArray(v) if v == &[1.0, 2.0]));
+    }
+
+    #[test]
+    fn a_chassis_becomes_the_furniture_its_suit_stands_in() {
+        let form = |sig, id: u32| sub(sig, id.to_le_bytes().to_vec());
+        let list = |id, flags, members: &[u32]| {
+            let mut subs = vec![sub(b"LVLF", vec![flags])];
+            subs.extend(members.iter().map(|m| form(b"LVLO", *m)));
+            rec(b"LVLI", id, subs)
+        };
+        let source = Plugin::from_records(
+            "SeventySix.esm",
+            &[],
+            &[rec(b"FURN", 0x801, vec![]), list(0x802, 0, &[0x801]), rec(b"PACH", 0x803, vec![form(b"PAEQ", 0x802)]), rec(b"MISC", 0x804, vec![]), list(0x805, 4, &[0x804, 0x803]), list(0x806, 0, &[0x804, 0x803])],
+        )
+        .unwrap();
+        let world = World::new(Plugin::from_records("SeventySix.esm", &[], &[]).unwrap(), vec![], Some(Arc::new(source)));
+        let given = |id: u32| {
+            let mut items = vec![(world.source_key(id), 1)];
+            stand_up_power_armor(&world, &mut items);
+            items.into_iter().map(|(form, _)| form.local).collect::<Vec<_>>()
+        };
+        assert_eq!(given(0x803), [0x801]);
+        assert_eq!(given(0x805), [0x805, 0x801]);
+        assert_eq!(given(0x806), [0x806]);
+        assert_eq!(given(0x804), [0x804]);
+    }
 }

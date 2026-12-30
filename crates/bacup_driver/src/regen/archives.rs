@@ -37,9 +37,9 @@ pub fn adopt_mod_named_archives(output_root: &Path, plugin_names: &[String]) -> 
     for archive in discover_mod_archives(output_root, mod_name, &["ba2"])? {
         let name = archive.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let target = output_root.join(format!("{stem}{}", &name[mod_name.len()..]));
-        let target_is_newer = source_vfs::is_file(&target) && fs::metadata(&target)?.modified()? > fs::metadata(&archive)?.modified()?;
+        let target_is_newer = source_vfs::is_file(&target) && crate::util::named_fs::metadata(&target)?.modified()? > crate::util::named_fs::metadata(&archive)?.modified()?;
         if !target_is_newer {
-            fs::rename(&archive, &target)?;
+            crate::util::named_fs::rename(&archive, &target)?;
         }
     }
     Ok(())
@@ -114,7 +114,7 @@ pub fn remove_precombine_sidecars(game_data_dir: &Path, plugin_names: &[String])
     for name in precombine_sidecar_names(plugin_names) {
         let path = game_data_dir.join(&name);
         if source_vfs::is_file(&path) {
-            fs::remove_file(&path)?;
+            crate::util::named_fs::remove_file(&path)?;
             removed.push(name);
         }
     }
@@ -133,7 +133,7 @@ pub fn remove_tracked_loose_deployment(deploy_data_dir: &Path, mod_name: &str) -
     }
     let manifest: Option<Value> = source_vfs::read_to_string(&manifest_path).ok().and_then(|text| serde_json::from_str(&text).ok());
     let Some(manifest) = manifest else {
-        fs::remove_file(&manifest_path)?;
+        crate::util::named_fs::remove_file(&manifest_path)?;
         return Ok(Vec::new());
     };
 
@@ -156,7 +156,7 @@ pub fn remove_tracked_loose_deployment(deploy_data_dir: &Path, mod_name: &str) -
         }
         let deployed = parts.iter().fold(deploy_data_dir.to_path_buf(), |acc, part| acc.join(part));
         if source_vfs::is_file(&deployed) {
-            fs::remove_file(&deployed)?;
+            crate::util::named_fs::remove_file(&deployed)?;
             removed.push(parts.join("/"));
             if let Some(parent) = deployed.parent() {
                 touched_dirs.push(parent.to_path_buf());
@@ -172,7 +172,7 @@ pub fn remove_tracked_loose_deployment(deploy_data_dir: &Path, mod_name: &str) -
             }
         }
     }
-    fs::remove_file(&manifest_path)?;
+    crate::util::named_fs::remove_file(&manifest_path)?;
     Ok(removed)
 }
 
@@ -194,7 +194,7 @@ pub fn deploy_object_lod_overlays(output_root: &Path, deploy_data_dir: &Path, pl
             copy2_fast(&source, &destination)?;
             deployed += 1;
         } else if source_vfs::is_file(&destination) {
-            fs::remove_file(&destination)?;
+            crate::util::named_fs::remove_file(&destination)?;
         }
     }
     Ok(deployed)
@@ -216,7 +216,7 @@ pub fn deploy_lod_settings(output_root: &Path, deploy_data_dir: &Path) -> Result
         let relative = source.strip_prefix(&source_root).unwrap_or(source);
         let destination = deploy_data_dir.join("LODSettings").join(relative);
         if let Some(parent) = destination.parent() {
-            fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
         copy2_fast(source, &destination)?;
         deployed += 1;

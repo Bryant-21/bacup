@@ -668,7 +668,7 @@ mod tests {
             "coordinate_space":"unreal-local", "positions":[[-0.25,0,0],[1,0,0],[0,2.5,0]],
             "normals":[[0,0,1],[0,0,1],[0,0,1]], "uv_sets":[[[0,0],[1,0],[0,1]]], "indices":[0,1,2],
             "sections":[{"MaterialIndex":0,"FirstIndex":0,"NumTriangles":1}]}});
-        let materials = [Some(MeshMaterial { path:"Materials/B21_ImperialCity/test.bgsm".into(), diffuse:"test_d.dds".into(), normal:"test_n.dds".into(), requires_unreal_surface: false, two_sided: false, alpha_test: None })];
+        let materials = [Some(MeshMaterial { path:"Materials/B21_ImperialCity/test.bgsm".into(), diffuse:"test_d.dds".into(), normal:"test_n.dds".into(), requires_unreal_surface: false, two_sided: false, alpha_test: None, uv_set:0 })];
         let transform = MeshTransform::new([[1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0],[0.0,0.0,1.0,0.0]]).unwrap();
         let model = temp.path().join("data/Meshes/B21_ImperialCity/test.nif");
         std::fs::create_dir_all(model.parent().unwrap()).unwrap();

@@ -192,6 +192,7 @@ Function Fragment_Stage_0800_Item_00()
 EndFunction
 
 Function Fragment_Stage_0805_Item_00()
+    B21:QuestObjects.Refresh(Self)
     SetObjectiveCompleted(75)
     If IsStageDone(1000)
         Return
@@ -349,6 +350,7 @@ Function Fragment_Stage_1600_Item_00()
 EndFunction
 
 Function Fragment_Stage_1610_Item_00()
+    B21:QuestObjects.Refresh(Self)
     SetObjectiveCompleted(150)
     SetObjectiveDisplayed(170)
     ObjectReference vaccineRef = NukaColaVaccine_QuestObject.GetReference()
@@ -364,6 +366,10 @@ Function Fragment_Stage_1700_Item_00()
     ; Stage 1750 carries the mid-quest XP/caps (B21:QuestRewards); FO76 granted it server side.
     If !IsStageDone(1750)
         SetStage(1750)
+    EndIf
+    ; FO76's server closes a finished quest. Left running, this one makes Paige ask about Aubrie again instead of taking the vaccine.
+    If W05_MQ_101P_B && W05_MQ_101P_B.IsStageDone(9000)
+        W05_MQ_101P_B.Stop()
     EndIf
 EndFunction
 
@@ -419,4 +425,6 @@ Function Fragment_Stage_9000_Item_00()
     SetObjectiveCompleted(200)
     ObjectReference playerRef = Alias_currentPlayer.GetReference()
     W05_MQ_102P_QuestStartKeyword.SendStoryEvent(None, playerRef, playerRef)
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction

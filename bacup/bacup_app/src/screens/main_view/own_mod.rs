@@ -2,13 +2,13 @@
 
 use std::path::{Path, PathBuf};
 
-use bacup_driver::PairId;
+use bacup_driver::{PairId, RunMode};
 use bacup_driver::model::source_pairs::get_pair;
 use bacup_driver::model::user_mod::{self, UserModGame, UserModInspection, UserModSource};
 use dear_app::imgui::Ui;
 use ui_kit::widgets::{action_button, begin_form, combo_field, form_row_label, heading, path_row, scaled, toggle, tooltip};
 
-use super::conversion_settings::{flag, grid, legends_rows};
+use super::conversion_settings::{grid, legends_rows};
 use super::native_materials;
 use super::panel_settings::Key;
 use crate::actions::Action;
@@ -33,6 +33,8 @@ pub struct OwnModState {
     regen_master_lod: bool,
     /// A picked folder with several plugins: each one with what reading it found. `plugin` is the folder.
     batch: Vec<(PathBuf, Result<UserModInspection, String>)>,
+    /// Whether Fusion Shaders is available for the base project's pair, looked up when the pair changes.
+    shaders: Option<(PairId, bool)>,
 }
 
 fn native_shown(cx: &Cx, pair: PairId) -> bool {
@@ -280,7 +282,12 @@ pub fn draw(ui: &Ui, cx: &mut Cx, state: &mut OwnModState, panels: &mut [PanelSt
         let settings = panels[index].settings(cx.store, cx.settings, base.id);
         ui.text_disabled(format!("{} settings, shared with its conversion:", base.title));
         if native_shown(cx, pair) {
-            flag(ui, cx, settings, Key::NativeAssets, "Native PBR Materials##own_mod_native",
+            if state.shaders.is_none_or(|(known, _)| known != pair) {
+                let deploy = cx.services.deploy_state(&settings.build_request(RunMode::Full));
+                state.shaders = Some((pair, deploy.is_ok_and(|deploy| deploy.fusion_shaders_available)));
+            }
+            let available = settings.pbr_without_shaders || state.shaders.is_some_and(|(_, available)| available);
+            native_materials::shaders_flag(ui, cx, settings, available, Key::NativeAssets, "Native PBR Materials##own_mod_native",
                 "On = the mod keeps its PBR materials and textures for Fusion Shaders; Off = they become standard Fallout 4 \
                  materials. Match how you converted the base game, or the mod's textures will not fit its materials.",
                 |s| &mut s.native_assets);
@@ -294,6 +301,9 @@ pub fn draw(ui: &Ui, cx: &mut Cx, state: &mut OwnModState, panels: &mut [PanelSt
             "Converts every mesh, texture, material and sound in the folder and its archives. No plugin is built, \
              so the converted files are installed loose.",
         );
+        if state.game == UserModGame::Starfield {
+            ui.text_wrapped("Sounds and voice lines that replace Starfield's own need a Starfield you converted with BACUP, which tells their new names.");
+        }
     } else if let Some((base, _)) = state.base() {
         ui.text_wrapped(format!(
             "Uses \"{}\" if you converted it: the mod's references to {} records point at that conversion. \

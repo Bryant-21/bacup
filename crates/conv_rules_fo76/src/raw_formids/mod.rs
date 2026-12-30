@@ -60,6 +60,8 @@ pub(crate) struct Cx {
     pub footsteps: FxHashMap<u32, u32>,
     pub sigs: FxHashMap<u32, Sig>,
     pub master: Option<(FxHashSet<u32>, FxHashSet<u32>)>,
+    /// Object ids under which `Fallout4.esm` keeps a different actor or list than the converted one.
+    pub other_actors: FxHashSet<u32>,
     pub fo76_source: bool,
     /// FNV, FO3 and Oblivion conditions are lowered with target FormIDs already: an index-0 id there is
     /// Fallout4.esm's, never a source object id, so the CTDA rewrite must not run on them.
@@ -87,7 +89,7 @@ impl Cx {
                 !held
             });
         }
-        Cx { n, encoded, footsteps, sigs, master, fo76_source, target_encoded_conditions: matches!(source_game, "fnv" | "fo3" | "oblivion") }
+        Cx { n, encoded, footsteps, sigs, master, other_actors: FxHashSet::default(), fo76_source, target_encoded_conditions: matches!(source_game, "fnv" | "fo3" | "oblivion") }
     }
 
     pub fn valid(&self, raw: u32) -> bool {
@@ -227,7 +229,10 @@ pub fn run(world: &mut World<'_>, ctx: &Ctx) -> Result<Tally, ConversionError> {
     });
     let first_master = world.masters.first();
     let master_sig = |local: u32| first_master.and_then(|m| m.sig((m.own_index() << 24) | local));
-    let cx = Cx::new(n, encoded, sigs, master, &master_sig, &ctx.source_game);
+    let mut cx = Cx::new(n, encoded, sigs, master, &master_sig, &ctx.source_game);
+    if cx.fo76_source {
+        cx.other_actors = npc::other_actors(world);
+    }
     let schema = compiled_schema_for_game(&ctx.target_game).ok();
     let audited_fnv = ctx.source_game == "fnv" && ctx.target_game == "fo4";
     let skyrim_weather = ctx.source_game == "skyrimse" && ctx.target_game == "fo4";
@@ -290,11 +295,14 @@ fn schema_rewrite(sig: &Sig, fs: &mut [Field<'_>], schema: &CompiledSchema, cx: 
         if cx.fo76_source && f.sub.sig == *b"CTDA" && source_space.is_none() && ctda::local_stage_collides_with_nonquest(&f.sub.data, cx) {
             continue;
         }
+        // No earlier pass binds the items of a quest alias: a number Fallout4.esm also holds names another item
+        // there, and the quest counts the converted one.
+        let alias_item = cx.fo76_source && sig == b"QUST" && f.sub.sig == *b"CNTO";
         let mut rewrite = |raw: u32| {
             if let Some(target) = source_space.and_then(|space| space.resolve(raw)) {
                 return (target != raw).then_some(target);
             }
-            if raw == 0 || raw >> 24 != 0 || cx.valid(raw) {
+            if raw == 0 || raw >> 24 != 0 || (cx.valid(raw) && !alias_item) {
                 return None;
             }
             cx.encoded.get(&raw).copied().filter(|target| *target != raw)
@@ -305,7 +313,16 @@ fn schema_rewrite(sig: &Sig, fs: &mut [Field<'_>], schema: &CompiledSchema, cx: 
         {
             continue;
         }
+        let before = (cx.fo76_source && f.sub.sig == *b"CTDA" && source_space.is_none()).then(|| f.sub.data.clone());
         changed |= rewrite_schema_form_ids_in_subrecord(sub_spec, schema, &mut f.sub.data, &mut rewrite);
+        // `ctda::rewrite_record` runs next. A Fallout4.esm id written here can also be the number of another
+        // source record, and it would be mapped a second time, to that record.
+        for offset in before.iter().flat_map(|b| ctda::fo76_condition_reference_offsets(b)) {
+            let (Some(raw), Some(mapped)) = (before.as_ref().and_then(|b| u32_at(b, offset)), u32_at(&f.sub.data, offset)) else { continue };
+            if mapped != raw && cx.encoded.get(&mapped).is_some_and(|again| *again != mapped) {
+                put(&mut f.sub.data, offset, raw);
+            }
+        }
     }
     changed
 }
@@ -759,6 +776,7 @@ mod tests {
             footsteps: FxHashMap::default(),
             sigs: [(own | 0x24_9E6B, *b"MSTT"), (own | 0x60, *b"AVIF")].into_iter().collect(),
             master: Some(([0x24_9E6B, 0x50].into_iter().collect(), FxHashSet::default())),
+            other_actors: FxHashSet::default(),
             fo76_source: true,
             target_encoded_conditions: false,
         };
@@ -873,6 +891,35 @@ mod tests {
         cx.sigs.insert(OWN | 3000, *b"QUST");
         schema_rewrite(b"QUST", &mut fields, &schema, &cx, None);
         assert_eq!(u32_at(&fields[1].sub.data, 12), Some(OWN | 3000), "explicit quest at stage zero");
+    }
+
+    #[test]
+    fn fo76_condition_ids_are_mapped_once_when_the_target_is_also_a_source_id() {
+        const DUNGEON: u32 = 0x39_6B77;
+        const FO4_DUNGEON: u32 = 0x02_54BC;
+        let schema = compiled_schema_for_game("fo4").unwrap();
+        let encoded = [(DUNGEON, FO4_DUNGEON), (FO4_DUNGEON, OWN | FO4_DUNGEON)].into_iter().collect();
+        let master = Some(([FO4_DUNGEON].into_iter().collect(), FxHashSet::default()));
+        let cx = Cx::new(8, encoded, FxHashMap::default(), master, &|_| None, "fo76");
+        let row = |id| bytes_field(b"CTDA", with(word(32, 12, id), 8, &562u16.to_le_bytes()));
+        let mut fs = vec![row(DUNGEON), row(FO4_DUNGEON)];
+        schema_rewrite(b"QUST", &mut fs, &schema, &cx, None);
+        ctda::rewrite_record(&mut fs, &cx, true);
+        let ids: Vec<_> = fs.iter().map(|f| u32_at(&f.sub.data, 12)).collect();
+        assert_eq!(ids, [Some(FO4_DUNGEON), Some(OWN | FO4_DUNGEON)]);
+    }
+
+    #[test]
+    fn a_quest_alias_gives_the_converted_item_and_not_fallout4s_of_the_same_number() {
+        let schema = compiled_schema_for_game("fo4").unwrap();
+        let item = |sig: &Sig, id: u32| {
+            let mut fs = [bytes_field(b"CNTO", [id.to_le_bytes(), 1u32.to_le_bytes()].concat())];
+            schema_rewrite(sig, &mut fs, &schema, &cx_for(true), None);
+            u32_at(&fs[0].sub.data, 0)
+        };
+        assert_eq!(item(b"QUST", BOUND), Some(OWN | BOUND));
+        assert_eq!(item(b"QUST", 0x0F), Some(0x0F), "caps have no converted record");
+        assert_eq!(item(b"NPC_", BOUND), Some(BOUND), "bound to Fallout 4's by the translation");
     }
 
     #[test]
@@ -1047,7 +1094,7 @@ mod tests {
 
     #[test]
     fn prps_rows_keep_shared_engine_actor_values_and_drop_fo76_only_slots() {
-        let mut cx = Cx { n: 1, encoded: FxHashMap::default(), footsteps: FxHashMap::default(), sigs: FxHashMap::default(), master: Some((FxHashSet::default(), FxHashSet::default())), fo76_source: true, target_encoded_conditions: false };
+        let mut cx = Cx { n: 1, encoded: FxHashMap::default(), footsteps: FxHashMap::default(), sigs: FxHashMap::default(), master: Some((FxHashSet::default(), FxHashSet::default())), other_actors: FxHashSet::default(), fo76_source: true, target_encoded_conditions: false };
         let row = |av: u32| [av.to_le_bytes(), 1.0f32.to_le_bytes()].concat();
         let mut prps = [row(0x36F), row(0x2F5)].concat();
         assert!(prps_bytes(&mut prps, &cx));

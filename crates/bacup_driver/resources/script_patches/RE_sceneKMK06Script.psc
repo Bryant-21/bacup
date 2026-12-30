@@ -9,6 +9,7 @@ Event OnQuestInit()
         vertibirdData entry = Vertibirds[index]
         If entry != None && entry.Alias_Vertibird != None
             ObjectReference vertibird = entry.Alias_Vertibird.GetReference()
+            LiftAboveCenter(vertibird as Actor, index)
             If vertibird != None && vertibird.IsDisabled() && Utility.RandomFloat(0.0, 1.0) <= entry.enableChance
                 vertibird.Enable()
             EndIf
@@ -37,3 +38,45 @@ Event OnStageSet(Int auiStageID, Int auiItemID)
     EndWhile
     Stop()
 EndEvent
+
+; The birds were to come in from a marker at the edge of the world. FO4 creates them at the encounter instead, and they
+; leave for the nearest of those markers.
+Function LiftAboveCenter(Actor akVertibird, Int aiIndex)
+    ObjectReference center = (GetAlias(1) as ReferenceAlias).GetReference()
+    If akVertibird == None || center == None
+        Return
+    EndIf
+    Float side = 2500.0
+    If aiIndex == 1
+        side = -2500.0
+    EndIf
+    akVertibird.SetPosition(center.GetPositionX() + side, center.GetPositionY() + side, center.GetPositionZ() + 2500.0)
+    Int[] markers = new Int[6]
+    markers[0] = 0x00784E8C
+    markers[1] = 0x00019480
+    markers[2] = 0x00019BEA
+    markers[3] = 0x00019478
+    markers[4] = 0x000905EA
+    markers[5] = 0x00004048
+    ObjectReference edge
+    Float nearest
+    Int index = 0
+    While index < markers.Length
+        ObjectReference marker = Game.GetFormFromFile(markers[index], "SeventySix.esm") as ObjectReference
+        If marker != None
+            Float dx = marker.GetPositionX() - center.GetPositionX()
+            Float dy = marker.GetPositionY() - center.GetPositionY()
+            If edge == None || dx * dx + dy * dy < nearest
+                edge = marker
+                nearest = dx * dx + dy * dy
+            EndIf
+        EndIf
+        index += 1
+    EndWhile
+    Keyword leavesFor = Game.GetFormFromFile(0x0033A7E4, "SeventySix.esm") as Keyword
+    If edge != None && leavesFor != None
+        akVertibird.SetLinkedRef(edge, leavesFor)
+    EndIf
+    akVertibird.SetAllowFlying(True)
+    akVertibird.EvaluatePackage()
+EndFunction

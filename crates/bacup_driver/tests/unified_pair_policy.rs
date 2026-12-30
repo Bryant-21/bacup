@@ -61,6 +61,7 @@ struct FakeRun {
     calls: Mutex<Vec<(String, Value)>>,
     report: PhaseReport,
     rows: Vec<MetadataRow>,
+    fail: Option<&'static str>,
 }
 
 impl PolicyRun for FakeRun {
@@ -74,7 +75,10 @@ impl PolicyRun for FakeRun {
                 "params": dispatch.params,
             }),
         ));
-        Ok(self.report.clone())
+        match self.fail {
+            Some(message) => Err(UnifiedError::Native(message.into())),
+            None => Ok(self.report.clone()),
+        }
     }
 
     fn weapon_metadata(&self) -> UnifiedResult<Vec<MetadataRow>> {
@@ -167,6 +171,25 @@ fn all_creatures_discovers_and_executes_on_retained_record_run() {
     assert_eq!(calls[2].1["params"], json!({"plan_path": "debug/creature_corpus/plan.json", "mode": "strict"}));
     assert_eq!(calls[2].1["target"], json!(dirs[1]));
     assert!(driver.creature_corpus_discovered() && driver.creature_corpus_has_jobs() && driver.creature_corpus_executed());
+}
+
+#[test]
+fn a_file_missing_from_the_creature_step_tells_the_player_what_to_do() {
+    let temp = tempfile::tempdir().unwrap();
+    let mod_path = temp.path().join("mod");
+    let dirs = corpus_dirs(temp.path());
+    fs::create_dir_all(&dirs[1]).unwrap();
+    let sink = RecordingSink::default();
+    let inputs = inputs("fnv", &mod_path, &[], &dirs);
+    let failing = |message| {
+        let mut driver = driver_from(&fnv_request()).unwrap();
+        driver.run_creature_corpus_discovery(&FakeRun::default(), &sink, &inputs).unwrap();
+        let run = FakeRun { fail: Some(message), ..FakeRun::default() };
+        driver.run_creature_corpus_execution(&run, &sink, &inputs).unwrap_err().message()
+    };
+    let missing = failing("read converted artifact C:/BACUP/mods/FNV/debug/a.nif: The system cannot find the file specified. (os error 2)");
+    assert!(missing.contains("debug/a.nif") && missing.contains("Exclude the whole BACUP folder"), "{missing}");
+    assert_eq!(failing("creature family gecko is broken"), "creature family gecko is broken");
 }
 
 #[test]

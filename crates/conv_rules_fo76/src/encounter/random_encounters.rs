@@ -1,6 +1,6 @@
 //! Makes FO76's random encounters run in Appalachia, and only there. FO76 inherited Fallout 4's
 //! random-encounter skeleton (`REMainBranch`, the `REEncounterType*` keywords, `REScript`) at the same object
-//! ids and script names, so the converted plugin reuses the stock scripts. Four repairs remain:
+//! ids and script names, so the converted plugin reuses the stock scripts. Eight repairs remain:
 //! 1. Worldspace: the remap block keeps FO76's `REMainBranch` source-owned, so this rule adds
 //!    `GetInWorldspace(APPALACHIA) == 1` on the event's Reference1 so a Commonwealth trigger cannot walk into
 //!    it.
@@ -11,6 +11,12 @@
 //!    `SendStoryEventAndWait` fails for every later one. `B21:RandomEncounterStartup` calls it from
 //!    `OnQuestInit`.
 //! 4. RunOnce: FO4 refuses to restart a RunOnce quest, so the bit is cleared.
+//! 5. Bodies: FO4 knows "spawns dead" only on a placed reference, so created ones get `StartsDead`.
+//! 6. The vertibird flyover: its birds start at the encounter, because FO4 cannot search a whole world for the edge
+//!    marker they were created at.
+//! 7. Two encounters switch both of `REScript`'s stop checks off and have no `Stop()` of their own.
+//! 8. Regions: FO4 has no region test, so the branches of Skyline Valley, Burning Springs and the rest of Appalachia ask
+//!    for the keywords that their triggers carry.
 
 use super::vmad::{self, AttachResult};
 use super::{Report, new_report, editor_id};
@@ -33,6 +39,7 @@ const FO76_APPALACHIA_WORLDSPACE_LOCAL: u32 = 0x0025_DA15;
 const CTDA_LEN: usize = 32;
 const CTDA_OPERATOR_EQUAL_TO_AND: u8 = 0x00;
 const GET_IN_WORLDSPACE_FUNCTION_ID: u16 = 310;
+const HAS_KEYWORD_FUNCTION_ID: u16 = 560;
 const CTDA_RUN_ON_EVENT_DATA: u32 = 7;
 /// Event-data selector `R1` (Reference1) in the trailing parameter slot, where `RETriggerScript` puts the
 /// trigger.
@@ -43,6 +50,7 @@ const QUST_DNAM_FLAG_RUN_ONCE: u16 = 0x0100;
 pub fn run(world: &mut World<'_>) -> Report {
     let mut report = new_report(RULE);
     gate_main_branch_on_appalachia(world, &mut report);
+    gate_region_branches(world, &mut report);
     repair_encounter_quests(world, &mut report);
     report
 }
@@ -79,13 +87,44 @@ fn gate_main_branch_on_appalachia(world: &mut World, report: &mut Report) {
     }
 
     let mut branch = branches.pop().expect("one branch");
-    if !prepend_worldspace_condition(&mut branch, encoded_worldspace) {
+    if !prepend_trigger_condition(&mut branch, GET_IN_WORLDSPACE_FUNCTION_ID, encoded_worldspace, 1.0) {
         report.diagnostics.push(format!("{RULE}:re_main_branch_already_gated"));
         return;
     }
     world.commit(vec![branch]);
     report.changed += 1;
     report.diagnostics.push(format!("{RULE}:re_main_branch_gated:worldspace={encoded_worldspace:08X}"));
+}
+
+fn gate_region_branches(world: &mut World, report: &mut Report) {
+    const ANY_OTHER_REGION: u32 = 0x7444F0;
+    const SKYLINE_VALLEY: u32 = 0x7444EF;
+    const GATES: [(u32, &[(u32, f32)]); 4] = [
+        (0x52540C, &[(ANY_OTHER_REGION, 1.0)]),
+        (0x52540D, &[(ANY_OTHER_REGION, 1.0)]),
+        (0x6EAD60, &[(SKYLINE_VALLEY, 1.0)]),
+        (0x7AE5C2, &[(SKYLINE_VALLEY, 0.0), (ANY_OTHER_REGION, 0.0)]),
+    ];
+    let raw = |local| {
+        let plugin = world.plugin_id(SOURCE_PLUGIN)?;
+        world.map_source(FormKey { local, plugin }).and_then(|key| world.target_raw(key))
+    };
+    let gates: Vec<_> = GATES
+        .iter()
+        .filter_map(|(branch, tests)| Some((raw(*branch)?, tests.iter().map(|(keyword, value)| Some((raw(*keyword)?, *value))).collect::<Option<Vec<_>>>()?)))
+        .collect();
+    for (branch, tests) in gates {
+        let Some(mut rec) = world.target_record(branch) else { continue };
+        let mut changed = false;
+        for (keyword, value) in tests {
+            changed |= prepend_trigger_condition(&mut rec, HAS_KEYWORD_FUNCTION_ID, keyword, value);
+        }
+        if changed {
+            world.commit(vec![rec]);
+            report.changed += 1;
+            report.diagnostics.push(format!("{RULE}:region_branch_gated:{branch:08X}"));
+        }
+    }
 }
 
 fn is_fo76_re_main_branch(rec: &Rec) -> bool {
@@ -98,12 +137,12 @@ fn is_fo76_re_main_branch(rec: &Rec) -> bool {
 /// The row goes first, never last. FO76's `REMainBranch` ends on ten `GetEventData(K1, <encounter type>)`
 /// rows that all carry the OR flag, the last one included, so an appended row would join that group and gate
 /// nothing.
-fn prepend_worldspace_condition(rec: &mut Rec, encoded_worldspace: u32) -> bool {
-    if already_gated(rec, encoded_worldspace) {
+fn prepend_trigger_condition(rec: &mut Rec, function: u16, form: u32, value: f32) -> bool {
+    if already_gated(rec, function, form) {
         return false;
     }
     let at = condition_insert_position(rec);
-    rec.subs.insert(at, Sub { sig: *b"CTDA", data: worldspace_condition(encoded_worldspace) });
+    rec.subs.insert(at, Sub { sig: *b"CTDA", data: trigger_condition(function, form, value) });
     // A stale condition count crashes FO4's condition evaluation.
     sync_condition_counts(rec);
     true
@@ -130,23 +169,23 @@ fn sync_condition_counts(rec: &mut Rec) {
     }
 }
 
-fn worldspace_condition(encoded_worldspace: u32) -> Vec<u8> {
+fn trigger_condition(function: u16, form: u32, value: f32) -> Vec<u8> {
     let mut bytes = vec![0u8; CTDA_LEN];
     bytes[0] = CTDA_OPERATOR_EQUAL_TO_AND;
-    bytes[4..8].copy_from_slice(&1.0f32.to_le_bytes());
-    bytes[8..10].copy_from_slice(&GET_IN_WORLDSPACE_FUNCTION_ID.to_le_bytes());
-    bytes[12..16].copy_from_slice(&encoded_worldspace.to_le_bytes());
+    bytes[4..8].copy_from_slice(&value.to_le_bytes());
+    bytes[8..10].copy_from_slice(&function.to_le_bytes());
+    bytes[12..16].copy_from_slice(&form.to_le_bytes());
     bytes[20..24].copy_from_slice(&CTDA_RUN_ON_EVENT_DATA.to_le_bytes());
     bytes[28..32].copy_from_slice(&CTDA_EVENT_DATA_REFERENCE_1.to_le_bytes());
     bytes
 }
 
-fn already_gated(rec: &Rec, encoded_worldspace: u32) -> bool {
+fn already_gated(rec: &Rec, function: u16, form: u32) -> bool {
     rec.subs.iter().any(|sub| {
         sub.sig == *b"CTDA"
             && sub.data.len() >= 16
-            && u16::from_le_bytes([sub.data[8], sub.data[9]]) == GET_IN_WORLDSPACE_FUNCTION_ID
-            && u32::from_le_bytes(sub.data[12..16].try_into().unwrap()) == encoded_worldspace
+            && u16::from_le_bytes([sub.data[8], sub.data[9]]) == function
+            && u32::from_le_bytes(sub.data[12..16].try_into().unwrap()) == form
     })
 }
 
@@ -157,6 +196,7 @@ struct QuestStats {
     startup_attached: usize,
     startup_already_present: usize,
     run_once_cleared: usize,
+    bodies: usize,
 }
 
 fn repair_encounter_quests(world: &mut World, report: &mut Report) {
@@ -164,6 +204,7 @@ fn repair_encounter_quests(world: &mut World, report: &mut Report) {
     let mut stats = QuestStats::default();
     let mut changed = Vec::new();
     let mut conflicts: Vec<&'static str> = Vec::new();
+    let dead_bases = crate::placed_world::normalize_copied::spawns_dead_bases(world);
     for raw in world.target_form_ids(b"QUST") {
         let Some(mut rec) = world.target_record(raw) else { continue };
         let Some(at) = rec.subs.iter().position(|sub| sub.sig == *b"VMAD") else { continue };
@@ -191,17 +232,20 @@ fn repair_encounter_quests(world: &mut World, report: &mut Report) {
             }
         }
         bind_responder_cleanup(&rec, &mut parsed);
+        stats.bodies += kill_created_bodies(&rec, &mut parsed, &dead_bases);
         remove_missing_scorchbeast_stage(&rec, &mut parsed);
+        stop_when_unloaded(&rec, &mut parsed);
         let patched = conv_codecs::Codec::encode(&parsed);
         let vmad_changed = patched != *original;
         if vmad_changed {
             rec.subs[at].data = patched;
         }
+        let flyover_opened = start_flyover_at_center(&mut rec);
         let run_once_cleared = clear_run_once(&mut rec);
         if run_once_cleared {
             stats.run_once_cleared += 1;
         }
-        if vmad_changed || run_once_cleared {
+        if vmad_changed || run_once_cleared || flyover_opened {
             changed.push(rec);
         }
     }
@@ -209,12 +253,13 @@ fn repair_encounter_quests(world: &mut World, report: &mut Report) {
     world.commit(changed);
 
     report.diagnostics.push(format!(
-        "{RULE}: encounter_quests={} re_parent_renamed={} startup_attached={} startup_already_present={} run_once_cleared={} conflicts={}",
+        "{RULE}: encounter_quests={} re_parent_renamed={} startup_attached={} startup_already_present={} run_once_cleared={} bodies={} conflicts={}",
         stats.encounter_quests,
         stats.re_parent_renamed,
         stats.startup_attached,
         stats.startup_already_present,
         stats.run_once_cleared,
+        stats.bodies,
         conflicts.len(),
     ));
     for reason in dedup_conflicts(conflicts) {
@@ -236,6 +281,48 @@ fn remove_missing_scorchbeast_stage(rec: &Rec, parsed: &mut conv_codecs::vmad::V
             script.properties.retain(|p| !p.name.eq_ignore_ascii_case(b"NoScorchbeastStage") || p.value != Value::Int(500));
         }
     }
+}
+
+fn stop_when_unloaded(rec: &Rec, parsed: &mut conv_codecs::vmad::Vmad) {
+    let known = match rec.form_id & 0x00FF_FFFF {
+        0x3D53D0 => b"RE_SceneKMK09".as_slice(),
+        0x4F946F => b"RE_ObjectSC01_MoM",
+        _ => return,
+    };
+    if editor_id(rec) != Some(known) {
+        return;
+    }
+    for script in parsed.scripts.iter_mut().filter(|script| script_is_encounter_script(&script.name)) {
+        script.properties.retain(|p| !p.name.eq_ignore_ascii_case(b"StopQuestWhenAliasesUnloaded"));
+    }
+}
+
+/// `RE_sceneKMK06Script` lifts the birds above the centre marker and gives them an edge marker to leave for.
+fn start_flyover_at_center(rec: &mut Rec) -> bool {
+    const CENTER: u16 = 1;
+    const START: u16 = 23;
+    const END: u16 = 29;
+    const OPTIONAL: u8 = 0x02;
+
+    if rec.form_id & 0x00FF_FFFF != 0x33A7E2 || editor_id(rec) != Some(b"RE_SceneKMK06") {
+        return false;
+    }
+    let (mut alias, mut changed) = (0, false);
+    for sub in &mut rec.subs {
+        match &sub.sig {
+            b"ALST" => alias = u16::from_le_bytes([sub.data[0], sub.data[1]]),
+            b"FNAM" if matches!(alias, START | END) && sub.data[0] & OPTIONAL == 0 => {
+                sub.data[0] |= OPTIONAL;
+                changed = true;
+            }
+            b"ALCA" if sub.data[..2] == START.to_le_bytes() => {
+                sub.data[..2].copy_from_slice(&CENTER.to_le_bytes());
+                changed = true;
+            }
+            _ => {}
+        }
+    }
+    changed
 }
 
 // FO4 compares dead and unloaded counts against the number of registered refs.
@@ -269,6 +356,45 @@ fn bind_responder_cleanup(rec: &Rec, parsed: &mut conv_codecs::vmad::Vmad) {
             scripts: vec![vmad::script("REAliasScript", Vec::new())],
         });
     }
+}
+
+/// `REAliasScript` kills on load when `StartsDead` is set; FO76 set it on a third of the bodies only.
+fn kill_created_bodies(rec: &Rec, parsed: &mut conv_codecs::vmad::Vmad, dead_bases: &rustc_hash::FxHashSet<u32>) -> usize {
+    use conv_codecs::vmad::{Fragments, Object, QuestAlias, Tail, Value};
+
+    let Tail::Fragments(Fragments::Quest(block)) = &mut parsed.tail else { return 0 };
+    let word = |sub: &Sub| sub.data.get(..4).map(|d| u32::from_le_bytes(d.try_into().unwrap()));
+    let (mut alias, mut bodies) = (None, 0);
+    for sub in &rec.subs {
+        match &sub.sig {
+            b"ALST" | b"ALCS" => alias = word(sub).map(|id| id as i16),
+            b"ALCO" if word(sub).is_some_and(|base| dead_bases.contains(&base)) => {
+                let Some(id) = alias else { continue };
+                let at = block.aliases.iter().position(|a| a.object.alias == id).unwrap_or_else(|| {
+                    block.aliases.push(QuestAlias {
+                        object: Object { form_id: rec.form_id, alias: id, unused: 0 },
+                        version: vmad::VERSION as i16,
+                        object_format: vmad::OBJECT_FORMAT as i16,
+                        scripts: Vec::new(),
+                    });
+                    block.aliases.len() - 1
+                });
+                let scripts = &mut block.aliases[at].scripts;
+                let is_re = |name: &[u8]| name.eq_ignore_ascii_case(b"REAliasScript") || name.eq_ignore_ascii_case(b"RECollectionAliasScript");
+                let script = scripts.iter().position(|s| is_re(&s.name)).unwrap_or_else(|| {
+                    scripts.push(vmad::script("REAliasScript", Vec::new()));
+                    scripts.len() - 1
+                });
+                let properties = &mut scripts[script].properties;
+                if !properties.iter().any(|p| p.name.eq_ignore_ascii_case(b"StartsDead")) {
+                    properties.push(vmad::property("StartsDead", Value::Bool(1)));
+                    bodies += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    bodies
 }
 
 /// FO76's RunOnce bit never limited play, since its server re-instanced each encounter; in FO4 it lets each
@@ -322,6 +448,67 @@ mod tests {
 
     fn sigs(rec: &Rec) -> Vec<String> {
         rec.subs.iter().map(|sub| String::from_utf8_lossy(&sub.sig).into_owned()).collect()
+    }
+
+    #[test]
+    fn the_vertibird_flyover_starts_at_its_center() {
+        let word = |v: u32| v.to_le_bytes().to_vec();
+        let flyover = |marker: u32, at: u32| {
+            rec(
+                b"QUST",
+                vec![
+                    (b"EDID", b"RE_SceneKMK06\0".to_vec()),
+                    (b"ALST", word(23)), (b"FNAM", word(marker)),
+                    (b"ALST", word(29)), (b"FNAM", word(marker)),
+                    (b"ALST", word(30)), (b"FNAM", word(0x80000)), (b"ALCA", word(at)),
+                ],
+            )
+        };
+        let mut quest = flyover(0x200, 0x0001_0017);
+        quest.form_id = 0x0133_A7E2;
+        assert!(start_flyover_at_center(&mut quest));
+        let data = |r: &Rec| r.subs.iter().map(|s| s.data.clone()).collect::<Vec<_>>();
+        assert_eq!(data(&quest), data(&flyover(0x202, 0x0001_0001)));
+        assert!(!start_flyover_at_center(&mut quest));
+    }
+
+    #[test]
+    fn bodies_an_encounter_creates_start_dead() {
+        use conv_codecs::vmad::{Fragments, Object, QuestAlias, QuestFragments, Tail, Value, Vmad};
+        use conv_codecs::Game;
+
+        let entry = |alias, name: &str, properties| QuestAlias {
+            object: Object { form_id: 0x0102_7DE0, alias, unused: 0 },
+            version: 6,
+            object_format: 2,
+            scripts: vec![vmad::script(name, properties)],
+        };
+        let dead = || vmad::property("StartsDead", Value::Bool(1));
+        let with = |aliases| Vmad {
+            game: Game::Fo4,
+            version: 6,
+            object_format: 2,
+            scripts: Vec::new(),
+            tail: Tail::Fragments(Fragments::Quest(QuestFragments { version: 4, script: vmad::script("QF_Example", vec![]), fragments: vec![], aliases })),
+        };
+        let mut parsed = with(vec![entry(14, "realiasscript", vec![]), entry(15, "RECollectionAliasScript", vec![dead()]), entry(16, "REAliasScript", vec![])]);
+        let word = |v: u32| v.to_le_bytes().to_vec();
+        let quest = rec(
+            b"QUST",
+            vec![
+                (b"ALST", word(14)), (b"ALCO", word(0x0152_E465)),
+                (b"ALCS", word(15)), (b"ALCO", word(0x0152_E465)),
+                (b"ALST", word(16)), (b"ALCO", word(0x0100_0001)),
+                (b"ALST", word(17)), (b"ALCO", word(0x0152_E465)),
+            ],
+        );
+        let bases = [0x0152_E465].into_iter().collect();
+        assert_eq!(kill_created_bodies(&quest, &mut parsed, &bases), 2);
+        assert_eq!(parsed.tail, with(vec![
+            entry(14, "realiasscript", vec![dead()]), entry(15, "RECollectionAliasScript", vec![dead()]), entry(16, "REAliasScript", vec![]),
+            entry(17, "REAliasScript", vec![dead()]),
+        ]).tail);
+        assert_eq!(kill_created_bodies(&quest, &mut parsed, &bases), 0);
     }
 
     #[test]
@@ -437,21 +624,21 @@ mod tests {
         };
         let mut branch =
             rec(b"SMBN", vec![(b"CITC", 2u32.to_le_bytes().to_vec()), (b"CTDA", or_row(576)), (b"CTDA", or_row(576)), (b"DNAM", Vec::new())]);
-        assert!(prepend_worldspace_condition(&mut branch, 0x0825_DA15));
+        assert!(prepend_trigger_condition(&mut branch, GET_IN_WORLDSPACE_FUNCTION_ID, 0x0825_DA15, 1.0));
         assert_eq!(sigs(&branch), ["CITC", "CTDA", "CTDA", "CTDA", "DNAM"]);
         let first = &branch.subs[1].data;
         assert_eq!(u16::from_le_bytes([first[8], first[9]]), GET_IN_WORLDSPACE_FUNCTION_ID, "the gate comes first");
         assert_eq!(first[0] & 0x01, 0, "the gate ANDs with the group after it");
         assert_eq!(branch.subs[0].data, 3u32.to_le_bytes());
         let before = branch.clone();
-        assert!(!prepend_worldspace_condition(&mut branch, 0x0825_DA15), "second pass is a no-op");
+        assert!(!prepend_trigger_condition(&mut branch, GET_IN_WORLDSPACE_FUNCTION_ID, 0x0825_DA15, 1.0), "second pass is a no-op");
         assert_eq!(branch, before);
 
         let mut branch = rec(b"SMBN", vec![(b"SNAM", vec![0; 4]), (b"CITC", 0u32.to_le_bytes().to_vec()), (b"DNAM", Vec::new())]);
-        assert!(prepend_worldspace_condition(&mut branch, 0x0825_DA15));
+        assert!(prepend_trigger_condition(&mut branch, GET_IN_WORLDSPACE_FUNCTION_ID, 0x0825_DA15, 1.0));
         assert_eq!(sigs(&branch), ["SNAM", "CITC", "CTDA", "DNAM"]);
 
-        let bytes = worldspace_condition(0x0825_DA15);
+        let bytes = trigger_condition(GET_IN_WORLDSPACE_FUNCTION_ID, 0x0825_DA15, 1.0);
         assert_eq!(bytes.len(), CTDA_LEN);
         assert_eq!(f32::from_le_bytes(bytes[4..8].try_into().unwrap()), 1.0);
         assert_eq!(u32::from_le_bytes(bytes[12..16].try_into().unwrap()), 0x0825_DA15);

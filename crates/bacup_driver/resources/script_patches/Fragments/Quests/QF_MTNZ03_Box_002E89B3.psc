@@ -4,6 +4,8 @@ Function Fragment_Stage_0100_Item_00()
 EndFunction
 
 Function Fragment_Stage_0200_Item_00()
+    MTNZ03QuestScript box = (Self as Quest) as MTNZ03QuestScript
+    Game.GetPlayer().ModValue(box.MTNZ03_EnclaveDropOffsPlayerValue, 1.0)
     SetObjectiveCompleted(100, True)
     If !IsStageDone(400)
         SetStage(400)
@@ -11,6 +13,8 @@ Function Fragment_Stage_0200_Item_00()
 EndFunction
 
 Function Fragment_Stage_0300_Item_00()
+    MTNZ03QuestScript box = (Self as Quest) as MTNZ03QuestScript
+    Game.GetPlayer().ModValue(box.MTNZ03_DIADropOffsPlayerValue, 1.0)
     SetObjectiveCompleted(100, True)
     If !IsStageDone(400)
         SetStage(400)

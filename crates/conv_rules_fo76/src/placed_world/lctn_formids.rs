@@ -14,6 +14,8 @@ use super::{
 };
 
 const CELL_CHILD_GROUP: i32 = 6;
+/// `MapMarkerRefType` of Fallout4.esm.
+const MAP_MARKER_REF_TYPE: u32 = 0x0002_271F;
 
 #[derive(Debug, Default)]
 pub struct LctnReport {
@@ -81,8 +83,49 @@ pub fn rewrite(
         report.rows_dropped = reconciled.rows_dropped;
         report.refs_changed = reconciled.refs_changed;
         report.changed_form_ids.extend(reconciled.changed_form_ids);
+        report.records_changed += name_world_markers(items, &mut report.changed_form_ids);
     }
     report
+}
+
+/// FO4 measures the distance to a location from its MNAM reference alone; most sources only list the map marker among the special references.
+fn name_world_markers(items: &mut [ParsedItem], changed_form_ids: &mut Vec<u32>) -> u32 {
+    let mut named = 0;
+    for_each_record_mut(items, &mut |record| {
+        if record.signature.as_str() != "LCTN" {
+            return;
+        }
+        let subrecords = effective_subrecords_for_record(record);
+        if subrecords.iter().any(|sub| sub.signature.as_str() == "MNAM") {
+            return;
+        }
+        let Some(marker) = subrecords
+            .iter()
+            .filter(|sub| matches!(sub.signature.as_str(), "LCSR" | "ACSR"))
+            .flat_map(|sub| sub.data.chunks_exact(16))
+            .find(|row| read_u32_at(row, 0) == Some(MAP_MARKER_REF_TYPE))
+            .and_then(|row| read_u32_at(row, 4))
+        else {
+            return;
+        };
+        let Some(radius) = subrecords.iter().position(|sub| sub.signature.as_str() == "RNAM") else {
+            return;
+        };
+        let mut subrecords = subrecords.into_owned();
+        subrecords.insert(
+            radius,
+            ParsedSubrecord {
+                signature: SmolStr::new("MNAM"),
+                data: Bytes::copy_from_slice(&marker.to_le_bytes()),
+                semantic_type: None,
+            },
+        );
+        record.subrecords = subrecords;
+        record.raw_payload = None;
+        changed_form_ids.push(record.form_id);
+        named += 1;
+    });
+    named
 }
 
 fn augment_with_own_encoded_form_ids(
@@ -1046,6 +1089,28 @@ mod tests {
         let (changed, subs) = rewrite_one("LCSR", row(), &fixed, false, None);
         assert!(changed);
         assert_eq!(row_words(&subs[0].data), [0x073D4B0D, 0x07001234, 0x0725DA15]);
+    }
+
+    #[test]
+    fn a_location_without_a_world_marker_gets_its_map_marker() {
+        const MARKER: u32 = 0x0700_1234;
+        let marker = placed("REFR", MARKER, RECORD_FLAG_PERSISTENT, None, -37.0 * 4096.0, -18.0 * 4096.0);
+        let mut items = exterior_items(0x0725_DA15, 0x07A0_35C5, marker);
+        let row = |kind| sub("LCSR", lcsr_row(kind, MARKER, 0x0725_DA15));
+        let own = sub("MNAM", 0x0700_5678_u32.to_le_bytes().to_vec());
+        let radius = || sub("RNAM", vec![0; 4]);
+        items.extend([
+            ParsedItem::Record(record("LCTN", 0x0700_0001, 0, vec![row(MAP_MARKER_REF_TYPE), radius()])),
+            ParsedItem::Record(record("LCTN", 0x0700_0002, 0, vec![row(MAP_MARKER_REF_TYPE), own, radius()])),
+            ParsedItem::Record(record("LCTN", 0x0700_0003, 0, vec![row(0x073D_4B0D), radius()])),
+        ]);
+        let mut targets = target_map();
+        targets.insert(MAP_MARKER_REF_TYPE, MAP_MARKER_REF_TYPE);
+        rewrite(&mut items, 7, targets, false);
+        let own_marker = |id| first_sub(find(&items, id), "MNAM").map(|sub| raw_u32(&sub.data, 0));
+        assert_eq!([1, 2, 3].map(|id| own_marker(0x0700_0000 | id)), [Some(MARKER), Some(0x0700_5678), None]);
+        let sigs = find(&items, 0x0700_0001).subrecords.iter().map(|s| s.signature.to_string()).collect::<Vec<_>>();
+        assert_eq!(sigs, ["LCSR", "MNAM", "RNAM"]);
     }
 
     #[test]

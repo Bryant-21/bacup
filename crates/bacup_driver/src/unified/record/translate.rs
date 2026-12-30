@@ -83,6 +83,7 @@ pub struct TranslateInput<'a> {
     pub terrain_graft_source: Option<&'a Path>,
     /// The source game's real `Data` folders (never the merged copy under the run's logs).
     pub source_archive_dirs: &'a [std::path::PathBuf],
+    pub user_mod: bool,
 }
 
 /// Wwise Vorbis decoding needs the codebook table inside the game executable beside `Data\`.
@@ -351,10 +352,12 @@ pub fn translate_records(
     let weapon_assets_started = Instant::now();
     hooks.plan_weapon_assets()?;
     outcome.timings.push(entry("plan_weapon_assets", weapon_assets_started, &[]));
-    if is_pair(input, "fo76", "fo4") {
+    // Both sets describe the whole game. A mod lacks the lists some need, and its near-empty Starfield files would replace
+    // the base's, which have the same names.
+    if is_pair(input, "fo76", "fo4") && !input.user_mod {
         emit_fo76_catalogs(run, mod_path, runner, &mut outcome.timings)?;
     }
-    if is_pair(input, "starfield", "fo4") {
+    if is_pair(input, "starfield", "fo4") && !input.user_mod {
         let data = run.run_phase(conversion_native::phase::PhaseId::EmitStarfieldRuntimeData, mod_path, input.source_extracted_dir, json!({}))?;
         runner.emit_log(
             LogLevel::Info,
@@ -451,7 +454,7 @@ pub fn emit_equipment_condition_catalog(
     let report = run.run_phase(conversion_native::phase::PhaseId::EmitEquipmentCondition, mod_path, None, json!({}))?;
     let file_name = Path::new(output_plugin_name).file_name().map(|n| n.to_string_lossy().into_owned());
     let catalog_path = mod_path.join(CONDITION_CATALOG_DIR).join(format!("{}.json", file_name.unwrap_or_default()));
-    let text = source_vfs::read_to_string(&catalog_path)?;
+    let text = crate::util::named_fs::source::read_to_string(&catalog_path)?;
     let catalog: Value =
         serde_json::from_str(&text).map_err(|e| UnifiedError::Invalid(format!("{}: {e}", catalog_path.display())))?;
     if catalog.pointer("/settings/mapping_available") != Some(&Value::Bool(true)) {

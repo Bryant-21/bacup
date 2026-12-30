@@ -186,6 +186,16 @@ EndFunction
 Function Fragment_Stage_0300_Item_00()
     SetObjectiveCompleted(250, True)
     MTR05_Mother_0300_BeaconDeposited.Start()
+    ; No line of that scene carries a stage; FO76's server sent the Motherlode's answer once it was over.
+    Int waited = 0
+    Utility.Wait(2.0)
+    While MTR05_Mother_0300_BeaconDeposited.IsPlaying() && waited < 90
+        Utility.Wait(1.0)
+        waited += 1
+    EndWhile
+    If !IsStageDone(305)
+        SetStage(305)
+    EndIf
 EndFunction
 
 Function Fragment_Stage_0305_Item_00()
@@ -200,10 +210,29 @@ EndFunction
 
 Function Fragment_Stage_0306_Item_00()
     MTR05_Mother_0306_MotherlodeRevealScene.Start()
+    ; The line that opens the reward is spoken by the drill, and a scene spoken by an object can end without it.
+    Int waited = 0
+    Utility.Wait(2.0)
+    While MTR05_Mother_0306_MotherlodeRevealScene.IsPlaying() && waited < 90
+        Utility.Wait(1.0)
+        waited += 1
+    EndWhile
+    If !IsStageDone(308)
+        SetStage(308)
+    EndIf
 EndFunction
 
 Function Fragment_Stage_0307_Item_00()
     MTR05_Mother_0307_MotherlodeRevealAltScene.Start()
+    Int waited = 0
+    Utility.Wait(2.0)
+    While MTR05_Mother_0307_MotherlodeRevealAltScene.IsPlaying() && waited < 90
+        Utility.Wait(1.0)
+        waited += 1
+    EndWhile
+    If !IsStageDone(310)
+        SetStage(310)
+    EndIf
 EndFunction
 
 Function Fragment_Stage_0308_Item_00()

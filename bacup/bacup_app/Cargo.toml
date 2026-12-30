@@ -17,7 +17,6 @@ dear-imgui-rs = { version = "0.21", features = ["freetype"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 log = "0.4"
 mk_core = { version = "0.1.0", path = "../../creation-lib-rs/crates/mk_core" }
-open = "5.4.4"
 serde_json.workspace = true
 steam_depot = { path = "../../crates/steam_depot" }
 symphonia = "0.6.1"

@@ -11,9 +11,11 @@ const QUEST_REWARD_CAPS_MISC_FORM_ID: u32 = 0x0000_000F;
 // FO76 Cannibal perks reuse FO4 fragment names but bind entries FO4's PEX lacks; renamed
 // (equal length) so the FO76 bodies don't replace vanilla Cannibal's fragment.
 // FO4's CircuitBreakerScript blocks activation unless a LinkCustom01 lid is linked; FO76 breakers have none.
-const VMAD_SCRIPT_ALIASES: [(&str, &str); 5] = [
+// FO4's DefaultShowMessageOnActivateRef cannot store the chosen button in a player value.
+const VMAD_SCRIPT_ALIASES: [(&str, &str); 6] = [
     ("Default2StateActivator", "B21TwoStateActivator76"),
     ("CircuitBreakerScript", "B21_CircuitBreaker76"),
+    ("DefaultShowMessageOnActivateRef", "B21_ShowMessageOnActivateRef_AV"),
     ("Fragments:Perks:PRKF_Cannibal_0004B259", "Fragments:Perks:PRKF_Cannibal76_04B259"),
     ("Fragments:Perks:PRKF_Cannibal02_001D1A62", "Fragments:Perks:PRKF_Cannibal76_2_1D1A62"),
     ("Fragments:Perks:PRKF_Cannibal03_001D1A63", "Fragments:Perks:PRKF_Cannibal76_3_1D1A63"),
@@ -798,6 +800,20 @@ fn rewrite_vmad_script_aliases(record: &ScriptRecord) -> (ScriptRecord, usize) {
                     sig == "NAME" && base.len() == 4 && base[..3] != [0; 3] && u32::from(base[3]) < record.form_id >> 24
                 });
             replacements += replace_equal_length(data, &source, &target, keep_inherited);
+        }
+    }
+    // The condition reads the variable from the script type it names, and FO4's own
+    // Default2StateActivator has no OpenState, so the check always read 0.
+    for index in 1..rewritten.subrecords.len() {
+        let (before, after) = rewritten.subrecords.split_at_mut(index);
+        let (script, variable) = (&mut before[index - 1], &after[0]);
+        if script.0 == "CIS1"
+            && variable.0 == "CIS2"
+            && read_zstring(&script.1).eq_ignore_ascii_case("Default2StateActivator")
+            && read_zstring(&variable.1).eq_ignore_ascii_case("::OpenState_var")
+        {
+            script.1 = b"B21TwoStateActivator76\0".to_vec();
+            replacements += 1;
         }
     }
     (rewritten, replacements)
@@ -1834,6 +1850,39 @@ mod tests {
             assert_eq!(count, 1);
             assert_eq!(vmad_script_names(&rewritten.subrecords[0].1, "REFR"), ["B21TwoStateActivator76"]);
         }
+    }
+
+    #[test]
+    fn message_that_stores_a_player_value_leaves_the_fallout_4_script() {
+        let mut vmad = vec![6, 0, 2, 0, 1, 0];
+        vmad.extend(length_prefixed_ascii("DefaultShowMessageOnActivateRef"));
+        vmad.extend([0, 1, 0]);
+        vmad.extend(length_prefixed_ascii("Button1_AV_Value"));
+        vmad.extend([4, 1]);
+        vmad.extend(1f32.to_le_bytes());
+        let panel = record(0x085F_B4E0, "ACTI", "CodePanel", vec![subrecord("VMAD", vmad.clone())]);
+        let (rewritten, count) = rewrite_vmad_script_aliases(&panel);
+        assert_eq!(count, 1);
+        let bytes = &rewritten.subrecords[0].1;
+        assert_eq!(vmad_script_names(bytes, "ACTI"), ["B21_ShowMessageOnActivateRef_AV"]);
+        assert_eq!(bytes.len(), vmad.len());
+        assert_eq!(bytes[39..], vmad[39..], "the properties stay as they were");
+    }
+
+    #[test]
+    fn open_state_condition_names_the_script_that_has_the_variable() {
+        let terminal = |variable: &[u8]| {
+            record(0x0800_0800, "TERM", "DoorControl", vec![
+                subrecord("CTDA", vec![0; 32]),
+                subrecord("CIS1", b"Default2StateActivator\0".to_vec()),
+                subrecord("CIS2", variable.to_vec()),
+            ])
+        };
+        let (rewritten, count) = rewrite_vmad_script_aliases(&terminal(b"::OpenState_var\0"));
+        assert_eq!(count, 1);
+        assert_eq!(rewritten.subrecords[1].1, b"B21TwoStateActivator76\0");
+        let vanilla = terminal(b"::IsOpen_var\0");
+        assert_eq!(rewrite_vmad_script_aliases(&vanilla), (vanilla, 0));
     }
 
     #[test]

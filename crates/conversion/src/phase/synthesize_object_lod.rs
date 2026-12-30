@@ -2196,8 +2196,10 @@ impl AssetJob for FarMaterialJob<'_> {
     type Out = Vec<String>;
 
     fn key(&self) -> JobKey {
-        let database = regen_core::jobs::input_fingerprint(&self.source_dir.join("materials").join("materialsbeta.cdb"));
-        JobKey::new(Self::KIND, format!("objlod_material|{}|{:?}", self.mat, self.vertex_color).as_bytes(), &[database])
+        let database = self.source_dir.join("materials").join("materialsbeta.cdb");
+        let databases: Vec<_> =
+            materials_native::cdb_to_bgsm::cdb_files(&database).iter().map(|path| regen_core::jobs::input_fingerprint(path)).collect();
+        JobKey::new(Self::KIND, format!("objlod_material|{}|{:?}", self.mat, self.vertex_color).as_bytes(), &databases)
     }
 
     /// One 4K source file at a time, and every layer's maps at the far size.
@@ -2514,11 +2516,10 @@ fn simplify_indices(
     let locks = vec![false; geometry.positions.len()];
     let attribute_count = geometry.weights.len();
     let mut result_error = 0.0f32;
-    let options = if lock_border {
-        meshopt::SimplifyOptions::LockBorder
-    } else {
-        meshopt::SimplifyOptions::None
-    };
+    let mut options = meshopt::SimplifyOptions::None;
+    options.set(meshopt::SimplifyOptions::LockBorder, lock_border);
+    // Small loose parts otherwise block the target and force the sloppy mode, which tears the outline.
+    options.set(meshopt::SimplifyOptions::Prune, allow_sloppy);
     let simplified = if attribute_count > 0 {
         meshopt::simplify_with_attributes_and_locks(
             indices,
@@ -2848,12 +2849,11 @@ fn uv2(v: Option<&NifValue>) -> Option<[f32; 2]> {
 fn color4(v: Option<&NifValue>) -> Option<[f32; 4]> {
     match v? {
         NifValue::Color4(c) | NifValue::Vec4(c) => Some(*c),
-        NifValue::Struct(fields) => Some([
-            val_f32(fields.get("r")).unwrap_or(1.0),
-            val_f32(fields.get("g")).unwrap_or(1.0),
-            val_f32(fields.get("b")).unwrap_or(1.0),
-            val_f32(fields.get("a")).unwrap_or(1.0),
-        ]),
+        // Colours read from a file are bytes.
+        NifValue::Struct(fields) => Some(["r", "g", "b", "a"].map(|channel| match fields.get(channel) {
+            Some(NifValue::UInt(byte)) => *byte as f32 / 255.0,
+            other => val_f32(other).unwrap_or(1.0),
+        })),
         _ => None,
     }
 }
@@ -4517,8 +4517,11 @@ mod tests {
         block("BSLightingShaderProperty", r"Materials\Architecture\Foo.bgsm");
         nif.blocks[wall].set_field("Shader Property", NifValue::Ref(paint as i32));
         nif.blocks[window].set_field("Shader Property", NifValue::Ref(glass as i32));
-        let vertex = |color: [f32; 4]| NifValue::Struct(IndexMap::from([("Vertex Colors".to_string(), NifValue::Color4(color))]));
-        nif.blocks[wall].set_field("Vertex Data", NifValue::Array(vec![vertex([1.0, 0.0, 0.5, 1.0]), vertex([0.0; 4])]));
+        let vertex = |color: [u64; 4]| {
+            let channels = ["r", "g", "b", "a"].into_iter().zip(color).map(|(name, byte)| (name.to_string(), NifValue::UInt(byte)));
+            NifValue::Struct(IndexMap::from([("Vertex Colors".to_string(), NifValue::Struct(channels.collect()))]))
+        };
+        nif.blocks[wall].set_field("Vertex Data", NifValue::Array(vec![vertex([255, 0, 51, 255]), vertex([0; 4])]));
         nif.blocks[wall].set_field("Vertex Desc", NifValue::UInt(nif_core_native::skin::pack::vertex_desc_static(true) as u64));
         let bakes_lit = |material: &str| {
             assert!(material.starts_with(r"Materials\") && !material.contains(r"\Starfield\"), "{material}");
@@ -4530,7 +4533,7 @@ mod tests {
         let materials = name_far_starfield_materials(&mut nif, "Starfield", bakes_lit, |_| false);
 
         let mat = r"Materials\Architecture\City\NewAtlantis\NAPaintScuffed01_Grey02.mat".to_string();
-        assert_eq!(materials, [FarMaterial { mat, color_sum: [1.0, 0.0, 0.5, 1.0], vertices: 2 }]);
+        assert_eq!(materials, [FarMaterial { mat, color_sum: [1.0, 0.0, f64::from(0.2f32), 1.0], vertices: 2 }]);
         let coloured = |nif: &NifFile| match nif.blocks[wall].get_field("Vertex Data") {
             Some(NifValue::Array(vertices)) => matches!(&vertices[0], NifValue::Struct(fields) if fields.contains_key("Vertex Colors")),
             _ => panic!("no vertices"),

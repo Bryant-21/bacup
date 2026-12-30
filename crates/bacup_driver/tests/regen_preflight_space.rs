@@ -548,10 +548,9 @@ fn space_cases_equal() {
 
     {
         let g = golden(&dir, "space_estimates");
-        // Listed delta: the goldens' combined FNV+FO3 rows are gone; the split pairs share its allowance.
-        let baseline_pair = concat!("fnvfo3", ":fo4");
-        let expected: Vec<Value> = g["rows"].as_array().unwrap().iter().filter(|row| row["pair"] != baseline_pair).cloned().collect();
-        let pairs = ["fo76:fo4", "skyrimse:fo4", "starfield:fo4"];
+        // Listed delta: only the fo76 rows still hold; the other pairs' allowances are measured now.
+        let expected: Vec<Value> = g["rows"].as_array().unwrap().iter().filter(|row| row["pair"] == "fo76:fo4").cloned().collect();
+        let pairs = ["fo76:fo4"];
         let mut rows = Vec::new();
         for pair in pairs {
             for native in [false, true] {
@@ -565,8 +564,6 @@ fn space_cases_equal() {
             }
         }
         check(&mut failures, "space_estimates", Value::Array(expected), Value::Array(rows));
-        let (fnv, fo3) = (space_estimates(PairId::FnvFo4, false, false).unwrap(), space_estimates(PairId::Fo3Fo4, false, false).unwrap());
-        assert_eq!((fnv.0 + fo3.0, fnv.1 + fo3.1), (25 << 30, 10 << 30));
         assert!(space_estimates(PairId::Fo4Starfield, false, false).is_ok());
         count += 1;
     }

@@ -4,6 +4,7 @@ Function Fragment_Stage_0100_Item_00()
     RemoveFreshMeat(Alias_Container_Meat02.GetReference())
     RemoveFreshMeat(Alias_Container_Meat03.GetReference())
     PublishTaskTotals()
+    SetFirstMeetingDone(0.0)
     SetObjectiveDisplayed(10, True, True)
 EndFunction
 
@@ -13,8 +14,19 @@ Function Fragment_Stage_0175_Item_00()
     EndIf
 EndFunction
 
+; Lane draws at random among the greetings whose conditions hold. Without this value his job offer stays one of
+; them after the player accepted, and competes with the hand-in. FO4 forgets GetQuestCompleted at every start, so
+; the value goes back to 0 there, or no greeting would offer the next day's job.
+Function SetFirstMeetingDone(Float afDone)
+    Actor player = Game.GetPlayer()
+    If player != None && NPE_DQ01_CompletedFirstMeeting_AV != None
+        player.SetValue(NPE_DQ01_CompletedFirstMeeting_AV, afDone)
+    EndIf
+EndFunction
+
 Function Fragment_Stage_0200_Item_00()
     SetObjectiveCompleted(10)
+    SetFirstMeetingDone(1.0)
     If !IsStageDone(10) && !IsStageDone(20) && !IsStageDone(30)
         SetStage(ChooseDailyTaskStage())
     EndIf
@@ -75,16 +87,26 @@ Function BindCarePackageDropBox()
     EndIf
     Location site = siteAlias.GetLocation()
     ObjectReference boxRef
+    ObjectReference residentRef
     If site == None
         Return
     ElseIf site == Game.GetFormFromFile(0x006FCE66, "SeventySix.esm")
         boxRef = Game.GetFormFromFile(0x00717DE8, "SeventySix.esm") as ObjectReference
+        residentRef = Game.GetFormFromFile(0x007316AB, "SeventySix.esm") as ObjectReference
     ElseIf site == Game.GetFormFromFile(0x006FCE68, "SeventySix.esm")
         boxRef = Game.GetFormFromFile(0x00717DE7, "SeventySix.esm") as ObjectReference
+        residentRef = Game.GetFormFromFile(0x0072FCC1, "SeventySix.esm") as ObjectReference
     ElseIf site == Game.GetFormFromFile(0x006FCE67, "SeventySix.esm")
         boxRef = Game.GetFormFromFile(0x00717DE9, "SeventySix.esm") as ObjectReference
+        residentRef = Game.GetFormFromFile(0x0072FCC0, "SeventySix.esm") as ObjectReference
     ElseIf site == Game.GetFormFromFile(0x00731EB5, "SeventySix.esm")
         boxRef = Game.GetFormFromFile(0x0073268A, "SeventySix.esm") as ObjectReference
+        residentRef = Game.GetFormFromFile(0x0073268B, "SeventySix.esm") as ObjectReference
+    EndIf
+    ; The boxes only exist while their cell is loaded. Until then the marker follows a persistent
+    ; resident of the same site, or the objective would point nowhere.
+    If boxRef == None && residentRef != None && boxAlias.GetReference() == None
+        boxAlias.ForceRefTo(residentRef)
     EndIf
     If boxRef != None
         If boxAlias.GetReference() != boxRef
@@ -222,7 +244,22 @@ Function Fragment_Stage_0500_Item_00()
 EndFunction
 
 Function Fragment_Stage_0505_Item_00()
+    ; Not earlier: the cave resets when the player arrives, and that empties sacks that were filled from afar.
+    StockCultistArtifacts()
     SetObjectiveDisplayed(60, True, True)
+EndFunction
+
+; FO76 kept the artifacts on its server: no record or loot list holds one. The alias draws four of the cave's
+; eight sacks, and the objective's markers point at those four.
+Function StockCultistArtifacts()
+    Int index = Alias_Containers_CultistArtifacts.GetCount()
+    While index > 0
+        index -= 1
+        ObjectReference sackRef = Alias_Containers_CultistArtifacts.GetAt(index)
+        If sackRef != None && sackRef.GetItemCount(NPE_DQ01_CultistArtifact) == 0
+            sackRef.AddItem(NPE_DQ01_CultistArtifact, 1, True)
+        EndIf
+    EndWhile
 EndFunction
 
 Function Fragment_Stage_0510_Item_00()

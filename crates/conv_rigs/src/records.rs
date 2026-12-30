@@ -599,12 +599,23 @@ pub struct CreatureRaceRuntime {
     /// `ground_race`: the flight director swaps a flyer to it on the ground).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ground_race: Option<CreatureGroundRace>,
+    /// Bodies some NPCs wear in place of the RACE's skin.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub npc_skins: Vec<CreatureNpcSkin>,
 }
 
 impl CreatureRaceRuntime {
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
     }
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct CreatureNpcSkin {
+    pub form_key: TargetFormKey,
+    pub editor_id: String,
+    pub body_nif_parts: Vec<CreatureBodyNifRecordPart>,
+    pub npcs: Vec<TargetFormKey>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -664,9 +675,19 @@ impl CreatureRaceRuntime {
             })
     }
 
-    /// Records the closure gains: synthesized MOVTs and the ground twin RACE.
+    /// Records the closure gains: synthesized MOVTs, the ground twin RACE and the NPCs' own skins.
     fn extra_record_count(&self) -> usize {
-        self.synthesized_movement_types().count() + usize::from(self.ground_race.is_some())
+        self.synthesized_movement_types().count()
+            + usize::from(self.ground_race.is_some())
+            + self.npc_skins.iter().map(|skin| 1 + skin.body_nif_parts.len()).sum::<usize>()
+    }
+
+    pub(crate) fn npc_skin_parts(&self) -> impl Iterator<Item = &CreatureBodyNifRecordPart> {
+        self.npc_skins.iter().flat_map(|skin| &skin.body_nif_parts)
+    }
+
+    fn npc_skin(&self, npc: &TargetFormKey) -> Option<&TargetFormKey> {
+        self.npc_skins.iter().find(|skin| skin.npcs.contains(npc)).map(|skin| &skin.form_key)
     }
 
     pub fn dependencies(&self) -> Vec<CreatureTargetRecordReference> {
@@ -1074,7 +1095,7 @@ fn emit_creature_record_projection_inner(
         records.push(emit_npc_record_variant(
             variant,
             custom.race,
-            custom.skin,
+            projection.race_runtime.npc_skin(&variant.form_key).map_or(custom.skin, |skin| skin.intern(interner)),
             &inventory,
             spells,
             death_item,
@@ -1082,20 +1103,28 @@ fn emit_creature_record_projection_inner(
         ));
     }
     records.push(emit_skin_parts(
-        &projection.base,
-        &custom,
+        custom.skin,
+        &projection.base.editor_ids.skin,
+        custom.race,
         &body_nif_parts,
         interner,
     ));
     let ground_race = projection.race_runtime.ground_race.as_ref().map(|ground| ground_twin_race(&records[0], ground, interner));
-    records.extend(body_nif_parts.iter().map(|part| {
+    let armor_addon = |part: &CreatureBodyNifRecordPart| {
         let mut armor_addon = emit_armor_addon_part(custom.race, part, interner);
         if let Some(ground) = &ground_race {
             // Additional race: the body still renders when 3D loads on the ground twin.
             armor_addon.fields.push(form_field("MODL", ground.form_key));
         }
         armor_addon
-    }));
+    };
+    records.extend(body_nif_parts.iter().map(armor_addon));
+    for skin in &projection.race_runtime.npc_skins {
+        let mut own = vec![emit_skin_parts(skin.form_key.intern(interner), &skin.editor_id, custom.race, &skin.body_nif_parts, interner)];
+        own.extend(skin.body_nif_parts.iter().map(armor_addon));
+        super::race_consolidation::separate_skin_part_slots(&mut own.iter_mut().collect::<Vec<_>>());
+        records.extend(own);
+    }
     records.extend(ground_race);
     records.extend(projection.race_runtime.synthesized_movement_types().map(|(form_key, editor_id, speeds, sprint)| {
         make_record(
@@ -1715,7 +1744,7 @@ fn validate_projection_inputs<'a>(
             "the first body NIF part must exactly match the legacy base ARMA identity",
         ));
     }
-    for part in &body_nif_parts {
+    for part in body_nif_parts.iter().chain(projection.race_runtime.npc_skin_parts()) {
         if part.body_nif.trim().is_empty() || !part.body_nif.to_ascii_lowercase().ends_with(".nif")
         {
             return Err(invalid(
@@ -1743,8 +1772,10 @@ fn validate_projection_inputs<'a>(
         .chain(
             body_nif_parts
                 .iter()
+                .chain(projection.race_runtime.npc_skin_parts())
                 .map(|part| ("ARMA", &part.armor_addon_form_key)),
         )
+        .chain(projection.race_runtime.npc_skins.iter().map(|skin| ("ARMO", &skin.form_key)))
         .chain(
             projection
                 .variants
@@ -1774,8 +1805,10 @@ fn validate_projection_inputs<'a>(
         .chain(
             body_nif_parts
                 .iter()
+                .chain(projection.race_runtime.npc_skin_parts())
                 .map(|part| ("ARMA", part.armor_addon_editor_id.as_str())),
         )
+        .chain(projection.race_runtime.npc_skins.iter().map(|skin| ("ARMO", skin.editor_id.as_str())))
         .chain(
             projection
                 .variants
@@ -2715,7 +2748,8 @@ fn validate_projection_closure(
     for variant in &projection.variants {
         let record = record_by_target(closure, "NPC_", &variant.form_key, interner);
         assert_form_link(record, "RNAM", &projection.base.form_keys.race, interner)?;
-        assert_form_link(record, "WNAM", &projection.base.form_keys.skin, interner)?;
+        let skin = projection.race_runtime.npc_skin(&variant.form_key).unwrap_or(&projection.base.form_keys.skin);
+        assert_form_link(record, "WNAM", skin, interner)?;
         assert_form_link(record, "ATKR", &projection.base.form_keys.race, interner)?;
         let template_wrapper = projection.templates.as_ref().is_some_and(|templates| templates.wrapper == variant.form_key);
         npc_actor_data::verify_actor_data(variant, record, template_wrapper, schema, interner)?;
@@ -2873,7 +2907,7 @@ fn validate_projection_closure(
             "ARMO armature array does not preserve the ordered body NIF parts",
         ));
     }
-    for part in &body_nif_parts {
+    for part in body_nif_parts.iter().chain(projection.race_runtime.npc_skin_parts()) {
         let armor_addon = record_by_target(closure, "ARMA", &part.armor_addon_form_key, interner);
         assert_form_link(
             armor_addon,
@@ -3957,6 +3991,7 @@ fn emit_npc_record_variant(
     death_item: Option<&CreatureTargetRecordReference>,
     interner: &StringInterner,
 ) -> Record {
+    let (lowest_level, highest_level) = variant.actor_data.as_ref().and_then(|data| data.player_level_range).unwrap_or((variant.level, variant.level));
     let mut fields = vec![
         string_field("EDID", &variant.editor_id, interner),
         struct_field(
@@ -3965,8 +4000,8 @@ fn emit_npc_record_variant(
                 ("flags", FieldValue::Uint(u64::from(variant.actor_data.as_ref().map_or(0, |data| data.flags)))),
                 ("xp_value_offset", FieldValue::Int(0)),
                 ("level", FieldValue::Uint(u64::from(variant.level))),
-                ("calc_min_level", FieldValue::Uint(u64::from(variant.level))),
-                ("calc_max_level", FieldValue::Uint(u64::from(variant.level))),
+                ("calc_min_level", FieldValue::Uint(u64::from(lowest_level))),
+                ("calc_max_level", FieldValue::Uint(u64::from(highest_level))),
                 ("disposition_base", FieldValue::Int(i64::from(variant.actor_data.as_ref().map_or(35, |data| data.disposition_base)))),
                 ("template_flags", FieldValue::Uint(0)),
                 ("bleedout_override", FieldValue::Uint(0)),
@@ -4222,15 +4257,16 @@ fn unarmed_weapon_data(
 }
 
 fn emit_skin_parts(
-    manifest: &CreatureRecordManifest,
-    keys: &InternedRecordKeys,
+    skin: FormKey,
+    editor_id: &str,
+    race: FormKey,
     body_nif_parts: &[CreatureBodyNifRecordPart],
     interner: &StringInterner,
 ) -> Record {
     let mut fields = vec![
-        string_field("EDID", &manifest.editor_ids.skin, interner),
+        string_field("EDID", editor_id, interner),
         uint_field("BOD2", u64::from(BODY_SLOT_33)),
-        form_field("RNAM", keys.race),
+        form_field("RNAM", race),
     ];
     for part in body_nif_parts {
         // AddToBiped attaches only addons at INDX 0 or the armor's own index; every part of a skin must render.
@@ -4251,8 +4287,8 @@ fn emit_skin_parts(
     ));
     make_record(
         "ARMO",
-        keys.skin,
-        &manifest.editor_ids.skin,
+        skin,
+        editor_id,
         fields,
         interner,
     )

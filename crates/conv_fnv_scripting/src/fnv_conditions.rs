@@ -440,6 +440,34 @@ pub fn speak_through_talking_activator(rows: &mut [Vec<u8>], mut actor_ref: impl
     changed
 }
 
+const GET_QUEST_RUNNING: u16 = 56;
+
+/// The GECK's GetIsID holds for the actor a talking activator speaks for. A line said while the quest runs that gives an
+/// activator its actor names him without the second row above, alone or as one of his forms: Hoover Dam's control panel
+/// speaks as Mr. House or as Yes Man. That OR group becomes `IsTalkingActivatorActor R == 1`, `R` = `actor_of(quest, X)`,
+/// all raw source FormIDs. Returns whether a row changed.
+pub fn speak_for_running_quest(rows: &mut [Vec<u8>], actor_of: impl Fn(u32, u32) -> Option<u32>) -> bool {
+    let holds = |row: &Vec<u8>, function: u16| {
+        row.len() == LEGACY_CTDA_LEN && read_u16(row, 8) == function && row[0] & 0xE0 == 0 && row[4..8] == 1.0_f32.to_le_bytes() && read_u32(row, 20) == 0
+    };
+    if rows.iter().any(|row| row.len() == LEGACY_CTDA_LEN && read_u16(row, 8) == IS_ACTOR_TALKING_THROUGH_ACTIVATOR) {
+        return false;
+    }
+    let quests: Vec<u32> = rows.iter().filter(|row| holds(row, GET_QUEST_RUNNING)).map(|row| read_u32(row, 12)).collect();
+    let mut changed = false;
+    for group in rows.split_inclusive_mut(|row| row.first().is_none_or(|flags| flags & 0x01 == 0)) {
+        let actor = quests.iter().find_map(|&quest| group.iter().find_map(|row| actor_of(quest, read_u32(row.get(..LEGACY_CTDA_LEN)?, 12))));
+        let Some(actor) = actor.filter(|_| group.iter().all(|row| holds(row, GET_IS_ID))) else { continue };
+        for row in group {
+            row[0] &= !0x01;
+            row[8..10].copy_from_slice(&IS_TALKING_ACTIVATOR_ACTOR.to_le_bytes());
+            row[12..16].copy_from_slice(&actor.to_le_bytes());
+        }
+        changed = true;
+    }
+    changed
+}
+
 /// On a null form (vestigial FO3 rows FNV kept with the form cleared) the engine reads 0 and FO4 rejects a null
 /// parameter, so the row folds to 0.
 const NULL_FORM_IS_ZERO_FUNCTIONS: &[u16] = &[56, 58, 59, 67, 71, 84, 427, 546];
@@ -708,8 +736,8 @@ fn standing_value(row: &mut [u8], family: LegacyConditionFamily) -> Result<Optio
         // The Fame/Infamy argument is a flag: any nonzero selector reads fame (three FNV rows pass 2).
         GET_REPUTATION => Standing { slot: Some(if selector != 0 { REPUTATION_FAME } else { REPUTATION_INFAMY }), player: true, fo4: None },
         GET_REPUTATION_PCT => Standing { slot: Some(if selector != 0 { REPUTATION_FAME_PCT } else { REPUTATION_INFAMY_PCT }), player: true, fo4: None },
-        GET_REPUTATION_THRESHOLD if selector <= 2 => Standing { slot: Some(REPUTATION_THRESHOLD_MIXED + selector as usize), player: true, fo4: None },
-        // Axis 3 (two FNV rows) has no documented meaning and the game binary is encrypted: fail closed.
+        // Axis 3 is undocumented. Benny's two first greetings test 1, 2 and 3 together, one for "any", one for "none": 3 is the axis left.
+        GET_REPUTATION_THRESHOLD if selector <= 3 => Standing { slot: Some(REPUTATION_THRESHOLD_MIXED + (selector % 3) as usize), player: true, fo4: None },
         GET_REPUTATION_THRESHOLD => return Err(ConditionNormalizeError::UnsupportedFunction { source: function }),
         GET_ACTOR_VALUE | GET_BASE_ACTOR_VALUE | GET_PERMANENT_ACTOR_VALUE | IS_WEAPON_SKILL_TYPE => {
             // The parameter is an actor value index, not a FormID; an index past 76 fails closed.
@@ -1113,10 +1141,10 @@ mod tests {
         let raw = |mapper: &FormKeyMapper<'_>, slot| slot_raw(mapper, slot);
         assert_eq!(lower(&mut mapper, 573, 0x0F43DE, 1, 0), Ok((14, raw(&mapper, REPUTATION_FAME), 0, 2, 0x14)));
         assert_eq!(lower(&mut mapper, 573, 0x0F43DE, 0, 0), Ok((14, raw(&mapper, REPUTATION_INFAMY), 0, 2, 0x14)));
-        for axis in 0..3 {
-            assert_eq!(lower(&mut mapper, 575, 0x0F43DE, axis, 0), Ok((14, raw(&mapper, REPUTATION_THRESHOLD_MIXED + axis as usize), 0, 2, 0x14)));
+        for axis in 0..4 {
+            assert_eq!(lower(&mut mapper, 575, 0x0F43DE, axis, 0), Ok((14, raw(&mapper, REPUTATION_THRESHOLD_MIXED + (axis % 3) as usize), 0, 2, 0x14)));
         }
-        assert_eq!(lower(&mut mapper, 575, 0x0F43DE, 3, 0), Err(ConditionNormalizeError::UnsupportedFunction { source: 575 }));
+        assert_eq!(lower(&mut mapper, 575, 0x0F43DE, 4, 0), Err(ConditionNormalizeError::UnsupportedFunction { source: 575 }));
         // GetReputationPct reads the fame / infamy percentage values Legends keeps; GetReputation 2 reads fame.
         assert_eq!(lower(&mut mapper, 574, 0x0F43DE, 1, 0), Ok((14, raw(&mapper, REPUTATION_FAME_PCT), 0, 2, 0x14)));
         assert_eq!(lower(&mut mapper, 574, 0x0F43DE, 0, 0), Ok((14, raw(&mapper, REPUTATION_INFAMY_PCT), 0, 2, 0x14)));
@@ -1365,6 +1393,30 @@ mod tests {
         ] {
             let mut rows = source.clone();
             assert!(!speak_through_talking_activator(&mut rows, actor_ref));
+            assert_eq!(rows, source);
+        }
+    }
+
+    /// The panel in Hoover Dam's control room (FalloutNV.esm INFO 1554D8 and 15E496).
+    #[test]
+    fn a_line_said_while_the_quest_runs_that_names_the_activators_actor_asks_the_activator() {
+        let (battle, yes_man, mainframe, yes_man_ref) = (0x154233, 0x1164F9, 0x16A21D, 0x1164FA);
+        let actor_of = |quest, base| (quest == battle && base == yes_man).then_some(yes_man_ref);
+        let mut rows = vec![legacy_row(0x01, 1.0, 72, mainframe, 0), legacy_row(0, 1.0, 72, yes_man, 0), legacy_row(0, 1.0, 56, battle, 0)];
+        assert!(speak_for_running_quest(&mut rows, actor_of));
+        for row in &rows[..2] {
+            assert_eq!((row[0], read_u16(row, 8), read_u32(row, 12)), (0, 370, yes_man_ref));
+        }
+        assert_eq!(rows[2], legacy_row(0, 1.0, 56, battle, 0));
+
+        for source in [
+            vec![legacy_row(0, 1.0, 72, yes_man, 0)],
+            vec![legacy_row(0, 1.0, 72, yes_man, 0), legacy_row(0, 0.0, 56, battle, 0)],
+            vec![legacy_row(0, 1.0, 72, yes_man, 0), legacy_row(0, 1.0, 56, 0x154234, 0)],
+            vec![legacy_row(0, 1.0, 72, yes_man, 0), legacy_row(0, 1.0, 56, battle, 0), legacy_row(0, 0.0, 430, 0, 0)],
+        ] {
+            let mut rows = source.clone();
+            assert!(!speak_for_running_quest(&mut rows, actor_of));
             assert_eq!(rows, source);
         }
     }

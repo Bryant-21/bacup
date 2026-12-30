@@ -22,6 +22,10 @@ walkdir = "2.5.0"
 regex = "1"
 roxmltree = { workspace = true }
 zip = { version = "2", default-features = false, features = ["deflate"] }
+esp_authoring_core = { path = "../../creation-lib-rs/crates/esp", optional = true }
+havok_native = { path = "../../creation-lib-rs/crates/havok", optional = true }
+directxtex_native = { path = "../../creation-lib-rs/crates/directxtex", optional = true }
+nif_core_native = { path = "../../creation-lib-rs/crates/nif_core", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
@@ -31,4 +35,4 @@ blake3 = "1"
 tempfile = { workspace = true }
 
 [features]
-native-hooks = []
+native-hooks = ["dep:esp_authoring_core", "dep:havok_native", "dep:directxtex_native", "dep:nif_core_native"]

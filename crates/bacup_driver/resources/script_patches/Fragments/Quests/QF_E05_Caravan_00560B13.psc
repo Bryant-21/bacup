@@ -80,6 +80,20 @@ Function StopCaravanScene(Scene akScene)
 	EndIf
 EndFunction
 
+Function StopTravelScenes()
+	StopCaravanScene(scene_TraveltoCP01)
+	StopCaravanScene(scene_TraveltoCP02)
+	StopCaravanScene(scene_TraveltoCP03)
+	StopCaravanScene(scene_TraveltoCP04)
+	StopCaravanScene(scene_TraveltoCP05)
+EndFunction
+
+; The last phase of a travel scene can stay open for good, and then it keeps the caravan from the next one.
+Function StartTravelScene(Scene akScene)
+	StopTravelScenes()
+	StartCaravanScene(akScene)
+EndFunction
+
 Function StartCaravanWave(String asWaveID)
 	If IsCaravanRunOver()
 		Return
@@ -310,11 +324,7 @@ Function CleanUpCaravan()
 	StopAllCaravanWaves()
 	StopCaravanScene(scene_SetUp)
 	StopCaravanScene(scene_E05_Caravan_VinnyAnnounce)
-	StopCaravanScene(scene_TraveltoCP01)
-	StopCaravanScene(scene_TraveltoCP02)
-	StopCaravanScene(scene_TraveltoCP03)
-	StopCaravanScene(scene_TraveltoCP04)
-	StopCaravanScene(scene_TraveltoCP05)
+	StopTravelScenes()
 
 	If alias_door_Exit != None && alias_door_Exit.GetReference() != None
 		alias_door_Exit.GetReference().BlockActivation(False)
@@ -420,7 +430,7 @@ Function Fragment_Stage_0075_Item_00()
 	CompleteOpenObjective(10)
 	SetObjectiveDisplayed(50, True, True)
 	StopCaravanScene(scene_SetUp)
-	StartCaravanScene(scene_TraveltoCP01)
+	StartTravelScene(scene_TraveltoCP01)
 	PlaceLostSupplies()
 	RefreshCollectedSupplyCount()
 EndFunction
@@ -462,7 +472,7 @@ Function Fragment_Stage_0250_Item_00()
 	SetCaravanRefEnabled(alias_R_Wall01_02, False)
 	AdvanceCaravanTo(alias_B1_CP02, alias_B2_CP02, alias_G_CP02, alias_M_CP02)
 	SetCaravanHalted(False)
-	StartCaravanScene(scene_TraveltoCP02)
+	StartTravelScene(scene_TraveltoCP02)
 	SetCaravanStage(76)
 EndFunction
 
@@ -512,7 +522,7 @@ Function Fragment_Stage_0350_Item_00()
 	CompleteOpenObjective(300)
 	AdvanceCaravanTo(alias_B1_CP03, alias_B2_CP03, alias_G_CP03, alias_M_CP03)
 	SetCaravanHalted(False)
-	StartCaravanScene(scene_TraveltoCP03)
+	StartTravelScene(scene_TraveltoCP03)
 EndFunction
 
 Function Fragment_Stage_0400_Item_00()
@@ -560,7 +570,7 @@ Function Fragment_Stage_0475_Item_00()
 	CompleteOpenObjective(450)
 	AdvanceCaravanTo(alias_B1_CP04, alias_B2_CP04, alias_G_CP04, alias_M_CP04)
 	SetCaravanHalted(False)
-	StartCaravanScene(scene_TraveltoCP04)
+	StartTravelScene(scene_TraveltoCP04)
 EndFunction
 
 Function Fragment_Stage_0480_Item_00()
@@ -607,7 +617,7 @@ Function Fragment_Stage_0550_Item_00()
 	SetCaravanRefEnabled(alias_R_Wall04_02, False)
 	AdvanceCaravanTo(alias_B1_CP05, alias_B2_CP05, alias_G_CP05, alias_M_CP05)
 	SetCaravanHalted(False)
-	StartCaravanScene(scene_TraveltoCP05)
+	StartTravelScene(scene_TraveltoCP05)
 	SetObjectiveDisplayed(175, True, True)
 	SetCaravanStage(551)
 EndFunction
@@ -671,10 +681,15 @@ Function Fragment_Stage_9001_Item_00()
 
 	If backBrahmin != None && !backBrahmin.IsDead()
 		; Promote the surviving brahmin: the checkpoint distance checks re-register on this alias.
-		; The follower alias keeps the dead brahmin so the travel scenes still find their actor.
+		; The follower alias takes the dead brahmin so the travel scenes still find their actor. Left in both,
+		; the survivor would follow itself.
+		If alias_BrahminFollower != None && alias_Brahmin01 != None && alias_Brahmin01.GetReference() != None
+			alias_BrahminFollower.ForceRefTo(alias_Brahmin01.GetReference())
+		EndIf
 		If alias_BrahminLeader != None
 			alias_BrahminLeader.ForceRefTo(backBrahmin)
 		EndIf
+		backBrahmin.EvaluatePackage()
 	Else
 		SetCaravanStage(9990)
 	EndIf

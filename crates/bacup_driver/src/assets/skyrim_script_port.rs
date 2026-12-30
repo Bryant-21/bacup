@@ -3,11 +3,10 @@
 //! their VMAD bindings the same way). Skyrim natives FO4 lacks call `Fusion:Skyrim`; SKSE64 functions call `Fusion:SKSE`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::fs;
 use std::path::PathBuf;
 
 use conv_rules_skyrim::translate::quests::target_script_name;
-use conv_translate::default::hand::{SKYRIM_SKILLS, skyrim_actor_value_target, skyrim_runtime_actor_value_editor_id};
+use conv_translate::default::hand::{SKYRIM_ACTOR_VALUES, SKYRIM_SKILLS, skyrim_actor_value_target, skyrim_runtime_actor_value_editor_id};
 use papyrus_core::ast::{EventDef, FunctionDef, ScriptNode, Stmt};
 use papyrus_core::decompiler::{DecompileOptions, decompile};
 use serde_json::{Value, json};
@@ -18,6 +17,8 @@ use super::skyrim_papyrus::{build_loose_index, decode_psc, skyrim_type_for_fo4};
 pub const COMPAT_SCRIPT: &str = "B21_SkyrimCompat";
 pub const FUSION_SCRIPT: &str = "Fusion:Skyrim";
 pub const SKSE_SCRIPT: &str = "Fusion:SKSE";
+/// SKSE functions without an implementation; one script cannot hold them all.
+pub const SKSE_MISSING_SCRIPT: &str = "Fusion:SKSEMissing";
 
 const RENAMES: &[(&str, &str)] = &[
     ("registerforsleep", "RegisterForPlayerSleep"),
@@ -50,6 +51,16 @@ const REARMS: &[(&str, &str, &str)] = &[
     ("OnTimerGameTime", "Int aiTimerID", "Fusion:Skyrim.RearmUpdate(Self, {0})"),
     ("OnGainLOS", "ObjectReference akViewer, ObjectReference akTarget", "Fusion:Skyrim.RearmLOS(Self, {0}, {1}, True)"),
     ("OnLostLOS", "ObjectReference akViewer, ObjectReference akTarget", "Fusion:Skyrim.RearmLOS(Self, {0}, {1}, False)"),
+];
+
+/// Skyrim events FO4 never sends → the nearest one it does, for a scope without a handler of its own for that one. FO4
+/// also refuses a script whose state handles an event its empty state lacks, and every script that names its type.
+const UNSENT_EVENTS: &[(&str, Option<&str>)] = &[
+    ("OnTrigger", Some("OnTriggerEnter")),
+    ("OnTrapHit", Some("OnTrapHitStart")),
+    ("OnAttachedToCell", None),
+    ("OnDetachedFromCell", None),
+    ("OnWardHit", None),
 ];
 
 /// Words FO4 Papyrus reserves that Skyrim scripts use as names (a `var` variable, `State Default`): they
@@ -111,20 +122,6 @@ const FUSION_MEMBERS: &[(&str, usize)] = &[
     ("GetReaction", 0), ("SetReaction", 0), ("ModReaction", 0), ("IsContainerEmpty", 0), ("GetAllItemsCount", 0),
     ("MoveToInteractionLocation", 0), ("RemoveAllStolenItems", 0), ("SetContainerAllowStolenItems", 0), ("Preload", 0), ("Unload", 0),
     ("SetVehicle", 1), ("GetEquippedWeapon", 1), ("RemoveAllItems", 3), ("SetMotionType", 0),
-];
-
-/// Papyrus actor-value names of the Skyrim indices FO4 has a counterpart for (the skill modifiers,
-/// `<Skill>Mod` 96.. and `<Skill>PowerMod` 135.., come from [`SKYRIM_SKILLS`]).
-const ACTOR_VALUES: &[(&str, u32)] = &[
-    ("Confidence", 1), ("OneHanded", 6), ("TwoHanded", 7), ("Marksman", 8), ("Block", 9), ("Smithing", 10), ("HeavyArmor", 11),
-    ("LightArmor", 12), ("Pickpocket", 13), ("Lockpicking", 14), ("Sneak", 15), ("Alchemy", 16), ("Speechcraft", 17), ("Alteration", 18),
-    ("Conjuration", 19), ("Destruction", 20), ("Illusion", 21), ("Restoration", 22), ("Enchanting", 23), ("Health", 24), ("Magicka", 25),
-    ("Stamina", 26), ("HealRate", 27), ("MagickaRate", 28), ("StaminaRate", 29), ("SpeedMult", 30), ("CarryWeight", 32),
-    ("UnarmedDamage", 35), ("Mass", 36), ("DamageResist", 39), ("PoisonResist", 40), ("FireResist", 41), ("ElectricResist", 42),
-    ("FrostResist", 43), ("MagicResist", 44), ("DiseaseResist", 45), ("Paralysis", 53), ("Invisibility", 54),
-    ("WaterBreathing", 57), ("WaterWalking", 58), ("WardPower", 63), ("Variable07", 74), ("Blindness", 84),
-    ("BowStaggerBonus", 87), ("CombatHealthRegenMult", 134), ("HealRateMult", 155), ("MagickaRateMult", 156), ("StaminaRateMult", 157),
-    ("WerewolfPerks", 158), ("VampirePerks", 159), ("GrabActorOffset", 160), ("Aggression", 0), ("Assistance", 5),
 ];
 
 #[derive(Debug, Default)]
@@ -340,11 +337,13 @@ fn annotate_receivers(tree: &mut Value, own: &str, parent: Option<&str>) {
     }
 }
 
-/// `Fusion:SKSE.<target>(object, args…)`, or for a `glue:` target the glue function in the script itself.
+/// `Fusion:SKSE.<target>(object, args…)` (`Fusion:SKSEMissing` for a `missing:` target), or for a `glue:` target the
+/// glue function in the script itself.
 fn skse_call(target: &'static str, object: Option<Value>, mut args: Vec<Value>, mut names: Vec<Value>, glue: &mut BTreeSet<&'static str>) -> Value {
     let Some(function) = target.strip_prefix("glue:") else {
-        let mut call = fusion_call(target, object, args, names);
-        call["object"] = name_expr(SKSE_SCRIPT);
+        let (script, function) = target.strip_prefix("missing:").map_or((SKSE_SCRIPT, target), |f| (SKSE_MISSING_SCRIPT, f));
+        let mut call = fusion_call(function, object, args, names);
+        call["object"] = name_expr(script);
         return call;
     };
     glue.insert(function);
@@ -613,6 +612,10 @@ fn rewrite_calls(value: &mut Value, scope: &RewriteScope, glue: &mut BTreeSet<&'
                 }
                 "getactorvaluemax" | "getavmax" if args.len() == 1 => {
                     *value = fusion_call("GetValueMax", Some(receiver()), vec![compat_av(args.remove(0))], Vec::new());
+                    return;
+                }
+                "isinfaction" if args.len() == 1 => {
+                    *value = dot_call(name_expr(COMPAT_SCRIPT), "IsInFaction", vec![receiver(), args.remove(0)]);
                     return;
                 }
                 // Skyrim's InventoryWeight actor value (FO4 has none) is the carried weight.
@@ -939,6 +942,25 @@ fn wrap_event(script: &mut ScriptNode, name: &str, signature: &str, prelude: &st
     Ok(())
 }
 
+fn replace_unsent_events(events: &mut Vec<EventDef>, in_state: bool) {
+    for (unsent, sent) in UNSENT_EVENTS {
+        let taken = sent.is_some_and(|sent| events.iter().any(|e| e.name.eq_ignore_ascii_case(sent)));
+        for event in events.iter_mut().filter(|e| e.name.eq_ignore_ascii_case(unsent) && !e.body.is_empty() && !taken) {
+            if let Some(sent) = sent {
+                event.name = (*sent).into();
+            }
+        }
+        events.retain(|e| !in_state || !e.name.eq_ignore_ascii_case(unsent));
+    }
+}
+
+/// FO4 sends OnTrapHitStart for no contact: a trap's moving parts convert to trigger volumes, and whom they enter is hit.
+const TRAP_HIT_BY_TRIGGER: &str = "Event OnTriggerEnter(ObjectReference akActionRef)
+If akActionRef as Actor
+OnTrapHitStart(akActionRef, 0.0, 0.0, 0.0, akActionRef.X, akActionRef.Y, akActionRef.Z, 0, True, 0)
+EndIf
+EndEvent";
+
 fn mod_event_callbacks(value: &Value) -> HashSet<String> {
     let mut out = HashSet::new();
     let mut stack = vec![value];
@@ -1172,9 +1194,19 @@ pub fn port_source(source: &str, lineage: &Lineage) -> Result<Option<(String, St
     }
     tree["events"].as_array_mut().into_iter().flatten().for_each(adapt_event);
     for state in tree["states"].as_array_mut().into_iter().flatten() {
+        // Critter's state declares its update handler as a function.
+        let functions = state["functions"].as_array_mut().map(std::mem::take).unwrap_or_default();
+        let (updates, functions): (Vec<_>, Vec<_>) = functions.into_iter().partition(|f| f["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case("OnUpdate")));
+        state["functions"] = json!(functions);
+        state["events"].as_array_mut().into_iter().for_each(|events| events.extend(updates.iter().cloned()));
         state["events"].as_array_mut().into_iter().flatten().for_each(adapt_event);
     }
     let mut adapted: ScriptNode = serde_json::from_value(tree).map_err(|e| e.to_string())?;
+    replace_unsent_events(&mut adapted.events, false);
+    adapted.states.iter_mut().for_each(|state| replace_unsent_events(&mut state.events, true));
+    if has_event(&adapted, "OnTrapHitStart") && !has_event(&adapted, "OnTriggerEnter") {
+        adapted.events.extend(snippet(TRAP_HIT_BY_TRIGGER)?.events);
+    }
     adapt_skse_events(&mut adapted, &callbacks)?;
     add_skse_glue(&mut adapted, glue)?;
     add_glue(&mut adapted, &chain, lineage)?;
@@ -1185,12 +1217,13 @@ pub fn port_source(source: &str, lineage: &Lineage) -> Result<Option<(String, St
 }
 
 /// [`COMPAT_SCRIPT`]: the actor-value lookup (conversion targets first, then FO4's own names),
-/// `ForceAV` and [`rewrite_race_tests`]' `IsRace`.
+/// `ForceAV`, [`rewrite_race_tests`]' `IsRace` and `IsInFaction`: FO4's holds for no faction at all on an actor without a
+/// crime faction, which the player is.
 pub fn compat_source() -> String {
     let mut out = format!("Scriptname {COMPAT_SCRIPT} Hidden\n{{Skyrim SE natives FO4 lacks, for the ported Skyrim scripts.}}\n\n");
     out.push_str("ActorValue Function AV(String asName) Global\n");
     let modifiers = SKYRIM_SKILLS.iter().enumerate().flat_map(|(i, skill)| [(format!("{skill}Mod"), 96 + i as u32), (format!("{skill}PowerMod"), 135 + i as u32)]);
-    let names = ACTOR_VALUES.iter().map(|(name, index)| (name.to_string(), *index)).chain(modifiers);
+    let names = SKYRIM_ACTOR_VALUES.iter().map(|(name, index)| (name.to_string(), *index)).chain(modifiers);
     let mut keyword = "If";
     for (name, index) in names {
         let Some(Some((plugin, local))) = skyrim_actor_value_target(index) else { continue };
@@ -1208,6 +1241,8 @@ pub fn compat_source() -> String {
     out.push_str("\takRef.ModValue(akValue, afValue - akRef.GetValue(akValue))\nEndFunction\n");
     out.push_str("\nBool Function IsRace(Actor akActor, Race akRace, Int aiMarker, String asPlugin) Global\n");
     out.push_str("\tReturn akActor && akActor.GetRace() == akRace && akActor.IsInFaction(Game.GetFormFromFile(aiMarker, asPlugin) as Faction)\nEndFunction\n");
+    out.push_str("\nBool Function IsInFaction(Actor akActor, Faction akFaction) Global\n");
+    out.push_str("\tReturn akFaction && akActor.IsInFaction(akFaction)\nEndFunction\n");
     out
 }
 
@@ -1228,11 +1263,11 @@ pub fn write_ported_sources(roots: &[PathBuf], psc_root: &std::path::Path, outpu
     let mut index: Vec<_> = scripts.into_values().filter_map(|c| c.path).collect();
     index.sort();
     let mut report = PortReport::default();
-    fs::create_dir_all(psc_root)?;
+    crate::util::named_fs::create_dir_all(psc_root)?;
     let mut sources = Vec::with_capacity(index.len());
     for path in index {
         let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-        let raw = source_vfs::read(&path)?;
+        let raw = crate::util::named_fs::source::read(&path)?;
         if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pex")) {
             match decompile_pex(&raw) {
                 Ok(source) => sources.push((stem, source)),
@@ -1247,14 +1282,14 @@ pub fn write_ported_sources(roots: &[PathBuf], psc_root: &std::path::Path, outpu
         match port_source(&source, &lineage) {
             Ok(Some((name, text))) => {
                 report.tally_fusion_calls(&text);
-                fs::write(psc_root.join(format!("{name}.psc")), text)?;
+                crate::util::named_fs::write(psc_root.join(format!("{name}.psc")), text)?;
                 report.ported.push(name);
             }
             Ok(None) => report.engine += 1,
             Err(reason) => report.unparsed.push((stem, reason)),
         }
     }
-    fs::write(psc_root.join(format!("{COMPAT_SCRIPT}.psc")), compat_source())?;
+    crate::util::named_fs::write(psc_root.join(format!("{COMPAT_SCRIPT}.psc")), compat_source())?;
     report.ported.push(COMPAT_SCRIPT.to_owned());
     Ok(report)
 }

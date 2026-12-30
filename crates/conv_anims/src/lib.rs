@@ -1195,17 +1195,8 @@ pub enum KfParseError {
 }
 
 fn controlled_string(nif: &NifFile, block: &KfEntry, name: &str) -> Result<String, KfParseError> {
-    let direct = block.string_or(name, "");
-    let offset = block.u32_or(&format!("{name} Offset"), u32::MAX);
-    if !direct.is_empty() || offset == u32::MAX { return Ok(direct); }
-    let fail = || KfParseError::Message(format!("Invalid KF string palette reference for {name} at {offset}"));
-    let palette = usize::try_from(block.block_ref_or("String Palette", -1)).ok().and_then(|id| nif.blocks.get(id))
-        .filter(|block| block.type_name == "NiStringPalette").and_then(|block| block.struct_field("Palette"))
-        .ok_or_else(fail)?.string_or("Palette", "");
-    let tail = palette.as_bytes().get(offset as usize..).ok_or_else(fail)?;
-    if offset != 0 && palette.as_bytes().get(offset as usize - 1) != Some(&0) { return Err(fail()); }
-    let end = tail.iter().position(|byte| *byte == 0).ok_or_else(fail)?;
-    String::from_utf8(tail[..end].to_vec()).map_err(|_| fail())
+    let NifValue::Struct(fields) = &block.0 else { return Ok(String::new()) };
+    nif.sequence_entry_string(fields, name).map_err(KfParseError::Message)
 }
 
 pub fn parse_kf_bytes(bytes: &[u8], source_path: &str) -> Result<AnimationClip, KfParseError> {

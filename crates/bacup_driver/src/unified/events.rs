@@ -85,6 +85,15 @@ fn running(phase: i32, name: &str) -> PhaseProgress {
     PhaseProgress { phase, phase_name: name.to_string(), status: PhaseStatus::Running, ..Default::default() }
 }
 
+/// Ends the event drain also when the phase body panics; without it the run would wait for the drain forever.
+struct DoneOnDrop<'a>(&'a AtomicBool);
+
+impl Drop for DoneOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Release);
+    }
+}
+
 pub struct RecordPhase<'a> {
     pub run: &'a RecordRun,
     pub runner: &'a Runner<'a>,
@@ -174,9 +183,8 @@ impl RecordPhase<'_> {
                     std::thread::sleep(DRAIN_PERIOD);
                 }
             });
-            let outcome = body(&mut progress);
-            done.store(true, Ordering::Release);
-            outcome
+            let _done = DoneOnDrop(&done);
+            body(&mut progress)
         });
         let outcome = match outcome {
             Err(_) if self.runner.is_cancelled() => Err(UnifiedError::Cancelled(format!("conversion cancelled during {phase}"))),

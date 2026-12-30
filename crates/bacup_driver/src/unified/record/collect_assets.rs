@@ -9,6 +9,7 @@ use esp_authoring_core::plugin_api::{LoadOptions, Plugin};
 use serde_json::{Value, json};
 
 use crate::api::LogLevel;
+use crate::asset_plan::wave_plan_for;
 use crate::model::models::{AssetProvenance, AssetRef, PluginPortOptions, PluginPortRequest};
 use crate::unified::context::UnifiedCtx;
 use crate::unified::error::{UnifiedError, UnifiedResult};
@@ -93,11 +94,22 @@ pub fn collect_assets_native(
         if (kinds.is_empty() || opts.copy_sounds) && request.source_game.legacy_asset_root().is_some() {
             rows.extend(media_set_music_rows(&plugin)?);
         }
+        if (kinds.is_empty() || opts.convert_textures) && matches!(request.source_game.as_str(), "fnv" | "fo3") && !request.user_mod {
+            rows.extend(crate::regen::user_mod::script_texture_rows(&crate::regen::user_mod::script_texts(source_plugin)));
+        }
         if request.user_mod && (kinds.is_empty() || opts.convert_nifs) {
             // Meshes only scripts name (model-swap commands) are in no record, so the walk above never finds them.
             let mut scripts = crate::regen::user_mod::script_texts(source_plugin);
             scripts.extend(request.user_mod_runner_files.iter().map(|file| file.text.clone()));
             rows.extend(crate::regen::user_mod::script_mesh_rows(&scripts));
+        }
+        // These pairs take textures and materials from the folder, not from records: here that is the mod's own folder.
+        if request.user_mod && !wave_plan_for(request.source_game.as_str(), request.target_game.as_str()).textures_from_graph {
+            let own = crate::regen::user_mod::folder_asset_rows(&request.user_mod_asset_roots);
+            rows.extend(own.into_iter().filter(|row| {
+                let kind = row["asset_type"].as_str().unwrap_or_default();
+                matches!(kind, "texture" | "material") && (kinds.is_empty() || kinds.iter().any(|k| k == kind))
+            }));
         }
         rows
     };
@@ -235,6 +247,7 @@ pub fn native_asset_collection_options(request: &PluginPortRequest, source_plugi
         output_plugin_name: conversion.output_plugin_name.clone(),
         // A user mod converts its own assets; the sweep would add every base-game NIF.
         full_plugin_nifs: conversion.is_whole_plugin && !request.user_mod,
+        user_mod: request.user_mod,
         nifs: opts.convert_nifs,
         sounds: opts.copy_sounds,
         havok: opts.convert_havok || opts.convert_animations,

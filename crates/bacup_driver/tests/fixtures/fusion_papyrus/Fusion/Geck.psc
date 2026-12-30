@@ -101,7 +101,7 @@ Function AddScriptPackage(Actor akActor, Package akPackage) Native Global
 
 Function RemoveScriptPackage(Actor akActor, Package akPackage = None) Native Global
 
-Function StartConversation(Actor akSpeaker, Actor akTarget, Topic akTopic = None) Native Global
+Function StartConversation(ObjectReference akSpeaker, Actor akTarget, Topic akTopic = None) Native Global
 {As Fallout 4's handler: the speaker's dialogue package picks the greeting, the topic is unused.}
 
 Bool Function IsAnimPlaying(ObjectReference akRef, String asGroup = "") Native Global

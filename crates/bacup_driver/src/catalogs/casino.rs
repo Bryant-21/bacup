@@ -51,7 +51,7 @@ fn result_shapes() -> Value {
 pub fn build_casino_catalog(source_root: &Path) -> Result<Value> {
     let mut curves = Map::new();
     for (tumblers, relative) in CURVES {
-        let text = source_vfs::read_to_string(source_root.join(relative))?;
+        let text = crate::util::named_fs::source::read_to_string(source_root.join(relative))?;
         let document: Value = serde_json::from_str(&text).map_err(|error| super::source::CatalogError::Invalid(error.to_string()))?;
         let points = document["curve"].as_array().cloned().unwrap_or_default();
         let thresholds: Vec<f64> = points.iter().map(|point| point["y"].as_f64().unwrap_or(f64::NAN)).collect();

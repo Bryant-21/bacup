@@ -1,4 +1,4 @@
-//! Credits > Alpha Testers: everyone who posted in the alpha bug channels on Discord.
+//! Credits > Alpha Testers: who sent code, and everyone who posted in the alpha bug channels on Discord.
 
 use dear_app::imgui::{Condition, TableOptions, Ui};
 
@@ -10,6 +10,8 @@ const POPUP: &str = "Credits##alpha_testers";
 
 const THANKS: &str = "I would like to thank all of the users below who helped me make this possible. None of this \
 happens without you playing it, crashing, finding bugs, and reporting collision issues... all the collision issues.";
+
+const CONTRIBUTORS: &[&str] = &["absterge (previs)"];
 
 // Server name, then the Discord username in parentheses when they differ. Alphabetical, so no ranking.
 const MOST_ACTIVE: &[&str] = &[
@@ -47,6 +49,9 @@ pub fn draw(ui: &Ui, _cx: &mut Cx) -> DialogResult {
     ui.separator();
     ui.child_window("##credits_body").size([0.0, -ui.frame_height_with_spacing()]).build(ui, || {
         ui.text_wrapped(THANKS);
+        ui.spacing();
+        heading(ui, "Contributors", 15.0);
+        name_grid(ui, "##contributors", CONTRIBUTORS);
         ui.spacing();
         heading(ui, "Special thanks to our most active Alpha Testers", 15.0);
         name_grid(ui, "##most_active", MOST_ACTIVE);

@@ -29,4 +29,6 @@ Function Fragment_Stage_9000_Item_00()
     If W05_MQ_102P && !W05_MQ_102P.IsStageDone(1700)
         W05_MQ_102P.SetStage(1700)
     EndIf
+    ; Nothing else closes a finished quest in FO4; left running it keeps holding its people.
+    Stop()
 EndFunction

@@ -403,6 +403,8 @@ pub fn asset_runs_params(seed: &AssetSeed, conversion_workers: Option<usize>) ->
         mod_path: Some(ctx.mod_path.clone()),
         additional_source_asset_roots: ctx.additional_source_asset_roots.clone(),
         converted_master_archives: seed.converted_master_archives.clone(),
+        user_mod_asset_roots: seed.user_mod_asset_roots.clone(),
+        user_mod_base_masters: seed.user_mod_base_masters.clone(),
     })
 }
 
@@ -475,7 +477,7 @@ impl AssetWaves for NativeAssetWaves<'_> {
         }
         self.runs = Some(runs);
         let ctx = &seed.conversion;
-        self.builder = Some(AssetPlanner::new(
+        let mut planner = AssetPlanner::new(
             &ctx.source_game,
             &ctx.target_game,
             self.toggles,
@@ -483,7 +485,9 @@ impl AssetWaves for NativeAssetWaves<'_> {
             self.runner,
             self.conversion_workers,
             ConversionSummary { mod_path: ctx.mod_path.to_string_lossy().into_owned(), ..ConversionSummary::default() },
-        ));
+        );
+        planner.user_mod = seed.user_mod;
+        self.builder = Some(planner);
         Ok(run_ids)
     }
 

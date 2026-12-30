@@ -68,8 +68,23 @@ Event OnTimer(Int aiTimerID)
 		RunDailyQuestController(Game.GetPlayer().GetCurrentLocation())
 	ElseIf aiTimerID == 4
 		UpdateStormDialogue()
+		StartStandingDialogue()
 	EndIf
 EndEvent
+
+; Their Story Manager nodes wait for events that Fallout 4 never raises, so these speakers stay silent without them.
+Function StartStandingDialogue()
+	Actor playerRef = Game.GetPlayer()
+	Location here = playerRef.GetCurrentLocation()
+	Keyword arrival = Game.GetFormFromFile(0x0056019B, "SeventySix.esm") as Keyword
+	If arrival && here && playerRef.IsInInterior()
+		arrival.SendStoryEvent(here, playerRef)
+	EndIf
+	Keyword globalChanged = Game.GetFormFromFile(0x003F840E, "SeventySix.esm") as Keyword
+	If globalChanged
+		globalChanged.SendStoryEvent(here, playerRef)
+	EndIf
+EndFunction
 
 Location Function StormInstance(Actor akPlayer, Int aiLocation)
 	Location site = Game.GetFormFromFile(aiLocation, "SeventySix.esm") as Location
@@ -99,6 +114,98 @@ Bool Function NeedsStormDialogue(Int aiQuest, Int aiAlias, Location akSite)
 		EndIf
 	EndIf
 	Return False
+EndFunction
+
+; Unlike the Storm quests these run only once, so they must never be stopped.
+Bool Function NeedsGhoulDialogue(Int aiQuest)
+	Quest dialogue = Game.GetFormFromFile(aiQuest, "SeventySix.esm") as Quest
+	Return dialogue && !dialogue.IsRunning() && !dialogue.IsStarting() && !dialogue.IsStopping()
+EndFunction
+
+Location Function GhoulDialogueSite(Actor akPlayer, Location akCave)
+	If akCave
+		If NeedsGhoulDialogue(0x007A0A7C)
+			Return akCave
+		EndIf
+		Return None
+	EndIf
+	Location camp = StormInstance(akPlayer, 0x00797F62)
+	Quest transformation = Game.GetFormFromFile(0x007980FD, "SeventySix.esm") as Quest
+	; The people of Radiant Hills greet the player as a new ghoul.
+	If camp && transformation && transformation.IsStageDone(9000)
+		If NeedsGhoulDialogue(0x0079CA0F) || NeedsGhoulDialogue(0x007A0D6C) || NeedsGhoulDialogue(0x007A0E4F)
+			Return camp
+		EndIf
+	EndIf
+	Return None
+EndFunction
+
+; Saves past the cave's first stage lack its two ghouls, and a talk that was cut short has no other way to its next stage.
+; This cannot live in the quest's fragment script: other scripts do not find that one on the quest.
+Function RefreshGhoulCave(Bool abPlayerInCave)
+	Quest leapOfFaith = Game.GetFormFromFile(0x0078DE64, "SeventySix.esm") as Quest
+	If !leapOfFaith || !leapOfFaith.IsRunning() || !leapOfFaith.IsStageDone(20)
+		Return
+	EndIf
+	Bool finished = leapOfFaith.IsStageDone(9000)
+	If finished && !abPlayerInCave
+		; Asher has nothing left to say in the cave; he goes while nobody is looking.
+		SetCaveGhoulAway(0x007A27BA, 0x007AB8D6, 1.0)
+		; Leamon leaves whichever way he decided; as a ghoul he already stands in Radiant Hills.
+		ObjectReference leamon = Game.GetFormFromFile(0x007AB8D2, "SeventySix.esm") as ObjectReference
+		If leamon && leapOfFaith.IsStageDone(1400)
+			leamon.Disable()
+		EndIf
+		Return
+	EndIf
+	SetCaveGhoulAway(0x007A27BB, 0x007AB8D5, 0.0)
+	If finished
+		Return
+	EndIf
+	If !leapOfFaith.IsStageDone(30) || leapOfFaith.IsStageDone(1000)
+		SetCaveGhoulAway(0x007A27BA, 0x007AB8D6, 0.0)
+	EndIf
+	If !abPlayerInCave
+		Return
+	EndIf
+	; Scenes need their actors loaded.
+	Utility.Wait(1.0)
+	Int talkID = 0
+	If leapOfFaith.IsStageDone(1100)
+		If !leapOfFaith.IsStageDone(1300)
+			talkID = 0x007980A6
+		EndIf
+	ElseIf leapOfFaith.IsStageDone(410)
+		If !leapOfFaith.IsStageDone(420) && !leapOfFaith.IsStageDone(500)
+			talkID = 0x00797EEC
+		EndIf
+	ElseIf leapOfFaith.IsStageDone(405)
+		talkID = 0x00797EEB
+	ElseIf leapOfFaith.IsStageDone(400)
+		; The player has to answer in this one; from farther away the trigger restarts it.
+		ObjectReference asher = Game.GetFormFromFile(0x007AB8D6, "SeventySix.esm") as ObjectReference
+		If asher && Game.GetPlayer().GetDistance(asher) < 800.0
+			talkID = 0x00797EF2
+		EndIf
+	EndIf
+	If talkID == 0
+		Return
+	EndIf
+	Scene talk = Game.GetFormFromFile(talkID, "SeventySix.esm") as Scene
+	If talk && !talk.IsPlaying()
+		talk.Start()
+	EndIf
+EndFunction
+
+Function SetCaveGhoulAway(Int aiAwayValue, Int aiGhoul, Float afAway)
+	ActorValue awayValue = Game.GetFormFromFile(aiAwayValue, "SeventySix.esm") as ActorValue
+	If awayValue
+		Game.GetPlayer().SetValue(awayValue, afAway)
+	EndIf
+	BS01_InstSwapEnableStatePlus swap = Game.GetFormFromFile(aiGhoul, "SeventySix.esm") as BS01_InstSwapEnableStatePlus
+	If swap
+		swap.ApplyEnableState()
+	EndIf
 EndFunction
 
 Function UpdateStormDialogue()
@@ -134,6 +241,16 @@ Function UpdateStormDialogue()
 	EndIf
 	If NeedsStormDialogue(0x0074F5BB, 1, engineering)
 		requested = engineering
+	EndIf
+	; Radiant Hills belongs to its people, so a visitor counts as a trespasser and they attack.
+	Cell radiantHills = Game.GetFormFromFile(0x0036DABA, "SeventySix.esm") as Cell
+	If radiantHills
+		radiantHills.SetFactionOwner(None)
+	EndIf
+	Location ghoulCave = StormInstance(playerRef, 0x007ABDBF)
+	RefreshGhoulCave(ghoulCave != None)
+	If !requested
+		requested = GhoulDialogueSite(playerRef, ghoulCave)
 	EndIf
 	If requested && playerRef.IsInLocation(requested)
 		Keyword bridge = Game.GetFormFromFile(0x0056019B, "SeventySix.esm") as Keyword

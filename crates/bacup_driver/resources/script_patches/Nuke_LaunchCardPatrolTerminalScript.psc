@@ -79,7 +79,8 @@ Bool Function StartLocalCodeHunt(Int aiTargetType, Int aiSiloGroupID, ObjectRefe
     If codeHuntQuest == None || codeHuntQuest.IsRunning()
         Return False
     EndIf
-    If codeHuntQuest.IsCompleted()
+    ; A failed search does not count as completed, and its old stages would keep the next one from ending.
+    If codeHuntQuest.IsCompleted() || codeHuntQuest.IsStageDone(1000)
         codeHuntQuest.Reset()
     EndIf
     If codeHuntQuest.IsRunning() || codeHuntQuest.IsCompleted()
@@ -99,10 +100,20 @@ Bool Function StartLocalCodeHunt(Int aiTargetType, Int aiSiloGroupID, ObjectRefe
         playerAlias.ForceRefTo(Game.GetPlayer())
     EndIf
     If targetLocationAlias != None
-        targetLocationAlias.ForceLocationTo(akTarget.GetCurrentLocation())
+        Location targetLocation = akTarget.GetCurrentLocation()
+        If targetLocation == None
+            targetLocation = Game.GetFormFromFile(0x0001558C, "SeventySix.esm") as Location
+        EndIf
+        targetLocationAlias.ForceLocationTo(targetLocation)
     EndIf
     Bool accepted = EN07_CodeHuntQuestStartKeyword.SendStoryEventAndWait(akTarget.GetCurrentLocation(), akTarget, akTarget, aiTargetType, aiSiloGroupID)
-    If !accepted || !codeHuntQuest.IsRunning()
+    ; An accepted quest reports itself as running only a moment later, and the terminal is still open.
+    Int tries = 0
+    While accepted && !codeHuntQuest.IsRunning() && tries < 100
+        Utility.WaitMenuMode(0.1)
+        tries += 1
+    EndWhile
+    If !codeHuntQuest.IsRunning()
         Return False
     EndIf
     EN07_CodeHuntQuestScript controller = codeHuntQuest as EN07_CodeHuntQuestScript
@@ -132,6 +143,13 @@ Event OnMenuItemRun(Int auiMenuItemID, ObjectReference akTerminalRef)
     ElseIf auiMenuItemID >= 2 && auiMenuItemID <= 4
         targetType = 0
         siloGroupID = auiMenuItemID - 2
+    ElseIf auiMenuItemID == iMenuItemTargetInactive
+        ; Shown instead of item 1 while no convoy is in the air: send one for the next search.
+        Nuke_LaunchCardPatrolScript patrol = Nuke_LaunchCardPatrol as Nuke_LaunchCardPatrolScript
+        If patrol != None && patrol.RequestLocalPatrol()
+            Debug.Notification("A keycard escort has entered the area. Search again.")
+        EndIf
+        Return
     Else
         Return
     EndIf

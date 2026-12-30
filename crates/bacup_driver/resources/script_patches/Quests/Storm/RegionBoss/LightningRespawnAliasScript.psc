@@ -29,10 +29,11 @@ Event OnAliasShutdown()
     While B21RespawnedActors != None && index < B21RespawnedActors.Length
         Actor respawned = B21RespawnedActors[index]
         If respawned != None
+            ; The dead keep their loot; the game removes them when the cell resets.
             If !respawned.IsDead()
                 respawned.DisableNoWait()
+                respawned.Delete()
             EndIf
-            respawned.Delete()
         EndIf
         index += 1
     EndWhile
@@ -86,16 +87,20 @@ Function RespawnFrom(ObjectReference akDeadRef)
     If canRespawn
         respawned = deadActor.PlaceActorAtMe(respawnBase)
     EndIf
-    Int ownedIndex = B21RespawnedActors.Find(deadActor)
-    If ownedIndex >= 0
-        ; Only corpses this script placed are ours to delete; wave-owned corpses are left to the wave script.
-        B21RespawnedActors.Remove(ownedIndex)
-        deadActor.Delete()
-    EndIf
     If respawned == None
         Return
     EndIf
     B21RespawnedActors.Add(respawned)
+    ; The storm never ends while the boss lives, so past twenty the oldest body goes.
+    If B21RespawnedActors.Length > 20
+        Actor oldest = B21RespawnedActors[0]
+        If oldest == None || oldest.IsDead()
+            B21RespawnedActors.Remove(0)
+            If oldest != None
+                oldest.Delete()
+            EndIf
+        EndIf
+    EndIf
     If bAllowRestrike
         AddRef(respawned)
     ElseIf MobCollectionAlias != None

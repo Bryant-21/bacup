@@ -42,6 +42,7 @@ Function Fragment_Stage_0100_Item_00()
 EndFunction
 
 Function Fragment_Stage_0120_Item_00()
+    B21:QuestObjects.Refresh(Self)
     SetObjectiveCompleted(10)
     SetObjectiveDisplayed(20)
 
@@ -182,6 +183,7 @@ Function Fragment_Stage_0280_Item_00()
 EndFunction
 
 Function Fragment_Stage_0300_Item_00()
+    B21:QuestObjects.Refresh(Self)
     Int refIndex = 0
     ObjectReference targetRef
     While refIndex < refcol_EnableForQuest.GetCount()
@@ -819,6 +821,7 @@ Function Fragment_Stage_0560_Item_00()
 EndFunction
 
 Function Fragment_Stage_0570_Item_00()
+    B21:QuestObjects.Refresh(Self)
     ObjectReference wallDoor = Alias_door_WallDoor.GetReference()
     If wallDoor != None
         wallDoor.Lock(False)
@@ -1102,6 +1105,7 @@ Function Fragment_Stage_9010_Item_00()
 EndFunction
 
 Function Fragment_Stage_9999_Item_00()
+    B21:QuestObjects.Refresh(Self)
     Actor playerRef = Alias_Player.GetActorReference()
     If playerRef == None
         playerRef = Game.GetPlayer()

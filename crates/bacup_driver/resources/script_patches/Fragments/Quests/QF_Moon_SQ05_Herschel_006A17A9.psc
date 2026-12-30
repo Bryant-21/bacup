@@ -73,11 +73,13 @@ Function Fragment_Stage_0600_Item_00()
 EndFunction
 
 Function Fragment_Stage_0610_Item_00()
+	Game.GetPlayer().SetValue(Moon_SQ05_AV_QuestChoice, 1.0)
 	SetObjectiveCompleted(400)
 EndFunction
 
 Function Fragment_Stage_0620_Item_00()
 	Fragment_Stage_0610_Item_00()
+	Game.GetPlayer().SetValue(Moon_SQ05_AV_QuestChoice, 2.0)
 EndFunction
 
 Function Fragment_Stage_0700_Item_00()

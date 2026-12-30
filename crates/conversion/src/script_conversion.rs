@@ -438,79 +438,22 @@ fn clean(ctx: &PhaseCtx<'_>, name: &str) {
     }
 }
 
-fn select_dependencies(names: &mut IndexMap<String, String>) {
-    for (triggers, addition) in [
-        (
-            &["Creatures:WendigoColossusRaceScript"][..],
-            "B21_PlayerFear",
-        ),
-        (
-            &[
-                "DefaultKeypadScript",
-                "Nuke_MasterScript",
-                "EN07_ExternalKeypadAliasScript",
-                "Nuke_CodePageRefScript",
-                "Nuke_CodesSolutionPrinterScript",
-                "Nuke_CodeSolutionMasterScript",
-                "EN07_TargetingComputerAliasScript",
-                "Nuke_LaunchCardPatrolTerminalScript",
-            ][..],
-            "B21:KeypadNative",
-        ),
-        (
-            &[
-                "ENz04_BotScript",
-                "ENz01_AboveScript",
-                "ENs02_BlastQuestScript",
-            ][..],
-            "B21:EnclaveEventSupport",
-        ),
-        (
-            &[
-                "W05_MQ_TheWayward_QuestScript",
-                "W05_Wayward_SwapMarkerOnCriteria",
-                "W05_Wayward_SetAVOnQuestlineComplete",
-                "Fragments:Quests:QF_W05_MQ_004P_Crane_0041C976",
-            ][..],
-            "B21_WaywardState",
-        ),
-        (
-            &[
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2ADB",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2ADC",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2ADD",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2ADE",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2ADF",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AE0",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AE1",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AE2",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AE3",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AE4",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AE5",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AE6",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AE7",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AE8",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AE9",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AEA",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AEB",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AEC",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AED",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AEE",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AEF",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AF0",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AF1",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AF2",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AF3",
-                "Fragments:Terminals:TERM_SCORE_Vending_Terminal__005D2AF4",
-            ][..],
-            "B21:AmmoConverter",
-        ),
-    ] {
-        if triggers
-            .iter()
-            .any(|n| names.contains_key(&script_patches::key(n)))
-        {
-            names.insert(script_patches::key(addition), addition.to_owned());
+/// Adds the helper scripts the patches of `names` call. No record carries a script that is only called, so the
+/// inspected references never name it.
+fn select_dependencies(
+    names: &mut IndexMap<String, String>,
+    patches: &IndexMap<String, PatchEntry>,
+    additions: &[String],
+) {
+    let sources: Vec<String> = patches
+        .iter()
+        .filter(|(key, _)| names.contains_key(*key))
+        .map(|(_, entry)| entry.source.to_lowercase())
+        .collect();
+    for addition in additions {
+        let key = script_patches::key(addition);
+        if sources.iter().any(|source| source.contains(&key)) {
+            names.entry(key).or_insert_with(|| addition.clone());
         }
     }
 }
@@ -781,10 +724,11 @@ fn starfield_sources(raw: &IndexMap<String, (String, PathBuf)>, fo4: &IndexMap<S
             let pex = papyrus_core::pex::parse_pex_file(&path.to_string_lossy()).ok()?;
             let object = pex.objects.first()?;
             let functions = || object.states.iter().flat_map(|s| &s.functions);
-            // Engine form types without functions are `Native Hidden` declarations; an empty user script only inherits.
+            // Engine form types without native functions are `Native Hidden` declarations with at most empty events (Perk);
+            // an empty user script only inherits.
             let hidden = pex.user_flags.iter().any(|f| f.name.eq_ignore_ascii_case("hidden") && f.index < 32 && object.user_flags & (1 << f.index) != 0);
             let engine = functions().any(|f| f.is_native)
-                || (hidden && !key.contains(':') && functions().next().is_none() && object.properties.is_empty() && object.variables.is_empty());
+                || (hidden && !key.contains(':') && functions().all(|f| f.instructions.is_empty()) && object.properties.is_empty() && object.variables.is_empty());
             let declared = functions().map(|f| f.name.to_lowercase()).collect();
             let properties = object.properties.iter().map(|p| (p.name.to_lowercase(), p.ty.to_lowercase())).collect();
             let constants = object.properties.iter().filter(|_| engine).filter_map(|p| Some((p.name.to_lowercase(), constant_property(p)?))).collect();
@@ -1515,7 +1459,7 @@ fn run(ctx: &mut PhaseCtx<'_>) -> Result<PhaseReport, ConversionError> {
     let porter = match porter {
         Some(porter) => porter,
         None => {
-            select_dependencies(&mut names);
+            select_dependencies(&mut names, &patches, &addition_names);
             Porter::Decompile(fo76_options(&Arc::new(FusionNatives {
                 functions: fusion_fo76_functions(),
                 parents: ancestor_closure(ctx, &mut names, &source, &authoritative),
@@ -1902,6 +1846,17 @@ mod pex_index_tests {
     use super::*;
 
     #[test]
+    fn helpers_called_only_by_patches_are_selected() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../bacup_driver/resources/script_patches");
+        let patches = patches(&root).unwrap();
+        let additions = script_patches::additions("fo76", "fo4");
+        let mut names = IndexMap::from([("defaultaliasinventorymanagement".to_owned(), "DefaultAliasInventoryManagement".to_owned())]);
+        select_dependencies(&mut names, &patches, &additions);
+        assert!(names.contains_key("b21:questobjects"));
+        assert!(!names.contains_key("b21:keypadnative"));
+    }
+
+    #[test]
     fn loose_roots_keep_first_spelling_and_ignore_linked_directories() {
         let temp = tempfile::tempdir().unwrap();
         let first = temp.path().join("first");
@@ -2064,6 +2019,7 @@ mod fusion_starfield_tests {
         let mut sf_scripts = ENGINE.to_vec();
         sf_scripts.extend([
             ("SpaceshipReference", "Scriptname SpaceshipReference extends Actor Native Hidden\nFunction DisableWithGravJump() Native\n"),
+            ("Perk", "Scriptname Perk extends Form Native Hidden\nEvent OnEntryRun(int auiEntryID)\nEndEvent\n"),
             ("DefaultRef", "Scriptname DefaultRef extends ObjectReference\nFunction Go()\nEndFunction\n"),
             (
                 "ShipScript",

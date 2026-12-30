@@ -44,6 +44,9 @@ pub struct AssetRunsParams {
     pub additional_source_asset_roots: Vec<PathBuf>,
     /// The converted masters' `<stem> - Main.ba2`: a user mod's weapon may wear a model only its converted master ships.
     pub converted_master_archives: Vec<PathBuf>,
+    pub user_mod_asset_roots: Vec<PathBuf>,
+    /// `RunConfig`'s, for the textures run: it bakes the mod's textures into the game's materials.
+    pub user_mod_base_masters: Vec<PathBuf>,
 }
 
 pub type InventoryAttach<'a> = &'a (dyn Fn(&OwnedRun) -> Result<(), String> + Sync);
@@ -92,7 +95,7 @@ impl AssetRuns {
         needs: WaveRunNeeds,
         inventory: Option<InventoryAttach<'_>>,
     ) -> UnifiedResult<Self> {
-        let make = |needs_relocation: bool, needs_inventory: bool| -> UnifiedResult<AssetRun> {
+        let make = |needs_relocation: bool, needs_inventory: bool, bakes_mod_textures: bool| -> UnifiedResult<AssetRun> {
             let mut config = RunConfig {
                 output_plugin_name: params.output_plugin_name.clone(),
                 is_whole_plugin: params.is_whole_plugin,
@@ -108,8 +111,12 @@ impl AssetRuns {
                 mod_path: clean(&params.mod_path),
                 additional_source_asset_roots: params.additional_source_asset_roots.clone(),
                 converted_master_archives: params.converted_master_archives.clone(),
+                user_mod_asset_roots: params.user_mod_asset_roots.clone(),
                 ..RunConfig::default()
             };
+            if bakes_mod_textures {
+                config.user_mod_base_masters = params.user_mod_base_masters.clone();
+            }
             if needs_relocation && !params.relocation_from_record_run {
                 // The source extracted dir makes the run build the relocation member set.
                 config.source_extracted_dir = clean(&params.source_data_dir);
@@ -133,14 +140,14 @@ impl AssetRuns {
             }
             Ok(run)
         };
-        let maybe = |wanted: bool, relocation: bool, inventory: bool| -> UnifiedResult<Option<AssetRun>> {
-            wanted.then(|| make(relocation, inventory)).transpose()
+        let maybe = |wanted: bool, relocation: bool, inventory: bool, bakes_mod_textures: bool| -> UnifiedResult<Option<AssetRun>> {
+            wanted.then(|| make(relocation, inventory, bakes_mod_textures)).transpose()
         };
         Ok(Self {
-            textures: maybe(needs.textures_or_materials, true, true)?,
-            nifs: maybe(needs.nifs, true, false)?,
-            havok: maybe(needs.havok_or_drivers, false, needs.havok)?,
-            sounds: maybe(needs.sounds, false, false)?,
+            textures: maybe(needs.textures_or_materials, true, true, true)?,
+            nifs: maybe(needs.nifs, true, false, false)?,
+            havok: maybe(needs.havok_or_drivers, false, needs.havok, false)?,
+            sounds: maybe(needs.sounds, false, false, false)?,
         })
     }
 

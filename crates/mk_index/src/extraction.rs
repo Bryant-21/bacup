@@ -133,6 +133,18 @@ fn plan_with(
     batches
 }
 
+/// A Starfield add-on ships its voice once per language (`X - Voices_en.ba2`, `X - Voices_ja.ba2`) under the same file
+/// names, so reading them all leaves the last language.
+/// shortcut: English where it ships, until the player can pick a voice language.
+pub fn drop_other_voice_languages(archives: &mut Vec<PathBuf>) {
+    let split = |path: &PathBuf| {
+        let stem = path.file_stem()?.to_string_lossy().to_lowercase();
+        stem.rsplit_once('_').filter(|(name, _)| name.ends_with("voices")).map(|(name, language)| (name.to_owned(), language == "en"))
+    };
+    let english: Vec<String> = archives.iter().filter_map(split).filter(|(_, english)| *english).map(|(name, _)| name).collect();
+    archives.retain(|path| split(path).is_none_or(|(name, is_english)| is_english || !english.contains(&name)));
+}
+
 /// All archives of `archive_format` ("ba2" or "bsa") in `data_dir`, base archives first.
 pub fn find_archives(data_dir: &Path, archive_format: &str) -> Vec<PathBuf> {
     let ext = match archive_format {
@@ -144,6 +156,7 @@ pub fn find_archives(data_dir: &Path, archive_format: &str) -> Vec<PathBuf> {
         .map(|r| r.flatten().map(|e| e.path()).collect())
         .unwrap_or_default();
     files.retain(|f| source_vfs::is_file(&f) && f.extension().is_some_and(|e| e.eq_ignore_ascii_case(ext)));
+    drop_other_voice_languages(&mut files);
     files.sort_by_key(|f| natural_key(f));
     group_archives_by_update_phase(&files).into_iter().flatten().collect()
 }
@@ -291,6 +304,17 @@ pub fn extract_one(archive: &Path, output_dir: &Path, file_workers: usize) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_voice_language_is_read_and_english_where_it_ships() {
+        let mut archives: Vec<PathBuf> = [
+            "SFBGS003 - Main.ba2", "SFBGS003 - Voices_de.ba2", "SFBGS003 - Voices_en.ba2", "SFBGS003 - Voices_ja.ba2",
+            "German - Voices_de.ba2", "Starfield - Voices01.ba2", "Starfield - VoicesPatch.ba2",
+        ].map(PathBuf::from).into();
+        drop_other_voice_languages(&mut archives);
+        let names: Vec<_> = archives.iter().map(|path| path.to_string_lossy()).collect();
+        assert_eq!(names, ["SFBGS003 - Main.ba2", "SFBGS003 - Voices_en.ba2", "German - Voices_de.ba2", "Starfield - Voices01.ba2", "Starfield - VoicesPatch.ba2"]);
+    }
 
     fn touch(dir: &Path, names: &[&str]) {
         fs::create_dir_all(dir).unwrap();

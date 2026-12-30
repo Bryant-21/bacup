@@ -28,9 +28,6 @@ pub fn model_required(record: &conv_core::plugin::Rec) -> bool {
 /// `TerrainHDDirt01dds` in Oblivion.esm: the ground Oblivion draws where a quadrant names no texture.
 const DEFAULT_LTEX: u32 = 0x0008C0;
 
-/// FO4 tries one grass position every 20 units (`iMinGrassSize`), Oblivion one every 80: the same `Density` percentage grows 16 times the grass.
-const GRASS_POSITIONS: u8 = 16;
-
 pub struct ModelBinding {
     pub path: String,
     pub bounds: [i16; 6],
@@ -70,7 +67,7 @@ pub fn hooks(world: &World) -> Hooks {
         gates: lane.gates,
         after_remap: vec![Box::new(|w, _, c| super::lane_c::append_fnv_scri_link(w, c))],
         on_deferred: vec![Box::new(super::lane_c::append_deferred_fnv_scri_link)],
-        post: vec![Box::new(replace_model), Box::new(placed_sounds::replace_base)],
+        post: vec![Box::new(replace_model), Box::new(|w, c| { super::lane_a::add_preview_transform(w, c); Outcome::KEEP }), Box::new(placed_sounds::replace_base)],
         ..Hooks::default()
     }
 }
@@ -131,10 +128,8 @@ fn lower_ground(world: &World, c: &mut Cand) -> Outcome {
     edit(c, |entries| {
         entries.retain(|e| !matches!(&e.sig, b"MODB" | b"MODT"));
         entries.push(Entry::bytes(b"OBND", &[0; 12]));
-        if let Some(density) = entries.iter_mut().find(|e| e.is(b"DATA")).and_then(|e| e.data.first_mut()) {
-            *density = density.div_ceil(GRASS_POSITIONS);
-        }
     });
+    super::lane_a::scale_legacy_grass_density(c);
     Outcome::KEEP
 }
 
@@ -355,6 +350,21 @@ mod tests {
     }
 
     fn sub(sig: &[u8; 4], data: Vec<u8>) -> Sub { Sub { sig: *sig, data } }
+
+    #[test]
+    fn carried_items_get_a_preview_framed_by_their_new_model() {
+        let source = Rec { sig: *b"MISC", form_id: 0x800, flags: 0, version_control: 0, form_version: 0, version2: 0,
+            subs: vec![sub(b"EDID", b"Vase\0".to_vec()), sub(b"MODL", b"old.nif\0".to_vec()), sub(b"DATA", vec![0; 8])] };
+        let plugin = Plugin::from_records("Oblivion.esm", &[], &[source.clone()]).unwrap();
+        let mut world = World::new(RunConfig { source_game: "oblivion".into(), target_game: "fo4".into(), output_plugin: "ImperialCity.esm".into(), target_localized: false }, Arc::new(plugin), false, FxHashMap::default(), vec![], vec![]).unwrap();
+        let mut bindings = ModelBindings::default();
+        bindings.insert(world.source_key(0x800).unwrap(), ModelBinding { path: "new.nif".into(), bounds: [-20, -20, 0, 20, 20, 60] });
+        world.registries.insert("unreal/models", vec![bindings]);
+        let decoded = Decoder::new(&world).decode(&world, &source);
+        let mut c = Cand::new(decoded.trec.key, decoded.trec, decoded.kinds);
+        for step in hooks(&world).post { step(&world, &mut c); }
+        assert_eq!(c.rec.first(b"PTRN").unwrap()[..3], 0x1A_E45Eu32.to_le_bytes()[..3]);
+    }
 
     #[test]
     fn cell_flags_lighting_and_grid_use_fo4_layouts() {

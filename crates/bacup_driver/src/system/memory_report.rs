@@ -278,7 +278,7 @@ impl MemoryReport {
     /// Indented JSON with sorted keys, creating parent directories.
     pub fn write_json(&self, path: &Path, total_elapsed_seconds: Option<f64>) -> io::Result<()> {
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
         let text = dumps_indent2_sorted(&self.to_dict(total_elapsed_seconds)) + "\n";
         std::fs::write(path, text_mode(&text))
@@ -286,7 +286,7 @@ impl MemoryReport {
 
     pub fn write_markdown(&self, path: &Path, total_elapsed_seconds: Option<f64>) -> io::Result<()> {
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
+            crate::util::named_fs::create_dir_all(parent)?;
         }
         let summary = self.summary(total_elapsed_seconds);
         let num = |v: &Value, key: &str| v.get(key).and_then(Value::as_f64).unwrap_or(0.0);
